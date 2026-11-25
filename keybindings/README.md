@@ -1,0 +1,91 @@
+# RoleBind
+
+Role-based keybinds for **WoW Forever** (Interface 16001).
+
+You bind keys to *roles* (interrupt, stun, builder, finisher, panic button…) once, and RoleBind fills each role with the right spell for whatever character you log in with. The nine classic classes are covered.
+
+> **Status: 0.1.0, beta.** It has been played on very few characters and one hardware setup. Expect rough edges and please report them.
+
+## What it does
+
+- **One layout for every character.** The key for "interrupt" is Kick on a rogue, Pummel on a warrior and Counterspell on a mage.
+- **Leaves your own keybinds alone.** RoleBind uses override bindings, so turning it off (or removing the addon) gives every key back exactly as it was.
+- **Writes the macros for you.** Auto-target and auto-attack on strikes, mouseover-first interrupts, stance dancing for warriors, leaving form before a heal for druids, and long cooldowns guarded against stray presses. No macro slots are used.
+- **Config window** with a keyboard view, a mouse view, the role list and general settings. Assign by clicking or dragging, with Shift / Ctrl / Alt layers.
+- **On-screen overlay** that shows the icon each key would cast right now, with cooldowns, laid out like your keyboard and mouse.
+- **Per-character overrides.** Put any spell, item or your own macro text on a role.
+- **Share a layout** as a single line of text (export / import).
+- English and Spanish (esES, esMX) interface.
+
+![Keyboard tab](docs/preview/keyboard.png)
+![Mouse tab](docs/preview/mouse.png)
+![Roles tab](docs/preview/roles.png)
+
+These images are layout previews rendered outside the game: coloured squares stand in for spell icons and the fonts are not the game's.
+
+## Install
+
+1. Download the release zip and extract it into the Forever AddOns folder, so that you end up with `…/AddOns/RoleBind/RoleBind.toc`:
+   - Windows: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`
+   - macOS: `/Applications/World of Warcraft/_forever_/Interface/AddOns/`
+2. Restart the game and enable RoleBind in the addon list.
+3. Type `/rolebind`, or click the minimap button.
+
+## Good to know before you start
+
+- **The mouse wheel stops zooming.** The default layout puts interrupt and stun on wheel up and down. Reassign them in the window if you prefer the zoom.
+- **The default layout assumes** WASD movement, a QWERTY keyboard and a right-handed mouse. Everything can be reassigned.
+- **Nothing changes in combat.** The game forbids it; changes are applied when combat ends.
+- **Potion and mount start empty.** Drag an item onto those roles in the Roles tab.
+
+## Supported hardware
+
+| | Profiles |
+|---|---|
+| Keyboard | Spanish ISO, English US (ANSI), English UK (ISO) |
+| Mouse | Generic 5-button, Logitech G502 X Plus |
+
+The keyboard profile only changes the drawing and the key labels. Punctuation keys can be taught to the addon with *Calibrate keys*.
+
+The game only sees five mouse buttons by itself. For the extra buttons of the G502 X, assign these keys in G HUB (*Assignments → Keys*), in a profile for World of Warcraft. G HUB must be running, and the mouse must not be in on-board memory mode.
+
+| Button | Name in G HUB | Key |
+|---|---|---|
+| Wheel tilt left | G7 | F8 |
+| Wheel tilt right | G8 | F9 |
+| Far end of the thumb | G5 | F10 |
+| By left click, near | G11 | F11 |
+| By left click, far | G10 | F12 |
+| Behind the wheel (lower one) | | F7 |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/rolebind` | Opens or closes the window |
+| `/rolebind list` | Prints every key with its role and spell |
+| `/rolebind on` / `off` | Turns the binds on or off for this character |
+| `/rolebind hud` | Shows or hides the overlay |
+| `/rolebind setup` | Lists the keys to assign in the mouse software |
+| `/rolebind debug` | Prints the internal state, for bug reports |
+
+## Known limits
+
+- Pet abilities, ranged weapon shots for warriors and rogues, and several talents that are new in Forever are not in the class tables yet.
+- Only QWERTY keyboard layouts.
+- Spells that need a position or a reagent (Garrote, Shred, Vanish) are bound without checking for it.
+
+## Reporting a problem
+
+Run `/console scriptErrors 1`, reproduce the problem, and include the output of `/rolebind debug`, your class and level, and your keyboard and mouse.
+
+## More
+
+- Full manual (Spanish): [docs/manual.es.md](docs/manual.es.md)
+- In-game test checklist (Spanish): [docs/test-checklist.es.md](docs/test-checklist.es.md)
+- Research notes and sources for the class tables: [docs/](docs)
+- [Changelog](CHANGELOG.md)
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

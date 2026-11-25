@@ -1,0 +1,85 @@
+-- Template export/import as a single line of text.
+-- License: GPL-3.0-or-later.
+--
+-- Format: "RoleBind1" followed by one token per template entry, separated by
+-- spaces:   <role>[@<target>]=k:<WoW key>   or   <role>[@<target>]=m:[<MOD>-]<mouse button id>
+-- Example:  RoleBind1 interrupt=m:WHEEL_UP interrupt@focus=m:SHIFT-WHEEL_UP
+local _, ns = ...
+
+local HEADER = "RoleBind1"
+local TARGETS = { player = true, focus = true }
+local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true }
+
+function ns.ExportTemplate()
+    local tokens = { HEADER }
+    for _, entry in ipairs(RoleBindDB.template) do
+        local slot = entry.key and ("k:" .. entry.key) or ("m:" .. (entry.mod or "") .. entry.mouse)
+        tokens[#tokens + 1] = entry.role .. (entry.target and ("@" .. entry.target) or "") .. "=" .. slot
+    end
+    return table.concat(tokens, " ")
+end
+
+-- Imported text is untrusted: it is parsed with patterns, never executed.
+local function ParseToken(token)
+    local role, target, kind, value = token:match("^([%a_]+)@?(%a*)=([km]):(.+)$")
+    if not role or not ns.ROLE_SET[role] then
+        return nil
+    end
+    local entry = { role = role }
+    if target ~= "" then
+        if not TARGETS[target] then
+            return nil
+        end
+        entry.target = target
+    end
+    if kind == "k" then
+        entry.key = value
+    else
+        local mod, id = value:match("^(%u+%-)([%w_]+)$")
+        if mod then
+            if not MODS[mod] then
+                return nil
+            end
+            entry.mod = mod
+        else
+            id = value:match("^[%w_]+$")
+        end
+        if not id then
+            return nil
+        end
+        entry.mouse = id
+    end
+    return entry
+end
+
+-- Replaces the whole template, or changes nothing and returns nil, reason.
+function ns.ImportTemplate(text)
+    local template, seen = {}, {}
+    local first = true
+    for token in text:gmatch("%S+") do
+        if first then
+            if token ~= HEADER then
+                return nil, "the text must start with " .. HEADER
+            end
+            first = false
+        else
+            local entry = ParseToken(token)
+            if not entry then
+                return nil, "cannot read \"" .. token .. "\""
+            end
+            -- One entry per key; a button missing on the active mouse is kept.
+            local slot = ns.ResolvedKey(entry) or ("m:" .. (entry.mod or "") .. entry.mouse)
+            if seen[slot] then
+                return nil, "two entries use " .. slot
+            end
+            seen[slot] = true
+            template[#template + 1] = entry
+        end
+    end
+    if #template == 0 then
+        return nil, "the text has no entries"
+    end
+    RoleBindDB.template = template
+    ns.RequestApply()
+    return #template
+end

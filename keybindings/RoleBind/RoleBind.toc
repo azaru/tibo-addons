@@ -1,0 +1,31 @@
+## Interface: 16001
+## Title: RoleBind
+## Notes: Role-based keybinds for every class, applied as override bindings.
+## Version: 0.1.0
+## X-License: GPL-3.0-or-later
+## SavedVariables: RoleBindDB
+## SavedVariablesPerCharacter: RoleBindCharDB
+
+Roles.lua
+Locale.lua
+ClassData/Rogue.lua
+ClassData/Paladin.lua
+ClassData/Warrior.lua
+ClassData/Hunter.lua
+ClassData/Priest.lua
+ClassData/Shaman.lua
+ClassData/Mage.lua
+ClassData/Warlock.lua
+ClassData/Druid.lua
+Devices/Keyboard/ES_ISO.lua
+Devices/Keyboard/US_ANSI.lua
+Devices/Keyboard/UK_ISO.lua
+Devices/Mouse/G502X.lua
+Devices/Mouse/Generic5.lua
+Template.lua
+Apply.lua
+HUD.lua
+Minimap.lua
+Core.lua
+Export.lua
+UI.lua

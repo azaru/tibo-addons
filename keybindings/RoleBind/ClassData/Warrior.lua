@@ -1,0 +1,127 @@
+-- Warrior spell table for WoW Forever. License: GPL-3.0-or-later.
+-- Format: see ClassData/Rogue.lua.
+--
+-- IDs checked against wowhead.com/forever on 2026-11-24 (page opened, name
+-- matched; the pages do not show the rank, so "rank 1" is assumed from the
+-- Classic rank 1 ID). Victory Rush uses a Forever-specific ID.
+-- Stances: candidates with `form` are only cast in that stance (see
+-- ClassData/Rogue.lua); the stance requirements come from the Wowhead pages.
+-- Stance requirements seen on the pages: Pummel, Intercept, Whirlwind,
+-- Recklessness, Berserker Rage = Berserker; Shield Wall, Shield Block, Taunt,
+-- Revenge, Disarm = Defensive; Charge, Overpower, Retaliation = Battle.
+-- Cross-checked against method.gg/wow-forever/all-class-spells/warrior, which
+-- marks rank 1 entries; it agrees on every ID below.
+-- Method lists Last Stand as a level 20 spell, not a talent.
+-- TODO (no ID found): Impale and other new talents.
+-- TODO: the shield requirement (`gear = "shield"`: Shield Bash, Shield
+-- Block, Shield Wall, Shield Slam) is the Classic one, not read from a
+-- Forever page.
+-- 2026-11-25 (docs/research-phase5.md): Slam's two IDs are ranks of one
+-- spell (1240193 = rank 1, 1464 = rank 2), so it is listed now.
+
+RoleBindClassData = RoleBindClassData or {}
+
+RoleBindClassData.WARRIOR = {
+    autoAttack = true,
+    gear = { "shield" },
+    spells = {
+        HEROIC_STRIKE      = { id = 78 },
+        BATTLE_STANCE      = { id = 2457 },
+        DEFENSIVE_STANCE   = { id = 71 },
+        BERSERKER_STANCE   = { id = 2458 },
+        BATTLE_SHOUT       = { id = 6673 },
+        CHARGE             = { id = 100 },
+        REND               = { id = 772 },
+        THUNDER_CLAP       = { id = 6343 },
+        HAMSTRING          = { id = 1715 },
+        OVERPOWER          = { id = 7384 },
+        MOCKING_BLOW       = { id = 694 },
+        RETALIATION        = { id = 20230 },
+        CLEAVE             = { id = 845 },
+        DEMORALIZING_SHOUT = { id = 1160 },
+        INTIMIDATING_SHOUT = { id = 5246 },
+        EXECUTE            = { id = 5308 },
+        CHALLENGING_SHOUT  = { id = 1161 },
+        BERSERKER_RAGE     = { id = 18499 },
+        INTERCEPT          = { id = 20252 },
+        WHIRLWIND          = { id = 1680 },
+        PUMMEL             = { id = 6552 },
+        RECKLESSNESS       = { id = 1719 },
+        BLOODRAGE          = { id = 2687 },
+        TAUNT              = { id = 355 },
+        SUNDER_ARMOR       = { id = 7386 },
+        SHIELD_BASH        = { id = 72 },
+        REVENGE            = { id = 6572 },
+        SHIELD_BLOCK       = { id = 2565 },
+        DISARM             = { id = 676 },
+        SHIELD_WALL        = { id = 871 },
+        VICTORY_RUSH       = { id = 402927 },
+        SWEEPING_STRIKES   = { id = 12292, talent = true },
+        MORTAL_STRIKE      = { id = 12294, talent = true },
+        DEATH_WISH         = { id = 12328, talent = true },
+        BLOODTHIRST        = { id = 23881, talent = true },
+        PIERCING_HOWL      = { id = 12323, talent = true },
+        LAST_STAND         = { id = 12975, talent = true },
+        CONCUSSION_BLOW    = { id = 12809, talent = true },
+        SHIELD_SLAM        = { id = 23922, talent = true },
+        SPEARING_STRIKE    = { id = 1310222, talent = true }, -- method.gg only, unassigned
+        SLAM = { id = 1240193 }, -- rank 1; 1464 is rank 2 (method.gg, wiki)
+    },
+    roles = {
+        -- Stance dancing, as the Forever guides write it: in the wrong stance
+        -- the first press switches and the second casts.
+        interrupt       = {
+            { spell = "PUMMEL", form = "BERSERKER_STANCE", stopcasting = true, mouseover = "harm" },
+            { spell = "SHIELD_BASH", gear = "shield", stopcasting = true, mouseover = "harm" },
+            "BERSERKER_STANCE",
+        },
+        stun_main       = { "CONCUSSION_BLOW" },
+        cc_quick        = { "PIERCING_HOWL", { spell = "HAMSTRING", attack = true } },
+        -- Long cooldowns are guarded so a stray press cannot waste them:
+        -- defensive ones need combat, offensive ones a live enemy target.
+        defensive_major = { { spell = "SHIELD_WALL", gear = "shield", cond = "combat" } },
+        panic           = { { spell = "LAST_STAND", cond = "combat" } },
+        mobility        = { { spell = "INTERCEPT", form = "BERSERKER_STANCE" }, "BERSERKER_STANCE" },
+        cc_long         = { { spell = "INTIMIDATING_SHOUT", stopattack = true } },
+        defensive_minor = {
+            { spell = "SHIELD_BLOCK", form = "DEFENSIVE_STANCE", gear = "shield" },
+            { spell = "BERSERKER_RAGE", form = "BERSERKER_STANCE" },
+        },
+        builder         = { "MORTAL_STRIKE", "BLOODTHIRST", { spell = "SHIELD_SLAM", gear = "shield" }, "HEROIC_STRIKE" },
+        finisher        = { "EXECUTE" },
+        maintain_buff   = { "BATTLE_SHOUT" },
+        dot             = { "REND" },
+        -- Charge out of combat from Battle Stance, Intercept in combat from
+        -- Berserker Stance; otherwise the press goes to the stance needed.
+        opener          = {
+            { spell = "CHARGE", form = "BATTLE_STANCE", cond = "nocombat", attack = true },
+            { spell = "INTERCEPT", form = "BERSERKER_STANCE", cond = "combat", attack = true },
+            { spell = "BATTLE_STANCE", cond = "nocombat" },
+            "BERSERKER_STANCE",
+        },
+        aoe             = {
+            { spell = "WHIRLWIND", form = "BERSERKER_STANCE", attack = true },
+            { spell = "CLEAVE", attack = true },
+            "THUNDER_CLAP",
+        },
+        cd_offensive    = {
+            { spell = "DEATH_WISH", cond = "harm,nodead" },
+            { spell = "RECKLESSNESS", form = "BERSERKER_STANCE", cond = "harm,nodead" },
+            { spell = "RETALIATION", form = "BATTLE_STANCE", cond = "harm,nodead" },
+        },
+        utility         = { { spell = "TAUNT", form = "DEFENSIVE_STANCE", mouseover = "harm" }, "BLOODRAGE" },
+        self_heal_ooc   = { { spell = "VICTORY_RUSH", attack = true } },
+        -- Free slots: abilities with no role of their own, most used first
+        -- (docs/research-phase5.md). A design choice; each character can
+        -- replace them in the Roles tab.
+        extra_1         = { { spell = "SUNDER_ARMOR", attack = true } },
+        extra_2         = {
+            { spell = "OVERPOWER", form = "BATTLE_STANCE", attack = true },
+            { spell = "REVENGE", form = "DEFENSIVE_STANCE", attack = true },
+        },
+        extra_3         = { { spell = "SLAM", attack = true } },
+        extra_4         = { { spell = "SPEARING_STRIKE", attack = true } },
+        extra_5         = { "SWEEPING_STRIKES" },
+        extra_6         = { "DEMORALIZING_SHOUT" },
+    },
+}

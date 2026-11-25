@@ -1,0 +1,379 @@
+-- Events, out-of-combat queue and the /rolebind command.
+-- License: GPL-3.0-or-later.
+local ADDON, ns = ...
+
+local PREFIX = "|cff66ccffRoleBind|r: "
+local function Print(msg)
+    print(PREFIX .. msg)
+end
+
+local core = CreateFrame("Frame")
+local pending = false      -- an apply is waiting for combat to end
+local scheduled = false    -- an apply is waiting for the debounce timer
+local lastWarning = nil
+local applied = 0          -- binds set by the last apply
+local everApplied = false  -- an apply has succeeded this session
+local errors = {}          -- distinct internal errors seen this session
+
+-- Internal errors go to the chat, once each: without this they are silent
+-- unless the player has Lua errors switched on.
+function ns.ReportError(where, message)
+    message = where .. ": " .. tostring(message)
+    for _, seen in ipairs(errors) do
+        if seen == message then
+            return
+        end
+    end
+    errors[#errors + 1] = message
+    print("|cffff5555RoleBind error|r " .. message)
+end
+
+local function RowText(row)
+    local entry = row.entry
+    local role = entry.role .. (entry.target and (" @" .. entry.target) or "")
+    local what
+    if not row.key then
+        what = "|cffff5555no key on this mouse|r"
+    elseif not row.action then
+        what = "|cffff5555empty|r"
+    else
+        what = row.action.name
+    end
+    return ("%s  |cffffd100%s|r  %s"):format(row.keyLabel, role, what)
+end
+
+local function WarnEmpty(rows)
+    local empty = {}
+    for _, row in ipairs(rows) do
+        if (not row.action or not row.key) and not row.entry.role:find("^extra_") then
+            empty[#empty + 1] = row.entry.role .. (row.entry.target and ("@" .. row.entry.target) or "")
+        end
+    end
+    local text = table.concat(empty, ", ")
+    if text ~= lastWarning then
+        lastWarning = text
+        if text ~= "" then
+            Print("roles without a bind: " .. text .. ". Type /rolebind list for details.")
+        end
+    end
+end
+
+-- Binds cannot change in combat. Until the first apply of the session the
+-- overlay still shows the plan, marked as waiting, so the player sees why
+-- nothing works yet (for example after a /reload in the middle of a fight).
+local function WaitForCombat()
+    if not pending then
+        Print("in combat: binds will be applied when combat ends.")
+    end
+    pending = true
+    if not everApplied then
+        local ok, message = pcall(function() ns.UpdateHUD(ns.Plan(), true) end)
+        if not ok then
+            ns.ReportError("overlay", message)
+        end
+    end
+    if ns.RefreshUI then
+        ns.RefreshUI()
+    end
+end
+
+local function ApplyNow()
+    scheduled = false
+    if InCombatLockdown() then
+        WaitForCombat()
+        return
+    end
+    pending = false
+    local ok, rows = pcall(ns.ApplyBindings)
+    if not ok then
+        ns.ReportError("apply", rows)
+        return
+    end
+    everApplied = true
+    applied = 0
+    for _, row in ipairs(rows) do
+        if RoleBindCharDB.enabled and row.key and row.action then
+            applied = applied + 1
+        end
+    end
+    WarnEmpty(rows)
+end
+
+-- Never applies in combat; bursts of events collapse into one apply.
+local function RequestApply()
+    if InCombatLockdown() then
+        WaitForCombat()
+        return
+    end
+    if not scheduled then
+        scheduled = true
+        C_Timer.After(0.5, ApplyNow)
+    end
+end
+ns.RequestApply = RequestApply
+
+local function CopyTable(source)
+    local copy = {}
+    for key, value in pairs(source) do
+        copy[key] = type(value) == "table" and CopyTable(value) or value
+    end
+    return copy
+end
+
+-- Some systems report the wheel the other way round (macOS with natural
+-- scrolling): with RoleBindDB.invertWheel the two wheel buttons of every
+-- mouse profile swap the key they listen to.
+function ns.ApplyWheelSetting()
+    local up, down = "MOUSEWHEELUP", "MOUSEWHEELDOWN"
+    if RoleBindDB.invertWheel then
+        up, down = down, up
+    end
+    for _, mouse in pairs(ns.MICE) do
+        for _, button in ipairs(mouse.buttons) do
+            if button.id == "WHEEL_UP" then
+                button.key = up
+            elseif button.id == "WHEEL_DOWN" then
+                button.key = down
+            end
+        end
+    end
+end
+
+-- Replaces the saved template with the default one.
+function ns.ResetTemplate()
+    RoleBindDB.template = CopyTable(ns.DEFAULT_TEMPLATE)
+    RequestApply()
+end
+
+local function InitDB()
+    RoleBindDB = RoleBindDB or {}
+    RoleBindDB.template = RoleBindDB.template or CopyTable(ns.DEFAULT_TEMPLATE)
+    -- Entries of a role that no longer exists (e.g. the old "racial") go.
+    for index = #RoleBindDB.template, 1, -1 do
+        if not ns.ROLE_SET[RoleBindDB.template[index].role] then
+            table.remove(RoleBindDB.template, index)
+        end
+    end
+    RoleBindDB.mouse = RoleBindDB.mouse or "G502X"
+    if not ns.KEYBOARDS[RoleBindDB.keyboard or ""] then
+        local locale = GetLocale()
+        RoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO" or "US_ANSI"
+    end
+    RoleBindDB.calibration = RoleBindDB.calibration or {}
+    RoleBindDB.minimap = RoleBindDB.minimap or { shown = true, angle = 200 }
+    if RoleBindDB.mouseover == nil then
+        RoleBindDB.mouseover = true
+    end
+    if RoleBindDB.hudMovement == nil then
+        RoleBindDB.hudMovement = true
+    end
+    ns.ApplyWheelSetting()
+    -- Once: a template saved before the free slots existed gets them on
+    -- their default keys, when those keys are still free. Only once, so a
+    -- slot the player removes later stays removed.
+    if not RoleBindDB.extrasAdded then
+        RoleBindDB.extrasAdded = true
+        local hasRole, usedKey = {}, {}
+        for _, entry in ipairs(RoleBindDB.template) do
+            hasRole[entry.role] = true
+            usedKey[ns.ResolvedKey(entry) or ""] = true
+        end
+        for _, entry in ipairs(ns.DEFAULT_TEMPLATE) do
+            local key = ns.ResolvedKey(entry)
+            if not hasRole[entry.role] and entry.role:find("^extra_") and key and not usedKey[key] then
+                table.insert(RoleBindDB.template, CopyTable(entry))
+            end
+        end
+    end
+
+    -- Once: a saved template that still has the old default places follows
+    -- the two swaps of the default (builder / finisher on the thumb buttons,
+    -- free slot 1 / utility on F and 4). A layout the player changed by hand
+    -- does not match and is left alone.
+    if not RoleBindDB.layout2 then
+        RoleBindDB.layout2 = true
+        local at = {}
+        for _, entry in ipairs(RoleBindDB.template) do
+            at[entry.role .. ":" .. (entry.mod or "") .. (entry.mouse or entry.key)] = entry
+        end
+        local builder, finisher = at["builder:THUMB_FRONT"], at["finisher:THUMB_BACK"]
+        if builder and finisher then
+            builder.mouse, finisher.mouse = "THUMB_BACK", "THUMB_FRONT"
+        end
+        local slot, utility = at["extra_1:4"], at["utility:F"]
+        if slot and utility then
+            slot.key, utility.key = "F", "4"
+        end
+    end
+
+    RoleBindCharDB = RoleBindCharDB or {}
+    RoleBindCharDB.overrides = RoleBindCharDB.overrides or {}
+    RoleBindCharDB.macros = RoleBindCharDB.macros or {}
+    RoleBindCharDB.gear = RoleBindCharDB.gear or {}
+    RoleBindCharDB.hud = RoleBindCharDB.hud or { shown = true }
+    if RoleBindCharDB.enabled == nil then
+        RoleBindCharDB.enabled = true
+    end
+end
+
+core:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 == ADDON then
+            InitDB()
+        end
+    elseif event == "PLAYER_LOGIN" then
+        -- At once, not after the usual delay: on a /reload during a fight the
+        -- game may still allow binds at this point.
+        -- TODO: that this window exists in Forever is not confirmed.
+        ApplyNow()
+        ns.UpdateMinimapButton()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if pending then
+            ApplyNow()
+        end
+        if ns.RefreshUI then
+            ns.RefreshUI() -- the window's combat notice
+        end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        if ns.RefreshUI then
+            ns.RefreshUI()
+        end
+    elseif event == "UNIT_PET" then
+        if arg1 == "player" then
+            RequestApply() -- other players' pets do not matter
+        end
+    elseif event == "CVAR_UPDATE" then
+        if arg1 == "ActionButtonUseKeyDown" or arg1 == "ACTION_BUTTON_USE_KEY_DOWN" then
+            RequestApply()
+        end
+    else
+        RequestApply()
+    end
+end)
+
+core:RegisterEvent("ADDON_LOADED")
+core:RegisterEvent("PLAYER_LOGIN")
+core:RegisterEvent("PLAYER_ENTERING_WORLD")
+core:RegisterEvent("PLAYER_REGEN_ENABLED")
+core:RegisterEvent("PLAYER_REGEN_DISABLED")
+-- Not all of these are confirmed to exist in Forever; registering an unknown
+-- event is an error, hence pcall.
+for _, event in ipairs({
+    "ACTIVE_TALENT_GROUP_CHANGED",
+    "PLAYER_TALENT_UPDATE",
+    "SPELLS_CHANGED",
+    "LEARNED_SPELL_IN_SKILL_LINE",
+    "UPDATE_SHAPESHIFT_FORMS",
+    "UNIT_PET", -- pet abilities (Spell Lock) come and go with the pet
+    "PLAYER_EQUIPMENT_CHANGED",
+    "CVAR_UPDATE",
+}) do
+    pcall(core.RegisterEvent, core, event)
+end
+
+-- Slash command ------------------------------------------------------------
+
+local function List()
+    local _, class = UnitClass("player")
+    local mouse = ns.MICE[RoleBindDB.mouse]
+    Print(("%s, mouse: %s%s"):format(class, mouse and mouse.name or "?",
+        RoleBindCharDB.enabled and "" or "  |cffff5555(disabled)|r"))
+    if not RoleBindClassData[class] then
+        Print("no spell data for this class yet.")
+    end
+    for _, row in ipairs(ns.Plan()) do
+        print("  " .. RowText(row))
+    end
+end
+
+local function ExternalSetup()
+    local mouse = ns.MICE[RoleBindDB.mouse]
+    local any = false
+    for _, button in ipairs(mouse.buttons) do
+        if button.ghub then
+            any = true
+            print(("  %s%s -> %s"):format(button.num and ("[" .. button.num .. "] ") or "", button.label, button.key))
+        end
+    end
+    if any then
+        Print("assign the keys above in " .. (mouse.software or "the mouse software") .. ".")
+    else
+        Print("this mouse needs no external setup.")
+    end
+end
+
+local function SetOverride(role, value)
+    if not ns.ROLE_SET[role or ""] then
+        Print("unknown role. Roles: " .. table.concat(ns.ROLES, ", "))
+        return
+    end
+    if value == "none" then
+        RoleBindCharDB.overrides[role] = nil
+        RoleBindCharDB.macros[role] = nil
+    elseif value and (value:match("^spell:%d+$") or value:match("^item:%d+$")) then
+        RoleBindCharDB.overrides[role] = value
+    else
+        Print("usage: /rolebind set <role> spell:<id> | item:<id> | none")
+        return
+    end
+    Print(role .. " = " .. (RoleBindCharDB.overrides[role] or "class default"))
+    RequestApply()
+end
+
+local function SetMouse(id)
+    id = id and id:upper()
+    if not ns.MICE[id or ""] then
+        local ids = {}
+        for key in pairs(ns.MICE) do
+            ids[#ids + 1] = key
+        end
+        table.sort(ids)
+        Print("mouse profiles: " .. table.concat(ids, ", "))
+        return
+    end
+    RoleBindDB.mouse = id
+    Print("mouse: " .. ns.MICE[id].name)
+    RequestApply()
+end
+
+SLASH_ROLEBIND1 = "/rolebind"
+SlashCmdList.ROLEBIND = function(msg)
+    local cmd, a, b = msg:lower():match("^(%S*)%s*(%S*)%s*(%S*)")
+    if cmd == "" then
+        ns.ToggleUI()
+    elseif cmd == "list" then
+        List()
+    elseif cmd == "apply" then
+        RequestApply()
+        if not InCombatLockdown() then
+            Print("applying binds.")
+        end
+    elseif cmd == "on" or cmd == "off" then
+        RoleBindCharDB.enabled = (cmd == "on")
+        Print("binds " .. (RoleBindCharDB.enabled and "enabled" or "disabled") .. " for this character.")
+        RequestApply()
+    elseif cmd == "set" then
+        SetOverride(a, b)
+    elseif cmd == "mouse" then
+        SetMouse(a)
+    elseif cmd == "debug" then
+        Print(("enabled=%s combat=%s pending=%s scheduled=%s binds=%d template=%d"):format(
+            tostring(RoleBindCharDB.enabled), tostring(InCombatLockdown()), tostring(pending), tostring(scheduled),
+            applied, #RoleBindDB.template))
+        Print(("overlay: setting=%s %s"):format(tostring(RoleBindCharDB.hud.shown), ns.HUDStatus()))
+        Print(#errors == 0 and "no internal errors this session." or (#errors .. " internal error(s):"))
+        for _, message in ipairs(errors) do
+            print("  " .. message)
+        end
+    elseif cmd == "minimap" then
+        Print("minimap button " .. (ns.ToggleMinimapButton() and "shown" or "hidden") .. ".")
+    elseif cmd == "hud" and a == "swap" then
+        Print("overlay order: " .. (ns.SwapHUD() and "mouse, keyboard" or "keyboard, mouse") .. ".")
+    elseif cmd == "hud" then
+        Print("overlay " .. (ns.ToggleHUD() and "shown" or "hidden") .. ".")
+    elseif cmd == "ghub" or cmd == "setup" then
+        ExternalSetup()
+    else
+        Print("/rolebind opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, debug")
+    end
+end

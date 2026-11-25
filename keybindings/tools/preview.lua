@@ -1,0 +1,285 @@
+-- Development tool, not part of the addon: draws the configuration window
+-- outside the game. It loads the addon against a recording stand-in for the
+-- WoW widget API, resolves the anchors and sizes the addon sets, and writes
+-- one SVG per tab. Icons are coloured squares and text widths are estimates,
+-- so it shows layout (overlaps, alignment, crossing lines), not the real look.
+-- License: GPL-3.0-or-later.
+--
+-- Usage (from the project root, needs LuaJIT or Lua 5.1):
+--   luajit tools/preview.lua <outDir> [locale] [CLASS] [knownIds] [select] [mouse] [keyboard]
+--     knownIds: comma-separated spell IDs the character knows, or "all"
+--     select:   keycap label (e.g. E) or mouse button id (e.g. G7) to select
+--     mouse:    mouse profile id (G502X or GENERIC5)
+--     keyboard: keyboard layout id (ES_ISO, US_ANSI or UK_ISO)
+local OUT, LOCALE, CLASS = arg[1] or ".", arg[2] or "enUS", arg[3] or "ROGUE"
+local KNOWN, SELECT, MOUSE = arg[4] or "all", arg[5] or "E", arg[6] or "G502X"
+local KEYBOARD = arg[7] -- nil: the default for the locale
+local known = {}
+for id in KNOWN:gmatch("%d+") do known[tonumber(id)] = true end
+local function IsKnown(id) return KNOWN == "all" or known[id] or false end
+
+local all, order = {}, 0
+local LAYER = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3, OVERLAY = 4 }
+local CHAR = 6.2 -- estimated width of one character, in pixels
+
+local function Clean(text)
+    return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+local function Widget(kind, parent, layer)
+    order = order + 1
+    local w = { _kind = kind, _parent = parent, _layer = LAYER[layer or ""] or 0, _order = order,
+        _shown = true, _scripts = {}, _text = "", _points = {} }
+    all[#all + 1] = w
+    local m = {}
+    function m.SetText(s, t) s._text = tostring(t) end
+    function m.GetText(s) return s._text end
+    function m.GetStringWidth(s) return #Clean(s._text) * CHAR end
+    function m.SetWidth(s, v) s._w = v end
+    function m.SetHeight(s, v) s._h = v end
+    function m.GetWidth(s) return s._w end
+    function m.SetSize(s, a, b) s._w, s._h = a, b end
+    function m.Show(s) s._shown = true end
+    function m.Hide(s) s._shown = false end
+    function m.IsShown(s) return s._shown end
+    function m.IsVisible(s) return s._shown end
+    function m.IsMouseOver() return false end
+    function m.GetName(s) return s._name end
+    function m.SetScript(s, n, f) s._scripts[n] = f end
+    function m.CreateTexture(s, _, l) return Widget("Texture", s, l) end
+    function m.CreateFontString(s, _, l, font) local f = Widget("FontString", s, l); f._font = font; return f end
+    function m.ClearAllPoints(s) s._points = {}; s._all = nil end
+    function m.SetAllPoints(s) s._all = true end
+    function m.SetPoint(s, point, a, b, c, d)
+        local p = { point = point }
+        if type(a) == "table" then
+            p.rel, p.relPoint, p.x, p.y = a, b or point, c or 0, d or 0
+        else
+            p.rel, p.relPoint, p.x, p.y = s._parent, point, a or 0, b or 0
+        end
+        s._points[#s._points + 1] = p
+    end
+    function m.SetColorTexture(s, r, g, b, a) s._c = { r, g, b, a or 1 } end
+    function m.SetTexture(s, t) s._tex = t end
+    function m.SetTextColor(s, r, g, b) s._tc = { r, g, b } end
+    function m.SetWordWrap(s, v) s._nowrap = (v == false) end
+    function m.GetFrameLevel() return 1 end
+    function m.GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
+    return setmetatable(w, { __index = function(_, k)
+        if m[k] then return m[k] end
+        if type(k) == "string" and k:match("^%u") then return function() end end
+    end })
+end
+
+-- Stand-in for the game API the addon calls.
+UIParent = Widget("Frame"); UIParent._w, UIParent._h = 1366, 768
+function CreateFrame(kind, name, parent, template)
+    local w = Widget(kind, parent or UIParent)
+    w._name, w._frame, w._template = name, true, template
+    if name then _G[name] = w end
+    return w
+end
+UISpecialFrames = {}; tinsert = table.insert
+GameTooltip = Widget("GameTooltip", UIParent); GameTooltip._shown = false
+GetLocale = function() return LOCALE end
+UnitClass = function() return CLASS, CLASS end
+InCombatLockdown = function() return false end
+C_Timer = { After = function(_, fn) fn() end }
+C_Spell = {
+    GetSpellInfo = function(x)
+        if type(x) == "number" then return { name = "Spell " .. x } end
+        local id = tonumber(x:match("(%d+)$"))
+        return id and IsKnown(id) and { name = x } or nil
+    end,
+    GetSpellTexture = function(id) return id end,
+    IsSpellUsable = function() return true end,
+    GetSpellCooldown = function() return nil end,
+}
+C_SpellBook = { FindSpellBookSlotForSpell = function(id) return IsKnown(id) and 1 or nil end }
+C_Item = {
+    GetItemIconByID = function() return 1 end,
+    GetItemNameByID = function(id) return "Item " .. id end,
+    GetItemInfoInstant = function() return 1, "", "", "", 1, 2, 7 end,
+}
+GetInventoryItemID = function() return 5 end
+GetNumShapeshiftForms = function() return 0 end
+GetShapeshiftFormInfo = function() end
+SecureCmdOptionParse = function(options) return options:match("(%d+)%s*$") end
+ClearOverrideBindings = function() end
+SetOverrideBindingSpell = function() end
+SetOverrideBindingClick = function() end
+GetCVarBool = function() return false end
+-- Two keys per command, as the game's defaults have.
+local MOVE_KEYS = { MOVEFORWARD = { "W", "UP" }, MOVEBACKWARD = { "S", "DOWN" }, TURNLEFT = { "A", "LEFT" },
+    TURNRIGHT = { "D", "RIGHT" }, STRAFELEFT = { "Q" }, STRAFERIGHT = { "E" } }
+GetBindingKey = function(command) return unpack(MOVE_KEYS[command] or {}) end
+SlashCmdList = {}
+print = function() end
+
+local ns = {}
+for line in io.lines("RoleBind/RoleBind.toc") do
+    if line:match("%.lua$") then assert(loadfile("RoleBind/" .. line))("RoleBind", ns) end
+end
+for _, w in ipairs(all) do
+    if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, "ADDON_LOADED", "RoleBind") end
+end
+RoleBindDB.mouse = MOUSE
+RoleBindDB.keyboard = KEYBOARD or RoleBindDB.keyboard
+ns.ApplyBindings()
+SlashCmdList.ROLEBIND("")
+local L = ns.L
+
+-- Layout: a rect is { left, bottom, right, top } in WoW coordinates (y up).
+local Rect
+local function Size(w)
+    local width, height = w._w, w._h
+    if w._kind == "FontString" then
+        local natural = #Clean(w._text) * CHAR
+        local lines = 1
+        for _ in w._text:gmatch("\n") do lines = lines + 1 end
+        if width and not w._nowrap and natural > width then
+            lines = lines + math.ceil(natural / width) - 1
+        end
+        width = width or natural
+        height = height or (w._font == "GameFontNormalLarge" and 16 or 12) * lines
+    end
+    return width or 0, height or 0
+end
+local function Anchor(r, point)
+    local fx = point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5
+    local fy = point:find("BOTTOM") and 0 or point:find("TOP") and 1 or 0.5
+    return r[1] + (r[3] - r[1]) * fx, r[2] + (r[4] - r[2]) * fy
+end
+function Rect(w)
+    if w == UIParent then return { 0, 0, 1366, 768 } end
+    if w._all then return Rect(w._parent) end
+    local width, height = Size(w)
+    local l, r, b, t, cx, cy
+    for _, p in ipairs(w._points) do
+        local px, py = Anchor(Rect(p.rel or w._parent), p.relPoint)
+        px, py = px + p.x, py + p.y
+        if p.point:find("LEFT") then l = px elseif p.point:find("RIGHT") then r = px else cx = px end
+        if p.point:find("TOP") then t = py elseif p.point:find("BOTTOM") then b = py else cy = py end
+    end
+    if not (l and r) then
+        if l then r = l + width elseif r then l = r - width else cx = cx or 0; l, r = cx - width / 2, cx + width / 2 end
+    end
+    if not (t and b) then
+        if t then b = t - height elseif b then t = b + height else cy = cy or 0; b, t = cy - height / 2, cy + height / 2 end
+    end
+    return { l, b, r, t }
+end
+local function Visible(w)
+    while w and w ~= UIParent do
+        if not w._shown then return false end
+        w = w._parent
+    end
+    return true
+end
+local function Inside(w, ancestor)
+    while w do
+        if w == ancestor then return true end
+        w = w._parent
+    end
+end
+local function FrameOf(w)
+    while w and not w._frame do w = w._parent end
+    return w
+end
+local function Hex(c)
+    return ("#%02x%02x%02x"):format(c[1] * 255, c[2] * 255, c[3] * 255)
+end
+
+local function Render(file)
+    local window = Rect(RoleBindFrame)
+    local ox, oy = window[1] - 10, window[4] + 10
+    local width, height = window[3] - window[1] + 20, window[4] - window[2] + 20
+    local list = {}
+    for _, w in ipairs(all) do
+        if Inside(w, RoleBindFrame) and Visible(w) then
+            if not w._frame then
+                list[#list + 1] = { w = w, z = FrameOf(w)._order * 10 + w._layer }
+            elseif w._template == "InputBoxTemplate" then
+                list[#list + 1] = { w = w, z = w._order * 10, box = true }
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.z ~= b.z then return a.z < b.z end
+        return a.w._order < b.w._order
+    end)
+    local out = { ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">')
+        :format(width, height, width, height), ('<rect width="%d" height="%d" fill="#3b4a3a"/>'):format(width, height) }
+    for _, item in ipairs(list) do
+        local w = item.w
+        local r = Rect(w)
+        local x, y, rw, rh = r[1] - ox, oy - r[4], r[3] - r[1], r[4] - r[2]
+        if item.box then
+            out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#000" stroke="#777"/>'):format(x, y, rw, rh)
+        elseif w._kind == "Texture" then
+            if w._tex then
+                local hue = ((tonumber(w._tex) or 0) * 47) % 360
+                out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="hsl(%d,55%%,55%%)"/>'):format(x, y, rw, rh, hue)
+            elseif w._c then
+                out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>')
+                    :format(x, y, rw, rh, Hex(w._c), w._c[4])
+            end
+        elseif w._text ~= "" then
+            local fontSize = w._font == "GameFontNormalLarge" and 15 or (w._font == "GameFontNormal" and 12 or 10.5)
+            local color = w._tc and Hex(w._tc) or "#ffffff"
+            local maxChars = (w._w and not w._nowrap) and math.max(1, math.floor(w._w / CHAR)) or 1e9
+            local lines = {}
+            for paragraph in (Clean(w._text) .. "\n"):gmatch("(.-)\n") do
+                local line = ""
+                for word in paragraph:gmatch("%S+") do
+                    if #line + #word + 1 > maxChars and line ~= "" then
+                        lines[#lines + 1] = line
+                        line = word
+                    else
+                        line = (line == "" and word) or (line .. " " .. word)
+                    end
+                end
+                lines[#lines + 1] = line
+            end
+            local centered = #w._points > 0 and w._points[1].point == "CENTER"
+            for index, line in ipairs(lines) do
+                if w._nowrap and w._w and #line * CHAR > w._w then
+                    line = line:sub(1, math.floor(w._w / CHAR) - 1) .. "…"
+                end
+                out[#out + 1] = ('<text x="%.1f" y="%.1f" font-family="Helvetica" font-size="%.1f" fill="%s"%s>%s</text>'):format(
+                    centered and (x + rw / 2) or x, y + fontSize * 0.85 + (index - 1) * 12, fontSize, color,
+                    centered and ' text-anchor="middle"' or "", (line:gsub("&", "&amp;"):gsub("<", "&lt;")))
+            end
+        end
+    end
+    out[#out + 1] = "</svg>"
+    local handle = assert(io.open(file, "w"))
+    handle:write(table.concat(out, "\n"))
+    handle:close()
+end
+
+local function Button(text)
+    for _, w in ipairs(all) do
+        if w._frame and w.text and w.text._text == text and w._scripts.OnClick and Inside(w, RoleBindFrame) then return w end
+    end
+    error("no button labelled " .. text)
+end
+local function Select()
+    for _, w in ipairs(all) do
+        if Visible(w) and ((w.keyDef and w.keyDef[1] == SELECT) or (w.mouseDef and w.mouseDef.id == SELECT)) then
+            w._scripts.OnClick(w, "LeftButton")
+        end
+    end
+end
+
+Select()
+Render(OUT .. "/keyboard.svg")
+Button(L["Mouse"])._scripts.OnClick()
+Select()
+Render(OUT .. "/mouse.svg")
+Button(L["Roles"])._scripts.OnClick()
+Render(OUT .. "/roles.svg")
+Button(L["Share"])._scripts.OnClick()
+Render(OUT .. "/share.svg")
+Button(L["General"])._scripts.OnClick()
+Render(OUT .. "/general.svg")

@@ -1,0 +1,94 @@
+-- Warlock spell table for WoW Forever. License: GPL-3.0-or-later.
+-- Format: see ClassData/Rogue.lua.
+--
+-- IDs checked against wowhead.com/forever on 2026-11-24 (page opened, name
+-- matched; the pages do not show the rank, so "rank 1" is assumed from the
+-- Classic rank 1 ID). Curse of Agony/Doom are named Bane of Agony/Doom.
+-- The warlock's own kit has no interrupt, stun, movement spell or offensive
+-- cooldown. The interrupt is the Felhunter's Spell Lock (19244, the Classic
+-- rank 1 ID, not verified for Forever), cast by name as the macro guides do;
+-- it only resolves while that pet is out. Seduction 6358, Sacrifice 7812 and
+-- Devour Magic 19505 are not listed.
+-- Cross-checked against method.gg/wow-forever/all-class-spells/warlock, which
+-- marks rank 1 entries; it agrees on every ID below. The entries marked
+-- "method.gg only" were not opened on Wowhead.
+-- 2026-11-25 (docs/research-phase5.md): Conflagrate's two IDs are ranks
+-- of one spell (1293817 = rank 1), so it is listed now.
+-- TODO: Conflagrate needs your Immolate on the target; not checked. Drain
+-- Life as self_heal_ooc needs an enemy target.
+
+RoleBindClassData = RoleBindClassData or {}
+
+RoleBindClassData.WARLOCK = {
+    petAttack = true, -- attack macros also send the pet
+    spells = {
+        SHOOT = { id = 5019 }, -- wand; ID from the wiki's Wowhead link, not opened
+        SHADOW_BOLT           = { id = 686 },
+        CORRUPTION            = { id = 172 },
+        CURSE_OF_WEAKNESS     = { id = 702 },
+        LIFE_TAP              = { id = 1454 },
+        BANE_OF_AGONY         = { id = 980 },
+        FEAR                  = { id = 5782 },
+        DRAIN_SOUL            = { id = 1120 },
+        CURSE_OF_RECKLESSNESS = { id = 704 },
+        DRAIN_LIFE            = { id = 689 },
+        DRAIN_MANA            = { id = 5138 },
+        CURSE_OF_TONGUES      = { id = 1714 },
+        HOWL_OF_TERROR        = { id = 5484 },
+        DEATH_COIL            = { id = 6789 },
+        BANE_OF_DOOM          = { id = 603 },
+        DEMON_SKIN            = { id = 687 },
+        CREATE_HEALTHSTONE    = { id = 6201 },
+        HEALTH_FUNNEL         = { id = 755 },
+        DEMON_ARMOR           = { id = 706 },
+        BANISH                = { id = 710 },
+        SUBJUGATE_DEMON       = { id = 1098 },
+        SHADOW_WARD           = { id = 6229 },
+        IMMOLATE              = { id = 348 },
+        SEARING_PAIN          = { id = 5676 },
+        RAIN_OF_FIRE          = { id = 5740 },
+        HELLFIRE              = { id = 1949 },
+        SOUL_FIRE             = { id = 6353 },
+        SIPHON_LIFE           = { id = 18265, talent = true },
+        CURSE_OF_EXHAUSTION   = { id = 18223, talent = true },
+        SHADOWBURN            = { id = 17877, talent = true },
+        FEL_DOMINATION        = { id = 18708, talent = true },
+        SOUL_LINK             = { id = 19028, talent = true },
+        AMPLIFY_CURSE         = { id = 18288, talent = true },
+        CURSE_OF_THE_ELEMENTS = { id = 440892, talent = true },  -- method.gg only
+        INCINERATE            = { id = 412758, talent = true },  -- method.gg only
+        WRACK                 = { id = 1316697, talent = true }, -- method.gg only
+        BANE_OF_HAVOC         = { id = 1225228, talent = true }, -- method.gg only
+        DEMONIC_SACRIFICE     = { id = 18788, talent = true },   -- method.gg only
+        CONFLAGRATE = { id = 1293817, talent = true }, -- rank 1; 17962 is rank 3 (method.gg, wiki)
+        SPELL_LOCK            = { id = 19244 }, -- Felhunter; Classic rank 1 ID, not verified for Forever
+    },
+    roles = {
+        -- The Felhunter's Spell Lock, cast by name like the guides do. It
+        -- only resolves while that pet is out.
+        interrupt       = { { spell = "SPELL_LOCK", pet = true, mouseover = "harm" } },
+        cc_quick        = { { spell = "DEATH_COIL", stopcasting = true } },
+        panic           = { { spell = "HOWL_OF_TERROR", stopcasting = true } },
+        cc_long         = { { spell = "FEAR", mouseover = "harm" } },
+        defensive_minor = { "SHADOW_WARD" },
+        builder         = { "INCINERATE", "SHADOW_BOLT" },
+        finisher        = { "SHADOWBURN" },
+        maintain_buff   = { "DEMON_ARMOR", "DEMON_SKIN" },
+        dot             = { "CORRUPTION" },
+        opener          = { { spell = "IMMOLATE", attack = true } },
+        aoe             = { "RAIN_OF_FIRE" },
+        utility         = { "LIFE_TAP" },
+        self_heal_ooc   = { "DRAIN_LIFE" },
+        -- Free slots: abilities with no role of their own, most used first
+        -- (docs/research-phase5.md). A design choice; each character can
+        -- replace them in the Roles tab.
+        extra_1         = { { spell = "BANE_OF_AGONY", attack = true } },
+        extra_2         = { "CONFLAGRATE", "SEARING_PAIN" },
+        extra_3         = { "CURSE_OF_THE_ELEMENTS", "CURSE_OF_WEAKNESS" },
+        extra_4         = { "WRACK", "SIPHON_LIFE", "DRAIN_SOUL" },
+        extra_5         = { "BANE_OF_HAVOC", "CURSE_OF_EXHAUSTION", "CURSE_OF_TONGUES" },
+        -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
+        -- keeps shooting when the key is mashed (wiki "Making a macro").
+        extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, "CREATE_HEALTHSTONE" },
+    },
+}
