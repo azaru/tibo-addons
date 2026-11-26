@@ -90,7 +90,7 @@ local function NextKeyboard(page)
     table.sort(ids)
     for index, id in ipairs(ids) do
         if id == RoleBindDB.keyboard then
-            RoleBindDB.keyboard = ids[index % #ids + 1]
+            ns.SetKeyboard(ids[index % #ids + 1])
             break
         end
     end

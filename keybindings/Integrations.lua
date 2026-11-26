@@ -12,7 +12,6 @@ local ICON = "Interface\\Icons\\INV_Misc_Key_03"
 -- Blizzard's UI source for 1.60.1 loads the compartment for Forever and reads
 -- `AddonCompartmentFunc` from the .toc; it calls the function with the addon
 -- name and the mouse button (docs/research-phase8.md, part 7).
--- TODO: the entry was not seen in game.
 function RoleBind_OnAddonCompartmentClick()
     ns.ToggleUI()
 end
@@ -21,7 +20,6 @@ end
 -- Blizzard's UI source for 1.60.1: Settings.RegisterCanvasLayoutCategory(frame,
 -- name) returns the category first, and RegisterAddOnCategory(category)
 -- returns nothing (docs/research-phase8.md, part 7).
--- TODO: not tried in game.
 local function AddSettingsPage()
     if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then
         return
@@ -52,7 +50,7 @@ end
 -- strict); "Aura" is its type for a plain icon, and `strict` keeps it to the
 -- regions passed.
 -- TODO: the wiki does not say whether a plain Frame (not a Button) is
--- accepted; not tried in game. A failure is reported once and skinning stops.
+-- accepted. A failure is reported once and skinning stops.
 local masqueGroup
 function ns.SkinIcon(icon)
     if masqueGroup == false then

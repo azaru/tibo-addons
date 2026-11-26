@@ -81,3 +81,14 @@ Hecha el 2026-11-26 leyendo ficheros sueltos de la rama `forever` de [Gethe/wow-
 
 **Sin verificar**: `OnReceiveDrag`, `CooldownFrameTemplate`, los nombres de los comandos de atajo (`MOVEFORWARD`…) y los textos `BINDING_NAME_*` (no están en ese repositorio), `/targetenemy` (solo se vio `TARGET_NEAREST_ENEMY`), `IsShiftKeyDown` y hermanas (solo por la página de `IsModifierKeyDown`), `GetTalentTabInfo` en Forever, y si `UnitClass` responde durante la carga.
 
+## 8. Segunda búsqueda: nombres de atajos, comandos, AZERTY y G502 X
+
+Hecha el 2026-11-26. Casi nada se pudo confirmar para Forever.
+
+- **Comandos de atajo** (`MOVEFORWARD`, `STRAFELEFT`, `ACTIONBUTTON1`, `CAMERAZOOMIN`…): están en [BindingID](https://warcraft.wiki.gg/wiki/BindingID), que dice estar "al día de la 5.3" y no etiqueta clientes. Los textos `BINDING_NAME_*` no se pudieron ver: `GlobalStrings` no está en el repositorio de código de Blizzard consultado.
+- **Comandos de macro**: `/petattack`, `/petfollow`, `/petpassive`, `/targetenemy`, `/cancelform`, `/startattack`, `/stopattack` y `/stopcasting` figuran en [Macro commands](https://warcraft.wiki.gg/wiki/Macro_commands), sin etiqueta de cliente. La página no dice que `/cancelform` quite la Forma de las Sombras.
+- **`OnReceiveDrag`**: documentado en [UIHANDLER_OnReceiveDrag](https://warcraft.wiki.gg/wiki/UIHANDLER_OnReceiveDrag), sin etiqueta de cliente.
+- **`CooldownFrameTemplate`**: no se encontró ningún fichero con ese nombre en la rama `forever` del código de Blizzard (se listaron `Blizzard_SharedXML`, `Blizzard_FrameXML`, `Blizzard_ActionBar` y `Blizzard_FrameXMLBase`). Puede estar definido en otro sitio; el visor ya lo crea dentro de un `pcall`.
+- **Teclas en AZERTY**: no se encontró ninguna fuente sobre qué nombre da el juego a cada tecla (letras, fila de números, signos). Indicio indirecto de que los franceses se mueven con ZQSD: [JudgeHype](https://worldofwarcraft.judgehype.com/generalites_controles/). Los perfiles AZERTY y QWERTZ y sus plantillas por defecto descansan en la suposición de que el nombre sigue a la letra impresa.
+- **G502 X**: la [guía de instalación de Logitech](https://logitech.com/assets/66193/3/g502-x-artanis-web-qsg.pdf) numera así: G4 y G5 los laterales del pulgar, G6 el del fondo del pulgar (cambio de DPI), G7 y G8 los de junto al clic izquierdo, G9 el de abajo detrás de la rueda (cambio de perfil), las inclinaciones de la rueda sin número, y el de arriba detrás de la rueda no programable. **Discrepancia**: los nombres que usa RoleBind para los demás botones (G5, G7, G8, G10, G11) salen de capturas de G HUB de un usuario y no coinciden con esa guía; no se ha visto cómo llama G HUB al G9.
+

@@ -38,3 +38,5 @@ First beta.
 - Public API for other addons: `RoleBind.API.v1` (keys of a role or a spell, change and key press events, overlay hints).
 - Entry in the minimap addon menu and a page in the game options.
 - Optional, nothing embedded: LibDataBroker launcher and Masque skins for the overlay icons.
+- The default layout follows the keyboard profile: AZERTY uses A and W for Q and Z, QWERTZ uses Y for Z.
+- G502 X: the button behind the wheel is named G9.

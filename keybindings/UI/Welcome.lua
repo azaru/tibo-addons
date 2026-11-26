@@ -33,7 +33,7 @@ end
 -- Same switch as the Keyboard tab; the tab's key layout is redrawn when it
 -- already exists.
 local function NextKeyboard()
-    RoleBindDB.keyboard = NextId(ns.KEYBOARDS, RoleBindDB.keyboard)
+    ns.SetKeyboard(NextId(ns.KEYBOARDS, RoleBindDB.keyboard))
     if UI.frame then
         if UI.calibrating then
             UI.StopCalibration()

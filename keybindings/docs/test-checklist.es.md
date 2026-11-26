@@ -180,6 +180,9 @@ Avisos
 Visor: opciones
 - [ ] "Tamaño del visor" y "Opacidad del visor" cambian al momento y el visor no salta de sitio más allá de crecer desde su ancla.
 - [ ] "Solo en combate": se oculta fuera de combate y aparece al empezar una pelea; tras `/reload` en combate, aparece.
+- [ ] En combate, el barrido de reutilización sigue saliendo en los iconos y no aparece "RoleBind error overlay" en el chat.
+- [ ] Con Shift pulsado, una tecla que no tiene nada en la capa de Shift sigue lanzando lo de la capa normal (el visor lo enseña así).
+- [ ] Un rol cuyo hechizo aún no has aprendido sale vacío en la pestaña Roles, y se rellena solo al aprenderlo.
 - [ ] Con un enemigo seleccionado fuera de alcance, los iconos de los hechizos con alcance se tiñen de rojo y vuelven al acercarte. En combate, anota si el tinte deja de funcionar.
 
 Próximos hechizos
@@ -200,6 +203,8 @@ Hekili Forever
 Atajos tapados, teclados y mascota
 - [ ] Compartir → "Atajos del juego tapados por RoleBind" lista las teclas de RoleBind que tenían un atajo tuyo (barra de acción 1 a 5, rueda con el zoom…), con el nombre del atajo en el idioma del juego. Anota si sale el nombre interno (p. ej. `ACTIONBUTTON1`) en vez del traducido.
 - [ ] Teclado → la distribución francesa (AZERTY) y la alemana (QWERTZ) se dibujan con las letras en su sitio. Con uno de esos teclados, comprueba que al pulsar una letra se ilumina en el visor la tecla dibujada con esa letra. En AZERTY, "Calibrar teclas" sobre la fila de números: anota qué nombre captura el juego para cada una.
+- [ ] Con la plantilla por defecto sin tocar, cambiar el teclado a francés (AZERTY) mueve Apertura a `A` y Libre 6 y Montura a `W`; al volver a un teclado QWERTY regresan a `Q` y `Z`. Con una plantilla ya modificada, cambiar de teclado no mueve nada.
+- [ ] Ratón G502 X: el botón de abajo detrás de la rueda aparece en G HUB como G9 (anota el nombre si es otro) y, con F7 asignada, funciona.
 - [ ] Cazador o brujo: la pestaña Roles tiene "Mascota ataca" y "Mascota vuelve", y Teclado y Ratón una fila "Mascota". Asignados a una tecla, la mascota ataca a tu objetivo y vuelve a seguirte. Anota si el icono del visor es el de la barra de mascota o una interrogación. En otra clase esos roles no aparecen.
 - [ ] Sacerdote en Forma de las Sombras: Pánico, Autocura y Libre 5 (Renew) salen de la forma y curan. Anota si `/cancelform` no quita la forma.
 - [ ] En una clase que no sea mago ni paladín, la pestaña Roles tiene el botón "Árbol de talentos" con sus tres árboles y nada tapa la lista ni se sale de la ventana (guerrero: dos botones; cazador y brujo: 27 filas). Al elegir un árbol, el chat confirma el paso a Hekili y `/hekili spec` lo marca; anota si "automático" detecta el tuyo.

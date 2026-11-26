@@ -39,9 +39,9 @@ ns.ROLES = {
 -- Blizzard's UI source for 1.60.1 defines both texture globals in
 -- PetActionBar.lua and registers PET_ATTACK and PET_FOLLOW as secure slash
 -- commands (docs/research-phase8.md, part 7).
--- TODO: the "/petattack" and "/petfollow" spellings come from
--- warcraft.wiki.gg in general (the command texts are not in that source);
--- not tried in Forever.
+-- TODO: the "/petattack" and "/petfollow" spellings come from the wiki's
+-- Macro commands page, which is not tagged by client (the command texts are
+-- not in Blizzard's source).
 ns.PET_COMMANDS = {
     pet_attack = { text = "/petattack", name = "Pet: attack", icon = "PET_ATTACK_TEXTURE" },
     pet_back   = { text = "/petfollow", name = "Pet: follow", icon = "PET_FOLLOW_TEXTURE" },

@@ -83,7 +83,6 @@ RoleBindClassData.PRIEST = {
         -- Heals are refused in Shadowform (research-phase7.md, A.3): the
         -- macro leaves the form first, as the druid's do. One `cancelform`
         -- writes the line for the whole key, Desperate Prayer included.
-        -- TODO: that /cancelform drops Shadowform in Forever is not tried.
         panic           = {
             { spell = "DESPERATE_PRAYER", stopcasting = true, cond = "combat" },
             { spell = "FLASH_HEAL", target = "player", cancelform = true },

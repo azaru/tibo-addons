@@ -21,7 +21,12 @@ ns.MICE = ns.MICE or {}
 -- (seen in a user's screenshots): "Scroll Up", "Middle Click", "Mouse Button
 -- 4/5" on the drawing, and G5, G7, G8, G10, G11 in its key list. Places
 -- follow the same drawing.
--- TODO: G HUB's number for the button behind the wheel is not known yet.
+-- The lower button behind the wheel is "Profile cycling (Button G9)" in
+-- Logitech's setup guide and has G9 printed on it; the upper one switches
+-- the wheel mode and cannot be assigned (docs/research-phase8.md, part 8).
+-- TODO: that guide numbers the other buttons differently from the G HUB
+-- screenshots (G6 at the thumb, G7/G8 by the left click, no number for the
+-- tilts); G HUB's own name for this button was not seen.
 ns.MICE.G502X = {
     name = "Logitech G502 X Plus",
     software = "G HUB",
@@ -36,6 +41,6 @@ ns.MICE.G502X = {
         { id = "G8",          label = "G10, by left click (far)",      key = "F12",            ghub = true,  short = "G10",            side = "L", slot = 0, mark = { 22, 38, 10, 22 },      hud = { 1, 0 }, tag = "G10" },
         { id = "TILT_LEFT",   label = "G7, wheel tilt left",           key = "F8",             ghub = true,  short = "G7",             side = "L", slot = 1, mark = { 68, 59, 10, 10 },      hud = { 2, 1 }, tag = "G7" },
         { id = "TILT_RIGHT",  label = "G8, wheel tilt right",          key = "F9",             ghub = true,  short = "G8",             side = "R", slot = 1, mark = { 102, 59, 10, 10 },     hud = { 4, 1 }, tag = "G8" },
-        { id = "G9",          label = "Button behind the wheel",       key = "F7",             ghub = true,  short = "Behind wheel",   side = "R", slot = 4, mark = { 84, 100, 12, 10 },     hud = { 3, 3 }, tag = "Rear" },
+        { id = "G9",          label = "G9, behind the wheel (lower)",  key = "F7",             ghub = true,  short = "G9",             side = "R", slot = 4, mark = { 84, 100, 12, 10 },     hud = { 3, 3 }, tag = "G9" },
     },
 }

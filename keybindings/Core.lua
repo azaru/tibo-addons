@@ -198,7 +198,7 @@ end
 -- Replaces the saved template with the default one.
 function ns.ResetTemplate()
     ns.BackupTemplate()
-    RoleBindDB.template = CopyTable(ns.DEFAULT_TEMPLATE)
+    RoleBindDB.template = ns.DefaultTemplate()
     print(ns.L["RoleBind: key template reset to the default."] .. " "
         .. ns.L["You can undo this in the Share tab (Restore previous layout)."])
     RequestApply()
@@ -206,6 +206,7 @@ end
 
 local function InitDB()
     RoleBindDB = RoleBindDB or {}
+    local fresh = RoleBindDB.template == nil
     RoleBindDB.template = RoleBindDB.template or CopyTable(ns.DEFAULT_TEMPLATE)
     -- Entries of a role that no longer exists (e.g. the old "racial") go.
     for index = #RoleBindDB.template, 1, -1 do
@@ -218,6 +219,9 @@ local function InitDB()
         local locale = GetLocale()
         RoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO"
             or locale == "frFR" and "FR_AZERTY" or locale == "deDE" and "DE_QWERTZ" or "US_ANSI"
+    end
+    if fresh then
+        RoleBindDB.template = ns.DefaultTemplate() -- the default for that keyboard
     end
     RoleBindDB.calibration = RoleBindDB.calibration or {}
     RoleBindDB.minimap = RoleBindDB.minimap or { shown = true, angle = 200 }
@@ -284,7 +288,6 @@ core:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_LOGIN" then
         -- At once, not after the usual delay: on a /reload during a fight the
         -- game may still allow binds at this point.
-        -- TODO: that this window exists in Forever is not confirmed.
         ApplyNow()
         ns.UpdateMinimapButton()
     elseif event == "PLAYER_REGEN_ENABLED" then

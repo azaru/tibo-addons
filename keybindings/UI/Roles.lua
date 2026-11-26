@@ -80,8 +80,7 @@ end
 -- talents have no level and are skipped.
 -- TODO: C_Spell.GetSpellLevelLearned is in Blizzard's API documentation for
 -- 1.60.1 (returns `levelLearned`, a number), but that it answers for a spell not learned yet, and
--- with the level of the rank whose ID is given, is not documented: check
--- with /dump C_Spell.GetSpellLevelLearned(24275) on a low paladin.
+-- with the level of the rank whose ID is given, is not documented.
 local function NextText(role)
     if RoleBindDB.hideNext or not (C_Spell and C_Spell.GetSpellLevelLearned) then
         return nil
@@ -276,7 +275,8 @@ local function CreateRolesPage(page)
     dropText:SetText(L["Or drop a spell or an item here."])
     -- A drag ends in OnReceiveDrag; picking up with a click and clicking
     -- again to drop ends in OnClick.
-    -- TODO: OnReceiveDrag is documented in general, not tagged for Forever.
+    -- TODO: OnReceiveDrag is documented on the wiki (UIHANDLER_OnReceiveDrag),
+    -- without a client tag.
     detail.drop:SetScript("OnReceiveDrag", TakeCursor)
     detail.drop:SetScript("OnClick", TakeCursor)
 

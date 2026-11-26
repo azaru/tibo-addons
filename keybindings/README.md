@@ -50,7 +50,7 @@ These images are layout previews rendered outside the game: coloured squares sta
 
 The keyboard profile only changes the drawing and the key labels. Punctuation keys can be taught to the addon with *Calibrate keys*.
 
-The default layout was placed for WASD. On AZERTY its `Q` and `Z` keys land on the ZQSD movement keys and have to be moved by hand, and the number row has no key names until it is calibrated.
+The default layout follows the keyboard: on AZERTY it uses `A` and `W` where QWERTY has `Q` and `Z`, so nothing lands on the ZQSD movement keys, and on QWERTZ it uses `Y` for `Z`. On AZERTY the number row has no key names until it is calibrated, so the roles on `1` to `5` need a key of your choice.
 
 The game only sees five mouse buttons by itself. For the extra buttons of the G502 X, assign these keys in G HUB (*Assignments → Keys*), in a profile for World of Warcraft. G HUB must be running, and the mouse must not be in on-board memory mode.
 
@@ -61,7 +61,7 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 | Far end of the thumb | G5 | F10 |
 | By left click, near | G11 | F11 |
 | By left click, far | G10 | F12 |
-| Behind the wheel (lower one) | | F7 |
+| Behind the wheel (lower one) | G9 (printed on the button) | F7 |
 
 ## Commands
 
@@ -78,7 +78,7 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 ## Known limits
 
 - Pet abilities (pet attack and follow are roles for hunters and warlocks), ranged weapon shots for warriors and rogues, and several talents that are new in Forever are not in the class tables yet.
-- The default layout is not adapted to AZERTY or QWERTZ (see Supported hardware).
+- AZERTY and QWERTZ support rests on an untested assumption about how the game names keys (see Supported hardware).
 - Spells that need a position or a reagent (Garrote, Shred, Vanish) are bound without checking for it.
 
 ## Reporting a problem

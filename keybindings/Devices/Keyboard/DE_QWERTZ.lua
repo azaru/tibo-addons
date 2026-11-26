@@ -1,7 +1,8 @@
 -- German QWERTZ keyboard layout (ISO). License: GPL-3.0-or-later.
--- TODO: this assumes the game names a key by the character it types, as it
--- does in other versions; not tried in Forever. Y and Z swap places against
--- QWERTY: the default template's Z binds sit next to T here.
+-- TODO: this assumes the game names a key by the character it types; no
+-- source found says so for any client (docs/research-phase8.md, part 8).
+-- `swap`: Y and Z trade places against QWERTY, so the default layout for
+-- this keyboard uses Y where the template says Z (the key under the hand).
 -- Format: see Devices/Keyboard/ES_ISO.lua. Only letters, digits and the named
 -- keys carry a WoW key name; the other keys are captured by calibration.
 local _, ns = ...
@@ -10,6 +11,7 @@ ns.KEYBOARDS = ns.KEYBOARDS or {}
 
 ns.KEYBOARDS.DE_QWERTZ = {
     name = "German (QWERTZ)",
+    swap = { Z = "Y" },
     rows = {
         {
             { "Esc", "ESCAPE" },

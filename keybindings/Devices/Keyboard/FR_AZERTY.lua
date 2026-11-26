@@ -1,9 +1,11 @@
 -- French AZERTY keyboard layout (ISO). License: GPL-3.0-or-later.
 -- TODO: this assumes the game names a key by the character it types (the
--- physical A key reports "A"), as it does in other versions; not tried in
--- Forever. The letters sit where AZERTY prints them. The default template was placed for WASD: on this
--- keyboard its Q and Z land on the ZQSD movement keys, and the player has to
--- move them.
+-- physical A key reports "A"); no source found says so for any client
+-- (docs/research-phase8.md, part 8). The letters sit where AZERTY prints
+-- them.
+-- `swap`: the default template was placed for WASD, so here its Q and Z
+-- would land on the ZQSD movement keys; the default layout for this keyboard
+-- uses the keys at the same physical place instead (A and W).
 -- TODO: which key name the game reports for the unshifted digit row (& é " ...)
 -- is not known, so those keys carry no name and wait for calibration.
 -- Format: see Devices/Keyboard/ES_ISO.lua. Only letters, digits and the named
@@ -14,6 +16,7 @@ ns.KEYBOARDS = ns.KEYBOARDS or {}
 
 ns.KEYBOARDS.FR_AZERTY = {
     name = "French (AZERTY)",
+    swap = { Q = "A", Z = "W" },
     rows = {
         {
             { "Esc", "ESCAPE" },

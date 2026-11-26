@@ -29,7 +29,6 @@ local function IsKnown(id)
     -- higher rank is learned. A lookup by localized name only succeeds for
     -- spells in the spellbook (warcraft.wiki.gg, API types/SpellIdentifier),
     -- whatever the rank.
-    -- TODO: confirm in game that a name lookup fails for unlearned spells.
     local name = SpellName(id)
     return name ~= nil and C_Spell.GetSpellInfo(name) ~= nil
 end
@@ -100,7 +99,6 @@ local GEAR = {
 }
 
 -- What the character is wearing: true, false, or nil when it cannot be read.
--- TODO: the calls are documented for Forever 1.60.1 but not tried in game.
 function ns.DetectGear(kind)
     local ok, has = pcall(GEAR[kind])
     if ok then
@@ -127,7 +125,7 @@ end
 -- Blizzard's API documentation for 1.60.1 confirms the 7th return is
 -- `pointsSpent`, a number, with no description (docs/research-phase8.md, part 7).
 -- TODO: that it counts the talent points in the tree is inferred from the
--- name; none of this is tried in game.
+-- name; no source says so.
 function ns.DetectSpec()
     if not (GetNumSpecializations and C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) then
         return nil
@@ -180,7 +178,6 @@ end
 -- A pet ability (warlock demons): known when the pet's spellbook has it.
 -- Blizzard's API documentation for 1.60.1 has the second argument as the
 -- spell bank, Enum.SpellBookSpellBank.Pet = 1 (docs/research-phase8.md, part 7).
--- TODO: not tried in game.
 local function IsPetSpellKnown(id)
     if C_SpellBook.IsSpellKnown then
         local ok, known = pcall(C_SpellBook.IsSpellKnown, id, 1) -- 1 = pet bank
@@ -483,8 +480,8 @@ end
 -- (docs/research-phase6.md): cut your own cast, stop or start attacking,
 -- leave the form, then the spells. Several /cast lines on one key: the game
 -- casts the first that can be cast (and any that skips the global cooldown).
--- TODO: every command is documented on the wiki in general; that they behave
--- like this in Forever comes from guides, not from a test in game. In
+-- TODO (sources disagree): every command is documented on the wiki in
+-- general; that they behave like this in Forever comes from guides. In
 -- particular the wiki's "Making a macro" page says a failed cast blocks the
 -- lines after it, while the guides rely on the next /cast going off; `first`
 -- is only used where a guide does.

@@ -69,6 +69,45 @@ local function CopyTable(source)
     return copy
 end
 
+-- The default template for a keyboard profile (the active one when left
+-- out). A profile whose letters sit elsewhere names, in `swap`, the key that
+-- is at the physical place the template meant.
+function ns.DefaultTemplate(keyboard)
+    local swap = (ns.KEYBOARDS[keyboard or RoleBindDB.keyboard] or EMPTY).swap or EMPTY
+    local template = CopyTable(ns.DEFAULT_TEMPLATE)
+    for _, entry in ipairs(template) do
+        if entry.key then
+            local prefix, base = entry.key:match("^(.-)([^-]+)$")
+            entry.key = prefix .. (swap[base] or base)
+        end
+    end
+    return template
+end
+
+local function SameTemplate(a, b)
+    if #a ~= #b then
+        return false
+    end
+    for index, entry in ipairs(a) do
+        local other = b[index]
+        if entry.role ~= other.role or entry.key ~= other.key or entry.mouse ~= other.mouse
+            or entry.mod ~= other.mod or entry.target ~= other.target then
+            return false
+        end
+    end
+    return true
+end
+
+-- Switches the keyboard profile. A layout still at the old keyboard's
+-- default follows to the new one's; a layout the player changed stays.
+function ns.SetKeyboard(id)
+    local untouched = SameTemplate(RoleBindDB.template, ns.DefaultTemplate())
+    RoleBindDB.keyboard = id
+    if untouched then
+        RoleBindDB.template = ns.DefaultTemplate()
+    end
+end
+
 local function SlotId(slot)
     return slot.key and ("k:" .. slot.key) or ("m:" .. (slot.mod or "") .. slot.mouse)
 end

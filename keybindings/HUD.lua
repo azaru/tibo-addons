@@ -29,7 +29,7 @@ local MODIFIERS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true }
 -- Game binding commands whose keys are drawn as empty reference cells.
 -- GetBindingKey is tagged for Forever 1.60.1 on warcraft.wiki.gg.
 -- TODO: the command names come from the wiki's BindingID list (current as of
--- 5.3); not confirmed in Forever.
+-- 5.3); no list for Forever was found (docs/research-phase8.md, part 8).
 local MOVEMENT = { "MOVEFORWARD", "MOVEBACKWARD", "STRAFELEFT", "STRAFERIGHT", "TURNLEFT", "TURNRIGHT" }
 
 -- WoW key name -> { x = offset in key units, row = keyboard row }.
@@ -78,7 +78,8 @@ local function Icon(index)
         icon.tex = icon:CreateTexture(nil, "ARTWORK")
         icon.tex:SetAllPoints()
         icon.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        -- TODO: CooldownFrameTemplate is documented, not tried in Forever.
+        -- TODO: CooldownFrameTemplate was not found by name in Blizzard's UI
+        -- source for 1.60.1 (docs/research-phase8.md, part 8); hence the pcall.
         local ok, cooldown = pcall(CreateFrame, "Cooldown", nil, icon, "CooldownFrameTemplate")
         if ok and cooldown then
             cooldown:SetAllPoints()
@@ -205,8 +206,8 @@ end
 -- Blizzard's API documentation for 1.60.1 gives a boolean or nil ("Nil if
 -- range check was invalid") and does not mark it as a secret value
 -- (docs/research-phase8.md, part 7).
--- TODO: not tried in game; the comparison stays inside the pcall in case
--- the result is secret in combat after all.
+-- The comparison stays inside the pcall in case the result is secret in
+-- combat after all.
 local function CheckRange(name)
     return C_Spell.IsSpellInRange(name, "target") == false
 end
@@ -269,7 +270,6 @@ local function UpdateState(icon)
     -- The second result is `insufficientPower` in Blizzard's API
     -- documentation for 1.60.1, not marked as a secret value
     -- (docs/research-phase8.md, part 7).
-    -- TODO: not tried in game.
     local usable, noPower = C_Spell.IsSpellUsable(clause.name)
     SetLook(icon, applies and usable and not waiting, clause.name, applies and noPower and not waiting)
 end
@@ -277,8 +277,7 @@ end
 -- Seen in game: in combat the start time and duration are secret values and
 -- SetCooldown refuses them from addon code. A duration object carries the
 -- same cooldown without exposing the numbers.
--- TODO: both duration calls are listed for Forever 1.60.1 on the wiki; that
--- they are accepted from addon code in combat is not confirmed in game.
+-- Both duration calls are listed for Forever 1.60.1 on the wiki.
 local function SetFromDuration(icon)
     local duration = C_Spell.GetSpellCooldownDuration(icon.spell)
     if duration then
@@ -330,7 +329,7 @@ end
 -- every update of a display; payload[1].actionID is the spell ID of the first
 -- recommendation, nil when there is none. Interrupts and defensives come in
 -- displays of their own unless the player merged them into Primary there.
--- TODO: read in the code, not tried in game.
+-- Read in its code.
 -- Source and ring colour; a later one wins when a key matches several. The
 -- first three are Hekili's displays; other addons add theirs through the
 -- public API (ns.SetHint).
@@ -452,7 +451,7 @@ end
 -- the nine Hekili_<Class> v0.11.0), the same names as the class table's
 -- `specs`.
 -- Hekili keeps the choice in its own settings for this character.
--- TODO: Hekili:SetSpecChoice read in its code, not tried in game.
+-- Hekili:SetSpecChoice was read in its code.
 function ns.TellHekiliSpec(index)
     local _, class = UnitClass("player")
     local data = RoleBindClassData[class]
