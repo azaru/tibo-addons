@@ -7,6 +7,8 @@
 ## SavedVariablesPerCharacter: RoleBindCharDB
 
 Roles.lua
+Locales/enUS.lua
+Locales/esES.lua
 Locale.lua
 ClassData/Rogue.lua
 ClassData/Paladin.lua
@@ -28,4 +30,12 @@ HUD.lua
 Minimap.lua
 Core.lua
 Export.lua
-UI.lua
+UI/Common.lua
+UI/Binding.lua
+UI/Keyboard.lua
+UI/Mouse.lua
+UI/Roles.lua
+UI/Share.lua
+UI/General.lua
+UI/Window.lua
+UI/Welcome.lua
