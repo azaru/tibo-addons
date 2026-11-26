@@ -10,9 +10,10 @@ local HEADER = "RoleBind1"
 local TARGETS = { player = true, focus = true }
 local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true }
 
+-- Writes what this character uses: the account template plus its differences.
 function ns.ExportTemplate()
     local tokens = { HEADER }
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(ns.Template()) do
         local slot = entry.key and ("k:" .. entry.key) or ("m:" .. (entry.mod or "") .. entry.mouse)
         tokens[#tokens + 1] = entry.role .. (entry.target and ("@" .. entry.target) or "") .. "=" .. slot
     end
@@ -21,7 +22,7 @@ end
 
 -- Imported text is untrusted: it is parsed with patterns, never executed.
 local function ParseToken(token)
-    local role, target, kind, value = token:match("^([%a_]+)@?(%a*)=([km]):(.+)$")
+    local role, target, kind, value = token:match("^([%w_]+)@?(%a*)=([km]):(.+)$")
     if not role or not ns.ROLE_SET[role] then
         return nil
     end
@@ -52,7 +53,9 @@ local function ParseToken(token)
     return entry
 end
 
--- Replaces the whole template, or changes nothing and returns nil, reason.
+-- Replaces the whole account template (this character's own differences stay
+-- on top; their count is the second result), or changes nothing and returns
+-- nil, reason.
 function ns.ImportTemplate(text)
     local template, seen = {}, {}
     local first = true
@@ -79,7 +82,7 @@ function ns.ImportTemplate(text)
     if #template == 0 then
         return nil, "the text has no entries"
     end
-    RoleBindDB.template = template
+    ns.SetAccountTemplate(template)
     ns.RequestApply()
-    return #template
+    return #template, ns.CharDiffCount()
 end

@@ -33,9 +33,33 @@ ns.ROLES = {
     "extra_6",
 }
 
+-- Pet commands, as roles of their own for the classes with a pet (hunter and
+-- warlock, see below); no default key. `icon` names the global that
+-- holds the texture the game's pet bar uses.
+-- TODO: /petattack and /petfollow are documented on warcraft.wiki.gg in
+-- general, not tried in Forever; that the two texture globals exist there is
+-- not confirmed either (the overlay shows a question mark without them).
+ns.PET_COMMANDS = {
+    pet_attack = { text = "/petattack", name = "Pet: attack", icon = "PET_ATTACK_TEXTURE" },
+    pet_back   = { text = "/petfollow", name = "Pet: follow", icon = "PET_FOLLOW_TEXTURE" },
+}
+
 ns.ROLE_SET = {}
 for _, role in ipairs(ns.ROLES) do
     ns.ROLE_SET[role] = true
+end
+-- A layout shared by a hunter must import on any class, so the pet roles are
+-- always valid; only the classes with a pet list them.
+-- TODO: that UnitClass answers while the addon files load is not confirmed in
+-- Forever; if it does not, the pet roles are missing from the lists.
+do
+    local _, class = UnitClass("player")
+    for _, role in ipairs({ "pet_attack", "pet_back" }) do
+        ns.ROLE_SET[role] = true
+        if class == "HUNTER" or class == "WARLOCK" then
+            ns.ROLES[#ns.ROLES + 1] = role
+        end
+    end
 end
 
 -- Racial abilities, by the role they serve (spell IDs). A racial is the last
@@ -43,13 +67,23 @@ end
 -- When the class does fill that role, the racial moves to an empty role
 -- (see MovedRacials in Apply.lua).
 -- Which role each one serves is a design choice, not something measured.
--- IDs checked against wowhead.com/forever on 2026-11-24.
--- TODO: Cannibalize and the two Skyborne races are unverified.
+-- IDs checked against wowhead.com/forever on 2026-11-24, except the ones
+-- marked below (docs/research-phase7.md, part B.1).
+-- Cannibalize 20577 (warcraft.wiki.gg and warcrafttavern.com): in Forever it
+-- restores health and mana, so it serves self_heal_ooc. Skyborne races
+-- (method.gg only; the wiki gives the names but no IDs): Walk On Air 1259416
+-- (both factions, a 10 s glide) goes to utility and Skysight 1259686 (Horde,
+-- a movement speed boost) to mobility.
+-- TODO: Read Ley Line 1259705 (Alliance, active) is not bound: what it
+-- regenerates is not clear from the sources. Passives need no key: Touch of
+-- the Grave 1260189 (Tavern), Wind Blessed 1259710 and Elemental Insight
+-- 1259707 (method.gg). The Skyborne IDs have a single source.
 ns.RACIALS = {
     cd_offensive    = { 20572, 20554 }, -- Blood Fury, Berserking
     stun_main       = { 20549 },        -- War Stomp
     panic           = { 7744 },         -- Will of the Forsaken
     defensive_minor = { 20594 },        -- Stoneform
-    mobility        = { 20589 },        -- Escape Artist
-    utility         = { 20580, 20600 }, -- Shadowmeld, Perception
+    mobility        = { 20589, 1259686 }, -- Escape Artist, Skysight
+    utility         = { 20580, 20600, 1259416 }, -- Shadowmeld, Perception, Walk On Air
+    self_heal_ooc   = { 20577 },        -- Cannibalize
 }

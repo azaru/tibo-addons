@@ -6,7 +6,12 @@ local _, ns = ...
 --   key   = <WoW key name, modifiers as ALT-CTRL-SHIFT-KEY>
 -- Optional: target = unit for a generated "/cast [@unit]" macro.
 -- Optional: mod = "SHIFT-" | "CTRL-" | "ALT-" for a mouse entry.
--- The saved copy lives in RoleBindDB.template (account-wide).
+-- The saved copy lives in RoleBindDB.template (account-wide). A character can
+-- differ from it on single slots: RoleBindCharDB.keys[<slot id>] is either a
+-- replacement entry or { none = true, <slot> } ("nothing here"); the slot id
+-- is "k:<WoW key>" or "m:<mod><mouse button id>". Read the layout in effect
+-- through ns.Template() (read-only for callers); every change goes through
+-- the functions below.
 --
 -- Placement assumes WASD movement and a right-handed mouse (a design choice,
 -- not something measured):
@@ -50,3 +55,241 @@ ns.DEFAULT_TEMPLATE = {
     { role = "extra_6",         key = "Z" },
     { role = "interrupt",       mouse = "WHEEL_UP", mod = "SHIFT-", target = "focus" },
 }
+
+local EMPTY = {}
+local NEXT_TARGET = { player = "focus" } -- nil -> player -> focus -> nil
+local version = 0 -- bumped by every change made here
+local state
+
+local function CopyTable(source)
+    local copy = {}
+    for key, value in pairs(source) do
+        copy[key] = type(value) == "table" and CopyTable(value) or value
+    end
+    return copy
+end
+
+local function SlotId(slot)
+    return slot.key and ("k:" .. slot.key) or ("m:" .. (slot.mod or "") .. slot.mouse)
+end
+
+-- First entry of `list` on the slot: the same slot, or the same WoW key (a
+-- mouse button that sends F10 and the keyboard's F10 are one slot).
+local function Find(list, slot)
+    local id, wanted = SlotId(slot), ns.ResolvedKey(slot)
+    for index, entry in ipairs(list) do
+        if SlotId(entry) == id or (wanted and ns.ResolvedKey(entry) == wanted) then
+            return index, entry
+        end
+    end
+end
+
+-- Account template with this character's differences applied. A difference
+-- with a role that no longer exists is ignored; one on a mouse button the
+-- active profile lacks is kept, like the same entry in the account template.
+local function Build(template, keys)
+    local s = { template = template, keys = keys, mouse = RoleBindDB.mouse, wheel = RoleBindDB.invertWheel,
+        version = version, diffs = {}, byKey = {}, count = 0, list = template }
+    for id, diff in pairs(keys or EMPTY) do
+        if (diff.none or ns.ROLE_SET[diff.role]) and (diff.key or diff.mouse) then
+            s.diffs[id] = diff
+            s.count = s.count + 1
+            local resolved = ns.ResolvedKey(diff)
+            if resolved then
+                s.byKey[resolved] = diff
+            end
+        end
+    end
+    if s.count == 0 then
+        return s
+    end
+    -- A replacement takes the place of the account entry it covers.
+    local list, placed = {}, {}
+    for _, entry in ipairs(template) do
+        local diff = s.diffs[SlotId(entry)] or s.byKey[ns.ResolvedKey(entry) or ""]
+        if not diff then
+            list[#list + 1] = entry
+        elseif not placed[diff] then
+            placed[diff] = true
+            if not diff.none then
+                list[#list + 1] = diff
+            end
+        end
+    end
+    local ids = {}
+    for id, diff in pairs(s.diffs) do
+        if not placed[diff] and not diff.none then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        list[#list + 1] = s.diffs[id]
+    end
+    s.list = list
+    return s
+end
+
+-- Cached until the account template, the differences, the mouse profile or
+-- the wheel setting change (the last two change which entries share a key).
+local function State()
+    local keys = RoleBindCharDB.keys
+    if not (state and state.template == RoleBindDB.template and state.keys == keys and state.version == version
+        and state.mouse == RoleBindDB.mouse and state.wheel == RoleBindDB.invertWheel) then
+        state = Build(RoleBindDB.template, keys)
+    end
+    return state
+end
+
+-- The template in effect for this character. Read-only: callers must not
+-- change it or its entries.
+function ns.Template()
+    return State().list
+end
+
+-- This character's difference on the slot ({ none = true } = nothing here),
+-- the account's entry on it, and how many differences there are.
+function ns.CharDiff(slot)
+    local s = State()
+    return s.diffs[SlotId(slot)] or s.byKey[ns.ResolvedKey(slot) or ""]
+end
+
+function ns.AccountEntry(slot)
+    local _, entry = Find(RoleBindDB.template, slot)
+    return entry
+end
+
+function ns.CharDiffCount()
+    return State().count
+end
+
+local function Fresh(slot, role, target)
+    return { role = role, key = slot.key, mouse = slot.mouse, mod = slot.mod, target = target }
+end
+
+local function DropDiff(slot)
+    local id, wanted = SlotId(slot), ns.ResolvedKey(slot)
+    for key, diff in pairs(RoleBindCharDB.keys or EMPTY) do
+        if key == id or (wanted and ns.ResolvedKey(diff) == wanted) then
+            RoleBindCharDB.keys[key] = nil
+        end
+    end
+end
+
+-- Whether `entry` (nil = nothing) is what the account has on the slot.
+local function IsAccountKey(slot, entry)
+    local _, base = Find(RoleBindDB.template, slot)
+    if entry then
+        return base ~= nil and base.role == entry.role and base.target == entry.target
+    end
+    return base == nil
+end
+
+-- Makes `entry` (nil = nothing) this character's choice for the slot; no
+-- difference is kept when it is what the account has.
+local function SetCharSlot(slot, entry)
+    local same = IsAccountKey(slot, entry)
+    DropDiff(slot)
+    if not same then
+        RoleBindCharDB.keys = RoleBindCharDB.keys or {}
+        RoleBindCharDB.keys[SlotId(slot)] = entry or { none = true, key = slot.key, mouse = slot.mouse, mod = slot.mod }
+    end
+    version = version + 1
+end
+
+-- Gives the slot a role (nil: nothing). The key's previous entry goes and its
+-- target is kept; the role's other keys stay. `perChar` stores the change as
+-- this character's difference instead of editing the account template.
+-- Returns true when an account edit hit a slot where this character has its
+-- own key, which keeps winning here.
+function ns.SetSlot(slot, role, perChar)
+    if perChar then
+        local _, shown = Find(ns.Template(), slot)
+        SetCharSlot(slot, role and Fresh(slot, role, shown and shown.target))
+        return false
+    end
+    local index, old = Find(RoleBindDB.template, slot)
+    if index then
+        table.remove(RoleBindDB.template, index)
+    end
+    if role then
+        table.insert(RoleBindDB.template, Fresh(slot, role, old and old.target))
+    end
+    version = version + 1
+    return ns.CharDiff(slot) ~= nil
+end
+
+-- Next target of the slot's entry; same scopes and return value as SetSlot.
+function ns.CycleTarget(slot, perChar)
+    local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
+    if entry then
+        local target = entry.target == nil and "player" or NEXT_TARGET[entry.target]
+        if perChar then
+            SetCharSlot(slot, Fresh(slot, entry.role, target))
+        else
+            entry.target = target
+            version = version + 1
+        end
+    end
+    return not perChar and ns.CharDiff(slot) ~= nil
+end
+
+-- This character goes back to the account's key on that slot.
+function ns.UseAccountKey(slot)
+    DropDiff(slot)
+    version = version + 1
+end
+
+-- Replaces the account template (after the old one is saved for undo).
+function ns.SetAccountTemplate(template)
+    ns.BackupTemplate()
+    RoleBindDB.template = template
+    -- A difference that now equals the account's key is no difference.
+    for id, diff in pairs(RoleBindCharDB.keys or EMPTY) do
+        if IsAccountKey(diff, not diff.none and diff or nil) then
+            RoleBindCharDB.keys[id] = nil
+        end
+    end
+    version = version + 1
+end
+
+-- Undo: one level. The account template goes to RoleBindDB, this
+-- character's differences to RoleBindCharDB; the serial tells which
+-- character's differences belong to the saved account template.
+function ns.BackupTemplate()
+    RoleBindDB.templateBackup = CopyTable(RoleBindDB.template)
+    RoleBindDB.backupSerial = (RoleBindDB.backupSerial or 0) + 1
+    RoleBindCharDB.keysBackup = CopyTable(RoleBindCharDB.keys or EMPTY)
+    RoleBindCharDB.keysBackupSerial = RoleBindDB.backupSerial
+end
+
+function ns.HasBackup()
+    return RoleBindDB.templateBackup ~= nil
+end
+
+-- Swaps the current layout and the saved one, so doing it twice comes back.
+function ns.RestoreTemplate()
+    local backup = RoleBindDB.templateBackup
+    if not backup then
+        return false
+    end
+    -- Roles removed since the backup was made go, as InitDB does.
+    for index = #backup, 1, -1 do
+        if not ns.ROLE_SET[backup[index].role] then
+            table.remove(backup, index)
+        end
+    end
+    RoleBindDB.templateBackup, RoleBindDB.template = RoleBindDB.template, backup
+    if RoleBindCharDB.keysBackup and RoleBindCharDB.keysBackupSerial == RoleBindDB.backupSerial then
+        RoleBindCharDB.keysBackup, RoleBindCharDB.keys = RoleBindCharDB.keys or {}, RoleBindCharDB.keysBackup
+    end
+    version = version + 1
+    return true
+end
+
+-- Drops every difference of this character (after saving them for undo).
+function ns.DropCharDiffs()
+    ns.BackupTemplate()
+    RoleBindCharDB.keys = {}
+    version = version + 1
+end

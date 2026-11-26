@@ -118,6 +118,63 @@ function ns.HasGear(kind)
     return ns.DetectGear(kind) ~= false
 end
 
+-- The talent tree (1..3) with the most points spent, or nil when it cannot
+-- be told: no API, a call that fails, no points spent, or a tie.
+-- warcraft.wiki.gg lists GetNumSpecializations and
+-- C_SpecializationInfo.GetSpecializationInfo for Forever 1.60.1 (the 7th
+-- return is pointsSpent); the legacy GetTalentTabInfo is not listed for
+-- Forever, so it is never used.
+-- TODO: that pointsSpent counts the talent points in the tree is inferred
+-- from the field name, not documented; none of this is tried in game.
+function ns.DetectSpec()
+    if not (GetNumSpecializations and C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) then
+        return nil
+    end
+    local ok, tree = pcall(function()
+        local best, most = nil, 0
+        for index = 1, math.min(GetNumSpecializations(), 3) do
+            local points = select(7, C_SpecializationInfo.GetSpecializationInfo(index))
+            if type(points) ~= "number" then
+                return nil
+            elseif points > most then
+                best, most = index, points
+            elseif points == most then
+                best = nil -- a tie (also while nothing is spent yet)
+            end
+        end
+        return best
+    end)
+    return ok and tree or nil
+end
+
+-- The tree candidates with `spec` are checked against: the per-character
+-- setting (RoleBindCharDB.spec = 1..3) wins over detection. When it is not
+-- known those candidates are skipped, so the table behaves as without them.
+function ns.Spec()
+    return RoleBindCharDB.spec or ns.DetectSpec()
+end
+
+-- The display name of a tree of this class (ClassData `specs`).
+function ns.SpecName(spec)
+    local _, class = UnitClass("player")
+    local data = RoleBindClassData[class]
+    local name = data and data.specs and data.specs[spec]
+    return name and ns.L[name] or tostring(spec)
+end
+
+-- The tree a role's known candidate is waiting for, when the character's
+-- tree is another one or not known: why the role can be empty.
+function ns.NeedsSpec(role)
+    local _, class = UnitClass("player")
+    local data = RoleBindClassData[class]
+    for _, candidate in ipairs(data and data.roles[role] or {}) do
+        if type(candidate) == "table" and candidate.spec and ns.Spec() ~= candidate.spec
+            and ns.IsKnown(data.spells[candidate.spell].id) then
+            return candidate.spec
+        end
+    end
+end
+
 -- A pet ability (warlock demons): known when the pet's spellbook has it.
 -- TODO: the spell bank argument is documented on the wiki, not tried in game.
 local function IsPetSpellKnown(id)
@@ -175,6 +232,12 @@ local function ResolveOwn(role)
 
     local _, class = UnitClass("player")
     local data = RoleBindClassData[class]
+    local command = ns.PET_COMMANDS[role]
+    if command then
+        -- `label` tells a generated command from the player's own macro.
+        return data and data.petAttack
+            and { kind = "macro", text = command.text, name = command.name, label = command.name, icon = _G[command.icon] } or nil
+    end
     local candidates = data and data.roles[role]
     -- Without the shapeshift API every candidate counts as formless.
     local hasForms = GetNumShapeshiftForms and GetShapeshiftFormInfo
@@ -184,7 +247,8 @@ local function ResolveOwn(role)
         local id = data.spells[options.spell].id
         local name = SpellName(id)
         local known = name and (options.pet and IsPetSpellKnown(id) or not options.pet and IsKnown(id))
-        if known and (not options.gear or ns.HasGear(options.gear)) then
+        if known and (not options.gear or ns.HasGear(options.gear))
+            and (not options.spec or ns.Spec() == options.spec) then
             -- Conditions that decide when this candidate is the one cast.
             local form = hasForms and options.form
             local index = form and FormIndex(data, form)
@@ -242,8 +306,10 @@ end
 -- A racial whose own role is taken by a class spell moves to a role that is
 -- empty on this character and has a key, so it is never left without one.
 -- It looks first among roles of its own kind, most reachable key first (a
--- design choice), then the free slots, then the other kinds. Potion and
--- mount are never used: those keys are for items and travel.
+-- design choice), then the free slots, then the other kinds. A utility
+-- racial (Cannibalize, Shadowmeld...) stops at the free slots: it would be a
+-- waste of a combat key. Potion and mount are never used: those keys are for
+-- items and travel.
 local KINDS = {
     reaction = { "interrupt", "stun_main", "cc_quick", "defensive_minor", "panic", "defensive_major", "mobility", "cc_long" },
     rotation = { "cd_offensive", "aoe", "dot", "maintain_buff", "opener", "finisher", "builder" },
@@ -253,7 +319,7 @@ local KINDS = {
 local SEARCH = {
     reaction = { "reaction", "extra", "utility", "rotation" },
     rotation = { "rotation", "extra", "reaction", "utility" },
-    utility  = { "utility", "extra", "reaction", "rotation" },
+    utility  = { "utility", "extra" },
 }
 local KIND_OF = {}
 for kind, roles in pairs(KINDS) do
@@ -264,7 +330,7 @@ end
 
 -- Whether the template gives the role a key on the active devices.
 local function HasKey(role)
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(ns.Template()) do
         if entry.role == role then
             local button = entry.mouse and MouseButton(entry.mouse)
             if entry.key or (button and button.key) then
@@ -327,7 +393,7 @@ ns.ResolveRole = ResolveRole
 -- Each row: { entry, key, keyLabel, action }.
 function ns.Plan()
     local rows = {}
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(ns.Template()) do
         local row = { entry = entry }
         if entry.mouse then
             local button = MouseButton(entry.mouse)

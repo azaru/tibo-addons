@@ -2,6 +2,7 @@
 -- License: GPL-3.0-or-later.
 local ADDON, ns = ...
 
+local L = ns.L
 local PREFIX = "|cff66ccffRoleBind|r: "
 local function Print(msg)
     print(PREFIX .. msg)
@@ -14,6 +15,21 @@ local lastWarning = nil
 local applied = 0          -- binds set by the last apply
 local everApplied = false  -- an apply has succeeded this session
 local errors = {}          -- distinct internal errors seen this session
+
+-- "A key changed" notice. Why the next apply was asked for: a spell or
+-- talent event (spellTrigger, talentTrigger), or anything else (otherTrigger:
+-- the window, a command, gear, a pet, entering the world). The notice only
+-- goes out when it was a spell or talent event alone.
+local spellTrigger, talentTrigger, otherTrigger = false, false, false
+local lastRoles = nil      -- role -> resolved spell name (false: none) at the last apply
+local quietUntil = 0       -- no notice while the world is still settling
+local SPELL_EVENTS = {
+    SPELLS_CHANGED = true, LEARNED_SPELL_IN_SKILL_LINE = true, UPDATE_SHAPESHIFT_FORMS = true,
+    PLAYER_TALENT_UPDATE = true, ACTIVE_TALENT_GROUP_CHANGED = true, CHARACTER_POINTS_CHANGED = true,
+}
+local TALENT_EVENTS = {
+    PLAYER_TALENT_UPDATE = true, ACTIVE_TALENT_GROUP_CHANGED = true, CHARACTER_POINTS_CHANGED = true,
+}
 
 -- Internal errors go to the chat, once each: without this they are silent
 -- unless the player has Lua errors switched on.
@@ -40,6 +56,37 @@ local function RowText(row)
         what = row.action.name
     end
     return ("%s  |cffffd100%s|r  %s"):format(row.keyLabel, role, what)
+end
+
+-- Compares the roles that have a key with the last apply and prints one
+-- line for each whose spell changed. SPELLS_CHANGED fires often and for
+-- nothing, so only the comparison counts. A role that reads empty is only
+-- announced after a talent event (a respec can really do that); otherwise
+-- the old reading is kept, so a half-loaded spellbook does not announce
+-- the spell "coming back" next time.
+local function NoticeChanges(rows, announce, talent)
+    local now, lines = {}, {}
+    for _, row in ipairs(rows) do
+        local role = row.entry.role
+        if row.key and now[role] == nil then
+            now[role] = row.action and row.action.name or false
+            local old = lastRoles and lastRoles[role]
+            if announce and old ~= nil and old ~= now[role] then
+                local name = ns.UI and ns.UI.RoleName and ns.UI.RoleName(role) or role
+                if row.action then
+                    lines[#lines + 1] = L["%s (%s) now casts %s."]:format(row.keyLabel, name, row.action.name)
+                elseif talent then
+                    lines[#lines + 1] = L["%s (%s) now has no spell."]:format(row.keyLabel, name)
+                else
+                    now[role] = old
+                end
+            end
+        end
+    end
+    lastRoles = now
+    for _, line in ipairs(lines) do
+        Print(line)
+    end
 end
 
 local function WarnEmpty(rows)
@@ -96,11 +143,14 @@ local function ApplyNow()
             applied = applied + 1
         end
     end
+    NoticeChanges(rows, spellTrigger and not otherTrigger and RoleBindCharDB.enabled and GetTime() >= quietUntil,
+        talentTrigger)
+    spellTrigger, talentTrigger, otherTrigger = false, false, false
     WarnEmpty(rows)
 end
 
 -- Never applies in combat; bursts of events collapse into one apply.
-local function RequestApply()
+local function QueueApply()
     if InCombatLockdown() then
         WaitForCombat()
         return
@@ -110,7 +160,13 @@ local function RequestApply()
         C_Timer.After(0.5, ApplyNow)
     end
 end
-ns.RequestApply = RequestApply
+
+-- Every request not made by a spell or talent event (see QueueApply).
+local function RequestApply()
+    otherTrigger = true
+    QueueApply()
+end
+ns.RequestApply = function() RequestApply() end
 
 local function CopyTable(source)
     local copy = {}
@@ -141,7 +197,10 @@ end
 
 -- Replaces the saved template with the default one.
 function ns.ResetTemplate()
+    ns.BackupTemplate()
     RoleBindDB.template = CopyTable(ns.DEFAULT_TEMPLATE)
+    print(ns.L["RoleBind: key template reset to the default."] .. " "
+        .. ns.L["You can undo this in the Share tab (Restore previous layout)."])
     RequestApply()
 end
 
@@ -157,7 +216,8 @@ local function InitDB()
     RoleBindDB.mouse = RoleBindDB.mouse or "G502X"
     if not ns.KEYBOARDS[RoleBindDB.keyboard or ""] then
         local locale = GetLocale()
-        RoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO" or "US_ANSI"
+        RoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO"
+            or locale == "frFR" and "FR_AZERTY" or locale == "deDE" and "DE_QWERTZ" or "US_ANSI"
     end
     RoleBindDB.calibration = RoleBindDB.calibration or {}
     RoleBindDB.minimap = RoleBindDB.minimap or { shown = true, angle = 200 }
@@ -246,7 +306,14 @@ core:SetScript("OnEvent", function(_, event, arg1)
         if arg1 == "ActionButtonUseKeyDown" or arg1 == "ACTION_BUTTON_USE_KEY_DOWN" then
             RequestApply()
         end
+    elseif SPELL_EVENTS[event] then
+        spellTrigger = true
+        talentTrigger = talentTrigger or TALENT_EVENTS[event] or false
+        QueueApply()
     else
+        if event == "PLAYER_ENTERING_WORLD" then
+            quietUntil = GetTime() + 5 -- the spellbook may still be filling in
+        end
         RequestApply()
     end
 end)
@@ -260,6 +327,7 @@ core:RegisterEvent("PLAYER_REGEN_DISABLED")
 -- event is an error, hence pcall.
 for _, event in ipairs({
     "ACTIVE_TALENT_GROUP_CHANGED",
+    "CHARACTER_POINTS_CHANGED",
     "PLAYER_TALENT_UPDATE",
     "SPELLS_CHANGED",
     "LEARNED_SPELL_IN_SKILL_LINE",
@@ -292,7 +360,7 @@ local function ExternalSetup()
     for _, button in ipairs(mouse.buttons) do
         if button.ghub then
             any = true
-            print(("  %s%s -> %s"):format(button.num and ("[" .. button.num .. "] ") or "", button.label, button.key))
+            print(("  %s -> %s"):format(button.label, button.key))
         end
     end
     if any then
@@ -343,6 +411,10 @@ SlashCmdList.ROLEBIND = function(msg)
         ns.ToggleUI()
     elseif cmd == "list" then
         List()
+    elseif cmd == "welcome" then
+        if ns.ShowWelcome then
+            ns.ShowWelcome()
+        end
     elseif cmd == "apply" then
         RequestApply()
         if not InCombatLockdown() then
@@ -359,7 +431,7 @@ SlashCmdList.ROLEBIND = function(msg)
     elseif cmd == "debug" then
         Print(("enabled=%s combat=%s pending=%s scheduled=%s binds=%d template=%d"):format(
             tostring(RoleBindCharDB.enabled), tostring(InCombatLockdown()), tostring(pending), tostring(scheduled),
-            applied, #RoleBindDB.template))
+            applied, #ns.Template()))
         Print(("overlay: setting=%s %s"):format(tostring(RoleBindCharDB.hud.shown), ns.HUDStatus()))
         Print(#errors == 0 and "no internal errors this session." or (#errors .. " internal error(s):"))
         for _, message in ipairs(errors) do
