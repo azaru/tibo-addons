@@ -22,6 +22,8 @@ ClassData/Druid.lua
 Devices/Keyboard/ES_ISO.lua
 Devices/Keyboard/US_ANSI.lua
 Devices/Keyboard/UK_ISO.lua
+Devices/Keyboard/FR_AZERTY.lua
+Devices/Keyboard/DE_QWERTZ.lua
 Devices/Mouse/G502X.lua
 Devices/Mouse/Generic5.lua
 Template.lua
