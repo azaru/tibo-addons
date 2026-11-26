@@ -117,8 +117,8 @@ SlashCmdList = {}
 print = function() end
 
 local ns = {}
-for line in io.lines("RoleBind/RoleBind.toc") do
-    if line:match("%.lua$") then assert(loadfile("RoleBind/" .. line))("RoleBind", ns) end
+for line in io.lines("RoleBind.toc") do
+    if line:match("%.lua$") then assert(loadfile(line))("RoleBind", ns) end
 end
 for _, w in ipairs(all) do
     if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, "ADDON_LOADED", "RoleBind") end
