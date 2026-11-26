@@ -13,8 +13,11 @@ You bind keys to *roles* (interrupt, stun, builder, finisher, panic button…) o
 - **Writes the macros for you.** Auto-target and auto-attack on strikes, mouseover-first interrupts, stance dancing for warriors, leaving form before a heal for druids, and long cooldowns guarded against stray presses. No macro slots are used.
 - **Config window** with a keyboard view, a mouse view, the role list and general settings. Assign by clicking or dragging, with Shift / Ctrl / Alt layers.
 - **On-screen overlay** that shows the icon each key would cast right now, with cooldowns, laid out like your keyboard and mouse.
-- **Per-character overrides.** Put any spell, item or your own macro text on a role.
+- **Per-character overrides.** Put any spell, item or your own macro text on a role, and move keys for one character without touching the shared layout.
+- **Works with Hekili Forever.** If that addon is installed, the overlay rings the key of the spell it recommends next.
+- **Open to other addons.** A small public API (`RoleBind.API.v1`, see [docs/api.md](docs/api.md)), an entry in the minimap addon menu and the game options, a LibDataBroker launcher, and Masque skins for the overlay when you have those addons.
 - **Share a layout** as a single line of text (export / import).
+- **Shows what it covers.** The Share tab lists your own game keybinds that sit under a RoleBind key.
 - English and Spanish (esES, esMX) interface.
 
 ![Keyboard tab](docs/preview/keyboard.png)
@@ -33,7 +36,7 @@ These images are layout previews rendered outside the game: coloured squares sta
 
 ## Good to know before you start
 
-- **The mouse wheel stops zooming.** The default layout puts interrupt and stun on wheel up and down. Reassign them in the window if you prefer the zoom.
+- **The mouse wheel stops zooming.** The default layout puts interrupt and stun on wheel up and down. The welcome panel shown on first login can give the wheel back to the zoom.
 - **The default layout assumes** WASD movement, a QWERTY keyboard and a right-handed mouse. Everything can be reassigned.
 - **Nothing changes in combat.** The game forbids it; changes are applied when combat ends.
 - **Potion and mount start empty.** Drag an item onto those roles in the Roles tab.
@@ -42,10 +45,12 @@ These images are layout previews rendered outside the game: coloured squares sta
 
 | | Profiles |
 |---|---|
-| Keyboard | Spanish ISO, English US (ANSI), English UK (ISO) |
+| Keyboard | Spanish ISO, English US (ANSI), English UK (ISO), French (AZERTY), German (QWERTZ) |
 | Mouse | Generic 5-button, Logitech G502 X Plus |
 
 The keyboard profile only changes the drawing and the key labels. Punctuation keys can be taught to the addon with *Calibrate keys*.
+
+The default layout was placed for WASD. On AZERTY its `Q` and `Z` keys land on the ZQSD movement keys and have to be moved by hand, and the number row has no key names until it is calibrated.
 
 The game only sees five mouse buttons by itself. For the extra buttons of the G502 X, assign these keys in G HUB (*Assignments → Keys*), in a profile for World of Warcraft. G HUB must be running, and the mouse must not be in on-board memory mode.
 
@@ -66,13 +71,14 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 | `/rolebind list` | Prints every key with its role and spell |
 | `/rolebind on` / `off` | Turns the binds on or off for this character |
 | `/rolebind hud` | Shows or hides the overlay |
+| `/rolebind welcome` | Opens the welcome panel again |
 | `/rolebind setup` | Lists the keys to assign in the mouse software |
 | `/rolebind debug` | Prints the internal state, for bug reports |
 
 ## Known limits
 
-- Pet abilities, ranged weapon shots for warriors and rogues, and several talents that are new in Forever are not in the class tables yet.
-- Only QWERTY keyboard layouts.
+- Pet abilities (pet attack and follow are roles for hunters and warlocks), ranged weapon shots for warriors and rogues, and several talents that are new in Forever are not in the class tables yet.
+- The default layout is not adapted to AZERTY or QWERTZ (see Supported hardware).
 - Spells that need a position or a reagent (Garrote, Shred, Vanish) are bound without checking for it.
 
 ## Reporting a problem
@@ -81,10 +87,15 @@ Run `/console scriptErrors 1`, reproduce the problem, and include the output of 
 
 ## More
 
+- API for addon authors: [docs/api.md](docs/api.md)
 - Full manual (Spanish): [docs/manual.es.md](docs/manual.es.md)
 - In-game test checklist (Spanish): [docs/test-checklist.es.md](docs/test-checklist.es.md)
 - Research notes and sources for the class tables: [docs/](docs)
 - [Changelog](CHANGELOG.md)
+
+## Building
+
+`tools/build.sh` writes `dist/RoleBind-<version>.zip` with the files the `.toc` lists; `tools/build.sh install <AddOns folder>` also copies the addon into the game. Tagged releases are packaged by the BigWigs packager (`.pkgmeta`, `.github/workflows/release.yml`).
 
 ## License
 

@@ -1,0 +1,8 @@
+# For the BigWigsMods packager (docs/research-phase8.md, part 5).
+package-as: RoleBind
+
+ignore:
+  - docs
+  - tools
+  - dist
+  - tmp
