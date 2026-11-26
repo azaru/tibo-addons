@@ -3,6 +3,9 @@
 ## Notes: Role-based keybinds for every class, applied as override bindings.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
+## IconTexture: Interface\Icons\INV_Misc_Key_03
+## AddonCompartmentFunc: RoleBind_OnAddonCompartmentClick
+## OptionalDeps: Masque
 ## SavedVariables: RoleBindDB
 ## SavedVariablesPerCharacter: RoleBindCharDB
 
@@ -41,3 +44,5 @@ UI/Share.lua
 UI/General.lua
 UI/Window.lua
 UI/Welcome.lua
+API.lua
+Integrations.lua
