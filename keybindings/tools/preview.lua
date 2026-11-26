@@ -10,7 +10,7 @@
 --     knownIds: comma-separated spell IDs the character knows, or "all"
 --     select:   keycap label (e.g. E) or mouse button id (e.g. G7) to select
 --     mouse:    mouse profile id (G502X or GENERIC5)
---     keyboard: keyboard layout id (ES_ISO, US_ANSI or UK_ISO)
+--     keyboard: keyboard layout id (ES_ISO, US_ANSI, UK_ISO, FR_AZERTY or DE_QWERTZ)
 local OUT, LOCALE, CLASS = arg[1] or ".", arg[2] or "enUS", arg[3] or "ROGUE"
 local KNOWN, SELECT, MOUSE = arg[4] or "all", arg[5] or "E", arg[6] or "G502X"
 local KEYBOARD = arg[7] -- nil: the default for the locale
@@ -84,6 +84,9 @@ GameTooltip = Widget("GameTooltip", UIParent); GameTooltip._shown = false
 GetLocale = function() return LOCALE end
 UnitClass = function() return CLASS, CLASS end
 InCombatLockdown = function() return false end
+GetTime = function() return 0 end
+wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+UnitLevel = function() return 30 end
 C_Timer = { After = function(_, fn) fn() end }
 C_Spell = {
     GetSpellInfo = function(x)
@@ -92,6 +95,7 @@ C_Spell = {
         return id and IsKnown(id) and { name = x } or nil
     end,
     GetSpellTexture = function(id) return id end,
+    GetSpellLevelLearned = function(id) return id == 24275 and 44 or 0 end,
     IsSpellUsable = function() return true end,
     GetSpellCooldown = function() return nil end,
 }
@@ -113,6 +117,12 @@ GetCVarBool = function() return false end
 local MOVE_KEYS = { MOVEFORWARD = { "W", "UP" }, MOVEBACKWARD = { "S", "DOWN" }, TURNLEFT = { "A", "LEFT" },
     TURNRIGHT = { "D", "RIGHT" }, STRAFELEFT = { "Q" }, STRAFERIGHT = { "E" } }
 GetBindingKey = function(command) return unpack(MOVE_KEYS[command] or {}) end
+-- The player's own keybinds under RoleBind's keys (the Share tab lists them).
+local OWN_KEYS = { Q = "Strafe Left", E = "Strafe Right", ["1"] = "Action Button 1", ["2"] = "Action Button 2",
+    ["3"] = "Action Button 3", ["4"] = "Action Button 4", ["5"] = "Action Button 5", R = "Reply to Whisper",
+    C = "Toggle Character Pane", V = "Show Nameplates", X = "Sit / Stand", Z = "Sheathe Weapon",
+    MOUSEWHEELUP = "Zoom In", MOUSEWHEELDOWN = "Zoom Out", BUTTON4 = "Toggle Autorun" }
+GetBindingAction = function(key) return OWN_KEYS[key] or "" end
 SlashCmdList = {}
 print = function() end
 
