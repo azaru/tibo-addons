@@ -12,6 +12,10 @@
 --   `gear` ("dagger" or "shield") skips the candidate unless the character
 --   wears it (detected, or set by hand in the Roles tab). The table's
 --   `gear` list names the kinds the class uses, for that selector.
+--   `spec` (1..3) skips the candidate unless the character's talent tree is
+--   that one (the most points spent, or set by hand in the Roles tab); with
+--   the tree unknown the candidate is skipped. The table's `specs` lists the
+--   three tree names, in talent window order, and shows that selector.
 --   Macro options of a candidate, taken from the Forever macro guides
 --   (docs/research-phase6.md):
 --     first       = key or list: spells tried on their own /cast line
@@ -44,18 +48,30 @@
 -- Cross-checked on 2026-11-24 against
 -- method.gg/wow-forever/all-class-spells/rogue, which marks rank 1 entries.
 -- It agrees on every ID below.
--- TODO (method.gg only, not listed): Mutilate 399956, Death Mark 1316709.
 -- Venom is not on method.gg's list.
+-- Death Mark 1316709 (rank 1, level 40, talent) is verified on method.gg
+-- (other ranks 1325756-1325758); the wiki puts it in Subtlety
+-- (docs/research-phase7.md, B.4).
+-- TODO (sources disagree on Mutilate): 399956 is rank 1 on method.gg (1241582
+-- is its rank 2); warcrafttavern.com links 1310707, with no rank. 399956 is
+-- listed as before; not settled.
 -- 2026-11-25 (docs/research-phase5.md): Shank's two IDs are ranks of one
 -- spell (1329283 = rank 1, 1329549 = rank 2, warcraft.wiki.gg); rank 1 is
 -- listed. Mutilate, Death Mark and the talents added then come from
 -- method.gg and the wiki.
 -- TODO: Garrote needs to be behind the target and Vanish needs a reagent
 -- (guides); neither is checked.
+-- TODO (docs/research-phase7.md, A.3; depend on weapon, position or build,
+-- not on the tree): Combat guides use Backstab with a dagger and Sinister
+-- Strike otherwise (the table puts Sinister Strike first); the Assassination
+-- guide says not to use Rupture while the dot role resolves to it.
 
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.ROGUE = {
+    -- Tree names in talent tab order, as Hekili_Rogue v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    specs = { "Assassination", "Combat", "Subtlety" },
     autoAttack = true,
     gear = { "dagger" },
     spells = {

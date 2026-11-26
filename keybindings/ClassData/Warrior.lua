@@ -12,7 +12,12 @@
 -- Cross-checked against method.gg/wow-forever/all-class-spells/warrior, which
 -- marks rank 1 entries; it agrees on every ID below.
 -- Method lists Last Stand as a level 20 spell, not a talent.
--- TODO (no ID found): Impale and other new talents.
+-- Impale (an Arms talent, passive) has no ID seen and needs no key.
+-- TODO (no ID found): other new talents.
+-- docs/research-phase7.md, A.2: Thunder Clap 6343 stops resolving in aoe once
+-- Cleave is known (Cleave comes first) and a Protection warrior wants it kept
+-- up; the guide mentions it as upkeep, not as a filler, so it is the fallback
+-- of extra_5 and aoe is unchanged.
 -- TODO: the shield requirement (`gear = "shield"`: Shield Bash, Shield
 -- Block, Shield Wall, Shield Slam) is the Classic one, not read from a
 -- Forever page.
@@ -22,6 +27,9 @@
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.WARRIOR = {
+    -- Tree names in talent tab order, as Hekili_Warrior v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    specs = { "Arms", "Fury", "Protection" },
     autoAttack = true,
     gear = { "shield" },
     spells = {
@@ -121,7 +129,9 @@ RoleBindClassData.WARRIOR = {
         },
         extra_3         = { { spell = "SLAM", attack = true } },
         extra_4         = { { spell = "SPEARING_STRIKE", attack = true } },
-        extra_5         = { "SWEEPING_STRIKES" },
+        -- Thunder Clap is upkeep for a tank (research-phase7.md, A.2): it takes
+        -- the slot of whoever lacks Sweeping Strikes, an Arms talent.
+        extra_5         = { "SWEEPING_STRIKES", "THUNDER_CLAP" },
         extra_6         = { "DEMORALIZING_SHOUT" },
     },
 }

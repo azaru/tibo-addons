@@ -6,23 +6,35 @@
 -- Classic rank 1 ID).
 -- The hunter has no interrupt: the role holds Scatter Shot (disorient).
 -- Pet abilities are not listed: the spellbook check only sees player spells.
+-- TODO: the only Forever source with pet ability IDs is warcrafttavern.com's
+-- pet families guide (beta tests, no ranks, no word on which are manual);
+-- nothing is bound. Auto Shot 75 (method.gg) and Shoot Crossbow 7919 (a
+-- Classic ID, the wiki) are not bound either; Kill Command is not on any
+-- page read.
 -- Wyvern Sting is on neither the wiki's nor method.gg's Forever list.
 -- Cross-checked against method.gg/wow-forever/all-class-spells/hunter, which
 -- marks rank 1 entries; it agrees on every ID below.
 -- Strider Kick, Sniper Shot, Summon Hawk (new talents) and Tranquilizing
 -- Shot come from the wiki and method.gg; their Wowhead pages were not opened.
--- TODO (sources disagree, not listed): Trueshot Aura is 19506 on Wowhead,
--- 1299346 on method.gg.
+-- Trueshot Aura is a talent with several ranks, not a conflict: 1299346 is
+-- rank 1 (method.gg; 1299348 rank 2, 19506 rank 3, 20905 and 20906 ranks 4
+-- and 5). Listed; no role takes it (docs/research-phase7.md, B.4).
+-- A.3: Raptor Strike stops resolving in builder once Arcane Shot is known;
+-- the Survival guide uses it in melee range, so it is also the fallback of
+-- extra_2 for a hunter without Strider Kick.
 -- 2026-11-25 (docs/research-phase5.md): Strider Kick is a plain melee
 -- strike, not an interrupt.
--- TODO (sources disagree): Intimidation (19577) reads as a crit buff on its
--- Wowhead Forever page and as a 3 s pet stun (plus crit) on the wiki, whose
--- page may be out of date. It is in stun_main on the wiki's word; check in
--- game.
+-- TODO (sources disagree): Intimidation (19577, rank 1, level 30, talent):
+-- Blizzard and the Tavern hunter guide say a guaranteed pet crit only, the
+-- Tavern Beast Mastery guide adds a stun, and so did the wiki. It stays in
+-- stun_main; check in game.
 
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.HUNTER = {
+    -- Tree names in talent tab order, as Hekili_Hunter v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    specs = { "Beast Mastery", "Marksmanship", "Survival" },
     petAttack = true, -- attack macros also send the pet
     autoAttack = true,
     spells = {
@@ -60,6 +72,7 @@ RoleBindClassData.HUNTER = {
         INTIMIDATION          = { id = 19577, talent = true },
         BESTIAL_WRATH         = { id = 19574, talent = true },
         SCATTER_SHOT          = { id = 19503, talent = true },
+        TRUESHOT_AURA         = { id = 1299346, talent = true }, -- rank 1 (method.gg)
         STRIDER_KICK          = { id = 1317257, talent = true },
         SNIPER_SHOT           = { id = 1310687, talent = true },
         SUMMON_HAWK           = { id = 1293241, talent = true },
@@ -94,7 +107,9 @@ RoleBindClassData.HUNTER = {
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
         extra_1         = { { spell = "SNIPER_SHOT", attack = true }, { spell = "MONGOOSE_BITE", attack = true } },
-        extra_2         = { { spell = "STRIDER_KICK", attack = true } },
+        -- Raptor Strike never resolves in builder (Arcane Shot comes first);
+        -- the Survival guide uses it in melee (research-phase7.md, A.3).
+        extra_2         = { { spell = "STRIDER_KICK", attack = true }, { spell = "RAPTOR_STRIKE", attack = true } },
         extra_3         = { { spell = "SUMMON_HAWK", attack = true } },
         extra_4         = { "IMMOLATION_TRAP" },
         extra_5         = { { spell = "TRANQUILIZING_SHOT", stopcasting = true }, "VIPER_STING" },

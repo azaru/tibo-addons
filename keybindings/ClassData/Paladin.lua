@@ -10,9 +10,20 @@
 --   * Seal of Righteousness: 21084 on Wowhead, 20154 on method.gg. Both are
 --     listed as candidates, since either resolves to the same spell name.
 --   * Holy Shock: 20473 on Wowhead, 1311606 on method.gg (unassigned).
--- TODO (method.gg only, not listed): Seal of Fury 1311649, Seal of Wisdom
--- 20166, Summon Warhorse 13819 / 1279399, Summon Charger 23214 / 1296534,
--- new talents Oath of Light, Swift Judgement, Templar's Bulwark, Light's Vigil.
+-- 2026-11-25 (docs/research-phase7.md): Seal of Fury 1311649 (rank 1, level
+-- 10, not a talent: method.gg, Blizzard, Tavern) is the tank seal and goes
+-- first in maintain_buff for the Protection tree (`spec = 2`). `specs` names
+-- the trees for the Roles tab selector. Seal of Wisdom and the mounts are
+-- listed (method.gg).
+-- TODO: the 1/2/3 order is the Classic one (every source agrees, none says
+-- "Forever's window"); check with the selector and in game.
+-- TODO (method.gg only, function not checked, not listed): the talents Oath
+-- of Light 1328548, Swift Judgement 1310994, Light's Vigil 1310911.
+-- TODO: Seal of Command (20375) is `talent = true` on a search summary only;
+-- method.gg marks rank 1 as "not a talent". If it is a base spell,
+-- maintain_buff picks it for every tree: check with a non-Retribution
+-- paladin of level 20 or more.
+-- TODO: Holy has no seal prescribed (Blizzard); nothing is set for it.
 -- 2026-11-25 (docs/research-phase5.md): Holy Shock 1311606 is rank 1
 -- (20473 is rank 2, level 40). Hammer of Justice is a stun, Repentance an
 -- incapacitate, Cleanse a dispel, Blessing of Protection an immunity and
@@ -23,6 +34,7 @@ RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.PALADIN = {
     autoAttack = true,
+    specs = { "Holy", "Protection", "Retribution" },
     spells = {
         HAMMER_OF_JUSTICE      = { id = 853 },
         REPENTANCE             = { id = 20066, talent = true },
@@ -43,6 +55,7 @@ RoleBindClassData.PALADIN = {
         SEAL_OF_JUSTICE        = { id = 20164 },
         SEAL_OF_LIGHT          = { id = 20165 },
         SEAL_OF_COMMAND        = { id = 20375, talent = true },
+        SEAL_OF_FURY           = { id = 1311649 }, -- rank 1 (method.gg); 1311656 rank 2, 20163 rank 3
         EXORCISM               = { id = 879 },
         HAMMER_OF_WRATH        = { id = 24275 },
         CONSECRATION           = { id = 26573 },
@@ -81,8 +94,10 @@ RoleBindClassData.PALADIN = {
         -- In Forever Judgement skips the global cooldown and keeps the seal
         -- (guides), so it rides along with every strike.
         builder         = { { spell = "HOLY_STRIKE", first = "JUDGEMENT" } },
-        finisher        = { "JUDGEMENT" },
-        maintain_buff   = { "SEAL_OF_COMMAND", "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
+        -- The execute is the finisher; Judgement already rides along with the
+        -- builder, and holds the key until Hammer of Wrath is learned (44).
+        finisher        = { { spell = "HAMMER_OF_WRATH", first = "JUDGEMENT" }, "JUDGEMENT" },
+        maintain_buff   = { { spell = "SEAL_OF_FURY", spec = 2 }, "SEAL_OF_COMMAND", "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
         dot             = { { spell = "EXORCISM", first = "JUDGEMENT" } },
         -- Guides: Seal of the Crusader before the pull, then Judgement.
         opener          = { "SEAL_OF_THE_CRUSADER" },
@@ -94,7 +109,9 @@ RoleBindClassData.PALADIN = {
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
         extra_1         = { "HOLY_SHOCK" },
-        extra_2         = { { spell = "HAMMER_OF_WRATH", first = "JUDGEMENT" } },
+        -- Hammer of Wrath moved to the finisher; the tank's threat buff takes
+        -- the slot for the Protection tree, and it stays empty for the others.
+        extra_2         = { { spell = "RIGHTEOUS_FURY", spec = 2 } },
         extra_3         = { { spell = "BLESSING_OF_PROTECTION", mouseover = "help" } },
         extra_4         = { { spell = "BLESSING_OF_KINGS", mouseover = "help" }, { spell = "BLESSING_OF_MIGHT", mouseover = "help" } },
         extra_5         = { { spell = "HOLY_SHIELD", gear = "shield" }, "HOLY_WRATH" },

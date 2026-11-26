@@ -70,7 +70,7 @@ Seis roles sin función propia (`extra_1` … `extra_6`). Cada clase los rellena
 | Pícaro | Shank | Ghostly Strike → Riposte | Death Mark | Premeditation (sigilo) → Preparation | Distract | (vacío) |
 | Guerrero | Sunder Armor | Overpower | Slam | Spearing Strike | Sweeping Strikes | Revenge (defensiva) → Demoralizing Shout |
 | Cazador | Sniper Shot → Mongoose Bite | Strider Kick | Summon Hawk | Immolation Trap | Tranquilizing Shot → Viper Sting | Flare → Scare Beast |
-| Paladín | Holy Shock | Hammer of Wrath | Blessing of Protection | Blessing of Kings → Might | Holy Shield (escudo) → Holy Wrath | Divine Favor → Seal of Wisdom |
+| Paladín | Holy Shock | Righteous Fury solo en Protección (Hammer of Wrath pasó al rematador, 2026-11-25) | Blessing of Protection | Blessing of Kings → Might | Holy Shield (escudo) → Holy Wrath | Divine Favor → Seal of Wisdom |
 | Chamán | Windfury Weapon → Rockbiter | Water Shield | Windfury Totem → Strength of Earth | Totemic Call → Totemic Recall | Tremor Totem | Healing Stream → Mana Spring |
 | Druida | felino: Shred · oso: Demoralizing Roar · resto: Faerie Fire | felino: Shifting Power · oso: Growl · resto: Thorns | felino: Rip · oso: Enrage · resto: Insect Swarm | felino: Cower · oso: Challenging Roar · resto: Innervate | Remove Curse → Abolish Poison | Hibernate → Soothe Animal |
 | Mago | Arcane Blast → Scorch | Ice Lance → Arcane Missiles | Arcane Wrath → Cone of Cold | Blizzard → Flamestrike | Cold Snap → Frost Ward | Arcane Intellect |
@@ -119,7 +119,7 @@ Qué hacen las habilidades nuevas de Forever, según la wiki:
 
 Son observaciones razonables que no se han aplicado, con el motivo:
 
-- **El addon no conoce la rama de talentos.** El `builder` del mago sigue siendo Frostbolt aunque seas Arcano; Arcane Blast queda en Libre 1. Igual con Water Shield frente a Lightning Shield en el chamán.
+- *(Resuelto en parte el 2026-11-25: ver [research-phase7.md](research-phase7.md); el mago y el paladín ya distinguen la rama, y Libre 1 del mago pasa a ser Scorch.)* **El addon no conocía la rama de talentos.** El `builder` del mago sigue siendo Frostbolt aunque seas Arcano; Arcane Blast queda en Libre 1. Igual con Water Shield frente a Lightning Shield en el chamán.
 - **Condiciones que no se pueden comprobar**: estar detrás del objetivo (Shred, Garrote, Pounce, Ravage), tener un tótem de fuego puesto (Fire Nova), tener tu Immolate en el objetivo (Conflagrate), objetivo congelado (Ice Lance), reactivo en las bolsas (Vanish).
 - **Roles que la clase no tiene de verdad** y se cubren con lo más parecido: `interrupt` del cazador (Scatter Shot) y del paladín (Hammer of Justice); `cc_long` del chamán (Earthbind Totem); `cc_quick` del chamán (Frost Shock).
 - **Asignaciones discutibles que se dejan**: Victory Rush como `self_heal_ooc` del guerrero (golpe con 30 s de reutilización), Drain Life como `self_heal_ooc` del brujo (necesita un enemigo), Fade como `defensive_minor` del sacerdote (solo reduce amenaza), Presence of Mind e Inner Focus como `cd_offensive`, Holy Strike como `builder` del paladín (10 s de reutilización), Grounding Totem como `defensive_major`.

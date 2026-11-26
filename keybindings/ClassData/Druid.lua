@@ -21,6 +21,11 @@
 -- is the bear finisher and Lacerate the bear dot; Shred, Shifting Power
 -- and the bear upkeep buttons go to the free slots.
 -- TODO: Shred, Pounce and Ravage need to be behind the target; not checked.
+-- TODO (docs/research-phase7.md, A.3; position, not tree): the Feral guide
+-- builds with Shred and falls back to Claw when it cannot get behind; the
+-- table has Claw first and Shred in extra_1.
+-- TODO (sources disagree): Lacerate 1328617 is a talent on method.gg and a
+-- base level 42 ability for Blizzard; `talent = true` works either way.
 
 RoleBindClassData = RoleBindClassData or {}
 
@@ -28,6 +33,10 @@ local BEAR = { "DIRE_BEAR_FORM", "BEAR_FORM" }
 local CAT = "CAT_FORM"
 
 RoleBindClassData.DRUID = {
+    -- Tree names in talent tab order, as Hekili_Druid v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    -- Hekili splits tree 2 into "feral" and "guardian"; only the first is passed.
+    specs = { "Balance", "Feral", "Restoration" },
     autoAttack = true,
     spells = {
         WRATH                 = { id = 5176 },

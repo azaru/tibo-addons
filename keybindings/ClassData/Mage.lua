@@ -8,15 +8,23 @@
 -- The entries marked "method.gg only" were not opened on Wowhead.
 -- The mage has no stun and no damage-over-time spell: those roles stay empty.
 -- Ice Block is 11958 on both sources (the wiki gives that ID to Cold Snap).
--- TODO (no ID found, not listed): Missile Barrage.
+-- Missile Barrage (400588) is a talent proc, not a spell that is cast: no key
+-- (docs/research-phase7.md, B.4).
 -- 2026-11-25 (docs/research-phase5.md): Arcane Blast 400574 is rank 1
 -- (1239696 and 1239697 are higher ranks), so it is listed now.
--- TODO: the builder is Frostbolt for every spec; an Arcane mage has to put
--- Arcane Blast there by hand (the addon does not know the spec).
+-- 2026-11-25 (docs/research-phase7.md, A.1 and A.2): the builder follows the
+-- Forever guides: Fireball for the Fire tree (`spec = 2`, first so that the
+-- selector always wins), else Arcane Blast (a talent) if known, else
+-- Frostbolt. `specs` names the trees, in the order of the
+-- talent window, for the Roles tab selector.
+-- TODO: the 1/2/3 order is the Classic one (every source agrees, none says
+-- "Forever's window"); check with the selector and in game. Frostfire Bolt
+-- 401502 is the guides' alternative Fire main spell: not bound.
 
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.MAGE = {
+    specs = { "Arcane", "Fire", "Frost" },
     spells = {
         SHOOT = { id = 5019 }, -- wand; ID from the wiki's Wowhead link, not opened
         FIREBALL            = { id = 133 },
@@ -67,7 +75,7 @@ RoleBindClassData.MAGE = {
         mobility        = { { spell = "BLINK", stopcasting = true } },
         cc_long         = { { spell = "POLYMORPH", mouseover = "harm" } },
         defensive_minor = { { spell = "MANA_SHIELD", toggle = true } },
-        builder         = { "FROSTBOLT", "FIREBALL" },
+        builder         = { { spell = "FIREBALL", spec = 2 }, "ARCANE_BLAST", "FROSTBOLT", "FIREBALL" },
         finisher        = { { spell = "FIRE_BLAST", stopcasting = true } },
         maintain_buff   = { "MAGE_ARMOR", "ICE_ARMOR", "FROST_ARMOR" },
         opener          = { "PYROBLAST", "FIREBALL" },
@@ -82,7 +90,7 @@ RoleBindClassData.MAGE = {
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
-        extra_1         = { "ARCANE_BLAST", "SCORCH" },
+        extra_1         = { "SCORCH" },
         extra_2         = { "ICE_LANCE", { spell = "ARCANE_MISSILES", channel = true } },
         extra_3         = { "ARCANE_WRATH", "CONE_OF_COLD" },
         extra_4         = { "BLIZZARD", "FLAMESTRIKE" },

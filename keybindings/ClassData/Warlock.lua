@@ -7,19 +7,31 @@
 -- The warlock's own kit has no interrupt, stun, movement spell or offensive
 -- cooldown. The interrupt is the Felhunter's Spell Lock (19244, the Classic
 -- rank 1 ID, not verified for Forever), cast by name as the macro guides do;
--- it only resolves while that pet is out. Seduction 6358, Sacrifice 7812 and
--- Devour Magic 19505 are not listed.
+-- it only resolves while that pet is out.
+-- TODO: pet abilities stay unlisted. warcrafttavern.com's guides link Devour
+-- Magic 19736, Sacrifice 19443 and Seduction 6358 (no ranks); Spell Lock is
+-- 19244 here and 19647 there, both Classic IDs. None is seen on a Forever
+-- page (docs/research-phase7.md, B.3).
 -- Cross-checked against method.gg/wow-forever/all-class-spells/warlock, which
 -- marks rank 1 entries; it agrees on every ID below. The entries marked
 -- "method.gg only" were not opened on Wowhead.
 -- 2026-11-25 (docs/research-phase5.md): Conflagrate's two IDs are ranks
 -- of one spell (1293817 = rank 1), so it is listed now.
+-- 2026-11-25 (docs/research-phase7.md, A.2): Wrack 1316697 (a level 40
+-- Affliction talent, method.gg) is the Affliction filler, so it goes before
+-- Shadow Bolt in builder.
 -- TODO: Conflagrate needs your Immolate on the target; not checked. Drain
 -- Life as self_heal_ooc needs an enemy target.
+-- TODO (A.3, build, not tree): Demonology fire builds use Searing Pain and
+-- Immolate, shadow builds Shadow Bolt; builder gives Incinerate then Shadow
+-- Bolt either way.
 
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.WARLOCK = {
+    -- Tree names in talent tab order, as Hekili_Warlock v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    specs = { "Affliction", "Demonology", "Destruction" },
     petAttack = true, -- attack macros also send the pet
     spells = {
         SHOOT = { id = 5019 }, -- wand; ID from the wiki's Wowhead link, not opened
@@ -71,7 +83,7 @@ RoleBindClassData.WARLOCK = {
         panic           = { { spell = "HOWL_OF_TERROR", stopcasting = true } },
         cc_long         = { { spell = "FEAR", mouseover = "harm" } },
         defensive_minor = { "SHADOW_WARD" },
-        builder         = { "INCINERATE", "SHADOW_BOLT" },
+        builder         = { "INCINERATE", "WRACK", "SHADOW_BOLT" },
         finisher        = { "SHADOWBURN" },
         maintain_buff   = { "DEMON_ARMOR", "DEMON_SKIN" },
         dot             = { "CORRUPTION" },

@@ -18,10 +18,17 @@
 -- 2026-11-25 (docs/research-phase5.md): Rage of the Farseer (wiki: +30%
 -- attack speed, 3 min) fills cd_offensive.
 -- TODO: Fire Nova needs a Fire totem already down; that is not checked.
+-- TODO (docs/research-phase7.md, A.2): Elemental's defining spell is Lava
+-- Burst 408490, seen only in a warcrafttavern.com guide link (no rank, not on
+-- method.gg); not listed until a second source shows it. It would be a talent
+-- (31 points, Blizzard) in front of Lightning Bolt in builder.
 
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.SHAMAN = {
+    -- Tree names in talent tab order, as Hekili_Shaman v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    specs = { "Elemental", "Enhancement", "Restoration" },
     autoAttack = true,
     spells = {
         LIGHTNING_BOLT          = { id = 403 },

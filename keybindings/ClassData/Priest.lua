@@ -7,11 +7,16 @@
 -- The priest has no stun and no movement spell: those roles stay empty.
 -- Cross-checked against method.gg/wow-forever/all-class-spells/priest, which
 -- marks rank 1 entries; it agrees on every ID below.
--- TODO (IDs from method.gg only, Wowhead page not opened, not listed):
--- Shadow Word: Death 1309595, Penance 402174, Prayer of Mending 401859,
--- and the new racial spells Divine Grace 1277370, Dark Sacrifice 1277324,
--- Confounding Flash 1277455, Contingency Plan 1277462, Chastise 1277331.
--- TODO: Feedback is listed as 13896, but its page also mentions 6347.
+-- Shadow Word: Death 1309595, Penance 402174 and Prayer of Mending 401859 are
+-- rank 1 on method.gg (docs/research-phase7.md, B.4); Prayer of Mending is
+-- listed, no role takes it.
+-- TODO (IDs from method.gg only, function not checked, not listed): the new
+-- racial spells Divine Grace 1277370, Dark Sacrifice 1277324, Confounding
+-- Flash 1277455, Contingency Plan 1277462, Chastise 1277331.
+-- TODO: Feedback is listed as 13896 (method.gg, rank 1), but a Wowhead page
+-- also showed 6347; not settled.
+-- docs/research-phase7.md, A.3 (a state, not a tree): in Shadowform heals
+-- cannot be cast, so the heal keys leave the form first (`cancelform`).
 -- 2026-11-25 (docs/research-phase5.md): Devouring Plague, Shadow Word:
 -- Death and Vampiric Embrace are every-fight Shadow spells and go to the
 -- free slots. Shadow Word: Death hurts the caster when the target survives.
@@ -19,6 +24,9 @@
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.PRIEST = {
+    -- Tree names in talent tab order, as Hekili_Priest v0.11.0 lists them. No
+    -- candidate depends on the tree here: the selector only feeds Hekili.
+    specs = { "Discipline", "Holy", "Shadow" },
     spells = {
         SHOOT                = { id = 5019 }, -- wand; ID from the wiki's Wowhead link, not opened
         POWER_WORD_FORTITUDE = { id = 1243 },
@@ -63,6 +71,7 @@ RoleBindClassData.PRIEST = {
         POWER_INFUSION       = { id = 10060, talent = true },
         HOLY_NOVA            = { id = 15237, talent = true },
         SHADOW_WORD_DEATH = { id = 1309595 }, -- new in Forever, method.gg + wiki
+        PRAYER_OF_MENDING = { id = 401859 }, -- rank 1 (method.gg)
         PENANCE = { id = 402174, talent = true }, -- new in Forever, method.gg + wiki
     },
     roles = {
@@ -71,9 +80,13 @@ RoleBindClassData.PRIEST = {
         defensive_major = { { spell = "POWER_WORD_SHIELD", target = "player", stopcasting = true } },
         -- Desperate Prayer (a long cooldown) only in combat; out of combat
         -- the key is a plain Flash Heal on yourself.
+        -- Heals are refused in Shadowform (research-phase7.md, A.3): the
+        -- macro leaves the form first, as the druid's do. One `cancelform`
+        -- writes the line for the whole key, Desperate Prayer included.
+        -- TODO: that /cancelform drops Shadowform in Forever is not tried.
         panic           = {
             { spell = "DESPERATE_PRAYER", stopcasting = true, cond = "combat" },
-            { spell = "FLASH_HEAL", target = "player" },
+            { spell = "FLASH_HEAL", target = "player", cancelform = true },
         },
         cc_long         = { { spell = "SHACKLE_UNDEAD", mouseover = "harm" } },
         defensive_minor = { { spell = "FADE", stopcasting = true } },
@@ -86,8 +99,8 @@ RoleBindClassData.PRIEST = {
         cd_offensive    = { "POWER_INFUSION", "INNER_FOCUS" },
         utility         = { "DISPEL_MAGIC" },
         self_heal_ooc   = {
-            { spell = "HEAL", target = "player" },
-            { spell = "LESSER_HEAL", target = "player" },
+            { spell = "HEAL", target = "player", cancelform = true },
+            { spell = "LESSER_HEAL", target = "player", cancelform = true },
         },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
@@ -96,7 +109,7 @@ RoleBindClassData.PRIEST = {
         extra_2         = { { spell = "SHADOW_WORD_DEATH", stopcasting = true } },
         extra_3         = { "VAMPIRIC_EMBRACE" },
         extra_4         = { "SHADOWFORM", "PENANCE" },
-        extra_5         = { { spell = "RENEW", target = "player" } },
+        extra_5         = { { spell = "RENEW", target = "player", cancelform = true } },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
         extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "POWER_WORD_FORTITUDE", mouseover = "help" } },
