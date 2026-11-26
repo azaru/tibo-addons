@@ -24,7 +24,9 @@ local function Place()
 end
 
 -- While dragging, the button follows the cursor around the minimap edge.
--- TODO: GetCursorPosition and GetEffectiveScale were not looked up for Forever.
+-- GetCursorPosition is tagged for Forever on warcraft.wiki.gg (it ignores
+-- the UI scale, hence the division) and GetEffectiveScale is in Blizzard's
+-- frame API documentation for 1.60.1.
 local function FollowCursor()
     local scale = Minimap:GetEffectiveScale()
     local cursorX, cursorY = GetCursorPosition()

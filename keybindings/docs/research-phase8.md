@@ -58,3 +58,26 @@ No apareció ningún addon que asigne teclas por rol entre clases. Lo más cerca
 - Entrada en el menú de addons del minimapa y página en los ajustes del juego.
 - Sin incrustar nada: lanzador de LibDataBroker y aspecto de Masque solo cuando el jugador los tiene.
 - LibEditMode no se usa: su modelo es ir incrustada, su licencia no es libre y el visor ya se mueve arrastrando.
+
+## 7. Comprobación de los `TODO` contra el código de Blizzard
+
+Hecha el 2026-11-26 leyendo ficheros sueltos de la rama `forever` de [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source/tree/forever) (carpeta `Interface/AddOns`) y páginas de warcraft.wiki.gg. Las citas llegaron resumidas por la herramienta de lectura, así que pueden estar ligeramente parafraseadas. "Presente" significa que está en el código o la documentación de Blizzard para 1.60.1, no que se haya probado en el juego.
+
+| Qué | Resultado | Dónde |
+|---|---|---|
+| `SetClampedToScreen`, `SetToplevel`, `GetEffectiveScale` | Presentes | `Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua` |
+| `GetCursorPosition`, `GetBindingAction(tecla[, checkOverride])`, `GetBindingKey`, `SecureCmdOptionParse`, `SetOverrideBindingClick`, `ClearOverrideBindings` | Presentes, etiquetados para Forever | wiki |
+| `GetBindingAction` sin `checkOverride` | Solo consulta los atajos propios del jugador; devuelve `""` si no hay | [wiki](https://warcraft.wiki.gg/wiki/API_GetBindingAction) |
+| `C_Spell.IsSpellInRange` | Devuelve booleano o `nil`; no marcado como secreto | `SpellDocumentation.lua` |
+| `C_Spell.IsSpellUsable` | Devuelve `isUsable`, `insufficientPower`; no marcados como secretos | `SpellDocumentation.lua` |
+| `C_Spell.GetSpellLevelLearned`, `GetSpellCooldownDuration`, `GetSpellTexture`, `GetSpellInfo` (acepta nombre) | Presentes | `SpellDocumentation.lua` |
+| `C_SpellBook.IsSpellKnown(spellID, spellBank)`; `Enum.SpellBookSpellBank.Pet = 1` | Presentes | `SpellBookDocumentation.lua`, `SpellBookConstantsDocumentation.lua` |
+| `C_SpecializationInfo.GetSpecializationInfo` | El 7.º valor es `pointsSpent` (número), sin descripción | `SpecializationInfoDocumentation.lua` |
+| `GetNumSpecializations` | Global, etiquetado para Forever | [wiki](https://warcraft.wiki.gg/wiki/API_GetNumSpecializations) |
+| `PET_ATTACK_TEXTURE`, `PET_FOLLOW_TEXTURE` | Presentes (`Ability_GhoulFrenzy`, `Ability_Tracking`) | `Blizzard_ActionBar/Shared/PetActionBar.lua` |
+| Comandos de mascota, `CANCELFORM`, `STARTATTACK`, `STOPATTACK`, `STOPCASTING` | Registrados como comandos seguros; el texto (`/petattack`…) no está en ese código | `Blizzard_ChatFrameBase/Shared/SlashCommands.lua` |
+| Menú de addons | Se carga para Forever; llama a la función con el nombre del addon y el botón | `Blizzard_Minimap` |
+| `Settings.RegisterCanvasLayoutCategory`, `RegisterAddOnCategory` | Presentes; la primera devuelve la categoría | `Blizzard_Settings_Shared/Blizzard_Settings.lua` |
+
+**Sin verificar**: `OnReceiveDrag`, `CooldownFrameTemplate`, los nombres de los comandos de atajo (`MOVEFORWARD`…) y los textos `BINDING_NAME_*` (no están en ese repositorio), `/targetenemy` (solo se vio `TARGET_NEAREST_ENEMY`), `IsShiftKeyDown` y hermanas (solo por la página de `IsModifierKeyDown`), `GetTalentTabInfo` en Forever, y si `UnitClass` responde durante la carga.
+

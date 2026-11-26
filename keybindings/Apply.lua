@@ -124,8 +124,10 @@ end
 -- C_SpecializationInfo.GetSpecializationInfo for Forever 1.60.1 (the 7th
 -- return is pointsSpent); the legacy GetTalentTabInfo is not listed for
 -- Forever, so it is never used.
--- TODO: that pointsSpent counts the talent points in the tree is inferred
--- from the field name, not documented; none of this is tried in game.
+-- Blizzard's API documentation for 1.60.1 confirms the 7th return is
+-- `pointsSpent`, a number, with no description (docs/research-phase8.md, part 7).
+-- TODO: that it counts the talent points in the tree is inferred from the
+-- name; none of this is tried in game.
 function ns.DetectSpec()
     if not (GetNumSpecializations and C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) then
         return nil
@@ -176,7 +178,9 @@ function ns.NeedsSpec(role)
 end
 
 -- A pet ability (warlock demons): known when the pet's spellbook has it.
--- TODO: the spell bank argument is documented on the wiki, not tried in game.
+-- Blizzard's API documentation for 1.60.1 has the second argument as the
+-- spell bank, Enum.SpellBookSpellBank.Pet = 1 (docs/research-phase8.md, part 7).
+-- TODO: not tried in game.
 local function IsPetSpellKnown(id)
     if C_SpellBook.IsSpellKnown then
         local ok, known = pcall(C_SpellBook.IsSpellKnown, id, 1) -- 1 = pet bank

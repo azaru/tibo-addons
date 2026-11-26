@@ -9,15 +9,19 @@ local L = ns.L
 local ICON = "Interface\\Icons\\INV_Misc_Key_03"
 
 -- The minimap's addon menu calls this (named in the .toc).
--- TODO: the AddonCompartment fields are in Blizzard's UI source for 1.60.1
--- (docs/research-phase8.md); the entry was not seen in game.
+-- Blizzard's UI source for 1.60.1 loads the compartment for Forever and reads
+-- `AddonCompartmentFunc` from the .toc; it calls the function with the addon
+-- name and the mouse button (docs/research-phase8.md, part 7).
+-- TODO: the entry was not seen in game.
 function RoleBind_OnAddonCompartmentClick()
     ns.ToggleUI()
 end
 
 -- A page in the game's options that leads to the window.
--- TODO: Settings.RegisterCanvasLayoutCategory and RegisterAddOnCategory are in
--- Blizzard's UI source for 1.60.1; not tried in game.
+-- Blizzard's UI source for 1.60.1: Settings.RegisterCanvasLayoutCategory(frame,
+-- name) returns the category first, and RegisterAddOnCategory(category)
+-- returns nothing (docs/research-phase8.md, part 7).
+-- TODO: not tried in game.
 local function AddSettingsPage()
     if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then
         return

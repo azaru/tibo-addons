@@ -58,7 +58,9 @@ local function GameCommand(slot)
         return nil
     end
     -- false: ignore override bindings, which hide the player's own binding.
-    -- TODO: GetBindingAction is documented for Forever 1.60.1, not tried in game.
+    -- warcraft.wiki.gg, tagged for Forever 1.60.1: without checkOverride only
+    -- the player's own bindings are consulted, and "" means none.
+    -- TODO: not tried in game.
     local ok, command = pcall(GetBindingAction, key, false)
     if not ok or type(command) ~= "string" or command == "" then
         return nil

@@ -135,8 +135,9 @@ end
 
 -- The modifier layer being held: "SHIFT-", "CTRL-", "ALT-", or "" for none
 -- (also "" when several are held: the window only edits single modifiers).
--- TODO: IsShiftKeyDown / IsControlKeyDown / IsAltKeyDown were not looked up
--- for Forever.
+-- TODO: warcraft.wiki.gg lists IsShiftKeyDown / IsControlKeyDown /
+-- IsAltKeyDown beside IsModifierKeyDown, which is tagged for Forever; their
+-- own pages were not opened.
 local function HeldModifier()
     local held = ""
     for _, check in ipairs({ { IsAltKeyDown, "ALT-" }, { IsControlKeyDown, "CTRL-" }, { IsShiftKeyDown, "SHIFT-" } }) do
@@ -201,9 +202,11 @@ end
 
 -- True only when the game says the spell cannot reach the target; nil (no
 -- valid check, e.g. no target) and a missing API both count as in range.
--- TODO: C_Spell.IsSpellInRange is documented for Forever 1.60.1 on
--- warcraft.wiki.gg, not tried in game. The comparison is inside the pcall in
--- case the result is a secret value in combat.
+-- Blizzard's API documentation for 1.60.1 gives a boolean or nil ("Nil if
+-- range check was invalid") and does not mark it as a secret value
+-- (docs/research-phase8.md, part 7).
+-- TODO: not tried in game; the comparison stays inside the pcall in case
+-- the result is secret in combat after all.
 local function CheckRange(name)
     return C_Spell.IsSpellInRange(name, "target") == false
 end
@@ -263,8 +266,10 @@ local function UpdateState(icon)
         icon.spell = clause.name
         icon.dirty = true
     end
-    -- TODO: the second result (not enough power) is listed for
-    -- C_Spell.IsSpellUsable on warcraft.wiki.gg, not tried in Forever.
+    -- The second result is `insufficientPower` in Blizzard's API
+    -- documentation for 1.60.1, not marked as a secret value
+    -- (docs/research-phase8.md, part 7).
+    -- TODO: not tried in game.
     local usable, noPower = C_Spell.IsSpellUsable(clause.name)
     SetLook(icon, applies and usable and not waiting, clause.name, applies and noPower and not waiting)
 end
@@ -499,7 +504,7 @@ local function CreateHUD()
     hud = CreateFrame("Frame", "RoleBindHUD", UIParent)
     hud:SetMovable(true)
     -- A saved position can never end up off-screen.
-    -- TODO: SetClampedToScreen was not looked up for Forever.
+    -- SetClampedToScreen is in Blizzard's frame API documentation for 1.60.1.
     hud:SetClampedToScreen(true)
     local saved = RoleBindCharDB.hud
     inCombat = InCombatLockdown()

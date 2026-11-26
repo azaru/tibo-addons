@@ -114,7 +114,7 @@ local function CreateUI()
     frame:SetPoint("CENTER")
     -- Not DIALOG: the spellbook and bags must be able to sit on top, to drag
     -- spells and items into the Roles tab.
-    -- TODO: SetToplevel was not looked up for Forever.
+    -- SetToplevel is in Blizzard's frame API documentation for 1.60.1.
     frame:SetFrameStrata("MEDIUM")
     frame:SetToplevel(true)
     frame:EnableMouse(true)

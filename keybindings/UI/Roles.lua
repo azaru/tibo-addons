@@ -78,8 +78,8 @@ end
 -- "Level 44: Hammer of Wrath": the class default that takes this role over
 -- next, or nil. Candidates listed before the one cast now win once learned;
 -- talents have no level and are skipped.
--- TODO: C_Spell.GetSpellLevelLearned is listed for Forever 1.60.1 on
--- warcraft.wiki.gg, but that it answers for a spell not learned yet, and
+-- TODO: C_Spell.GetSpellLevelLearned is in Blizzard's API documentation for
+-- 1.60.1 (returns `levelLearned`, a number), but that it answers for a spell not learned yet, and
 -- with the level of the rank whose ID is given, is not documented: check
 -- with /dump C_Spell.GetSpellLevelLearned(24275) on a low paladin.
 local function NextText(role)
