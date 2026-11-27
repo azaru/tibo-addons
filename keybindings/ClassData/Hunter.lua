@@ -77,6 +77,8 @@ RoleBindClassData.HUNTER = {
         SNIPER_SHOT           = { id = 1310687, talent = true },
         SUMMON_HAWK           = { id = 1293241, talent = true },
         TRANQUILIZING_SHOT    = { id = 19801 },
+        CALL_PET              = { id = 883 }, -- Hekili_Hunter v0.11.0 only
+        REVIVE_PET            = { id = 982 }, -- Hekili_Hunter v0.11.0 only
     },
     roles = {
         interrupt       = { { spell = "SCATTER_SHOT", mouseover = "harm" } },
@@ -114,5 +116,14 @@ RoleBindClassData.HUNTER = {
         extra_4         = { "IMMOLATION_TRAP" },
         extra_5         = { { spell = "TRANQUILIZING_SHOT", stopcasting = true }, "VIPER_STING" },
         extra_6         = { "FLARE", "SCARE_BEAST" },
+        -- Shift layer (2026-11-27): the other version of the key underneath,
+        -- cooldowns and preparation, so every spell Hekili's priorities ask
+        -- for has a key. `solo` candidates only count with chaining off.
+        extra_7         = { { spell = "RAPTOR_STRIKE", attack = true } },
+        extra_9         = { { spell = "MONGOOSE_BITE", attack = true } },
+        extra_11        = { { spell = "RAPID_FIRE", cond = "harm,nodead" } },
+        extra_13        = { "CALL_PET" },
+        extra_14        = { "REVIVE_PET" },
+        extra_15        = { { spell = "ASPECT_OF_THE_BEAST", toggle = true } },
     },
 }

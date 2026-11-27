@@ -24,8 +24,9 @@
 -- TODO (docs/research-phase7.md, A.3; position, not tree): the Feral guide
 -- builds with Shred and falls back to Claw when it cannot get behind; the
 -- table has Claw first and Shred in extra_1.
--- TODO (sources disagree): Lacerate 1328617 is a talent on method.gg and a
--- base level 42 ability for Blizzard; `talent = true` works either way.
+-- TODO (sources disagree): Lacerate 1328617 is a talent on method.gg, the
+-- wiki and Tavern's Feral guide, and a base level 42 ability for Blizzard;
+-- `talent = true` works either way.
 
 RoleBindClassData = RoleBindClassData or {}
 
@@ -33,8 +34,10 @@ local BEAR = { "DIRE_BEAR_FORM", "BEAR_FORM" }
 local CAT = "CAT_FORM"
 
 RoleBindClassData.DRUID = {
-    -- Tree names in talent tab order, as Hekili_Druid v0.11.0 lists them. No
-    -- candidate depends on the tree here: the selector only feeds Hekili.
+    -- Tree names in talent tab order, as Hekili_Druid v0.11.0 lists them. A
+    -- candidate with `spec` is only used in that tree, and only where that
+    -- tree's Hekili priorities never ask for the spell it pushes down
+    -- (2026-11-27); with no tree known the rows resolve as without them.
     -- Hekili splits tree 2 into "feral" and "guardian"; only the first is passed.
     specs = { "Balance", "Feral", "Restoration" },
     autoAttack = true,
@@ -108,7 +111,9 @@ RoleBindClassData.DRUID = {
             { spell = "FRENZIED_REGENERATION", form = BEAR, first = "ENRAGE", cond = "combat" },
             { spell = "REGROWTH", target = "player", cancelform = true },
         },
-        mobility        = { { spell = "DASH", form = CAT }, "TRAVEL_FORM" },
+        -- Feral Charge rides along with Bash (interrupt); with chaining off it
+        -- is the bear's mobility key.
+        mobility        = { { spell = "FERAL_CHARGE", form = BEAR, solo = true }, { spell = "DASH", form = CAT }, "TRAVEL_FORM" },
         -- Not on these two: an accidental press must not drop bear form.
         cc_long         = { { spell = "ENTANGLING_ROOTS", mouseover = "harm" } },
         defensive_minor = { { spell = "REJUVENATION", target = "player" } },
@@ -134,7 +139,8 @@ RoleBindClassData.DRUID = {
             "CAT_FORM",
         },
         aoe             = { { spell = "SWIPE", form = BEAR }, "HURRICANE" },
-        utility         = { "DIRE_BEAR_FORM", "BEAR_FORM" },
+        -- Balance never uses the bear forms.
+        utility         = { { spell = "MOONKIN_FORM", spec = 1 }, "DIRE_BEAR_FORM", "BEAR_FORM" },
         self_heal_ooc   = { { spell = "HEALING_TOUCH", target = "player", cancelform = true } },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can

@@ -91,12 +91,26 @@ RoleBindClassData.MAGE = {
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
         extra_1         = { "SCORCH" },
-        extra_2         = { "ICE_LANCE", { spell = "ARCANE_MISSILES", channel = true } },
-        extra_3         = { "ARCANE_WRATH", "CONE_OF_COLD" },
+        -- By tree (Hekili's priorities, 2026-11-27): only Frost uses Ice
+        -- Lance and only Arcane uses Arcane Wrath.
+        extra_2         = {
+            { spell = "ARCANE_MISSILES", spec = 1, channel = true },
+            { spell = "ARCANE_MISSILES", spec = 2, channel = true },
+            "ICE_LANCE",
+            { spell = "ARCANE_MISSILES", channel = true },
+        },
+        extra_3         = { { spell = "CONE_OF_COLD", spec = 3 }, "ARCANE_WRATH", "CONE_OF_COLD" },
         extra_4         = { "BLIZZARD", "FLAMESTRIKE" },
         extra_5         = { { spell = "COLD_SNAP", stopcasting = true, cond = "combat" }, "FROST_WARD" },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
         extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "ARCANE_INTELLECT", mouseover = "help" } },
+        -- Shift layer (2026-11-27): the other version of the key underneath,
+        -- cooldowns and preparation, so every spell Hekili's priorities ask
+        -- for has a key. `solo` candidates only count with chaining off.
+        -- The second filler of Arcane and Fire (their builder is another).
+        extra_7         = { { spell = "FROSTBOLT", spec = 1 }, { spell = "ARCANE_BLAST", spec = 2 } },
+        extra_9         = { "FROSTFIRE_BOLT" },
+        extra_11        = { { spell = "PRESENCE_OF_MIND", cond = "harm,nodead" } },
     },
 }

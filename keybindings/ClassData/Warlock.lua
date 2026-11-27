@@ -29,8 +29,10 @@
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.WARLOCK = {
-    -- Tree names in talent tab order, as Hekili_Warlock v0.11.0 lists them. No
-    -- candidate depends on the tree here: the selector only feeds Hekili.
+    -- Tree names in talent tab order, as Hekili_Warlock v0.11.0 lists them. A
+    -- candidate with `spec` is only used in that tree, and only where that
+    -- tree's Hekili priorities never ask for the spell it pushes down
+    -- (2026-11-27); with no tree known the rows resolve as without them.
     specs = { "Affliction", "Demonology", "Destruction" },
     petAttack = true, -- attack macros also send the pet
     spells = {
@@ -83,7 +85,8 @@ RoleBindClassData.WARLOCK = {
         panic           = { { spell = "HOWL_OF_TERROR", stopcasting = true } },
         cc_long         = { { spell = "FEAR", mouseover = "harm" } },
         defensive_minor = { "SHADOW_WARD" },
-        builder         = { "INCINERATE", "WRACK", "SHADOW_BOLT" },
+        -- Affliction fills with Shadow Bolt; its Wrack stays on extra_4.
+        builder         = { { spell = "SHADOW_BOLT", spec = 1 }, "INCINERATE", "WRACK", "SHADOW_BOLT" },
         finisher        = { "SHADOWBURN" },
         maintain_buff   = { "DEMON_ARMOR", "DEMON_SKIN" },
         dot             = { "CORRUPTION" },
@@ -95,12 +98,25 @@ RoleBindClassData.WARLOCK = {
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
         extra_1         = { { spell = "BANE_OF_AGONY", attack = true } },
-        extra_2         = { "CONFLAGRATE", "SEARING_PAIN" },
+        -- Affliction uses neither; Siphon Life is hidden behind Wrack there.
+        extra_2         = { { spell = "SIPHON_LIFE", spec = 1 }, "CONFLAGRATE", "SEARING_PAIN" },
         extra_3         = { "CURSE_OF_THE_ELEMENTS", "CURSE_OF_WEAKNESS" },
         extra_4         = { "WRACK", "SIPHON_LIFE", "DRAIN_SOUL" },
         extra_5         = { "BANE_OF_HAVOC", "CURSE_OF_EXHAUSTION", "CURSE_OF_TONGUES" },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
         extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, "CREATE_HEALTHSTONE" },
+        -- Shift layer (2026-11-27): the other version of the key underneath,
+        -- cooldowns and preparation, so every spell Hekili's priorities ask
+        -- for has a key. `solo` candidates only count with chaining off.
+        extra_7         = { "CURSE_OF_RECKLESSNESS" },
+        extra_8         = { "HELLFIRE" },
+        extra_9         = { "BANE_OF_DOOM" },
+        extra_10        = { "SOUL_FIRE" },
+        extra_11        = { "AMPLIFY_CURSE" },
+        extra_12        = { "SEARING_PAIN" },
+        -- Destruction's second filler (its builder is Incinerate).
+        extra_13        = { { spell = "SHADOW_BOLT", spec = 3 } },
+        extra_15        = { "CURSE_OF_WEAKNESS" },
     },
 }

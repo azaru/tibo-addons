@@ -16,8 +16,8 @@
 -- TODO (no ID found): other new talents.
 -- docs/research-phase7.md, A.2: Thunder Clap 6343 stops resolving in aoe once
 -- Cleave is known (Cleave comes first) and a Protection warrior wants it kept
--- up; the guide mentions it as upkeep, not as a filler, so it is the fallback
--- of extra_5 and aoe is unchanged.
+-- up; the guide mentions it as upkeep, not as a filler, so it has a key of
+-- its own on the Shift layer (extra_10) and aoe is unchanged.
 -- TODO: the shield requirement (`gear = "shield"`: Shield Bash, Shield
 -- Block, Shield Wall, Shield Slam) is the Classic one, not read from a
 -- Forever page.
@@ -112,12 +112,11 @@ RoleBindClassData.WARRIOR = {
             { spell = "CLEAVE", attack = true },
             "THUNDER_CLAP",
         },
-        cd_offensive    = {
-            { spell = "DEATH_WISH", cond = "harm,nodead" },
-            { spell = "RECKLESSNESS", form = "BERSERKER_STANCE", cond = "harm,nodead" },
-            { spell = "RETALIATION", form = "BATTLE_STANCE", cond = "harm,nodead" },
-        },
-        utility         = { { spell = "TAUNT", form = "DEFENSIVE_STANCE", mouseover = "harm" }, "BLOODRAGE" },
+        -- Recklessness and Retaliation are on Shift over this key (extra_11).
+        cd_offensive    = { { spell = "DEATH_WISH", cond = "harm,nodead" } },
+        -- Outside Defensive Stance the press goes to it, as the interrupt
+        -- does with Berserker Stance.
+        utility         = { { spell = "TAUNT", form = "DEFENSIVE_STANCE", mouseover = "harm" }, "DEFENSIVE_STANCE" },
         self_heal_ooc   = { { spell = "VICTORY_RUSH", attack = true } },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
@@ -127,11 +126,30 @@ RoleBindClassData.WARRIOR = {
             { spell = "OVERPOWER", form = "BATTLE_STANCE", attack = true },
             { spell = "REVENGE", form = "DEFENSIVE_STANCE", attack = true },
         },
-        extra_3         = { { spell = "SLAM", attack = true } },
+        -- Heroic Strike keeps a key of its own: a talent strike takes the
+        -- builder and every tree still dumps rage with it. Cleave, its area
+        -- version, is on Shift over it (extra_7).
+        extra_3         = { { spell = "HEROIC_STRIKE", attack = true } },
         extra_4         = { { spell = "SPEARING_STRIKE", attack = true } },
-        -- Thunder Clap is upkeep for a tank (research-phase7.md, A.2): it takes
-        -- the slot of whoever lacks Sweeping Strikes, an Arms talent.
-        extra_5         = { "SWEEPING_STRIKES", "THUNDER_CLAP" },
-        extra_6         = { "DEMORALIZING_SHOUT" },
+        extra_5         = { { spell = "SLAM", attack = true } },
+        -- Bloodrage in every stance, at the player's request: behind Taunt it
+        -- could not be reached in Defensive Stance.
+        extra_6         = { "BLOODRAGE" },
+        -- Shift layer (2026-11-27, laid out against Hekili_Warrior's three
+        -- priorities so each spell they ask for has a key): the area or
+        -- upkeep version of the key underneath, the stance cooldowns under
+        -- Death Wish, and the three stances.
+        extra_7         = { { spell = "CLEAVE", attack = true } },
+        extra_8         = { "SWEEPING_STRIKES" },
+        extra_9         = { "DEMORALIZING_SHOUT" },
+        extra_10        = { "THUNDER_CLAP" },
+        extra_11        = {
+            { spell = "RECKLESSNESS", form = "BERSERKER_STANCE", cond = "harm,nodead" },
+            { spell = "RETALIATION", form = "BATTLE_STANCE", cond = "harm,nodead" },
+        },
+        extra_12        = { "CHALLENGING_SHOUT" },
+        extra_13        = { "BATTLE_STANCE" },
+        extra_14        = { "DEFENSIVE_STANCE" },
+        extra_15        = { "BERSERKER_STANCE" },
     },
 }

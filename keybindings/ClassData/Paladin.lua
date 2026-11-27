@@ -17,8 +17,17 @@
 -- listed (method.gg).
 -- TODO: the 1/2/3 order is the Classic one (every source agrees, none says
 -- "Forever's window"); check with the selector and in game.
--- TODO (method.gg only, function not checked, not listed): the talents Oath
--- of Light 1328548, Swift Judgement 1310994, Light's Vigil 1310911.
+-- New talents (docs/research-phase8.md, part 9): Swift Judgement 1310994
+-- (Protection, a second Judgement on its own 60 s cooldown, used to taunt
+-- again; method.gg, Tavern and Hekili_Paladin v0.11.0 agree) skips the global
+-- cooldown too, so it rides along with the builder after Judgement, at the
+-- player's request. Not listed: Oath of
+-- Light 1328548 (Holy, a heal also reaches a second ally; whether it is cast
+-- is not stated).
+-- TODO (sources disagree): Light's Vigil, Holy's area heal, is 1310911 on
+-- method.gg and 1310909 in Tavern's guide.
+-- The paladin has no taunt of its own: the Tavern guide taunts with
+-- Judgement under Seal of Fury.
 -- TODO: Seal of Command (20375) is `talent = true` on a search summary only;
 -- method.gg marks rank 1 as "not a talent". If it is a base spell,
 -- maintain_buff picks it for every tree: check with a non-Retribution
@@ -33,6 +42,7 @@
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.PALADIN = {
+    gear = { "shield" },
     autoAttack = true,
     specs = { "Holy", "Protection", "Retribution" },
     spells = {
@@ -69,7 +79,9 @@ RoleBindClassData.PALADIN = {
         HOLY_WRATH = { id = 2812 },
         HOLY_SHIELD = { id = 20925, talent = true },
         TEMPLARS_BULWARK = { id = 1311015, talent = true }, -- new in Forever
+        SWIFT_JUDGEMENT = { id = 1310994, talent = true }, -- new in Forever
         SEAL_OF_WISDOM = { id = 20166 },
+        RETRIBUTION_AURA = { id = 7294 }, -- Hekili_Paladin v0.11.0 only
         SUMMON_WARHORSE = { id = 13819 }, -- Alliance, method.gg only
         SUMMON_WARHORSE_H = { id = 1279399 }, -- Horde, method.gg only
         SUMMON_CHARGER = { id = 23214 }, -- Alliance, method.gg only
@@ -93,10 +105,11 @@ RoleBindClassData.PALADIN = {
         defensive_minor = { { spell = "FLASH_OF_LIGHT", target = "player" } },
         -- In Forever Judgement skips the global cooldown and keeps the seal
         -- (guides), so it rides along with every strike.
-        builder         = { { spell = "HOLY_STRIKE", first = "JUDGEMENT" } },
+        builder         = { { spell = "HOLY_STRIKE", first = { "JUDGEMENT", "SWIFT_JUDGEMENT" } } },
         -- The execute is the finisher; Judgement already rides along with the
         -- builder, and holds the key until Hammer of Wrath is learned (44).
-        finisher        = { { spell = "HAMMER_OF_WRATH", first = "JUDGEMENT" }, "JUDGEMENT" },
+        finisher        = { { spell = "JUDGEMENT", solo = true }, { spell = "HAMMER_OF_WRATH", first = "JUDGEMENT" }, "JUDGEMENT" },
+        cd_offensive    = { { spell = "SWIFT_JUDGEMENT", solo = true } },
         maintain_buff   = { { spell = "SEAL_OF_FURY", spec = 2 }, "SEAL_OF_COMMAND", "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
         dot             = { { spell = "EXORCISM", first = "JUDGEMENT" } },
         -- Guides: Seal of the Crusader before the pull, then Judgement.
@@ -116,5 +129,12 @@ RoleBindClassData.PALADIN = {
         extra_4         = { { spell = "BLESSING_OF_KINGS", mouseover = "help" }, { spell = "BLESSING_OF_MIGHT", mouseover = "help" } },
         extra_5         = { { spell = "HOLY_SHIELD", gear = "shield" }, "HOLY_WRATH" },
         extra_6         = { "DIVINE_FAVOR", "SEAL_OF_WISDOM" },
+        -- Shift layer (2026-11-27): the other version of the key underneath,
+        -- cooldowns and preparation, so every spell Hekili's priorities ask
+        -- for has a key. `solo` candidates only count with chaining off.
+        extra_7         = { { spell = "HAMMER_OF_WRATH", solo = true } },
+        extra_10        = { "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
+        extra_13        = { "RETRIBUTION_AURA" },
+        extra_14        = { { spell = "TEMPLARS_BULWARK", cond = "combat" } },
     },
 }

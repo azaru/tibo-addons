@@ -10,9 +10,15 @@
 -- Shadow Word: Death 1309595, Penance 402174 and Prayer of Mending 401859 are
 -- rank 1 on method.gg (docs/research-phase7.md, B.4); Prayer of Mending is
 -- listed, no role takes it.
--- TODO (IDs from method.gg only, function not checked, not listed): the new
--- racial spells Divine Grace 1277370, Dark Sacrifice 1277324, Confounding
--- Flash 1277455, Contingency Plan 1277462, Chastise 1277331.
+-- New racial spells, not listed (IDs from method.gg, uses from Tavern's
+-- priest guide; docs/research-phase8.md, part 9): Divine Grace 1277370
+-- (Human, removes Weakened Soul), Confounding Flash 1277455 (Gnome,
+-- emergency crowd control), Contingency Plan 1277462 (Gnome, shield and heal
+-- on a long cooldown), Chastise 1277331 (Dwarf, control of humanoids), Dark
+-- Sacrifice 1277324 (Undead, mana).
+-- TODO: no source gives their exact effect. Dark Sacrifice has a key on the
+-- Shift layer because Hekili's Shadow priority asks for it; the others have
+-- no role yet.
 -- TODO: Feedback is listed as 13896 (method.gg, rank 1), but a Wowhead page
 -- also showed 6347; not settled.
 -- docs/research-phase7.md, A.3 (a state, not a tree): in Shadowform heals
@@ -24,8 +30,10 @@
 RoleBindClassData = RoleBindClassData or {}
 
 RoleBindClassData.PRIEST = {
-    -- Tree names in talent tab order, as Hekili_Priest v0.11.0 lists them. No
-    -- candidate depends on the tree here: the selector only feeds Hekili.
+    -- Tree names in talent tab order, as Hekili_Priest v0.11.0 lists them. A
+    -- candidate with `spec` is only used in that tree, and only where that
+    -- tree's Hekili priorities never ask for the spell it pushes down
+    -- (2026-11-27); with no tree known the rows resolve as without them.
     specs = { "Discipline", "Holy", "Shadow" },
     spells = {
         SHOOT                = { id = 5019 }, -- wand; ID from the wiki's Wowhead link, not opened
@@ -73,6 +81,7 @@ RoleBindClassData.PRIEST = {
         SHADOW_WORD_DEATH = { id = 1309595 }, -- new in Forever, method.gg + wiki
         PRAYER_OF_MENDING = { id = 401859 }, -- rank 1 (method.gg)
         PENANCE = { id = 402174, talent = true }, -- new in Forever, method.gg + wiki
+        DARK_SACRIFICE = { id = 1277324 }, -- Undead; method.gg and Hekili_Priest v0.11.0
     },
     roles = {
         interrupt       = { { spell = "SILENCE", stopcasting = true, mouseover = "harm" } },
@@ -95,7 +104,8 @@ RoleBindClassData.PRIEST = {
         dot             = { "SHADOW_WORD_PAIN" },
         opener          = { "HOLY_FIRE" },
         aoe             = { "HOLY_NOVA" },
-        cd_offensive    = { "POWER_INFUSION", "INNER_FOCUS" },
+        -- Shadow never uses Power Infusion.
+        cd_offensive    = { { spell = "INNER_FOCUS", spec = 3 }, "POWER_INFUSION", "INNER_FOCUS" },
         utility         = { "DISPEL_MAGIC" },
         self_heal_ooc   = {
             { spell = "HEAL", target = "player", cancelform = true },
@@ -107,10 +117,18 @@ RoleBindClassData.PRIEST = {
         extra_1         = { { spell = "DEVOURING_PLAGUE", attack = true } },
         extra_2         = { { spell = "SHADOW_WORD_DEATH", stopcasting = true } },
         extra_3         = { "VAMPIRIC_EMBRACE" },
-        extra_4         = { "SHADOWFORM", "PENANCE" },
+        -- Shadowform is preparation: on the Shift layer (extra_15).
+        extra_4         = { "PENANCE" },
         extra_5         = { { spell = "RENEW", target = "player", cancelform = true } },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
         extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "POWER_WORD_FORTITUDE", mouseover = "help" } },
+        -- Shift layer (2026-11-27): the other version of the key underneath,
+        -- cooldowns and preparation, so every spell Hekili's priorities ask
+        -- for has a key. `solo` candidates only count with chaining off.
+        -- The racial spells, one per race: the ones Hekili asks for, then the rest.
+        extra_7         = { "ELUNES_GRACE", "HEX_OF_WEAKNESS", "TOUCH_OF_WEAKNESS", "FEEDBACK" },
+        extra_9         = { "STARSHARDS", "SHADOWGUARD", "DARK_SACRIFICE" },
+        extra_15        = { "SHADOWFORM" },
     },
 }

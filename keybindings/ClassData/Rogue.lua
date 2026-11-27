@@ -156,5 +156,10 @@ RoleBindClassData.ROGUE = {
         extra_3         = { { spell = "DEATH_MARK", attack = true } },
         extra_4         = { { spell = "PREMEDITATION", stealth = true }, { spell = "PREPARATION", cond = "combat" } },
         extra_5         = { "DISTRACT" },
+        -- Shift layer (2026-11-27): the other version of the key underneath,
+        -- cooldowns and preparation, so every spell Hekili's priorities ask
+        -- for has a key. `solo` candidates only count with chaining off.
+        extra_7         = { { spell = "RIPOSTE", solo = true, attack = true } },
+        extra_11        = { { spell = "COLD_BLOOD", cond = "harm,nodead" } },
     },
 }
