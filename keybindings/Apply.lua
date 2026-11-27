@@ -608,8 +608,9 @@ function ns.ApplyBindings()
     -- leaves wheel up alone), so zooming in and out stay on the same keys.
     if bound.MOUSEWHEELUP or bound.MOUSEWHEELDOWN then
         for key, command in pairs(ZOOM) do
-            -- A role of the player's own on Shift + wheel wins.
-            if not bound["SHIFT-" .. key] then
+            -- A role of the player's own on Shift + wheel wins, and so does
+            -- a game keybind there (zoom the other way round, for one).
+            if not bound["SHIFT-" .. key] and GetBindingAction("SHIFT-" .. key) == "" then
                 SetOverrideBinding(owner, false, "SHIFT-" .. key, command)
             end
         end

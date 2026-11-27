@@ -116,9 +116,12 @@ ns.LOCALES.esES = {
     ["Overlay order"] = "Orden del visor",
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Qué grupo se dibuja a la izquierda. El ratón primero va mejor para zurdos.",
+    ["Second layer"] = "Segunda capa",
+    ["The modifier of the second set of keys (free slots 7 to 15 and the mount). Changing it moves those keys to the new one."] =
+        "El modificador del segundo juego de teclas (huecos libres 7 a 15 y la montura). Al cambiarlo, esas teclas pasan al nuevo.",
     ["Modifier keys"] = "Teclas modificadoras",
-    ["A cell for Shift, Ctrl and Alt when some key needs them. It lights up while held and with a recommended key."] =
-        "Una casilla para Shift, Ctrl y Alt cuando alguna tecla los necesita. Se enciende al mantenerla y junto a la tecla recomendada.",
+    ["Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it."] =
+        "Qué modificadores tienen una casilla pequeña en el visor. La casilla se enciende mientras mantienes la tecla y cuando el hechizo recomendado la necesita.",
     ["Movement keys"] = "Teclas de movimiento",
     ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
         "Dibuja tus teclas de movimiento en el visor como casillas vacías y tenues, para ver dónde descansa la mano.",
@@ -155,6 +158,11 @@ ns.LOCALES.esES = {
         "RoleBind tiene su propia ventana. Escribe /rolebind o usa el botón de abajo.",
     ["Right-click: overlay on or off"] = "Clic derecho: mostrar u ocultar el visor",
     ["Drag: move around the minimap"] = "Arrastrar: mover alrededor del minimapa",
+    ["Role on another layer"] = "Con rol en otra capa",
+    ["Undo"] = "Deshacer",
+    ["Also on: %s"] = "También en: %s",
+    ["Now casts: %s"] = "Ahora lanza: %s",
+    ["RoleBind: the second layer is now on %s."] = "RoleBind: la segunda capa está ahora en %s.",
     ["Layer:"] = "Capa:",
     ["Rotation"] = "Rotación",
     ["Reaction"] = "Reacción",

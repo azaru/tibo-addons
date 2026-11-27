@@ -40,7 +40,7 @@ local APIS = {
     "C_Spell.GetSpellLevelLearned", "C_Spell.IsSpellInRange", "C_Spell.IsSpellUsable",
     "C_Spell.GetSpellCooldownDuration", "C_SpellBook.IsSpellKnown", "C_SpellBook.FindSpellBookSlotForSpell",
     "GetNumSpecializations", "C_SpecializationInfo.GetSpecializationInfo", "GetTalentTabInfo",
-    "GetBindingAction", "GetBindingKey", "IsShiftKeyDown", "SecureCmdOptionParse", "issecretvalue",
+    "GetBindingAction", "GetBindingKey", "IsShiftKeyDown", "IsMetaKeyDown", "IsMacClient", "SecureCmdOptionParse", "issecretvalue",
     "Settings.RegisterCanvasLayoutCategory", "AddonCompartmentFrame", "EventRegistry", "C_KeyBindings",
     "PET_ATTACK_TEXTURE", "PET_FOLLOW_TEXTURE", "LibStub",
 }

@@ -23,9 +23,13 @@ local inCombat = false        -- kept by PLAYER_REGEN_DISABLED / PLAYER_REGEN_EN
 local byKey = {}              -- WoW key name -> its icon, for the press flash
 local flashing = {}           -- icons whose border is fading out
 local title
-local MODIFIERS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true }
--- The left-hand key of each modifier, as the keyboard profiles name it.
-local MODIFIER_KEYS = { { "SHIFT-", "LSHIFT" }, { "CTRL-", "LCTRL" }, { "ALT-", "LALT" } }
+-- "META-" is the Command key of a Mac client. IsMetaKeyDown is documented
+-- for 1.60.1 (warcraft.wiki.gg, API IsModifierKeyDown).
+-- TODO: the "META-" bind prefix has one source (another Forever addon).
+local MODIFIERS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true, ["META-"] = true }
+-- The modifier cells of the overlay, top to bottom, and their labels.
+local MODIFIER_KEYS = { { "SHIFT-", "Shift" }, { "CTRL-", "Ctrl" }, { "ALT-", "Alt" }, { "META-", "Cmd" } }
+ns.HUD_MODIFIERS = MODIFIER_KEYS
 -- Game binding commands whose keys are drawn as empty reference cells.
 -- Seen in game (/rolebind check, 2026-11-26): these commands answer
 -- GetBindingKey and have BINDING_NAME_ texts.
@@ -125,6 +129,22 @@ local function Icon(index)
     return icon
 end
 
+-- Whether the overlay draws the cell of a modifier ("SHIFT-", ...). Cmd is
+-- hidden unless the player shows it or the client is a Mac one.
+function ns.HUDModShown(mod)
+    local set = RoleBindDB.hudMods and RoleBindDB.hudMods[mod]
+    if set ~= nil then
+        return set
+    end
+    return not RoleBindDB.hudHideMods and (mod ~= "META-" or (IsMacClient and IsMacClient()) or false)
+end
+
+function ns.ToggleHUDMod(mod)
+    RoleBindDB.hudMods = RoleBindDB.hudMods or {}
+    RoleBindDB.hudMods[mod] = not ns.HUDModShown(mod)
+    ns.UpdateHUD(ns.Plan(), waiting)
+end
+
 -- Colours the player can change in the Visuals tab: the three Hekili marks
 -- and the press flash. RoleBindDB.hudColors holds the changed ones.
 local DEFAULT_COLORS = {
@@ -167,11 +187,12 @@ local function StyleIcon(icon)
     end
 end
 
--- The modifier layer being held: "SHIFT-", "CTRL-", "ALT-", or "" for none
+-- The modifier layer being held: "SHIFT-", "CTRL-", "ALT-", "META-", or "" for none
 -- (also "" when several are held: the window only edits single modifiers).
 local function HeldModifier()
     local held = ""
-    for _, check in ipairs({ { IsAltKeyDown, "ALT-" }, { IsControlKeyDown, "CTRL-" }, { IsShiftKeyDown, "SHIFT-" } }) do
+    for _, check in ipairs({ { IsAltKeyDown, "ALT-" }, { IsControlKeyDown, "CTRL-" }, { IsShiftKeyDown, "SHIFT-" },
+        { IsMetaKeyDown, "META-" } }) do
         if check[1] and check[1]() then
             if held ~= "" then
                 return ""
@@ -224,13 +245,15 @@ end
 
 -- Points the icon at the bind of the held modifier layer, or of the layer a
 -- recommendation sits on (`forceMod`, ApplyHint). A key without a bind on
--- that layer keeps showing its plain one. Which modifier it takes is shown
--- by the modifier's own cell (LightModifiers).
--- TODO: this assumes the game falls back to the unmodified binding when
--- Shift+key has none of its own; not confirmed in Forever.
+-- that layer is drawn empty, at the player's request: the overlay shows
+-- what RoleBind put on that exact combination. Which modifier a key takes
+-- is shown by the modifier's own cell (LightModifiers).
+-- TODO: whether the game falls back to the unmodified binding when a
+-- modified key has none of its own is not confirmed in Forever; if it does,
+-- an empty cell here can still cast the plain spell.
 local function SelectLayer(icon)
     local shown = icon.forceMod or modifier
-    local row = icon.layers[shown] or icon.layers[""]
+    local row = icon.layers[shown]
     local action = row and row.action
     if row == icon.row then
         return
@@ -243,11 +266,12 @@ local function SelectLayer(icon)
         pcall(icon.cooldown.SetCooldown, icon.cooldown, 0, 0)
     end
     icon.dirty = true -- its cooldown must be read again
-    if icon.ghost or (row and (action or not RoleBindDB.hudHideEmpty)) then
+    if icon.ghost or (row and (action or not RoleBindDB.hudHideEmpty))
+        or (not row and shown ~= "" and not RoleBindDB.hudHideEmpty) then
         icon:Show()
     else
-        -- A key that only has a bind on another layer, or one without a
-        -- spell when those are hidden.
+        -- With no modifier held, a key that only has a bind on another
+        -- layer; or one without a spell when those are hidden.
         icon:Hide()
     end
     SetEmpty(icon, not action)
@@ -429,7 +453,7 @@ end
 -- modifier layer: the layer being held counts double, so a key that needs
 -- another modifier is only marked when no key casts the spell as it is.
 local function HintLevel(icon, name)
-    local natural = icon.layers[modifier] or icon.layers[""]
+    local natural = icon.layers[modifier]
     local level = RowLevel(natural, name)
     if level then
         return level + 2
@@ -521,7 +545,7 @@ local function ShowHint(icon, hint, style)
     icon.ring:Show()
 end
 
--- The cells of Shift, Ctrl and Alt (`modKey`): lit like a pressed key while
+-- The cells of Shift, Ctrl, Alt and Cmd (`modKey`): lit like a pressed key while
 -- the modifier is held, and marked like the key it goes with when a
 -- recommended spell needs it.
 local function LightModifiers()
@@ -899,32 +923,26 @@ function ns.UpdateHUD(rows, notApplied)
         end
     end
 
-    -- A cell for each modifier some bind needs, where the key is on the
-    -- keyboard: it shows which modifier a key takes (LightModifiers).
-    local modX
-    for _, def in ipairs(MODIFIER_KEYS) do
-        local used = false
-        for _, cell in ipairs(cells) do
-            local row = cell.layers[def[1]]
-            used = used or (row and row.action and true or false)
+    -- A small cell for each modifier the player keeps shown (HUDModShown),
+    -- stacked two to a key row in a column left of the keys, bottom up:
+    -- it shows which modifier a key takes (LightModifiers).
+    local mods, maxRow = {}, minRow or 1
+    for _, cell in ipairs(cells) do
+        if not cell.mouse then
+            maxRow = math.max(maxRow, cell.line)
         end
-        local position = keys[def[2]]
-        if used and position and not RoleBindDB.hudHideMods then
-            -- Next to the first key shown on its row, not a wide Shift and
-            -- an unused key away; alone on its row, under the one above.
-            local x
-            for _, cell in ipairs(cells) do
-                if not cell.mouse and cell.line == position.row and not cell.modKey then
-                    x = math.min(x or cell.x, cell.x)
-                end
-            end
-            x = x and (x - 1) or modX or position.x
-            modX = x
-            cells[#cells + 1] = { x = x, line = position.row, label = position.label, layers = {}, ghost = true,
-                modKey = def[1] }
-            minX = math.min(minX or x, x)
-            maxX = math.max(maxX or x, x)
-            minRow = math.min(minRow or position.row, position.row)
+    end
+    for _, def in ipairs(MODIFIER_KEYS) do
+        if ns.HUDModShown(def[1]) then
+            mods[#mods + 1] = { label = def[2], layers = {}, ghost = true, modKey = def[1] }
+        end
+    end
+    if #mods > 0 then
+        minX, minRow = (minX or 1) - 1, minRow or 1
+        maxX = maxX or minX
+        for index, cell in ipairs(mods) do
+            cell.x, cell.modSlot = minX, (maxRow - minRow + 1) * 2 - #mods + index - 1
+            cells[#cells + 1] = cell
         end
     end
 
@@ -939,15 +957,23 @@ function ns.UpdateHUD(rows, notApplied)
         local x, y
         if cell.mouse then
             x, y = mouseLeft + cell.col * CELL, cell.line * CELL
+        elseif cell.modKey then
+            x, y = keysLeft, math.max(cell.modSlot, 0) * CELL / 2
         else
             x, y = keysLeft + (cell.x - minX) * CELL, (cell.line - minRow) * CELL
         end
+        -- Two modifier cells and the gap between them are one key high.
+        local tall = cell.modKey and (CELL / 2 - (CELL - ICON)) or ICON
         local icon = Icon(index)
         active[index] = icon
+        icon:SetSize(ICON, tall)
         icon:ClearAllPoints()
         icon:SetPoint("TOPLEFT", hud, "TOPLEFT", x, -(HEADER + y))
         icon.label:SetText(cell.label or "")
         StyleIcon(icon)
+        if cell.modKey then
+            icon.label:Show() -- its name is all a modifier cell has
+        end
         icon.layers = cell.layers
         icon.ghost = cell.ghost
         icon.modKey = cell.modKey
@@ -961,7 +987,7 @@ function ns.UpdateHUD(rows, notApplied)
         icon.forceMod = nil
         icon.action, icon.spell, icon.options = nil, nil, nil
         width = math.max(width, x + ICON)
-        height = math.max(height, y + ICON)
+        height = math.max(height, y + tall)
     end
 
     hud:SetSize(math.max(width, 70), HEADER + height)

@@ -12,6 +12,16 @@ local ROW = 26
 local function ColorOf(name, tip)
     return { tip, function() return ns.HUDColor(name) end, function(r, g, b) ns.SetHUDColor(name, r, g, b) end }
 end
+-- One on/off button for the overlay cell of each modifier.
+local function ModToggles()
+    local toggles = {}
+    for index, def in ipairs(ns.HUD_MODIFIERS) do
+        toggles[index] = { function() return def[2], ns.HUDModShown(def[1]) end,
+            function() ns.ToggleHUDMod(def[1]) end }
+    end
+    return toggles
+end
+
 local function CreateVisualsPage(page)
     UI.SettingsCards(page, {
         { "Overlay", {
@@ -45,9 +55,8 @@ local function CreateVisualsPage(page)
             { "Keys without a spell", "Keys whose role has nothing to cast on this character, drawn as dim empty cells.",
                 function() return RoleBindDB.hudHideEmpty and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideEmpty end,
                 function() ns.SetHUDOption("hudHideEmpty", not RoleBindDB.hudHideEmpty or nil) end },
-            { "Modifier keys", "A cell for Shift, Ctrl and Alt when some key needs them. It lights up while held and with a recommended key.",
-                function() return RoleBindDB.hudHideMods and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideMods end,
-                function() ns.SetHUDOption("hudHideMods", not RoleBindDB.hudHideMods or nil) end },
+            { "Modifier keys", "Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it.",
+                toggles = ModToggles() },
             { "\"RoleBind\" label", "The small text above the overlay. Hidden, you can still drag the overlay from that spot.",
                 function() return RoleBindDB.hudHideTitle and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideTitle end,
                 function() ns.SetHUDOption("hudHideTitle", not RoleBindDB.hudHideTitle or nil) end },

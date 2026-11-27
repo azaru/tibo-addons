@@ -13,7 +13,7 @@ local EmptyReason, FindEntry, FlatButton = UI.EmptyReason, UI.FindEntry, UI.Flat
 local PaintButton, RoleName, SetLabel, SetSkin = UI.PaintButton, UI.RoleName, UI.SetLabel, UI.SetSkin
 local Skin, SlotOf, TargetName, Text = UI.Skin, UI.SlotOf, UI.TargetName, UI.Text
 
-local LAYERS = { { "None", "" }, { "Shift", "SHIFT-" }, { "Ctrl", "CTRL-" }, { "Alt", "ALT-" } }
+local LAYERS = { { "None", "" }, { "Shift", "SHIFT-" }, { "Ctrl", "CTRL-" }, { "Alt", "ALT-" }, { "Cmd", "META-" } }
 local C_DIFF = { 0.388, 0.616, 0.894 } -- a key this character has changed
 local BASE = HEADER + 44 + 6 * UNIT -- bottom of the drawing area
 
@@ -84,6 +84,24 @@ local function ButtonTitle(button)
     return def and MouseLabel(def, def.label) or button.keyDef[1]
 end
 
+-- The names of the other layers on which the button's key has a role.
+local function OtherLayers(button)
+    local def, names = button.mouseDef, {}
+    local key = button.keyDef and (UI.Calibration()[button.keyDef[1]] or button.keyDef[2])
+    if not (def and def.key or key) then
+        return names
+    end
+    for _, layer in ipairs(LAYERS) do
+        if layer[2] ~= UI.layer then
+            local slot = def and { mouse = def.id, mod = layer[2] ~= "" and layer[2] or nil } or { key = layer[2] .. key }
+            if FindEntry(slot) then
+                names[#names + 1] = L[layer[1]]
+            end
+        end
+    end
+    return names
+end
+
 local function ShowTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(ButtonTitle(self))
@@ -106,6 +124,10 @@ local function ShowTooltip(self)
         end
         if ns.CharDiff(slot) then
             GameTooltip:AddLine(L["Changed on this character"], C_DIFF[1], C_DIFF[2], C_DIFF[3])
+        end
+        local others = OtherLayers(self)
+        if #others > 0 then
+            GameTooltip:AddLine(L["Also on: %s"]:format(table.concat(others, ", ")), 0.6, 0.6, 0.6)
         end
     end
     GameTooltip:Show()
@@ -150,6 +172,12 @@ local function CreateDiagramButton(parent, width, height)
     button.diff:SetPoint("BOTTOMLEFT", 1, 1)
     button.diff:SetWidth(2)
     button.diff:Hide()
+    -- A gold corner: the key has a role on another layer too.
+    button.layerMark = button:CreateTexture(nil, "OVERLAY")
+    Color(button.layerMark, C_GOLD)
+    button.layerMark:SetSize(5, 5)
+    button.layerMark:SetPoint("TOPRIGHT", -2, -2)
+    button.layerMark:Hide()
 
     button:SetScript("OnClick", OnDiagramClick)
     button:SetScript("OnEnter", ShowTooltip)
@@ -199,6 +227,11 @@ local function UpdateDiagramButton(button)
         button.role:SetText(entry and not action and "|cffc0504d!|r" or "")
     end
     button.tag:SetText(entry and entry.target and "@" or "")
+    if #OtherLayers(button) > 0 then
+        button.layerMark:Show()
+    else
+        button.layerMark:Hide()
+    end
     return state
 end
 UI.UpdateDiagramButton = UpdateDiagramButton
@@ -257,6 +290,18 @@ local function CreatePalette(parent)
         for _, role in ipairs(group[2]) do
             local chip = FlatButton(parent, 60, "", function() PickRole(role) end)
             local width = SetLabel(chip, RoleName(role))
+            if role:find("^extra_") then
+                -- A free slot's name says nothing: the icon of what it
+                -- casts on this character goes with it (UpdateChip).
+                width = width + 16
+                chip:SetWidth(width)
+                chip.text:ClearAllPoints()
+                chip.text:SetPoint("CENTER", 8, 0)
+                chip.icon = chip:CreateTexture(nil, "ARTWORK")
+                chip.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                chip.icon:SetSize(14, 14)
+                chip.icon:SetPoint("LEFT", 4, 0)
+            end
             if x + width > WIDTH - 40 then
                 x, y = 130, y + 26
             end
@@ -268,6 +313,10 @@ local function CreatePalette(parent)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:AddLine(RoleName(role) .. "  (" .. role .. ")", C_GOLD[1], C_GOLD[2], C_GOLD[3])
                 GameTooltip:AddLine(L["desc." .. role], 0.8, 0.8, 0.8, true)
+                local action = ns.ResolveRole(role)
+                if action then
+                    GameTooltip:AddLine(L["Now casts: %s"]:format(ActionName(action)), 1, 1, 1)
+                end
                 GameTooltip:Show()
             end)
             chip:SetScript("OnLeave", function(self)
@@ -281,6 +330,41 @@ local function CreatePalette(parent)
         y = y + 28
     end
 end
+
+-- The icon of a free slot's chip, and the number of roles on each layer in
+-- its button.
+local function UpdateBindBar()
+    for _, chip in ipairs(chips) do
+        if chip.icon then
+            local action = ns.ResolveRole(chip.roleId)
+            if action then
+                chip.icon:SetTexture(ActionIcon(action))
+                chip.icon:Show()
+            else
+                chip.icon:Hide()
+            end
+        end
+    end
+    for index, button in ipairs(layerButtons) do
+        local count = 0
+        for _, entry in ipairs(ns.Template()) do
+            local prefix = ""
+            if entry.mouse then
+                prefix = entry.mod or ""
+            else
+                for _, layer in ipairs(LAYERS) do
+                    if layer[2] ~= "" and entry.key:sub(1, #layer[2]) == layer[2] then
+                        prefix = layer[2]
+                    end
+                end
+            end
+            count = count + (prefix == button.prefix and 1 or 0)
+        end
+        button.text:SetText(L[LAYERS[index][1]] .. (count > 0 and (" (" .. count .. ")") or ""))
+    end
+    SetState(UI.undoButton, ns.HasBackup() and "normal" or "disabled")
+end
+UI.UpdateBindBar = UpdateBindBar
 
 -- Inspector: details of the selected key or mouse button ----------------------
 
@@ -357,6 +441,7 @@ local function CreateInspector(parent)
         { C_EMPTY, "Role without a spell" },
         { C_EDGE_STRONG, "Free" },
         { C_DIFF, "Changed on this character" },
+        { C_GOLD, "Role on another layer" },
     }
     for index, item in ipairs(items) do
         local swatch = inspector:CreateTexture(nil, "ARTWORK")
@@ -464,7 +549,7 @@ local function CreateBindBar(parent)
 
     local x = 56
     for _, def in ipairs(LAYERS) do
-        local button = FlatButton(UI.bindBar, 70, L[def[1]], function()
+        local button = FlatButton(UI.bindBar, 84, L[def[1]], function()
             UI.layer = def[2]
             UI.templateArmed = false -- a confirmation asked on another layer
             UI.Refresh()
@@ -472,7 +557,7 @@ local function CreateBindBar(parent)
         button.prefix = def[2]
         button:SetPoint("TOPLEFT", x, 0)
         layerButtons[#layerButtons + 1] = button
-        x = x + 72
+        x = x + 86
     end
 
     -- Under the drawing area: who a key edit is for, then the hint, then
@@ -499,6 +584,16 @@ local function CreateBindBar(parent)
         UI.Refresh()
     end)
     UI.dropButton:SetPoint("LEFT", UI.scopeButton, "RIGHT", 8, 0)
+    -- One level: the last key change, import, reset or layer move. A second
+    -- click brings the change back.
+    UI.undoButton = FlatButton(scope, 110, L["Undo"], function()
+        if ns.RestoreTemplate() then
+            UI.templateArmed = false
+            ns.RequestApply()
+            UI.Refresh()
+        end
+    end)
+    UI.undoButton:SetPoint("TOPRIGHT", 0, 0)
 
     UI.hintText = Text(parent, "GameFontHighlightSmall", C_MUTED)
     UI.hintText:SetPoint("TOPLEFT", 20, -(BASE + 32))

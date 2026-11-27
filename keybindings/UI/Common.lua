@@ -279,6 +279,17 @@ local function SettingsCards(page, sections, rowHeight)
                 local slider = FlatSlider(card, 200, s[1], s[2], s[3], s[4], s[6])
                 slider:SetPoint("TOPLEFT", 190, -top)
                 UI.settingRows[#UI.settingRows + 1] = { slider = slider, get = s[5] }
+            elseif def.toggles then
+                -- Several on/off buttons side by side in the place of one.
+                local width = (200 - (#def.toggles - 1) * 4) / #def.toggles
+                for number, toggle in ipairs(def.toggles) do
+                    local button = FlatButton(card, width, "", function()
+                        toggle[2]()
+                        UI.Refresh()
+                    end)
+                    button:SetPoint("TOPLEFT", 190 + (number - 1) * (width + 4), -top)
+                    UI.settingRows[#UI.settingRows + 1] = { button = button, read = toggle[1] }
+                end
             else
                 local swatches = def.swatches or {}
                 local width = 200 - #swatches * 26

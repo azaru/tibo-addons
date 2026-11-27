@@ -83,6 +83,7 @@ local function RefreshNow()
     for _, chip in ipairs(chips) do
         SetState(chip, entry and chip.roleId == entry.role and "active" or "normal")
     end
+    UI.UpdateBindBar()
     UI.combatNotice:SetText(InCombatLockdown() and L["In combat: key changes apply when combat ends."] or "")
     for _, row in ipairs(settingRows) do
         if row.swatch then

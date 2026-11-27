@@ -8,7 +8,7 @@ local _, ns = ...
 
 local HEADER = "RoleBind1"
 local TARGETS = { player = true, focus = true }
-local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true }
+local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true, ["META-"] = true }
 -- Keys a shared layout may never take: the player could not click, chat or
 -- close a window until RoleBind was turned off.
 local FORBIDDEN = { BUTTON1 = true, BUTTON2 = true, ENTER = true, ESCAPE = true,
@@ -16,7 +16,7 @@ local FORBIDDEN = { BUTTON1 = true, BUTTON2 = true, ENTER = true, ESCAPE = true,
 
 -- A WoW key name: modifiers in the game's order, then one upper-case key.
 local function IsKeyName(value)
-    local base = value:gsub("^ALT%-", ""):gsub("^CTRL%-", ""):gsub("^SHIFT%-", "")
+    local base = value:gsub("^ALT%-", ""):gsub("^CTRL%-", ""):gsub("^SHIFT%-", ""):gsub("^META%-", "")
     return base ~= "" and base == base:upper() and not FORBIDDEN[base]
         and (#base == 1 or not base:find("-", 1, true))
 end

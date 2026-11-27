@@ -228,9 +228,65 @@ if CLASS == "WARRIOR" then
     ns.SetHUDOption("hudHideMods", true)
     Check(ns.HUDStatus():find("mods=SHIFT%- lit=$"), "hidden modifier cells are still lit")
     ns.SetHUDOption("hudHideMods", nil)
+    -- Each modifier cell is shown or hidden on its own; Cmd starts hidden
+    -- off a Mac client.
+    Check(ns.HUDModShown("ALT-") and not ns.HUDModShown("META-"), "default modifier cells")
+    local icons = tonumber(ns.HUDStatus():match("icons=(%d+)"))
+    ns.ToggleHUDMod("META-")
+    Check(ns.HUDModShown("META-") and tonumber(ns.HUDStatus():match("icons=(%d+)")) == icons + 1, "Cmd cell not added")
+    ns.ToggleHUDMod("SHIFT-")
+    Check(ns.HUDStatus():find("mods=SHIFT%- lit=$"), "a hidden Shift cell is still lit")
+    RoleBindDB.hudMods = nil
+    ns.UpdateHUD(ns.Plan())
     api.SetHint("test", plain)
     Check(ns.HUDStatus():find("mods= lit=$"), "a plain recommendation lights a modifier")
     api.ClearHint("test")
+end
+
+-- A single key change can be undone, and undone again brings it back.
+do
+    local saved = RoleBindDB.template
+    RoleBindDB.template = ns.DefaultTemplate()
+    local slot = { key = "CTRL-H" }
+    ns.SetSlot(slot, "builder")
+    Check(ns.AccountEntry(slot) and ns.HasBackup(), "a key change keeps no undo")
+    ns.RestoreTemplate()
+    Check(ns.AccountEntry(slot) == nil, "undo did not remove the new key")
+    ns.RestoreTemplate()
+    Check(ns.AccountEntry(slot) ~= nil, "undo twice did not bring the key back")
+    RoleBindDB.template = saved
+end
+
+-- The second layer moves to another modifier and back; the default
+-- template follows it.
+do
+    local saved, diffs = RoleBindDB.template, RoleBindCharDB.keys
+    RoleBindDB.template = ns.DefaultTemplate()
+    RoleBindCharDB.keys = { ["k:SHIFT-G"] = { role = "extra_1", key = "SHIFT-G" } }
+    table.insert(RoleBindDB.template, { role = "extra_1", key = "CTRL-G" })
+    ns.SetLayerModifier("META-")
+    Check(RoleBindDB.template[#RoleBindDB.template].key == "CTRL-G", "a key on another modifier moved with the layer")
+    -- Undo brings the keys and the setting back together, both ways.
+    ns.RestoreTemplate()
+    Check(ns.LayerModifier() == "SHIFT-" and RoleBindDB.template[#RoleBindDB.template - 2].key == "SHIFT-X", "undo left the layer on Cmd")
+    ns.RestoreTemplate()
+    Check(ns.LayerModifier() == "META-", "redo left the layer on Shift")
+    local meta, shift = 0, 0
+    for _, entry in ipairs(RoleBindDB.template) do
+        meta = meta + ((entry.key or ""):find("^META%-") and 1 or 0)
+        shift = shift + ((entry.key or ""):find("^SHIFT%-") and 1 or 0)
+    end
+    Check(meta == 10 and shift == 0, "the Shift layer did not move to Cmd")
+    Check(RoleBindCharDB.keys["k:META-G"] and not RoleBindCharDB.keys["k:SHIFT-G"], "a character's key did not follow the layer")
+    Check(ns.DefaultTemplate()[#ns.DefaultTemplate() - 1].key == "META-X", "the default template ignores the layer modifier")
+    OVERRIDES = {}
+    ns.ApplyBindings()
+    Check(next(OVERRIDES) and not OVERRIDES["SHIFT-Z"], "a Shift key is still bound after the move")
+    local text = ns.ExportTemplate()
+    Check(text:find("k:META-", 1, true) and ns.ImportTemplate(text), "a Cmd layout does not export and import")
+    ns.SetLayerModifier("SHIFT-")
+    Check(RoleBindDB.layerMod == nil and ns.DefaultTemplate()[#ns.DefaultTemplate() - 1].key == "SHIFT-X", "the layer did not come back to Shift")
+    RoleBindDB.template, RoleBindCharDB.keys = saved, diffs
 end
 
 -- Shift + wheel zooms while a role sits on the wheel, unless the player put
@@ -241,6 +297,13 @@ do
     ns.ApplyBindings()
     Check(OVERRIDES["SHIFT-MOUSEWHEELUP"] == "CAMERAZOOMIN" and OVERRIDES["SHIFT-MOUSEWHEELDOWN"] == "CAMERAZOOMOUT",
         "Shift + wheel does not zoom")
+    -- The player's own game keybinds on Shift + wheel are left alone.
+    OWN_KEYS["SHIFT-MOUSEWHEELUP"], OWN_KEYS["SHIFT-MOUSEWHEELDOWN"] = "CAMERAZOOMOUT", "CAMERAZOOMIN"
+    OVERRIDES = {}
+    ns.ApplyBindings()
+    Check(OVERRIDES["SHIFT-MOUSEWHEELUP"] == nil and OVERRIDES["SHIFT-MOUSEWHEELDOWN"] == nil,
+        "zoom overrides the player's own Shift + wheel keybinds")
+    OWN_KEYS["SHIFT-MOUSEWHEELUP"], OWN_KEYS["SHIFT-MOUSEWHEELDOWN"] = nil, nil
     local own, bare = {}, {}
     for _, entry in ipairs(saved) do
         own[#own + 1] = entry

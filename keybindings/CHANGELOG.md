@@ -11,7 +11,10 @@ First beta.
 - Per-character spell, item and macro overrides.
 - Fifteen free slots per class: six on plain keys, pre-filled with the most used abilities that fit no role, and nine on the Shift layer for the other version of a key, cooldowns and preparation (the druid needs none).
 - "Chained spells" setting: off, no key casts a second spell first and those spells get a key of their own.
-- The overlay has a cell for each modifier in use; it lights up while held, and together with the key when the recommended spell needs it.
+- Keyboard and Mouse tabs: free-slot chips show the icon of what they cast, a gold corner marks keys that have a role on another layer, the layer buttons count their roles, and an Undo button takes back the last change (single key edits included).
+- "Second layer" in the General tab moves the Shift layer to Ctrl, Alt or Cmd (the Mac Command key); the window has a Cmd layer too.
+- While a modifier is held, the overlay draws the keys with nothing on that layer as empty.
+- The overlay has a small cell for Shift, Ctrl, Alt and (on a Mac) Cmd; each can be hidden. A cell lights up while held, and together with the key when the recommended spell needs it.
 - Racial abilities placed on the role of their function, or on an empty key when the class already fills it.
 - Keyboard profiles: Spanish ISO, English US (ANSI), English UK (ISO). Mouse profiles: generic 5-button, Logitech G502 X Plus.
 - Layout export and import.

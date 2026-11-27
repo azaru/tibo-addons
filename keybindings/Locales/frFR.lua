@@ -116,9 +116,12 @@ ns.LOCALES.frFR = {
     ["Overlay order"] = "Ordre de l'affichage",
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Quel groupe est dessiné à gauche. Souris en premier convient à une souris pour gaucher.",
+    ["Second layer"] = "Deuxième couche",
+    ["The modifier of the second set of keys (free slots 7 to 15 and the mount). Changing it moves those keys to the new one."] =
+        "La touche de modification du second jeu de touches (emplacements libres 7 à 15 et la monture). La changer y déplace ces touches.",
     ["Modifier keys"] = "Touches de modification",
-    ["A cell for Shift, Ctrl and Alt when some key needs them. It lights up while held and with a recommended key."] =
-        "Une case pour Maj, Ctrl et Alt quand une touche en a besoin. Elle s'allume quand elle est maintenue et avec la touche recommandée.",
+    ["Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it."] =
+        "Les touches de modification qui ont une petite case sur l'affichage. La case s'allume tant que vous maintenez la touche et quand le sort recommandé en a besoin.",
     ["Movement keys"] = "Touches de déplacement",
     ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
         "Dessine vos touches de déplacement sur l'affichage sous forme de cases vides et ternes, pour voir où repose votre main.",
@@ -150,6 +153,11 @@ ns.LOCALES.frFR = {
         "RoleBind a sa propre fenêtre. Tapez /rolebind ou utilisez le bouton ci-dessous.",
     ["Right-click: overlay on or off"] = "Clic droit : afficher ou masquer l'affichage",
     ["Drag: move around the minimap"] = "Glisser : déplacer autour de la minicarte",
+    ["Role on another layer"] = "Rôle sur une autre couche",
+    ["Undo"] = "Annuler",
+    ["Also on: %s"] = "Aussi sur : %s",
+    ["Now casts: %s"] = "Lance maintenant : %s",
+    ["RoleBind: the second layer is now on %s."] = "RoleBind : la deuxième couche est maintenant sur %s.",
     ["Layer:"] = "Couche :",
     ["Rotation"] = "Rotation",
     ["Reaction"] = "Réaction",

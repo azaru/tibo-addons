@@ -116,9 +116,12 @@ ns.LOCALES.deDE = {
     ["Overlay order"] = "Reihenfolge der Anzeige",
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Welche Gruppe links angezeigt wird. Maus zuerst passt zu einer Linkshänder-Maus.",
+    ["Second layer"] = "Zweite Ebene",
+    ["The modifier of the second set of keys (free slots 7 to 15 and the mount). Changing it moves those keys to the new one."] =
+        "Die Zusatztaste der zweiten Tastenebene (freie Plätze 7 bis 15 und das Reittier). Beim Wechsel wandern diese Tasten zur neuen.",
     ["Modifier keys"] = "Zusatztasten",
-    ["A cell for Shift, Ctrl and Alt when some key needs them. It lights up while held and with a recommended key."] =
-        "Ein Feld für Umschalt, Strg und Alt, wenn eine Taste sie braucht. Es leuchtet beim Halten und mit der empfohlenen Taste.",
+    ["Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it."] =
+        "Welche Zusatztasten ein kleines Feld in der Anzeige bekommen. Das Feld leuchtet, solange du die Taste hältst und wenn der empfohlene Zauber sie braucht.",
     ["Movement keys"] = "Bewegungstasten",
     ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
         "Zeigt deine Bewegungstasten in der Anzeige als blasse, leere Felder, damit du siehst, wo deine Hand liegt.",
@@ -150,6 +153,11 @@ ns.LOCALES.deDE = {
         "RoleBind hat ein eigenes Fenster. Gib /rolebind ein oder nutze den Button unten.",
     ["Right-click: overlay on or off"] = "Rechtsklick: Anzeige ein- oder ausblenden",
     ["Drag: move around the minimap"] = "Ziehen: um die Minikarte bewegen",
+    ["Role on another layer"] = "Rolle auf anderer Ebene",
+    ["Undo"] = "Rückgängig",
+    ["Also on: %s"] = "Auch auf: %s",
+    ["Now casts: %s"] = "Wirkt jetzt: %s",
+    ["RoleBind: the second layer is now on %s."] = "RoleBind: Die zweite Ebene liegt jetzt auf %s.",
     ["Layer:"] = "Ebene:",
     ["Rotation"] = "Rotation",
     ["Reaction"] = "Reaktion",

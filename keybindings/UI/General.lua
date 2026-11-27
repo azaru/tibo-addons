@@ -9,6 +9,23 @@ local UI = ns.UI
 -- Two cards of settings (UI.SettingsCards). What the overlay looks like is
 -- in the Visuals tab.
 local ROW = 32 -- height of a setting row
+-- One button per modifier: the one the second layer is on is lit.
+local function LayerToggles()
+    local toggles = {}
+    for index, def in ipairs(ns.HUD_MODIFIERS) do
+        toggles[index] = { function() return def[2], ns.LayerModifier() == def[1] end,
+            function()
+                if def[1] ~= ns.LayerModifier() then
+                    ns.SetLayerModifier(def[1])
+                    print(L["RoleBind: the second layer is now on %s."]:format(def[2]) .. " "
+                        .. L["You can undo this in the Share tab (Restore previous layout)."])
+                    ns.RequestApply()
+                end
+            end }
+    end
+    return toggles
+end
+
 local function CreateGeneralPage(page)
     local sections = {
         { "This character", {
@@ -41,6 +58,8 @@ local function CreateGeneralPage(page)
                     RoleBindDB.noChain = not RoleBindDB.noChain or nil
                     ns.RequestApply()
                 end },
+            { "Second layer", "The modifier of the second set of keys (free slots 7 to 15 and the mount). Changing it moves those keys to the new one.",
+                toggles = LayerToggles() },
             { "Upcoming spells", "The Roles tab says which spell takes a role over next and at what level.",
                 function() return RoleBindDB.hideNext and L["Hidden"] or L["Shown"], not RoleBindDB.hideNext end,
                 function() RoleBindDB.hideNext = not RoleBindDB.hideNext or nil end },

@@ -331,7 +331,7 @@ local function ShortKey(entry)
         end
         return nil
     end
-    return (entry.key:gsub("SHIFT%-", "S-"):gsub("CTRL%-", "C-"):gsub("ALT%-", "A-"))
+    return (entry.key:gsub("SHIFT%-", "S-"):gsub("CTRL%-", "C-"):gsub("ALT%-", "A-"):gsub("META%-", "Cmd-"))
 end
 UI.ShortKey = ShortKey
 

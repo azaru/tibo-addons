@@ -5,7 +5,7 @@ local _, ns = ...
 --   mouse = <button id from the active mouse profile>
 --   key   = <WoW key name, modifiers as ALT-CTRL-SHIFT-KEY>
 -- Optional: target = unit for a generated "/cast [@unit]" macro.
--- Optional: mod = "SHIFT-" | "CTRL-" | "ALT-" for a mouse entry.
+-- Optional: mod = "SHIFT-" | "CTRL-" | "ALT-" | "META-" for a mouse entry.
 -- The saved copy lives in RoleBindDB.template (account-wide). A character can
 -- differ from it on single slots: RoleBindCharDB.keys[<slot id>] is either a
 -- replacement entry or { none = true, <slot> } ("nothing here"); the slot id
@@ -90,10 +90,20 @@ function ns.DefaultTemplate(keyboard)
     for _, entry in ipairs(template) do
         if entry.key then
             local prefix, base = entry.key:match("^(.-)([^-]+)$")
+            -- The Shift layer sits on the modifier the player chose.
+            if prefix == "SHIFT-" then
+                prefix = ns.LayerModifier()
+            end
             entry.key = prefix .. (swap[base] or base)
         end
     end
     return template
+end
+
+-- The modifier of the second layer of keys (the default template's Shift
+-- keys): RoleBindDB.layerMod, "SHIFT-" when unset.
+function ns.LayerModifier()
+    return RoleBindDB.layerMod or "SHIFT-"
 end
 
 local function SameTemplate(a, b)
@@ -254,6 +264,7 @@ end
 -- Returns true when an account edit hit a slot where this character has its
 -- own key, which keeps winning here.
 function ns.SetSlot(slot, role, perChar)
+    ns.BackupTemplate() -- one level of undo for single key changes too
     if perChar then
         local _, shown = Find(ns.Template(), slot)
         SetCharSlot(slot, role and Fresh(slot, role, shown and shown.target))
@@ -272,6 +283,7 @@ end
 
 -- Next target of the slot's entry; same scopes and return value as SetSlot.
 function ns.CycleTarget(slot, perChar)
+    ns.BackupTemplate()
     local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
     if entry then
         local target = entry.target == nil and "player" or NEXT_TARGET[entry.target]
@@ -287,6 +299,7 @@ end
 
 -- This character goes back to the account's key on that slot.
 function ns.UseAccountKey(slot)
+    ns.BackupTemplate()
     DropDiff(slot)
     version = version + 1
 end
@@ -312,6 +325,7 @@ function ns.BackupTemplate()
     RoleBindDB.backupSerial = (RoleBindDB.backupSerial or 0) + 1
     RoleBindCharDB.keysBackup = CopyTable(RoleBindCharDB.keys or EMPTY)
     RoleBindCharDB.keysBackupSerial = RoleBindDB.backupSerial
+    RoleBindDB.layerModBackup = ns.LayerModifier()
 end
 
 function ns.HasBackup()
@@ -331,6 +345,10 @@ function ns.RestoreTemplate()
         end
     end
     RoleBindDB.templateBackup, RoleBindDB.template = RoleBindDB.template, backup
+    -- The second layer's modifier goes with the layout it was saved with.
+    local layer = RoleBindDB.layerModBackup or ns.LayerModifier()
+    RoleBindDB.layerModBackup = ns.LayerModifier()
+    RoleBindDB.layerMod = layer ~= "SHIFT-" and layer or nil
     if RoleBindCharDB.keysBackup and RoleBindCharDB.keysBackupSerial == RoleBindDB.backupSerial then
         RoleBindCharDB.keysBackup, RoleBindCharDB.keys = RoleBindCharDB.keys or {}, RoleBindCharDB.keysBackup
     end
@@ -342,5 +360,41 @@ end
 function ns.DropCharDiffs()
     ns.BackupTemplate()
     RoleBindCharDB.keys = {}
+    version = version + 1
+end
+
+-- Moves the second layer to another modifier: every key on the old one, in
+-- the account template and in this character's differences, goes to the same
+-- key on the new one unless that key is taken. Mouse entries stay. Other
+-- characters keep their own differences as they were.
+function ns.SetLayerModifier(mod)
+    local old = ns.LayerModifier()
+    if mod == old then
+        return
+    end
+    local function Moved(list)
+        local taken = {}
+        for _, entry in pairs(list) do
+            taken[entry.key or ""] = true
+        end
+        local copy = {}
+        for id, entry in pairs(list) do
+            entry = CopyTable(entry)
+            local key = entry.key and entry.key:sub(1, #old) == old and (mod .. entry.key:sub(#old + 1))
+            if key and not taken[key] then
+                entry.key = key
+                id = type(id) == "string" and ("k:" .. key) or id
+            end
+            copy[id] = entry
+        end
+        return copy
+    end
+    local template = Moved(RoleBindDB.template)
+    ns.BackupTemplate()
+    if RoleBindCharDB.keys then
+        RoleBindCharDB.keys = Moved(RoleBindCharDB.keys)
+    end
+    RoleBindDB.layerMod = mod ~= "SHIFT-" and mod or nil
+    RoleBindDB.template = template
     version = version + 1
 end
