@@ -7,7 +7,7 @@ version=$(sed -n 's/^## Version: //p' RoleBind.toc)
 stage=tmp/build/RoleBind
 rm -rf tmp/build
 mkdir -p "$stage" dist
-for file in RoleBind.toc LICENSE $(grep '\.lua$' RoleBind.toc); do
+for file in RoleBind.toc Bindings.xml LICENSE $(grep '\.lua$' RoleBind.toc); do
     mkdir -p "$stage/$(dirname "$file")"
     cp "$file" "$stage/$file"
 done

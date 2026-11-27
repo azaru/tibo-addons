@@ -7,6 +7,7 @@
 --
 -- Usage (from the project root, needs LuaJIT or Lua 5.1):
 --   luajit tools/preview.lua <outDir> [locale] [CLASS] [knownIds] [select] [mouse] [keyboard]
+-- Writes one SVG per tab, and overlay.svg with one overlay key in each state.
 --     knownIds: comma-separated spell IDs the character knows, or "all"
 --     select:   keycap label (e.g. E) or mouse button id (e.g. G7) to select
 --     mouse:    mouse profile id (G502X or GENERIC5)
@@ -41,6 +42,7 @@ local function Widget(kind, parent, layer)
     function m.SetSize(s, a, b) s._w, s._h = a, b end
     function m.Show(s) s._shown = true end
     function m.Hide(s) s._shown = false end
+    function m.SetShown(s, shown) s._shown = shown and true or false end
     function m.IsShown(s) return s._shown end
     function m.IsVisible(s) return s._shown end
     function m.IsMouseOver() return false end
@@ -59,8 +61,18 @@ local function Widget(kind, parent, layer)
         end
         s._points[#s._points + 1] = p
     end
-    function m.SetColorTexture(s, r, g, b, a) s._c = { r, g, b, a or 1 } end
-    function m.SetTexture(s, t) s._tex = t end
+    function m.SetColorTexture(s, r, g, b, a) s._c, s._tex = { r, g, b, a or 1 }, nil end
+    function m.SetTexture(s, t) s._tex, s._c = t, nil end
+    function m.SetVertexColor(s, r, g, b) s._vc = { r, g, b } end
+    function m.SetDesaturated(s, v) s._grey = v end
+    function m.SetAlpha(s, v) s._alpha = v end
+    -- A slider: the thumb sits where the value is.
+    function m.SetMinMaxValues(s, low, high) s._low, s._high = low, high end
+    function m.SetThumbTexture(s, thumb) s._thumb = thumb end
+    function m.SetValue(s, value)
+        local at = (value - s._low) / (s._high - s._low) * s._w
+        s._thumb._points = { { point = "CENTER", rel = s, relPoint = "LEFT", x = at, y = 0 } }
+    end
     function m.SetTextColor(s, r, g, b) s._tc = { r, g, b } end
     function m.SetWordWrap(s, v) s._nowrap = (v == false) end
     function m.GetFrameLevel() return 1 end
@@ -112,6 +124,8 @@ SecureCmdOptionParse = function(options) return options:match("(%d+)%s*$") end
 ClearOverrideBindings = function() end
 SetOverrideBindingSpell = function() end
 SetOverrideBindingClick = function() end
+OVERRIDES = {} -- key -> command, for the tests
+SetOverrideBinding = function(_, _, key, command) OVERRIDES[key] = command end
 GetCVarBool = function() return false end
 -- Two keys per command, as the game's defaults have.
 local MOVE_KEYS = { MOVEFORWARD = { "W", "UP" }, MOVEBACKWARD = { "S", "DOWN" }, TURNLEFT = { "A", "LEFT" },
@@ -200,13 +214,25 @@ local function Hex(c)
     return ("#%02x%02x%02x"):format(c[1] * 255, c[2] * 255, c[3] * 255)
 end
 
-local function Render(file)
-    local window = Rect(RoleBindFrame)
+-- The opacity of a widget: its own alpha times its ancestors'.
+local function Alpha(w)
+    local alpha = 1
+    while w and w ~= UIParent do
+        alpha = alpha * (w._alpha or 1)
+        w = w._parent
+    end
+    return alpha
+end
+
+-- `root`: the frame to draw (the window by default); `zoom`: output scale.
+local function Render(file, root, zoom)
+    root, zoom = root or RoleBindFrame, zoom or 1
+    local window = Rect(root)
     local ox, oy = window[1] - 10, window[4] + 10
     local width, height = window[3] - window[1] + 20, window[4] - window[2] + 20
     local list = {}
     for _, w in ipairs(all) do
-        if Inside(w, RoleBindFrame) and Visible(w) then
+        if Inside(w, root) and Visible(w) then
             if not w._frame then
                 list[#list + 1] = { w = w, z = FrameOf(w)._order * 10 + w._layer }
             elseif w._template == "InputBoxTemplate" then
@@ -219,7 +245,7 @@ local function Render(file)
         return a.w._order < b.w._order
     end)
     local out = { ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">')
-        :format(width, height, width, height), ('<rect width="%d" height="%d" fill="#3b4a3a"/>'):format(width, height) }
+        :format(width * zoom, height * zoom, width, height), ('<rect width="%d" height="%d" fill="#3b4a3a"/>'):format(width, height) }
     for _, item in ipairs(list) do
         local w = item.w
         local r = Rect(w)
@@ -228,11 +254,19 @@ local function Render(file)
             out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#000" stroke="#777"/>'):format(x, y, rw, rh)
         elseif w._kind == "Texture" then
             if w._tex then
+                -- A stand-in for the icon: a hue per spell, grey when
+                -- desaturated, multiplied by the vertex colour.
                 local hue = ((tonumber(w._tex) or 0) * 47) % 360
-                out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="hsl(%d,55%%,55%%)"/>'):format(x, y, rw, rh, hue)
+                local tint = w._vc or { 1, 1, 1 }
+                out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="hsl(%d,%d%%,55%%)" fill-opacity="%.2f"/>')
+                    :format(x, y, rw, rh, hue, w._grey and 0 or 55, Alpha(w))
+                if tint[1] ~= 1 or tint[2] ~= 1 or tint[3] ~= 1 then
+                    out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" style="mix-blend-mode:multiply"/>')
+                        :format(x, y, rw, rh, Hex(tint))
+                end
             elseif w._c then
                 out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>')
-                    :format(x, y, rw, rh, Hex(w._c), w._c[4])
+                    :format(x, y, rw, rh, Hex(w._c), w._c[4] * Alpha(w))
             end
         elseif w._text ~= "" then
             local fontSize = w._font == "GameFontNormalLarge" and 15 or (w._font == "GameFontNormal" and 12 or 10.5)
@@ -289,7 +323,52 @@ Select()
 Render(OUT .. "/mouse.svg")
 Button(L["Roles"])._scripts.OnClick()
 Render(OUT .. "/roles.svg")
+Button(L["Visuals"])._scripts.OnClick()
+Render(OUT .. "/visuals.svg")
 Button(L["Share"])._scripts.OnClick()
 Render(OUT .. "/share.svg")
 Button(L["General"])._scripts.OnClick()
 Render(OUT .. "/general.svg")
+
+-- The overlay, with one icon in each state so the looks can be compared:
+-- cannot be cast, no power, out of range, recommended, just pressed,
+-- recommended with Shift.
+do
+    local icons = {}
+    for _, w in ipairs(all) do
+        if w.ring and w.tex and Visible(w) and w.spell and #icons < 5 then
+            icons[#icons + 1] = w
+        end
+    end
+    local state = {}
+    for index, name in ipairs({ "unusable", "nopower", "range" }) do
+        state[icons[index].spell] = name
+    end
+    C_Spell.IsSpellUsable = function(name)
+        return state[name] == nil or state[name] == "range", state[name] == "nopower"
+    end
+    C_Spell.IsSpellInRange = function(name) return state[name] ~= "range" end
+    RoleBind.API.v1.SetHint("preview", icons[4].spell)
+    -- And one recommended on the Shift layer, when the class has such a key.
+    local plain = {}
+    for _, row in ipairs(ns.Plan()) do
+        if row.key and row.action and row.action.kind == "spell" and not row.key:find("^SHIFT%-") then
+            plain[(row.action.clauses or { row.action })[1].name] = true
+        end
+    end
+    for _, row in ipairs(ns.Plan()) do
+        local name = row.action and row.action.kind == "spell" and (row.action.clauses or { row.action })[1].name
+        if row.key and row.key:find("^SHIFT%-") and name and not plain[name] then
+            RoleBind.API.v1.SetHint("preview shift", name, 0.35, 1, 0.45)
+            break
+        end
+    end
+    ns.UpdateHUD(ns.Plan())
+    for _, row in ipairs(ns.Plan()) do
+        if row.key and row.action and row.action.clauses and row.action.clauses[1].name == icons[5].spell then
+            ns.FlashKey(row.key)
+            break
+        end
+    end
+    Render(OUT .. "/overlay.svg", RoleBindHUD, 3)
+end
