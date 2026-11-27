@@ -92,3 +92,52 @@ Hecha el 2026-11-26. Casi nada se pudo confirmar para Forever.
 - **Teclas en AZERTY**: no se encontró ninguna fuente sobre qué nombre da el juego a cada tecla (letras, fila de números, signos). Indicio indirecto de que los franceses se mueven con ZQSD: [JudgeHype](https://worldofwarcraft.judgehype.com/generalites_controles/). Los perfiles AZERTY y QWERTZ y sus plantillas por defecto descansan en la suposición de que el nombre sigue a la letra impresa.
 - **G502 X**: la [guía de instalación de Logitech](https://logitech.com/assets/66193/3/g502-x-artanis-web-qsg.pdf) numera así: G4 y G5 los laterales del pulgar, G6 el del fondo del pulgar (cambio de DPI), G7 y G8 los de junto al clic izquierdo, G9 el de abajo detrás de la rueda (cambio de perfil), las inclinaciones de la rueda sin número, y el de arriba detrás de la rueda no programable. **Discrepancia**: los nombres que usa RoleBind para los demás botones (G5, G7, G8, G10, G11) salen de capturas de G HUB de un usuario y no coinciden con esa guía; no se ha visto cómo llama G HUB al G9.
 
+## 9. Talentos y habilidades nuevos de Forever
+
+Búsqueda del 2026-11-26 en [method.gg](https://www.method.gg/wow-forever/all-class-spells/paladin) (IDs, rango, nivel, marca de talento; sin descripciones), las guías de [warcrafttavern.com](https://www.warcrafttavern.com/forever/guides/) (para qué se usa cada cosa) y las páginas de habilidades de la wiki (nombres y árbol, sin IDs). method.gg se leyó resumido, así que las listas no son exhaustivas.
+
+| Clase | Habilidad | ID (rango 1) | Tipo | Para qué sirve | Fuentes |
+|---|---|---|---|---|---|
+| Paladín | Swift Judgement | 1310994 | Talento de Protección, nivel 25 | Relanza Judgement al instante; se usa para volver a provocar | method.gg, Tavern, wiki |
+| Paladín | Oath of Light | 1328548 | Talento de Sagrado, nivel 25 | Una cura llega también a un segundo aliado; no se dice si se lanza | method.gg, Tavern |
+| Paladín | Light's Vigil | 1310911 o 1310909 | Talento de Sagrado, nivel 40 | Única cura en área; **las fuentes no coinciden en el ID** | method.gg / Tavern |
+| Chamán | Lava Burst | 408490 | Talento de Elemental | "Define la especialización": se lanza siempre que está disponible, con Lightning Bolt de relleno | Tavern; forever.warcraftdb.com solo confirma el nombre; no está en method.gg |
+| Chamán | Rage of the Farseer | 425336 | Talento de Mejora, nivel 40 | Bloodlust personal; ya está en `cd_offensive` | method.gg, Tavern, wiki |
+| Cazador | Black Arrow | 3674 | Talento, nivel 50 | Sin uso descrito en la guía | solo method.gg |
+| Sacerdote | Divine Grace, Confounding Flash, Contingency Plan, Chastise, Dark Sacrifice | 1277370, 1277455, 1277462, 1277331, 1277324 | Raciales, niveles 10 a 20 | Quitar Weakened Soul; control de emergencia; escudo y cura; control de humanoides; maná | method.gg, Tavern |
+
+Otras respuestas:
+
+- **Provocación del paladín**: no se encontró ninguna propia. La guía de Protección provoca con Judgement bajo Seal of Fury y repite con Swift Judgement.
+- **Intimidation del cazador**: la guía de Bestias dice que aturde y da un crítico a la mascota; sigue habiendo fuentes que dicen solo crítico.
+- **Lacerate del druida**: talento según method.gg, la wiki y la guía de Feral.
+- **Guerrero**: lo nuevo que apareció (Reckless Swings 1329555, Tactical Mastery 1310185) parece pasivo; nada nuevo que necesite tecla.
+- **Pícaro, mago, brujo, druida**: nada activo nuevo que falte, salvo utilidades de base (venenos, teletransportes, invocaciones).
+
+**No se ha cambiado ninguna tecla con esto**: las candidatas (Swift Judgement, Lava Burst, las raciales de sacerdote) desplazarían a un hechizo que ya tiene sitio, y eso es una decisión de diseño. Solo se han actualizado las notas de las tablas de clase.
+
+## 10. Primera comprobación dentro del juego (`/rolebind check`)
+
+Informe del 2026-11-26: pícaro de nivel 34, cliente 1.60.1 build 71139, en inglés, teclado español, G502 X, con Hekili Forever.
+
+**Confirmado en el juego**
+
+- Existen todas las funciones que usa RoleBind (`C_Spell.*`, `C_SpellBook.*`, `GetBindingAction`, `GetBindingKey`, `IsShiftKeyDown`, `SecureCmdOptionParse`, `issecretvalue`, la API de ajustes, el menú de addons, `EventRegistry`, `C_KeyBindings`, los iconos de la barra de mascota). Solo falta `GetTalentTabInfo`, como se esperaba.
+- `CooldownFrameTemplate` existe y tiene `SetCooldownFromDurationObject`; `OnReceiveDrag` se acepta.
+- `UnitClass` responde mientras se cargan los ficheros del addon.
+- Los comandos de atajo (`MOVEFORWARD`, `STRAFELEFT`, `ACTIONBUTTON1`, `CAMERAZOOMIN`…) responden y tienen texto `BINDING_NAME_*`.
+- `C_Spell.IsSpellUsable` devuelve dos booleanos legibles fuera de combate; `IsSpellInRange` devuelve `nil` sin objetivo; `GetSpellCooldownDuration` devuelve un objeto.
+- `C_Spell.GetSpellLevelLearned` responde para un hechizo aún no aprendido (34 para Blind).
+- `WOW_PROJECT_ID` es 18.
+
+**Fallo encontrado**
+
+- La detección de árbol no funcionaba: el cliente tiene una sola "especialización" por clase (`"Rogue"`, 0 puntos; las ranuras 2 y 3 vacías). Los talentos están en `C_Traits`, y saber de qué árbol es cada nodo exige una tabla de todos los talentos. Hekili Forever tiene esa tabla y publica su resultado en `Hekili.State.spec.key`; RoleBind lo usa ahora cuando Hekili está instalado y encendido. Sin Hekili, el árbol se elige a mano. El informe incluye desde ahora cuántos árboles de `C_Traits` hay y los puntos de cada uno, por si permiten detectarlo sin Hekili.
+
+**Sigue pendiente** (solo se ve jugando): todo lo que ocurre en combate, los macros, los anillos de Hekili, Masque, y las clases distintas del pícaro.
+
+**Segundo informe, el mismo día, tras el arreglo**
+
+- `Hekili tree: combat` y `tree detected: 2`: la detección a través de Hekili funciona.
+- `trait trees: 1111: 54 nodes, 28 points`: los talentos de la clase son un único árbol de `C_Traits`, no uno por pestaña, así que los puntos por pestaña no salen de ahí sin una tabla de talentos. La dependencia de Hekili para "automático" se queda.
+

@@ -17,7 +17,9 @@ Binds
 - [ ] Rueda arriba/abajo y clic de rueda lanzan su rol.
 - [ ] F7–F12 (desde G HUB) lanzan su rol; F7 (detrás de la rueda) y F12 no tienen rol hasta que se lo pongas.
 - [ ] Paladín: clic de rueda lanza Flash of Light sobre ti con un enemigo seleccionado.
-- [ ] `Shift+rueda arriba` lanza el interrupt sobre el foco (`/focus` antes). Si `/focus` no existe en Forever, anótalo.
+- [ ] `Shift+rueda` arriba y abajo acerca y aleja la cámara mientras la rueda tenga roles; con "Dejar la rueda para el zoom" la rueda sola vuelve a hacerlo.
+- [ ] Con una plantilla guardada de antes, el corte al foco pasa solo de `Shift+rueda arriba` a `Ctrl+rueda arriba`.
+- [ ] `Ctrl+rueda arriba` lanza el interrupt sobre el foco (`/focus` antes). Si `/focus` no existe en Forever, anótalo.
 - [ ] Raciales: en un personaje cuya clase no tenga hechizo para el rol de su racial (p. ej. orco pícaro sin Adrenaline Rush: Blood Fury en CD ofensivo), el rol muestra la racial y la tecla la lanza. Si la clase ya lo tiene, gana el de la clase.
 - [ ] La racial aparece entre los iconos de "Usar otro hechizo" de la pestaña Roles.
 - [ ] `/rolebind set potion item:<id>` y G11 usa la poción.
@@ -46,12 +48,12 @@ Ventana
 - [ ] "Objetivo" pasa por normal, yo y foco; con foco, el bind lanza sobre el foco y la tecla muestra `@`.
 - [ ] Capa Shift: asignar un rol a una tecla y a un botón del ratón, y comprobar `Shift+tecla` y `Shift+botón`.
 - [ ] El botón "Teclado: …" cambia el dibujo entre las tres distribuciones, las teclas con rol siguen marcadas, el visor no se descoloca y la elección se conserva tras `/reload`.
-- [ ] Calibrar teclas: pulsar `Ñ` en el esquema y luego la tecla física; la tecla deja de estar oscura y se puede asignar. Anota qué nombre le da WoW (`/dump RoleBindDB.calibration`).
+- [ ] General → "Calibración de teclas" abre la pestaña Teclado en modo calibración, con el texto de ayuda y el botón "Terminar calibración". Pulsar `Ñ` en el esquema y luego la tecla física; la tecla deja de estar oscura y se puede asignar. Anota qué nombre le da WoW (`/dump RoleBindDB.calibration`).
 - [ ] Mientras se calibra, Esc cancela sin cerrar la ventana; cambiar de pestaña también cancela.
 - [ ] Ratón: la silueta se ve lisa (sin rayas), las líneas llegan a su etiqueta sin cruzarse y los marcadores cambian de color con el estado.
 - [ ] Ratón: el botón de arriba a la derecha cambia de perfil y actualiza etiquetas, líneas y el texto de G HUB.
 - [ ] Asignar con la ventana abierta en combate: no da error y se aplica al salir.
-- [ ] Roles: la lista muestra los 25 roles; al pulsar uno cambia el panel de la derecha.
+- [ ] Roles: la lista muestra los 34 roles (36 en cazador y brujo) sin salirse de la ventana y se leen bien; al pulsar uno cambia el panel de la derecha.
 - [ ] Roles: pulsar un icono de "Usar otro hechizo" cambia el rol, aparece `*` y la tecla lanza el hechizo nuevo.
 - [ ] Roles: con el libro de hechizos abierto encima de la ventana, arrastrar un hechizo a la caja lo asigna. Si el libro queda tapado, anótalo.
 - [ ] Roles: arrastrar una poción de las bolsas al rol Poción y una montura al rol Montura; la tecla las usa y la lista muestra el nombre del objeto.
@@ -61,7 +63,7 @@ Ventana
 - [ ] Macro con dos `/cast` (p. ej. Riposte y Sinister Strike): la tecla lanza el primero cuando se puede y el segundo si no; el visor cambia de icono.
 - [ ] Con el cursor en la caja de macro, Esc lo saca y entrar en combate también.
 - [ ] Compartir: Exportar llena la caja con una línea que empieza por `RoleBind1` y se puede copiar con Ctrl+C (Cmd+C en macOS).
-- [ ] La línea exportada está completa: termina en la última entrada de la plantilla (por defecto, `interrupt@focus=m:SHIFT-WHEEL_UP`).
+- [ ] La línea exportada está completa: termina en la última entrada de la plantilla (por defecto, `interrupt@focus=m:CTRL-WHEEL_UP`).
 - [ ] Importar: cambiar una tecla, pegar la línea copiada y pulsar Importar devuelve la plantilla anterior.
 - [ ] Importar con texto roto (borra el `RoleBind1` inicial): mensaje de error y la plantilla no cambia.
 - [ ] Con el cursor en la caja de texto, Esc lo saca; al entrar en combate la caja pierde el foco y las teclas vuelven a funcionar.
@@ -80,7 +82,7 @@ Actitudes y formas (guerrero y druida)
 - [ ] Guerrero: la tecla de `interrupt` lanza Pummel en actitud rabiosa y, con escudo, Shield Bash en las otras dos; la de `aoe`, Whirlwind o Cleave.
 - [ ] Druida: el botón de pulgar trasero lanza Wrath sin forma, Claw en felino y Maul en oso. Si lanza el de otra forma, anota qué forma y qué hechizo.
 - [ ] Druida: tras aprender una forma nueva (o Dire Bear Form), los binds se actualizan sin `/reload`.
-- [ ] `Shift+rueda arriba` con foco en actitud rabiosa lanza Pummel sobre el foco.
+- [ ] `Ctrl+rueda arriba` con foco en actitud rabiosa lanza Pummel sobre el foco.
 
 Sigilo (pícaro y druida)
 - [ ] Pícaro: la tecla `Q` entra en sigilo y, ya en sigilo, lanza Cheap Shot (Ambush si llevas daga).
@@ -93,7 +95,7 @@ Visor en pantalla
 - [ ] El teclado sale a la izquierda y el ratón a la derecha; los dos grupos no se solapan y las etiquetas de tecla se leen.
 - [ ] Las teclas de movimiento (W, A, S, D si no las has cambiado) salen como casillas vacías y tenues en su sitio del teclado, se distinguen bien del fondo sin molestar, y "Teclas de movimiento" (pestaña General) las quita y las pone.
 - [ ] Tras entrar al juego desde cero (no con `/reload`) las casillas de movimiento ya están, sin tocar nada. Si cambias las teclas de movimiento en el menú del juego, el visor las recoge tras `/reload`.
-- [ ] "Orden del visor" (pestaña General) y `/rolebind hud swap` intercambian los grupos, y se conserva tras `/reload`.
+- [ ] "Orden del visor" (pestaña Aspecto) y `/rolebind hud swap` intercambian los grupos, y se conserva tras `/reload`.
 - [ ] Al entrar al juego el visor aparece sin tocar nada; si no, anota si `/rolebind hud` dos veces lo trae o si "Recolocar" lo trae.
 - [ ] Arrastrando el texto "RoleBind" se mueve, y la posición se conserva tras `/reload`. Los iconos no bloquean los clics en el mundo.
 - [ ] Pícaro: al entrar en sigilo cambian los iconos de `Q`, `2` y rueda abajo; al salir, vuelven.
@@ -102,7 +104,7 @@ Visor en pantalla
 - [ ] Las teclas que antes lanzaban el hechizo directamente (interrupt, defensivos, controles) siguen funcionando igual.
 - [ ] Sin energía, el icono del builder se tiñe de azul (en gris si no se puede lanzar por otro motivo); al usar un hechizo con reutilización aparece el barrido.
 - [ ] En combate: anota si aparece en el chat "overlay update failed" y qué texto trae.
-- [ ] `/rolebind hud` y "Visor en pantalla" (pestaña General) lo ocultan y lo muestran; `/rolebind off` también lo oculta.
+- [ ] `/rolebind hud` y "Visor en pantalla" (pestaña Aspecto) lo ocultan y lo muestran; `/rolebind off` también lo oculta.
 
 Combate
 - [ ] `/reload` en combate: sale el aviso en el chat, el visor aparece en gris con "waiting for combat to end" y, al salir de combate, las teclas funcionan y el visor vuelve al color. Anota si las teclas funcionaban ya antes de salir de combate.
@@ -167,11 +169,22 @@ Teclas por personaje y deshacer
 - [ ] Exportar con diferencias de personaje e importar esa línea en otro personaje da las mismas teclas.
 - [ ] "En el juego: …" aparece al seleccionar una tecla que tenga atajo propio (rueda arriba: zoom) y el nombre sale en el idioma del cliente. Anota si sale el nombre interno en mayúsculas (p. ej. `CAMERAZOOMIN`).
 
-Árbol de talentos (mago y paladín)
-- [ ] El botón dice "automático (Fuego)" o la rama donde tengas más puntos. Si dice "sin detectar", anótalo junto con `/dump C_SpecializationInfo.GetSpecializationInfo(1)`.
+Árbol de talentos
+- [ ] Con Hekili Forever encendido, el botón dice "automático (Fuego)" o tu rama, la misma que marca `/hekili spec`. Sin Hekili dice "sin detectar". Si con Hekili dice "sin detectar", pega la línea "Hekili tree" de `/rolebind check`.
 - [ ] El orden Arcano / Fuego / Escarcha (Sagrado / Protección / Reprensión) coincide con el de la ventana de talentos.
 - [ ] Mago: forzando Fuego el generador pasa a Fireball; en automático con Arcane Blast aprendido es Arcane Blast; si no, Frostbolt.
 - [ ] Paladín: forzando Protección el `3` lanza Seal of Fury (si lo conoces).
+- [ ] Guerrero: `T` lanza Heroic Strike y `Shift+T` Cleave; `X` Slam; `Shift+R` Sweeping Strikes; `Shift+F` Demoralizing Shout; `Shift+2` Thunder Clap; `Shift+1` Recklessness en rabiosa y Retaliation en batalla; `Shift+C` / `Shift+V` / `Shift+X` cambian a batalla / defensiva / rabiosa.
+- [ ] Capa Shift de las demás clases: cada tecla de la tabla del manual ("Huecos libres") lanza lo que dice. Cazador: `Shift+C` llama a la mascota y `Shift+V` la revive.
+- [ ] Sacerdote: la `G` lanza Penance y `Shift+X` Shadowform. Chamán de Mejora: la `G` lanza Lightning Bolt.
+- [ ] General, "Hechizos encadenados: Apagado": en el paladín la tecla del generador lanza solo Holy Strike, el remate es Judgement, la `1` Swift Judgement y `Shift+T` Hammer of Wrath. Al volver a encender, todo como antes.
+- [ ] Con una plantilla guardada de antes, los huecos Libre 7 a 15 aparecen solos en sus teclas de Shift si estaban libres.
+- [ ] Visor: hay una casilla `Shift` (y `Ctrl` si usas el corte al foco) a la izquierda de las letras. Al mantener Shift su casilla se enciende en dorado y las teclas pasan a su capa. Cuando Hekili pide un hechizo que solo está en Shift (por ejemplo Sweeping Strikes), el aviso rodea la casilla `Shift` y la tecla, que cambia a ese icono sin tocar Shift; al pulsar Shift+tecla se lanza. "Teclas modificadoras: Oculto" en Aspecto quita las casillas y la tecla sigue cambiando de icono.
+- [ ] Mago: en Arcano o Fuego la `5` (Libre 2) lanza Arcane Missiles y en Escarcha, Ice Lance; en Escarcha la `T` lanza Cone of Cold.
+- [ ] Sacerdote de Sombras: la `1` lanza Inner Focus.
+- [ ] Chamán: en Mejora la `F` (Libre 1) pone Rockbiter Weapon; en Elemental o Mejora la `Z` (Libre 6) pone Mana Spring Totem.
+- [ ] Brujo de Aflicción: el generador es Shadow Bolt, Wrack sigue en la `G` y la `5` lanza Siphon Life.
+- [ ] Druida de Equilibrio: la `4` pasa a Moonkin Form.
 - [ ] Gastar un punto de talento que cambie de rama actualiza las teclas sin `/reload`.
 
 Avisos
@@ -180,6 +193,11 @@ Avisos
 Visor: opciones
 - [ ] "Tamaño del visor" y "Opacidad del visor" cambian al momento y el visor no salta de sitio más allá de crecer desde su ancla.
 - [ ] "Solo en combate": se oculta fuera de combate y aparece al empezar una pelea; tras `/reload` en combate, aparece.
+- [ ] Pestaña Aspecto: los tres deslizadores (tamaño, opacidad, separación) se arrastran, enseñan su valor y el visor cambia al momento; el tamaño no mueve el visor de sitio. Anota si algún deslizador no responde o salta.
+- [ ] Pestaña Aspecto: los cuadros de color junto a "Aviso de tecla" y "Destello al pulsar" abren el selector de color del juego, el color se aplica al momento en el visor, Cancelar devuelve el anterior y el clic derecho pone el de por defecto.
+- [ ] Pestaña Aspecto → "Separación del aviso": al subirla, los trazos y brillos se alejan del icono; anota con qué valor quedan sobre el borde y no encima del icono, para dejarlo por defecto.
+- [ ] Pestaña Aspecto: cada interruptor hace lo que dice (teclas sin hechizo, etiqueta "RoleBind", nombres de tecla y su tamaño, destello al pulsar, números de reutilización, tinte de alcance) y se conserva tras `/reload`.
+- [ ] Aspecto del visor: las etiquetas de tecla se leen sobre iconos claros (llevan contorno); un hechizo que no se puede lanzar sale gris y oscuro; una tecla con rol sin hechizo (p. ej. Poción sin objeto) sale como casilla tenue y no como un hueco negro. Anota lo que siga viéndose mal, con captura si puedes.
 - [ ] En combate, el barrido de reutilización sigue saliendo en los iconos y no aparece "RoleBind error overlay" en el chat.
 - [ ] Con Shift pulsado, una tecla que no tiene nada en la capa de Shift sigue lanzando lo de la capa normal (el visor lo enseña así).
 - [ ] Un rol cuyo hechizo aún no has aprendido sale vacío en la pestaña Roles, y se rellena solo al aprenderlo.
@@ -195,6 +213,7 @@ Hekili Forever
 - [ ] General → "Hekili Forever" dice Encendido con el addon cargado (y "No instalado" sin él).
 - [ ] En combate, la tecla del hechizo que Hekili enseña primero en su pantalla principal lleva un anillo azul en el visor, y el anillo cambia cuando cambia la recomendación.
 - [ ] Cuando el objetivo lanza algo que se puede cortar, la tecla del corte lleva un anillo rojo; cuando Hekili enseña una defensiva, su tecla lleva uno verde. Anota si alguno no sale.
+- [ ] Aspecto → "Aviso de tecla": al pulsar cambia entre trazos en movimiento, brillo del juego, destello y anillo simple, y la tecla recomendada cambia de aspecto al momento. Anota cuál se ve mejor, si alguno tapa el icono o la etiqueta, y si sale "RoleBind error glow".
 - [ ] Paladín: cuando Hekili pide Judgement, anota qué teclas se rodean (la que lo lanza solo, o las que lo llevan delante).
 - [ ] Si Hekili pide un hechizo de rango alto, el anillo sale igual (se empareja por nombre).
 - [ ] En Apagado no sale ningún anillo. Sin errores en combate.
@@ -210,10 +229,16 @@ Atajos tapados, teclados y mascota
 - [ ] En una clase que no sea mago ni paladín, la pestaña Roles tiene el botón "Árbol de talentos" con sus tres árboles y nada tapa la lista ni se sale de la ventana (guerrero: dos botones; cazador y brujo: 27 filas). Al elegir un árbol, el chat confirma el paso a Hekili y `/hekili spec` lo marca; anota si "automático" detecta el tuyo.
 - [ ] Guerrero sin Sweeping Strikes: Libre 5 lanza Thunder Clap. Cazador sin Strider Kick: Libre 2 lanza Raptor Strike.
 
+Comprobación y atajo propio
+- [ ] `/rolebind check` abre una ventana con el informe; se puede seleccionar todo y copiar. Pega el informe entero al reportar: resuelve de una vez qué funciones existen, si el barrido de reutilización se crea, qué árbol se detecta y cómo se llaman tus atajos.
+- [ ] En combate, `/rolebind check` no abre la ventana y lo dice en el chat.
+- [ ] Opciones del juego → Atajos de teclado: aparece "RoleBind" con "Abrir o cerrar RoleBind"; al ponerle una tecla, abre y cierra la ventana.
+- [ ] Con el juego en francés o alemán, la ventana sale en ese idioma y ningún texto se sale de su sitio.
+
 Otros addons y API
 - [ ] El menú de addons del minimapa tiene una entrada "RoleBind" con el icono de la llave y abre la ventana.
 - [ ] Opciones del juego → AddOns → "RoleBind": sale la página y su botón abre la ventana.
-- [ ] `/run print(#RoleBind.API.v1.GetRoles("test"))` escribe 25 (27 en cazador y brujo). `/run local k=RoleBind.API.v1.GetKeysForRole("test","builder") print(k[1].key, k[1].label)` escribe la tecla del generador.
+- [ ] `/run print(#RoleBind.API.v1.GetRoles("test"))` escribe 34 (36 en cazador y brujo). `/run local k=RoleBind.API.v1.GetKeysForRole("test","builder") print(k[1].key, k[1].label)` escribe la tecla del generador.
 - [ ] `/run RoleBind.API.v1.SetHint("test", "<nombre de un hechizo con tecla>", 1, 0, 1)` rodea su tecla en morado; `/run RoleBind.API.v1.ClearHint("test")` lo quita.
 - [ ] Con Masque instalado: no sale ningún error "RoleBind error Masque", el grupo "RoleBind" aparece en Masque y cambia el aspecto de los iconos del visor sin descolocar los anillos. Con una barra broker: aparece el lanzador "RoleBind".
 
