@@ -158,6 +158,148 @@ local function FlatButton(parent, width, text, onClick)
 end
 UI.FlatButton = FlatButton
 
+-- A slider in the window's flat style: a thin track, a gold thumb and the
+-- value written to its right. `onChange(value)` runs when the player moves
+-- it; SetShownValue moves it without that.
+local function FlatSlider(parent, width, low, high, step, format, onChange)
+    local slider = CreateFrame("Slider", nil, parent)
+    slider:SetSize(width - 48, 22)
+    slider:SetOrientation("HORIZONTAL")
+    slider:SetMinMaxValues(low, high)
+    slider:SetValueStep(step)
+    if slider.SetObeyStepOnDrag then
+        slider:SetObeyStepOnDrag(true)
+    end
+    slider:EnableMouse(true)
+    local track = slider:CreateTexture(nil, "BACKGROUND")
+    Color(track, C_EDGE)
+    track:SetPoint("LEFT")
+    track:SetPoint("RIGHT")
+    track:SetHeight(4)
+    local thumb = slider:CreateTexture(nil, "ARTWORK")
+    Color(thumb, C_GOLD)
+    thumb:SetSize(10, 18)
+    slider:SetThumbTexture(thumb)
+    slider.text = Text(slider)
+    slider.text:SetPoint("LEFT", slider, "RIGHT", 8, 0)
+    function slider:SetShownValue(value)
+        self.quiet = true
+        self:SetValue(value)
+        self.quiet = nil
+        self.text:SetText(format:format(value))
+    end
+    slider:SetScript("OnValueChanged", function(self, value)
+        if self.quiet then
+            return
+        end
+        value = math.floor(value / step + 0.5) * step -- a drag can land between steps
+        self.text:SetText(format:format(value))
+        onChange(value)
+    end)
+    return slider
+end
+UI.FlatSlider = FlatSlider
+
+-- A colour swatch. A click opens the game's colour picker; a right-click
+-- puts the default back (`set()` with no values). `get` returns r, g, b.
+-- The picker call is the one AceGUI-3.0 uses in addons that run on Forever
+-- (ColorPickerFrame:SetupColorPickerAndShow, with swatchFunc and cancelFunc).
+local function Swatch(parent, tip, get, set)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(22, 22)
+    Skin(button, C_CONTROL, C_EDGE)
+    button.fill = button:CreateTexture(nil, "ARTWORK")
+    button.fill:SetPoint("TOPLEFT", 3, -3)
+    button.fill:SetPoint("BOTTOMRIGHT", -3, 3)
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    function button:Update()
+        self.fill:SetColorTexture(get())
+    end
+    button:SetScript("OnClick", function(self, mouseClick)
+        if mouseClick == "RightButton" then
+            set()
+            self:Update()
+            return
+        end
+        if not (ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow) then
+            return
+        end
+        local r, g, b = get()
+        ColorPickerFrame:SetupColorPickerAndShow({
+            r = r, g = g, b = b, hasOpacity = false,
+            swatchFunc = function()
+                set(ColorPickerFrame:GetColorRGB())
+                self:Update()
+            end,
+            cancelFunc = function()
+                set(r, g, b)
+                self:Update()
+            end,
+        })
+    end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L[tip], C_GOLD[1], C_GOLD[2], C_GOLD[3])
+        GameTooltip:AddLine(L["Click: choose a colour. Right-click: the default colour."], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return button
+end
+
+-- Cards of settings for a page. `sections`: { title, rows }; a row is
+-- { label, help, read, click } for a button (`read` returns its text and
+-- whether it is "on") or { label, help, slider = { low, high, step, format,
+-- get, set } }. A button row may add `swatches = { { tip, get, set }, ... }`,
+-- drawn to the right of a narrower button. Rows are refreshed with the
+-- window (UI.settingRows).
+local function SettingsCards(page, sections, rowHeight)
+    local y = 0
+    for _, section in ipairs(sections) do
+        local rows = section[2]
+        local card = CreateFrame("Frame", nil, page)
+        card:SetSize(WIDTH - 40, 40 + #rows * rowHeight)
+        card:SetPoint("TOPLEFT", 0, -y)
+        Skin(card, C_PANEL, C_EDGE)
+        local title = Text(card, "GameFontNormal", C_GOLD)
+        title:SetPoint("TOPLEFT", 14, -12)
+        title:SetText(L[section[1]])
+        for index, def in ipairs(rows) do
+            local top = 38 + (index - 1) * rowHeight
+            local label = Text(card, "GameFontHighlightSmall", C_TEXT)
+            label:SetPoint("TOPLEFT", 14, -(top + 5))
+            label:SetText(L[def[1]])
+            local help = Text(card, "GameFontHighlightSmall", C_MUTED)
+            help:SetPoint("TOPLEFT", 404, -(top - 1))
+            help:SetWidth(WIDTH - 40 - 404 - 14)
+            help:SetJustifyH("LEFT")
+            help:SetText(L[def[2]])
+            if def.slider then
+                local s = def.slider
+                local slider = FlatSlider(card, 200, s[1], s[2], s[3], s[4], s[6])
+                slider:SetPoint("TOPLEFT", 190, -top)
+                UI.settingRows[#UI.settingRows + 1] = { slider = slider, get = s[5] }
+            else
+                local swatches = def.swatches or {}
+                local width = 200 - #swatches * 26
+                local button = FlatButton(card, width, "", function()
+                    def[4]()
+                    UI.Refresh()
+                end)
+                button:SetPoint("TOPLEFT", 190, -top)
+                UI.settingRows[#UI.settingRows + 1] = { button = button, read = def[3] }
+                for number, swatch in ipairs(swatches) do
+                    local square = Swatch(card, swatch[1], swatch[2], swatch[3])
+                    square:SetPoint("TOPLEFT", 190 + width + 4 + (number - 1) * 26, -top)
+                    UI.settingRows[#UI.settingRows + 1] = { swatch = square }
+                end
+            end
+        end
+        y = y + 40 + #rows * rowHeight + 12
+    end
+end
+UI.SettingsCards = SettingsCards
+
 -- Sets the label and widens the button to fit it; returns the new width.
 local function SetLabel(button, text, minWidth)
     button.text:SetText(text)
@@ -210,6 +352,9 @@ UI.FindEntry = FindEntry
 -- Per-character choice for a role: "spell:<id>", "item:<id>" or nil. It
 -- also drops the role's custom macro: one choice at a time.
 local function SetOverride(role, value)
+    if UI.detail.macro then
+        UI.detail.macro:ClearFocus() -- or its old text would survive the refresh
+    end
     RoleBindCharDB.overrides[role] = value
     RoleBindCharDB.macros[role] = nil
     ns.RequestApply()

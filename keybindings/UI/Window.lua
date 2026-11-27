@@ -16,7 +16,7 @@ local SetLabel, SetState, Skin, SlotOf = UI.SetLabel, UI.SetState, UI.Skin, UI.S
 local StopCalibration, Text, UpdateDiagramButton = UI.StopCalibration, UI.Text, UI.UpdateDiagramButton
 local UpdateInspector, UpdateMouse, UpdateRolesPage = UI.UpdateInspector, UI.UpdateMouse, UI.UpdateRolesPage
 
-local TABS = { "Keyboard", "Mouse", "Roles", "Share", "General" }
+local TABS = { "Keyboard", "Mouse", "Roles", "Visuals", "Share", "General" }
 
 local Refresh
 
@@ -42,6 +42,13 @@ local function SelectTab(name)
     end
     UI.shareBox:ClearFocus()
     detail.macro:ClearFocus()
+    Refresh()
+end
+
+-- Calibration starts from the General tab and happens on the keyboard.
+function UI.StartCalibration()
+    SelectTab("Keyboard")
+    UI.calibrating = true
     Refresh()
 end
 
@@ -78,15 +85,20 @@ local function RefreshNow()
     end
     UI.combatNotice:SetText(InCombatLockdown() and L["In combat: key changes apply when combat ends."] or "")
     for _, row in ipairs(settingRows) do
-        local text, on = row.read()
-        row.button.text:SetText(text)
-        SetState(row.button, on and "active" or "normal")
+        if row.swatch then
+            row.swatch:Update()
+        elseif row.slider then
+            row.slider:SetShownValue(row.get())
+        else
+            local text, on = row.read()
+            row.button.text:SetText(text)
+            SetState(row.button, on and "active" or "normal")
+        end
     end
     SetLabel(UI.keyboardButton, L["Keyboard: %s"]:format(L[ns.KEYBOARDS[RoleBindDB.keyboard].name]), 220)
-    UI.calibrateButton.text:SetText(UI.calibrating and L["Calibrating..."] or L["Calibrate keys"])
-    SetState(UI.calibrateButton, UI.calibrating and "active" or "normal")
+    SetShown(UI.calibrateButton, UI.calibrating)
     if UI.calibrating then
-        UI.hintText:SetText(L["Click a key on the diagram, then press that key on your keyboard."])
+        UI.hintText:SetText(L["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."])
     else
         UI.hintText:SetText(UI.hint or L["Select a key, then choose its role below. With none selected, a role shows where it is."])
     end
@@ -188,6 +200,7 @@ local function CreateUI()
     CreateRolesPage(pages.Roles)
     CreateSharePage(pages.Share)
     CreateGeneralPage(pages.General)
+    UI.CreateVisualsPage(pages.Visuals)
 end
 
 -- For settings changed from outside the window (minimap button, slash).

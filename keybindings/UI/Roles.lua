@@ -78,9 +78,10 @@ end
 -- "Level 44: Hammer of Wrath": the class default that takes this role over
 -- next, or nil. Candidates listed before the one cast now win once learned;
 -- talents have no level and are skipped.
--- TODO: C_Spell.GetSpellLevelLearned is in Blizzard's API documentation for
--- 1.60.1 (returns `levelLearned`, a number), but that it answers for a spell not learned yet, and
--- with the level of the rank whose ID is given, is not documented.
+-- Seen in game (/rolebind check, 2026-11-26): C_Spell.GetSpellLevelLearned
+-- answers for a spell not learned yet (34 for Blind on a rogue).
+-- TODO: that it gives the level of the rank whose ID is passed is not
+-- documented.
 local function NextText(role)
     if RoleBindDB.hideNext or not (C_Spell and C_Spell.GetSpellLevelLearned) then
         return nil
@@ -275,8 +276,7 @@ local function CreateRolesPage(page)
     dropText:SetText(L["Or drop a spell or an item here."])
     -- A drag ends in OnReceiveDrag; picking up with a click and clicking
     -- again to drop ends in OnClick.
-    -- TODO: OnReceiveDrag is documented on the wiki (UIHANDLER_OnReceiveDrag),
-    -- without a client tag.
+    -- Seen in game (/rolebind check, 2026-11-26): OnReceiveDrag is accepted.
     detail.drop:SetScript("OnReceiveDrag", TakeCursor)
     detail.drop:SetScript("OnClick", TakeCursor)
 
@@ -302,6 +302,11 @@ local function CreateRolesPage(page)
     -- A focused edit box swallows every key: never keep it into a fight.
     detail.macro:RegisterEvent("PLAYER_REGEN_DISABLED")
     detail.macro:SetScript("OnEvent", detail.macro.ClearFocus)
+    detail.macro:SetScript("OnEditFocusGained", function(self)
+        if InCombatLockdown() then
+            self:ClearFocus()
+        end
+    end)
 
     detail.save = FlatButton(card, 160, L["Save macro"], function()
         detail.macro:ClearFocus()
@@ -330,18 +335,20 @@ local function ShortKey(entry)
 end
 UI.ShortKey = ShortKey
 
--- Short names of every key a role is bound to, e.g. "G5" or "Up, S-Up".
-local function BoundKeys(role)
+-- role -> short names of every key it is bound to, e.g. "G5" or "Up, S-Up".
+local function BoundKeys()
     local names = {}
     for _, row in ipairs(ns.Plan()) do
-        if row.entry.role == role and row.key then
-            names[#names + 1] = ShortKey(row.entry)
+        if row.key then
+            local role = row.entry.role
+            names[role] = (names[role] and (names[role] .. ", ") or "") .. ShortKey(row.entry)
         end
     end
-    return table.concat(names, ", ")
+    return names
 end
 
 local function UpdateRolesPage(page)
+    local bound = BoundKeys()
     for _, row in ipairs(roleRows) do
         local role = row.roleId
         local action = ns.ResolveRole(role)
@@ -352,7 +359,7 @@ local function UpdateRolesPage(page)
         end
         row.name:SetText(RoleName(role)
             .. ((RoleBindCharDB.overrides[role] or RoleBindCharDB.macros[role]) and " *" or ""))
-        row.keys:SetText(BoundKeys(role))
+        row.keys:SetText(bound[role] or "")
         if action then
             row.icon:SetTexture(ActionIcon(action))
             row.icon:Show()

@@ -22,11 +22,19 @@ end
 
 -- One failing listener never stops the others, nor RoleBind.
 local function Fire(event, ...)
-    for callerID, callback in pairs(EVENTS[event]) do
-        local ok, message = pcall(callback, ...)
-        if not ok then
-            EVENTS[event][callerID] = nil
-            ns.ReportError("API listener of " .. callerID, message)
+    -- A copy first: a listener may register or unregister while it runs.
+    local callers = {}
+    for callerID in pairs(EVENTS[event]) do
+        callers[#callers + 1] = callerID
+    end
+    for _, callerID in ipairs(callers) do
+        local callback = EVENTS[event][callerID]
+        if callback then
+            local ok, message = pcall(callback, ...)
+            if not ok then
+                EVENTS[event][callerID] = nil
+                ns.ReportError("API listener of " .. callerID, message)
+            end
         end
     end
 end

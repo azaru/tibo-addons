@@ -9,6 +9,17 @@ local _, ns = ...
 local HEADER = "RoleBind1"
 local TARGETS = { player = true, focus = true }
 local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true }
+-- Keys a shared layout may never take: the player could not click, chat or
+-- close a window until RoleBind was turned off.
+local FORBIDDEN = { BUTTON1 = true, BUTTON2 = true, ENTER = true, ESCAPE = true,
+    LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true }
+
+-- A WoW key name: modifiers in the game's order, then one upper-case key.
+local function IsKeyName(value)
+    local base = value:gsub("^ALT%-", ""):gsub("^CTRL%-", ""):gsub("^SHIFT%-", "")
+    return base ~= "" and base == base:upper() and not FORBIDDEN[base]
+        and (#base == 1 or not base:find("-", 1, true))
+end
 
 -- Writes what this character uses: the account template plus its differences.
 function ns.ExportTemplate()
@@ -34,6 +45,9 @@ local function ParseToken(token)
         entry.target = target
     end
     if kind == "k" then
+        if not IsKeyName(value) then
+            return nil
+        end
         entry.key = value
     else
         local mod, id = value:match("^(%u+%-)([%w_]+)$")

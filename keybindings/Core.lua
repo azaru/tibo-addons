@@ -197,8 +197,7 @@ end
 
 -- Replaces the saved template with the default one.
 function ns.ResetTemplate()
-    ns.BackupTemplate()
-    RoleBindDB.template = ns.DefaultTemplate()
+    ns.SetAccountTemplate(ns.DefaultTemplate()) -- keeps a backup for undo
     print(ns.L["RoleBind: key template reset to the default."] .. " "
         .. ns.L["You can undo this in the Share tab (Restore previous layout)."])
     RequestApply()
@@ -214,7 +213,9 @@ local function InitDB()
             table.remove(RoleBindDB.template, index)
         end
     end
-    RoleBindDB.mouse = RoleBindDB.mouse or "G502X"
+    if not ns.MICE[RoleBindDB.mouse or ""] then
+        RoleBindDB.mouse = "G502X" -- none yet, or one this version no longer has
+    end
     if not ns.KEYBOARDS[RoleBindDB.keyboard or ""] then
         local locale = GetLocale()
         RoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO"
@@ -232,17 +233,34 @@ local function InitDB()
         RoleBindDB.hudMovement = true
     end
     ns.ApplyWheelSetting()
+    -- Once: the old default "interrupt on focus" entry leaves Shift + wheel
+    -- up, which zooms now, for Ctrl + wheel up when that one is free.
+    if not RoleBindDB.zoomFreed then
+        RoleBindDB.zoomFreed = true
+        local old, taken
+        for _, entry in ipairs(RoleBindDB.template) do
+            if entry.mouse == "WHEEL_UP" and entry.mod == "SHIFT-" and entry.role == "interrupt" and entry.target == "focus" then
+                old = entry
+            elseif entry.mouse == "WHEEL_UP" and entry.mod == "CTRL-" then
+                taken = true
+            end
+        end
+        if old and not taken then
+            old.mod = "CTRL-"
+        end
+    end
     -- Once: a template saved before the free slots existed gets them on
     -- their default keys, when those keys are still free. Only once, so a
     -- slot the player removes later stays removed.
-    if not RoleBindDB.extrasAdded then
-        RoleBindDB.extrasAdded = true
+    -- Again when free slots 7 to 15 (the Shift layer) were added.
+    if not RoleBindDB.extrasAdded or not RoleBindDB.shiftSlotsAdded then
+        RoleBindDB.extrasAdded, RoleBindDB.shiftSlotsAdded = true, true
         local hasRole, usedKey = {}, {}
         for _, entry in ipairs(RoleBindDB.template) do
             hasRole[entry.role] = true
             usedKey[ns.ResolvedKey(entry) or ""] = true
         end
-        for _, entry in ipairs(ns.DEFAULT_TEMPLATE) do
+        for _, entry in ipairs(ns.DefaultTemplate()) do
             local key = ns.ResolvedKey(entry)
             if not hasRole[entry.role] and entry.role:find("^extra_") and key and not usedKey[key] then
                 table.insert(RoleBindDB.template, CopyTable(entry))
@@ -288,8 +306,8 @@ core:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_LOGIN" then
         -- At once, not after the usual delay: on a /reload during a fight the
         -- game may still allow binds at this point.
+        ns.UpdateMinimapButton() -- first: it must not depend on the apply
         ApplyNow()
-        ns.UpdateMinimapButton()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if pending then
             ApplyNow()
@@ -431,6 +449,8 @@ SlashCmdList.ROLEBIND = function(msg)
         SetOverride(a, b)
     elseif cmd == "mouse" then
         SetMouse(a)
+    elseif cmd == "check" then
+        ns.ShowCheck()
     elseif cmd == "debug" then
         Print(("enabled=%s combat=%s pending=%s scheduled=%s binds=%d template=%d"):format(
             tostring(RoleBindCharDB.enabled), tostring(InCombatLockdown()), tostring(pending), tostring(scheduled),
@@ -449,6 +469,6 @@ SlashCmdList.ROLEBIND = function(msg)
     elseif cmd == "ghub" or cmd == "setup" then
         ExternalSetup()
     else
-        Print("/rolebind opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, debug")
+        Print("/rolebind opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, check, debug")
     end
 end

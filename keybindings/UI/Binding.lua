@@ -23,7 +23,8 @@ local GROUPS = {
     { "Reaction", { "interrupt", "stun_main", "cc_quick", "cc_long" } },
     { "Defense and utility", { "defensive_major", "defensive_minor", "panic", "mobility", "utility",
         "self_heal_ooc", "potion", "mount" } },
-    { "Free slots", { "extra_1", "extra_2", "extra_3", "extra_4", "extra_5", "extra_6" } },
+    { "Free slots", { "extra_1", "extra_2", "extra_3", "extra_4", "extra_5", "extra_6", "extra_7", "extra_8",
+        "extra_9", "extra_10", "extra_11", "extra_12", "extra_13", "extra_14", "extra_15" } },
 }
 if ns.ROLES[#ns.ROLES] == "pet_back" then -- the classes with a pet (Roles.lua)
     GROUPS[#GROUPS + 1] = { "Pet", { "pet_attack", "pet_back" } }
@@ -47,6 +48,8 @@ local function Assign(button, role)
     local slot = SlotOf(button)
     if slot then
         Edited(ns.SetSlot(slot, role, UI.scope == "char"))
+    else
+        UI.Refresh() -- a key that cannot be bound: only the selection moved
     end
 end
 UI.Assign = Assign
@@ -64,7 +67,7 @@ local function GameCommand(slot)
     if not ok or type(command) ~= "string" or command == "" then
         return nil
     end
-    -- TODO: that the BINDING_NAME_<command> globals exist in Forever is not confirmed.
+    -- Seen in game (/rolebind check, 2026-11-26): the names exist.
     return _G["BINDING_NAME_" .. command] or command
 end
 UI.GameCommand = GameCommand
@@ -463,6 +466,7 @@ local function CreateBindBar(parent)
     for _, def in ipairs(LAYERS) do
         local button = FlatButton(UI.bindBar, 70, L[def[1]], function()
             UI.layer = def[2]
+            UI.templateArmed = false -- a confirmation asked on another layer
             UI.Refresh()
         end)
         button.prefix = def[2]

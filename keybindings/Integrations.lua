@@ -16,6 +16,16 @@ function RoleBind_OnAddonCompartmentClick()
     ns.ToggleUI()
 end
 
+-- Bindings.xml: the names the Key Bindings screen shows, and what the key
+-- runs. Blizzard's own modules for 1.60.1 use the same file and globals
+-- (docs/research-phase8.md, part 1).
+-- TODO: the `category="ADDONS"` attribute was not seen in a Forever source.
+BINDING_HEADER_ROLEBIND = "RoleBind"
+BINDING_NAME_ROLEBIND_TOGGLE = L["Open or close RoleBind"]
+function RoleBind_ToggleWindow()
+    ns.ToggleUI()
+end
+
 -- A page in the game's options that leads to the window.
 -- Blizzard's UI source for 1.60.1: Settings.RegisterCanvasLayoutCategory(frame,
 -- name) returns the category first, and RegisterAddOnCategory(category)

@@ -14,6 +14,7 @@ local WHEEL_HEIGHT = 135 -- the mouse wheel block
 local PAD = 20
 
 local frame
+local Update -- defined below; the buttons call it
 
 -- The id after `current` in the sorted keys of `map`.
 local function NextId(map, current)
@@ -45,6 +46,7 @@ local function NextKeyboard()
     end
     ns.RequestApply() -- calibrated key names belong to each keyboard
     ns.RefreshUI()
+    Update()
 end
 
 -- Same switch as the Mouse tab.
@@ -53,6 +55,7 @@ local function NextMouse()
     UI.selected = nil
     ns.RequestApply()
     ns.RefreshUI()
+    Update()
 end
 
 local function IsWheel(entry)
@@ -89,12 +92,15 @@ local function KeepWheelForZoom()
     ns.SetAccountTemplate(kept) -- keeps a backup: can be undone in Share
     ns.RequestApply() -- deferred while in combat
     ns.RefreshUI()
-    frame.wheelText:SetText(L["The wheel zooms again."])
+    -- This character's own key changes are not touched.
+    frame.wheelText:SetText(HasWheelEntries()
+        and L["This character still has wheel keys of its own: change them in the Mouse tab."]
+        or L["The wheel zooms again."])
     frame.wheelButton.text:SetText(L["Done"])
     SetState(frame.wheelButton, "disabled")
 end
 
-local function Update()
+function Update()
     SetLabel(frame.keyboardButton, L["Keyboard: %s"]:format(L[ns.KEYBOARDS[RoleBindDB.keyboard].name]), 220)
     SetLabel(frame.mouseButton, L["Mouse: %s"]:format(L[ns.MICE[RoleBindDB.mouse].name]), 200)
     local up, down = WheelRole("WHEEL_UP"), WheelRole("WHEEL_DOWN")
@@ -102,10 +108,10 @@ local function Update()
         frame.wheel:Show()
         frame:SetHeight(BASE_HEIGHT + WHEEL_HEIGHT)
         if up and down then
-            frame.wheelText:SetText(L["Wheel up now casts %s and wheel down casts %s, so the wheel no longer zooms."]
+            frame.wheelText:SetText(L["Wheel up now casts %s and wheel down casts %s. To zoom, hold Shift and turn the wheel."]
                 :format(UI.RoleName(up), UI.RoleName(down)))
         else
-            frame.wheelText:SetText(L["The mouse wheel now casts roles instead of zooming."])
+            frame.wheelText:SetText(L["The mouse wheel now casts roles. To zoom, hold Shift and turn the wheel."])
         end
         frame.wheelButton.text:SetText(L["Keep the wheel for zoom"])
         SetState(frame.wheelButton, "normal")

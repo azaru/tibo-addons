@@ -116,35 +116,36 @@ function ns.HasGear(kind)
     return ns.DetectGear(kind) ~= false
 end
 
--- The talent tree (1..3) with the most points spent, or nil when it cannot
--- be told: no API, a call that fails, no points spent, or a tie.
--- warcraft.wiki.gg lists GetNumSpecializations and
--- C_SpecializationInfo.GetSpecializationInfo for Forever 1.60.1 (the 7th
--- return is pointsSpent); the legacy GetTalentTabInfo is not listed for
--- Forever, so it is never used.
--- Blizzard's API documentation for 1.60.1 confirms the 7th return is
--- `pointsSpent`, a number, with no description (docs/research-phase8.md, part 7).
--- TODO: that it counts the talent points in the tree is inferred from the
--- name; no source says so.
+-- The talent tree (1..3) of the character, or nil when it cannot be told.
+-- Seen in game (/rolebind check, 2026-11-26): the client has one
+-- specialization per class ("Rogue"), with 0 points, so
+-- C_SpecializationInfo.GetSpecializationInfo cannot tell the trees apart;
+-- the talents live in C_Traits as one tree for the whole class (54 nodes
+-- on that rogue), where telling a node's talent tab needs a table of every
+-- talent. Hekili Forever has that table and publishes its answer
+-- as Hekili.State.spec.key (seen in game: "combat" gave tree 2), so with
+-- it installed and switched on its tree is used; without it the tree is
+-- chosen by hand in the Roles tab.
 function ns.DetectSpec()
-    if not (GetNumSpecializations and C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) then
+    local _, class = UnitClass("player")
+    local specs = (RoleBindClassData[class] or {}).specs
+    if not specs or ns.HekiliState() ~= "on" then
         return nil
     end
-    local ok, tree = pcall(function()
-        local best, most = nil, 0
-        for index = 1, math.min(GetNumSpecializations(), 3) do
-            local points = select(7, C_SpecializationInfo.GetSpecializationInfo(index))
-            if type(points) ~= "number" then
-                return nil
-            elseif points > most then
-                best, most = index, points
-            elseif points == most then
-                best = nil -- a tie (also while nothing is spent yet)
+    local ok, key = pcall(function()
+        return Hekili.State.spec.key
+    end)
+    if ok and type(key) == "string" then
+        if key == "guardian" then
+            key = "feral" -- Hekili splits the druid's Feral tree into cat and bear
+        end
+        for index, name in ipairs(specs) do
+            if name:lower():gsub(" ", "_") == key then
+                return index
             end
         end
-        return best
-    end)
-    return ok and tree or nil
+    end
+    return nil
 end
 
 -- The tree candidates with `spec` are checked against: the per-character
@@ -249,7 +250,9 @@ local function ResolveOwn(role)
         local name = SpellName(id)
         local known = name and (options.pet and IsPetSpellKnown(id) or not options.pet and IsKnown(id))
         if known and (not options.gear or ns.HasGear(options.gear))
-            and (not options.spec or ns.Spec() == options.spec) then
+            and (not options.spec or ns.Spec() == options.spec)
+            -- `solo`: the key a chained spell gets when chaining is off.
+            and (not options.solo or RoleBindDB.noChain) then
             -- Conditions that decide when this candidate is the one cast.
             local form = hasForms and options.form
             local index = form and FormIndex(data, form)
@@ -273,7 +276,7 @@ local function ResolveOwn(role)
                     mouseover = options.mouseover, toggle = options.toggle,
                     stopcasting = options.stopcasting, stopattack = options.stopattack,
                     cancelform = options.cancelform, attack = options.attack,
-                    first = options.first and KnownNames(data, options.first) or nil,
+                    first = not RoleBindDB.noChain and options.first and KnownNames(data, options.first) or nil,
                 }
                 if options.channel then
                     -- Not while already channelling it: no restart on a mash.
@@ -315,6 +318,7 @@ local KINDS = {
     reaction = { "interrupt", "stun_main", "cc_quick", "defensive_minor", "panic", "defensive_major", "mobility", "cc_long" },
     rotation = { "cd_offensive", "aoe", "dot", "maintain_buff", "opener", "finisher", "builder" },
     utility  = { "utility", "self_heal_ooc" },
+    -- Only the unmodified free slots: a racial must not land on Shift.
     extra    = { "extra_1", "extra_2", "extra_3", "extra_4", "extra_5", "extra_6" },
 }
 local SEARCH = {
@@ -575,6 +579,11 @@ local function MacroButton(index, text)
     return button
 end
 
+-- While a role sits on the plain wheel the camera cannot be zoomed with it,
+-- so Shift + wheel zooms instead. The raw key names, not the mouse profile's:
+-- the zoom keeps the direction the game gives it.
+local ZOOM = { MOUSEWHEELUP = "CAMERAZOOMIN", MOUSEWHEELDOWN = "CAMERAZOOMOUT" }
+
 -- Must only be called out of combat (Core guards this).
 -- Returns the plan that was applied.
 function ns.ApplyBindings()
@@ -583,6 +592,7 @@ function ns.ApplyBindings()
     if not RoleBindCharDB.enabled then
         return rows
     end
+    local bound = {}
     for index, row in ipairs(rows) do
         local action = row.action
         if row.key and action then
@@ -591,6 +601,17 @@ function ns.ApplyBindings()
             local button = MacroButton(index, MacroText(action))
             button.boundKey = row.key
             SetOverrideBindingClick(owner, false, row.key, button:GetName(), "LeftButton")
+            bound[row.key] = true
+        end
+    end
+    -- Both directions as soon as one is taken (a class without an interrupt
+    -- leaves wheel up alone), so zooming in and out stay on the same keys.
+    if bound.MOUSEWHEELUP or bound.MOUSEWHEELDOWN then
+        for key, command in pairs(ZOOM) do
+            -- A role of the player's own on Shift + wheel wins.
+            if not bound["SHIFT-" .. key] then
+                SetOverrideBinding(owner, false, "SHIFT-" .. key, command)
+            end
         end
     end
     return rows

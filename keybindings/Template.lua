@@ -53,7 +53,19 @@ ns.DEFAULT_TEMPLATE = {
     { role = "extra_4",         key = "G" },
     { role = "extra_5",         key = "X" },
     { role = "extra_6",         key = "Z" },
-    { role = "interrupt",       mouse = "WHEEL_UP", mod = "SHIFT-", target = "focus" },
+    -- Shift layer: the other version of the key under it (Heroic Strike /
+    -- Cleave), then cooldowns and preparation (stances, auras, buffs).
+    { role = "extra_7",         key = "SHIFT-T" },
+    { role = "extra_8",         key = "SHIFT-R" },
+    { role = "extra_9",         key = "SHIFT-F" },
+    { role = "extra_10",        key = "SHIFT-2" },
+    { role = "extra_11",        key = "SHIFT-1" },
+    { role = "extra_12",        key = "SHIFT-4" },
+    { role = "extra_13",        key = "SHIFT-C" },
+    { role = "extra_14",        key = "SHIFT-V" },
+    { role = "extra_15",        key = "SHIFT-X" },
+    -- Ctrl, not Shift: Shift + wheel zooms the camera (Apply.lua).
+    { role = "interrupt",       mouse = "WHEEL_UP", mod = "CTRL-", target = "focus" },
 }
 
 local EMPTY = {}

@@ -36,6 +36,11 @@ local function CreateSharePage(page)
     -- A focused edit box swallows every key: never keep it into a fight.
     UI.shareBox:RegisterEvent("PLAYER_REGEN_DISABLED")
     UI.shareBox:SetScript("OnEvent", UI.shareBox.ClearFocus)
+    UI.shareBox:SetScript("OnEditFocusGained", function(self)
+        if InCombatLockdown() then
+            self:ClearFocus()
+        end
+    end)
 
     local export = FlatButton(card, 120, L["Export"], function()
         UI.shareBox:SetText(ns.ExportTemplate())

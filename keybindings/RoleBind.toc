@@ -12,6 +12,8 @@
 Roles.lua
 Locales/enUS.lua
 Locales/esES.lua
+Locales/frFR.lua
+Locales/deDE.lua
 Locale.lua
 ClassData/Rogue.lua
 ClassData/Paladin.lua
@@ -42,7 +44,9 @@ UI/Mouse.lua
 UI/Roles.lua
 UI/Share.lua
 UI/General.lua
+UI/Visuals.lua
 UI/Window.lua
 UI/Welcome.lua
+Check.lua
 API.lua
 Integrations.lua

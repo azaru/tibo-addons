@@ -37,6 +37,15 @@ ns.LOCALES.esES = {
     ["role.extra_4"] = "Libre 4",
     ["role.extra_5"] = "Libre 5",
     ["role.extra_6"] = "Libre 6",
+    ["role.extra_7"] = "Libre 7",
+    ["role.extra_8"] = "Libre 8",
+    ["role.extra_9"] = "Libre 9",
+    ["role.extra_10"] = "Libre 10",
+    ["role.extra_11"] = "Libre 11",
+    ["role.extra_12"] = "Libre 12",
+    ["role.extra_13"] = "Libre 13",
+    ["role.extra_14"] = "Libre 14",
+    ["role.extra_15"] = "Libre 15",
 
     ["desc.interrupt"] = "Corta el lanzamiento del enemigo.",
     ["desc.stun_main"] = "Tu aturdimiento principal.",
@@ -63,6 +72,15 @@ ns.LOCALES.esES = {
     ["desc.extra_4"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
     ["desc.extra_5"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
     ["desc.extra_6"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_7"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_8"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_9"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_10"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_11"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_12"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_13"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_14"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.extra_15"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
 
     ["gear.dagger"] = "Daga en la mano principal",
     ["gear.shield"] = "Escudo equipado",
@@ -98,6 +116,9 @@ ns.LOCALES.esES = {
     ["Overlay order"] = "Orden del visor",
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Qué grupo se dibuja a la izquierda. El ratón primero va mejor para zurdos.",
+    ["Modifier keys"] = "Teclas modificadoras",
+    ["A cell for Shift, Ctrl and Alt when some key needs them. It lights up while held and with a recommended key."] =
+        "Una casilla para Shift, Ctrl y Alt cuando alguna tecla los necesita. Se enciende al mantenerla y junto a la tecla recomendada.",
     ["Movement keys"] = "Teclas de movimiento",
     ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
         "Dibuja tus teclas de movimiento en el visor como casillas vacías y tenues, para ver dónde descansa la mano.",
@@ -125,6 +146,11 @@ ns.LOCALES.esES = {
     ["Reset to default"] = "Restablecer",
     ["Click again to confirm"] = "Pulsa otra vez para confirmar",
     ["Left-click: settings"] = "Clic izquierdo: configuración",
+    ["RoleBind check"] = "Comprobación de RoleBind",
+    ["Open or close RoleBind"] = "Abrir o cerrar RoleBind",
+    ["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."] =
+        "Pulsa en el texto y luego Ctrl+A y Ctrl+C (Cmd en macOS) para copiarlo entero.",
+    ["RoleBind: run the check out of combat."] = "RoleBind: lanza la comprobación fuera de combate.",
     ["RoleBind has its own window. Type /rolebind or use the button below."] =
         "RoleBind tiene su propia ventana. Escribe /rolebind o usa el botón de abajo.",
     ["Right-click: overlay on or off"] = "Clic derecho: mostrar u ocultar el visor",
@@ -150,9 +176,6 @@ ns.LOCALES.esES = {
     ["English UK (ISO)"] = "Inglés Reino Unido (ISO)",
     ["French (AZERTY)"] = "Francés (AZERTY)",
     ["German (QWERTZ)"] = "Alemán (QWERTZ)",
-    ["Calibrating..."] = "Calibrando...",
-    ["Click a key on the diagram, then press that key on your keyboard."] =
-        "Pulsa una tecla del esquema y después esa tecla en tu teclado.",
     ["Press the physical key labelled  %s  (Esc cancels)."] =
         "Pulsa la tecla física marcada como  %s  (Esc cancela).",
     ["RoleBind: calibration is not available in combat."] =
@@ -208,6 +231,9 @@ ns.LOCALES.esES = {
     ["The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
         "El visor rodea la tecla que Hekili Forever recomienda: azul rotación, rojo corte, verde defensiva. Necesita ese addon.",
     ["Level %d: %s"] = "Nivel %d: %s",
+    ["Chained spells"] = "Hechizos encadenados",
+    ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
+        "Una tecla puede lanzar antes del suyo un hechizo que va fuera del cooldown global (Judgement antes de Holy Strike). Apagado, cada uno tiene su tecla.",
     ["Upcoming spells"] = "Próximos hechizos",
     ["The Roles tab says which spell takes a role over next and at what level."] =
         "La pestaña Roles dice qué hechizo ocupará un rol y a qué nivel.",
@@ -247,9 +273,9 @@ ns.LOCALES.esES = {
         "RoleBind ahora gestiona un conjunto de tus teclas por rol: corte, aturdir, generador y demás. Tus propias teclas no se modifican y vuelven si desactivas RoleBind.",
     ["Pick the keyboard and mouse you have, so the keys match your hardware:"] =
         "Elige el teclado y el ratón que tienes, para que las teclas encajen con tu equipo:",
-    ["Wheel up now casts %s and wheel down casts %s, so the wheel no longer zooms."] =
-        "La rueda hacia arriba ahora lanza %s y hacia abajo %s, así que ya no hace zoom.",
-    ["The mouse wheel now casts roles instead of zooming."] = "La rueda del ratón ahora lanza roles en lugar de hacer zoom.",
+    ["Wheel up now casts %s and wheel down casts %s. To zoom, hold Shift and turn the wheel."] =
+        "La rueda hacia arriba ahora lanza %s y hacia abajo %s. Para el zoom, mantén Shift y gira la rueda.",
+    ["The mouse wheel now casts roles. To zoom, hold Shift and turn the wheel."] = "La rueda del ratón ahora lanza roles. Para el zoom, mantén Shift y gira la rueda.",
     ["Keep the wheel for zoom"] = "Dejar la rueda para el zoom",
     ["Those roles then have no key until you assign one in the Mouse tab."] =
         "Esos roles se quedan sin tecla hasta que les asignes una en la pestaña Ratón.",
@@ -322,4 +348,73 @@ ns.LOCALES.esES = {
     ["These do nothing on these keys while RoleBind is on, and come back when it is off."] =
         "No hacen nada en estas teclas mientras RoleBind está encendido, y vuelven al apagarlo.",
     ["%d more not shown."] = "Hay %d más que no caben.",
+    ["This character still has wheel keys of its own: change them in the Mouse tab."] =
+        "Este personaje conserva teclas propias en la rueda: cámbialas en la pestaña Ratón.",
+    ["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."] =
+        "Calibrando: pulsa en el dibujo una tecla oscura y luego esa tecla en tu teclado. Pulsa Terminar calibración cuando acabes.",
+    ["For keys RoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
+        "Para las teclas que RoleBind no sabe nombrar solo (Ñ, signos, la fila de números en AZERTY): salen oscuras. Abre el teclado para enseñárselas.",
+    ["Key calibration"] = "Calibración de teclas",
+    ["Finish calibration"] = "Terminar calibración",
+    ["Key highlight"] = "Aviso de tecla",
+    ["highlight.pixel"] = "Trazos en movimiento",
+    ["highlight.glow"] = "Brillo del juego",
+    ["highlight.proc"] = "Destello",
+    ["highlight.ring"] = "Anillo simple",
+    ["The icons that show what each key casts while you play. This character only."] =
+        "Los iconos que enseñan qué lanza cada tecla mientras juegas. Solo este personaje.",
+    ["Icon spacing"] =
+        "Separación de iconos",
+    ["The gap between the icons, in pixels."] =
+        "El hueco entre iconos, en píxeles.",
+    ["Keys without a spell"] =
+        "Teclas sin hechizo",
+    ["Keys whose role has nothing to cast on this character, drawn as dim empty cells."] =
+        "Las teclas cuyo rol no tiene nada que lanzar en este personaje, dibujadas como casillas vacías y tenues.",
+    ["\"RoleBind\" label"] =
+        "Etiqueta \"RoleBind\"",
+    ["The small text above the overlay. Hidden, you can still drag the overlay from that spot."] =
+        "El texto pequeño sobre el visor. Oculto, se sigue pudiendo arrastrar el visor desde ese sitio.",
+    ["Key names"] =
+        "Nombres de tecla",
+    ["The name of the key in the corner of each icon."] =
+        "El nombre de la tecla en la esquina de cada icono.",
+    ["Key name size"] =
+        "Tamaño del nombre",
+    ["How big the key names are written."] =
+        "A qué tamaño se escriben los nombres de tecla.",
+    ["Press flash"] =
+        "Destello al pulsar",
+    ["A gold border for a moment on the key you press."] =
+        "Un borde dorado durante un instante en la tecla que pulsas.",
+    ["Cooldown numbers"] =
+        "Números de reutilización",
+    ["The seconds left, written over the cooldown sweep by the game."] =
+        "Los segundos que faltan, que el juego escribe sobre el barrido de reutilización.",
+    ["Out-of-range tint"] =
+        "Tinte fuera de alcance",
+    ["Icons turn red when the spell cannot reach your target."] =
+        "Los iconos se tiñen de rojo cuando el hechizo no alcanza a tu objetivo.",
+    ["Overlay"] =
+        "Visor",
+    ["Icons"] =
+        "Iconos",
+    ["Visuals"] =
+        "Aspecto",
+    ["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings."] =
+        "Cómo marca el visor la tecla que toca pulsar, y sus tres colores. Trazos, brillo y destello necesitan LibCustomGlow, que trae Hekili Forever.",
+    ["Highlight offset"] =
+        "Separación del aviso",
+    ["How far outside the icon the highlight runs. Raise it if the glow sits over the icon."] =
+        "A qué distancia por fuera del icono va el aviso. Súbelo si el brillo queda encima del icono.",
+    ["Rotation colour"] =
+        "Color de la rotación",
+    ["Defensive colour"] =
+        "Color de la defensiva",
+    ["Interrupt colour"] =
+        "Color del corte",
+    ["Flash colour"] =
+        "Color del destello",
+    ["Click: choose a colour. Right-click: the default colour."] =
+        "Clic: elegir un color. Clic derecho: el color por defecto.",
 }

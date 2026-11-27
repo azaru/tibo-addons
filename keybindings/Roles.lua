@@ -31,6 +31,17 @@ ns.ROLES = {
     "extra_4",
     "extra_5",
     "extra_6",
+    -- Free slots 7 to 15 sit on the Shift layer in the default layout: the
+    -- other version of the key under them, cooldowns and preparation.
+    "extra_7",
+    "extra_8",
+    "extra_9",
+    "extra_10",
+    "extra_11",
+    "extra_12",
+    "extra_13",
+    "extra_14",
+    "extra_15",
 }
 
 -- Pet commands, as roles of their own for the classes with a pet (hunter and
@@ -53,8 +64,8 @@ for _, role in ipairs(ns.ROLES) do
 end
 -- A layout shared by a hunter must import on any class, so the pet roles are
 -- always valid; only the classes with a pet list them.
--- TODO: that UnitClass answers while the addon files load is not confirmed in
--- Forever; if it does not, the pet roles are missing from the lists.
+-- Seen in game (/rolebind check, 2026-11-26): UnitClass answers while
+-- the addon files load.
 do
     local _, class = UnitClass("player")
     for _, role in ipairs({ "pet_attack", "pet_back" }) do

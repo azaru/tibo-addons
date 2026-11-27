@@ -1,4 +1,5 @@
--- Keyboard tab: key layout, keyboard switch and calibration.
+-- Keyboard tab: key layout, keyboard switch and calibration (started from
+-- the General tab).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -19,6 +20,9 @@ end
 UI.StopCalibration = StopCalibration
 
 local function CalibrateKey(button)
+    if NOT_BINDABLE[button.keyDef[2] or ""] then
+        return -- Shift, Ctrl, Esc...: named keys that are never bound
+    end
     if InCombatLockdown() then
         print(L["RoleBind: calibration is not available in combat."])
         return
@@ -105,18 +109,13 @@ end
 
 local function CreateKeyboardPage(page)
     LayoutKeyboard(page)
-    UI.calibrateButton = FlatButton(page, 160, "", function()
-        if UI.calibrating then
-            StopCalibration()
-        else
-            UI.calibrating = true
-            UI.Refresh()
-        end
-    end)
-    UI.calibrateButton:SetPoint("TOPRIGHT", UI.bindBar, "TOPRIGHT", 0, 0)
     UI.keyboardButton = FlatButton(page, 220, "", function()
         NextKeyboard(page)
     end)
-    UI.keyboardButton:SetPoint("RIGHT", UI.calibrateButton, "LEFT", -8, 0)
+    UI.keyboardButton:SetPoint("TOPRIGHT", UI.bindBar, "TOPRIGHT", 0, 0)
+    -- Only while calibrating, which is started from the General tab.
+    UI.calibrateButton = FlatButton(page, 180, L["Finish calibration"], StopCalibration)
+    UI.calibrateButton:SetPoint("RIGHT", UI.keyboardButton, "LEFT", -8, 0)
+    UI.SetState(UI.calibrateButton, "active")
 end
 UI.CreateKeyboardPage = CreateKeyboardPage
