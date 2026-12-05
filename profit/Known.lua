@@ -234,7 +234,8 @@ end
 -- Every character's professions and materials, account-wide, so the window can show what your other characters
 -- craft and hold: ProfitDB.characters["realm-faction"][name] = { skills, known, items }. skills and known are
 -- ProfitCharDB's own tables (linked at login); items[itemID] = { bags, bank } counts each material, the bank as of
--- the last bank visit. Characters on another realm or faction aren't listed: they can't trade or mail.
+-- the last bank visit. Characters on another realm or faction aren't listed: they can't trade or mail. Entries can
+-- also have class and rested, from when Profit kept rested XP: TiboKit's /tibo rested imports them, so they stay.
 local function Characters()
   ProfitDB.characters = ProfitDB.characters or {}
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
@@ -255,78 +256,6 @@ end
 -- Every character on this realm and faction, this one included: { [name] = entry }; and this one's name.
 function ns.AllCharacters() return ProfitDB and myName and Characters() or {} end
 function ns.MyName() return myName end
-
--- Rested XP, saved while you play (at logout the game no longer says: no XP bar) so other characters' can be worked
--- out: entry.rested = { xp, bar (the level's XP), level, resting, at (time()) }, or { max = true } at the top level. It caps at a level and a half and
--- grows 5% of a level per 8 hours resting (an inn or a city), a quarter of that elsewhere. The Legacy perk Well Rested
--- adds 4% to both per rank (up to 5); the game doesn't tell addons the rank, so it's set by hand, once for every
--- character: ProfitDB.wellRested.
-local RESTED_CAP, RESTED_PER_HOUR, WELL_RESTED, WELL_RESTED_RANKS = 1.5, 0.05 / 8, 0.04, 5
-local function ScanRested()
-  local me = Me()
-  if not (me and GetXPExhaustion and UnitXPMax and IsResting) then return end
-  if UnitClass then me.class = select(2, UnitClass("player")) or me.class end -- for its color in /prof rested
-  local bar = UnitXPMax("player")
-  if not bar or bar <= 0 then return end -- not loaded yet, or logging out: keep the last reading
-  if GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() then me.rested = { max = true } return end
-  me.rested = { xp = GetXPExhaustion() or 0, bar = bar, level = UnitLevel("player"),
-    resting = IsResting() and true or false, at = time() }
-end
-
--- Sets the Well Rested rank (0 to 5) for every character; false when it isn't one.
-function ns.SetWellRested(rank)
-  if not (ProfitDB and rank and rank >= 0 and rank <= WELL_RESTED_RANKS and rank % 1 == 0) then return false end
-  ProfitDB.wellRested = rank > 0 and rank or nil
-  return true
-end
-
--- A line per character on this realm and faction, in color: its name in its class color, a bar of how full its
--- rested XP is now (others' worked out since they logged out), and the days until it's full.
-local GREY, GREEN, YELLOW, ORANGE, WHITE = "ffa0a0a0", "ff40c040", "ffffd100", "ffff8040", "ffffffff"
-local function Paint(color, text) return "|c" .. color .. text .. "|r" end
-local function Bar(share) -- ten marks, the full ones green
-  local full = math.floor(share * 10 + 0.5)
-  return Paint(GREY, "[") .. Paint(GREEN, string.rep("||", full)) .. Paint(GREY, string.rep("||", 10 - full) .. "]")
-end
-function ns.RestedLines()
-  ScanRested()
-  local names, lines = {}, {}
-  if (ProfitDB.wellRested or 0) > 0 then
-    lines[1] = Paint(GREY, "With Well Rested rank " .. ProfitDB.wellRested .. " (set with /prof rested <0-5>)")
-  end
-  for name in pairs(ns.AllCharacters()) do names[#names + 1] = name end
-  table.sort(names)
-  for _, name in ipairs(names) do
-    local entry, line = ns.AllCharacters()[name], nil
-    local r, well = entry.rested, ProfitDB.wellRested or 0
-    if not r or not r.max and not (r.bar and r.bar > 0) then
-      line = Paint(GREY, "no data yet: log in on it once")
-    elseif r.max then
-      line = Paint(GREY, "top level, no rested XP")
-    else
-      local bonus = 1 + well * WELL_RESTED
-      local cap, rate = r.bar * RESTED_CAP * bonus, r.bar * RESTED_PER_HOUR * bonus
-      local xp = math.min(cap, r.xp + (time() - r.at) / 3600 * rate * (r.resting and 1 or 0.25))
-      local days, share = (cap - xp) / rate / 24, xp / cap
-      local where = name == myName and (r.resting and "resting" or "not resting")
-        or (r.resting and "logged out resting" or "logged out away from an inn")
-      line = string.format("%s %s %s %s ", Paint(GREY, "level " .. r.level), Bar(share),
-        Paint(share >= 1 and GREEN or share >= 0.5 and YELLOW or WHITE, string.format("%.0f%%", share * 100)),
-        Paint(GREY, string.format("(%.1f levels, %d / %d)", xp / r.bar, math.floor(xp), math.floor(cap))))
-      if xp >= cap then
-        line = line .. Paint(GREEN, "full")
-      elseif r.resting then
-        line = line .. string.format("full in %s %s", Paint(WHITE, string.format("%.1f days", days)), Paint(GREEN, where))
-      else
-        line = line .. string.format("full in %s %s%s", Paint(WHITE, string.format("%.1f days", days * 4)),
-          Paint(ORANGE, where), Paint(GREY, string.format(" (%.1f in an inn)", days)))
-      end
-    end
-    local color = entry.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.class]
-    lines[#lines + 1] = (color and color.colorStr and Paint(color.colorStr, name) or name) .. ": " .. line
-  end
-  return lines
-end
 
 -- The other character who knows a recipe this one doesn't, and their skill in its profession; nil if none
 -- (the highest skill when several do).
@@ -420,8 +349,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("SKILL_LINES_CHANGED")
 frame:RegisterEvent("PLAYER_LOGOUT")
 for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
-  "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING", "UPDATE_EXHAUSTION",
-  "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP" }) do
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
   pcall(frame.RegisterEvent, frame, event) -- not every client has every event
 end
 frame:SetScript("OnEvent", function(_, event, arg1)
@@ -441,13 +369,8 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     me.skills, me.known = ProfitCharDB.skills, ProfitCharDB.known
     ScanSkills()
     ScanItems()
-    ScanRested()
   elseif event == "PLAYER_LOGOUT" then
     ScanItems() -- the bags as you leave, for your other characters
-    ScanRested()
-  elseif event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_UPDATE_RESTING" or event == "UPDATE_EXHAUSTION"
-    or event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP" then
-    ScanRested()
   elseif event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED" then -- closing: after what you moved
     ScanItems(true)
   elseif event == "SKILL_LINES_CHANGED" then

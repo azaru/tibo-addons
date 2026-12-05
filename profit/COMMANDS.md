@@ -10,7 +10,7 @@ Everything but `top`, `<recipe>`, `path`, `rested`, `help` and `testdisenchant` 
 | `/prof top [count] [profession]` | Most profitable crafts, in chat |
 | `/prof <recipe>` | One recipe's breakdown, in chat |
 | `/prof path` | Level Enchanting and another profession together, from SkillUp Forever's routes |
-| `/prof rested [0-5]` | Every character's rested XP and when it's full; the number sets your Well Rested rank |
+| `/prof rested [0-5]` | Runs TiboKit's `/tibo rested [0-5]`: rested XP moved there |
 | `/prof tooltip` | Toggle the tooltip lines |
 | `/prof minimap` | Toggle the minimap button |
 | `/prof changelog` | What's new |

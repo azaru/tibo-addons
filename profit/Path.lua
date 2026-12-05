@@ -3,7 +3,9 @@ local addonName, ns = ...
 -- /prof path: level Enchanting and a crafting profession together. Profit plans no route of its own: it takes
 -- SkillUp Forever's two routes (public API, Professions, minor 6: each route's crafts with their counts and skill
 -- ranges, priced live by SkillUp) and crosses them. The crafter's items are disenchanted once Enchanting is high
--- enough, and what they give goes into Enchanting's crafts before anything is bought.
+-- enough, and what they give goes into Enchanting's crafts before anything is bought. SkillUp is read through
+-- TiboKit.Data.Crafting.
+local Crafting = TiboKit.Data.Crafting
 
 -- Expected materials from disenchanting one item, { [itemID] = count }, or nil if it doesn't disenchant.
 local function Yield(itemID)
@@ -41,9 +43,8 @@ end
 -- The materials SkillUp's route makes for a step (API.SubComponents, minor 4), deepest first, as "30 Bolt of Silk
 -- Cloth", leaving out recipes that are steps of the routes themselves; "" when none.
 local function MadeFirst(step, inRoute)
-  local api = SkillUpForever.API
-  if not api.SubComponents then return "" end
-  local ok, subs = pcall(api.SubComponents, step.spellID, step.count)
+  if not Crafting.Supports("SubComponents") then return "" end
+  local ok, subs = pcall(Crafting.SubComponents, step.spellID, step.count)
   local parts = {}
   for _, sub in ipairs(ok and type(subs) == "table" and subs or {}) do
     if not inRoute[sub.recipeID] then table.insert(parts, sub.crafts .. " " .. Name(sub.recipeID)) end
@@ -139,10 +140,10 @@ end
 
 -- The path, { title, steps, notes } (see Cross), or nil and why not.
 function ns.Path()
-  if not (ns.Uses("SkillUpForever") and SkillUpForever.API.Professions) then
+  if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then
     return nil, "Profit: /prof path needs SkillUp Forever, which plans each profession's route."
   end
-  local ok, list, reason = pcall(SkillUpForever.API.Professions, { recipes = ROUTE_RECIPES })
+  local ok, list, reason = pcall(Crafting.Professions, { recipes = ROUTE_RECIPES })
   if not ok or type(list) ~= "table" then
     return nil, reason == "loading" and "Profit: SkillUp Forever is still loading, try again in a moment."
       or "Profit: SkillUp Forever didn't give its routes."

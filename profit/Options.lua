@@ -99,7 +99,7 @@ local function Create()
     y = y - 24
   end
   local function Check(text, help, get, set)
-    -- get() is nil when the setting isn't available (the minimap button without LibDBIcon).
+    -- get() is nil when the setting isn't available (greyed out; none is now).
     local function Refresh(c)
       local value = get()
       c:SetOn(value == true, value == nil)
@@ -325,17 +325,17 @@ local function Create()
   Text(p, "GameFontDisableSmall", "All optional: without one, Profit leaves out what it adds.", 16):SetWidth(220)
   y = y - 30
   for _, integration in ipairs(ns.Integrations) do
-    local key = integration.key
+    local use = integration.use
     local check = Check(integration.name, integration.features, function()
-      if not ns.Installed(key) then return nil end
-      return not ns.SwitchedOff(key)
+      if not ns.Installed(use) then return nil end
+      return not ns.SwitchedOff(use)
     end, function(on)
       ProfitDB.off = ProfitDB.off or {}
-      ProfitDB.off[key] = not on or nil
+      ProfitDB.off[integration.key] = not on or nil
       ns.IntegrationChanged()
     end)
     table.insert(refreshers, function()
-      check:SetLabel(integration.name .. (ns.Installed(key) and "" or " |cff808080(not installed)|r"))
+      check:SetLabel(integration.name .. (ns.Installed(use) and "" or " |cff808080(not installed)|r"))
     end)
   end
   y, col = bottom, 0

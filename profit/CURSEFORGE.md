@@ -63,7 +63,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   `/prof top [count] [profession]`: most profitable crafts, in chat
 *   `/prof <recipe>`: breakdown of one recipe, in chat
 *   `/prof path` (SkillUp Forever): level Enchanting and your other profession together, step by step, disenchanting your crafts once Enchanting can
-*   `/prof rested`: every character's rested XP and when it's full; `/prof rested <0-5>` sets your Well Rested Legacy rank
+*   `/prof rested`: every character's rested XP moved to TiboKit's `/tibo rested`, which this still opens
 *   `/prof tooltip`: show or hide Profit's lines in item tooltips
 *   `/prof minimap`: show or hide the minimap button
 *   `/prof changelog`: what's new in each update

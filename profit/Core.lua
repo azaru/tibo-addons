@@ -19,6 +19,12 @@ local addonName, ns = ...
 
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
 
+-- What Profit reads from other addons: prices, gear scores and profession routes through TiboKit's data adapters
+-- (TiboKit.Data), the rest through its own (Adapters/*.lua).
+local Data = TiboKit.Data
+local Prices, Scores, Crafting = Data.Prices, Data.Scores, Data.Crafting
+local Market, PaceSource, Ledger = ns.Adapters.Market, ns.Adapters.Pace, ns.Adapters.Ledger
+
 -- What a vendor pays for one of an item: the game's own price once it has the item's data (server hotfixes change it
 -- before Profit's data), else the last one it gave (ProfitDB.liveSell, kept while it differs from the data), else
 -- the data's. 0: vendors don't buy it. Read only for cached items, so pricing a list asks the server for nothing.
@@ -111,11 +117,11 @@ function ns.MainProfessions(any) -- with `any`, your other characters' too
 end
 
 local function AuctionPrice(itemID)
-  local ok, price = pcall(Auctionator.API.v1.GetAuctionPriceByItemID, addonName, itemID)
+  local ok, price = pcall(Prices.Price, addonName, itemID)
   return ok and price or nil
 end
 
--- Whether Auctionator has a price for any material: not before its first scan. Once true it stays.
+-- Whether the price addon has a price for any material: not before its first scan. Once true it stays.
 local hasPrices
 function ns.HasPrices()
   if hasPrices then return true end
@@ -130,61 +136,63 @@ end
 -- Professions are matched by their English names, so only an English client's are read.
 ns.EnglishClient = not GetLocale or GetLocale():sub(1, 2) == "en"
 
--- Days since Auctionator last saw the item on the auction house (0: today); nil if never.
+-- Days since the price addon last saw the item on the auction house (0: today); nil if never.
 local function AuctionAge(itemID)
-  local ok, age = pcall(Auctionator.API.v1.GetAuctionAgeByItemID, addonName, itemID)
+  local ok, age = pcall(Prices.Age, addonName, itemID)
   return ok and age or nil
 end
 
--- Other addons Profit reads. Each is optional: without it, or switched off in Options (ProfitDB.off[key]), Profit
--- leaves out what it adds. Auctionator isn't one: Profit needs its prices.
+-- Other addons Profit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your trades),
+-- "crafting" (trainers, pattern sources, profession routes) and "scores" (gear scores). Each is optional: without it,
+-- or switched off in Options (ProfitDB.off[key], key: its addon's folder name), Profit leaves out what it adds. The
+-- price addon isn't one: Profit needs its prices.
+local function Addon(provider) return provider and provider.key, provider and provider.name end
+local scoresKey, scoresName = Addon(Data.Registry.Pick("scores"))
+local craftingKey, craftingName = Addon(Data.Registry.Pick("crafting"))
 ns.Integrations = {
-  { key = "AHledger", name = "AHledger", features = "Stock, usual price, Sell: Safe, how fast the suggested price sells",
-    installed = function() return AHledgerAPI and AHledgerAPI.GetPrice end },
-  { key = "Journalator", name = "Journalator", features = "Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow tab's purchases and sales",
-    installed = function()
-      return Journalator and Journalator.Archiving and Journalator.Archiving.GetRange and Journalator.State
-        and Journalator.State.Archive
-    end },
-  { key = "SkillUpForever", name = "SkillUp Forever", features = "Trainer levels and fees Profit hasn't recorded, where classic patterns come from, and /prof path",
-    installed = function() return SkillUpForever and SkillUpForever.API and SkillUpForever.API.RecipeRequirement end },
-  { key = "ForeverLevelingBiS", name = "Forever Leveling BiS", features = "The Upgrades tab",
-    installed = function()
-      local api = ForeverLevelingBiS_API
-      return type(api) == "table" and (api.version or 1) >= 2 and api.GetGain
-    end },
+  { use = "pace", key = PaceSource.provider.key, name = PaceSource.provider.name,
+    features = "Stock, usual price, Sell: Safe, how fast the suggested price sells",
+    installed = function() return Data.Registry.Ok(PaceSource.provider) end },
+  { use = "ledger", key = Ledger.provider.key, name = Ledger.provider.name,
+    features = "Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow tab's purchases and sales",
+    installed = function() return Data.Registry.Ok(Ledger.provider) end },
+  { use = "crafting", key = craftingKey, name = craftingName,
+    features = "Trainer levels and fees Profit hasn't recorded, where classic patterns come from, and /prof path",
+    installed = function() return Crafting.Ok() and Crafting.Supports("RecipeRequirement") end },
+  { use = "scores", key = scoresKey, name = scoresName, features = "The Upgrades tab",
+    installed = function() return Scores.Ok({ minVersion = 2 }) end },
 }
 local integrations = {}
-for _, integration in ipairs(ns.Integrations) do integrations[integration.key] = integration end
-function ns.Installed(key) return integrations[key].installed() and true or false end
-function ns.SwitchedOff(key) return ProfitDB and ProfitDB.off and ProfitDB.off[key] == true end
-function ns.Uses(key) return ns.Installed(key) and not ns.SwitchedOff(key) end
+for _, integration in ipairs(ns.Integrations) do integrations[integration.use] = integration end
+function ns.Installed(use) return integrations[use].installed() and true or false end
+function ns.SwitchedOff(use) return ProfitDB and ProfitDB.off and ProfitDB.off[integrations[use].key] == true end
+function ns.Uses(use) return ns.Installed(use) and not ns.SwitchedOff(use) end
 
--- An item's row in AHledger's price table (AHledgerAPI, optional), kept a minute: the list asks for it several
--- times per recipe on every redraw. nil without AHledger or a row.
-local ahledgerRows, ahledgerTime = {}, 0
-local function AHledgerRow(itemID)
-  if not ns.Uses("AHledger") then return nil end
-  if time() - ahledgerTime > 60 then ahledgerRows, ahledgerTime = {}, time() end
-  if ahledgerRows[itemID] == nil then ahledgerRows[itemID] = AHledgerAPI.GetPrice(itemID) or false end
-  return ahledgerRows[itemID] or nil
+-- An item's sales row (Adapters/Pace.lua, optional), kept a minute: the list asks for it several times per recipe on
+-- every redraw. nil without the sales addon or a row.
+local paceRows, paceTime = {}, 0
+local function PaceRow(itemID)
+  if not ns.Uses("pace") then return nil end
+  if time() - paceTime > 60 then paceRows, paceTime = {}, time() end
+  if paceRows[itemID] == nil then paceRows[itemID] = PaceSource.Row(itemID) or false end
+  return paceRows[itemID] or nil
 end
 
--- How fast an item sells, from AHledger: { listed, perDay, days, yours }, or nil without AHledger or an estimate.
+-- How fast an item sells, from the sales addon: { listed, perDay, days, yours }, or nil without it or an estimate.
 -- days: for what's listed plus `yours` (default 1; a batch's items) to sell (math.huge when none sell).
--- perDay is AHledger's estimate from auctions gone between players' scans, so it's on the high side.
+-- perDay is the sales addon's estimate from auctions gone between players' scans, so it's on the high side.
 function ns.Pace(itemID, yours)
-  local p = AHledgerRow(itemID)
-  if not p or not p.soldPerDay then return nil end
-  local listed, perDay = p.quantity or 0, p.soldPerDay
+  local p = PaceRow(itemID)
+  if not p or not p.perDay then return nil end
+  local listed, perDay = p.listed or 0, p.perDay
   yours = yours or 1
   return { listed = listed, perDay = perDay, yours = yours, days = perDay > 0 and (listed + yours) / perDay or math.huge }
 end
 
--- What an item usually goes for in AHledger: its median over 7 days, or 30 with ProfitDB.usual30 (set in
+-- What an item usually goes for, from the sales addon: its median over 7 days, or 30 with ProfitDB.usual30 (set in
 -- Options), else the other. Also its price row and the days the median is over; nil without one.
 function ns.UsualPrice(itemID)
-  local p = AHledgerRow(itemID)
+  local p = PaceRow(itemID)
   if not p then return nil end
   local order = ProfitDB.usual30 and { 30, 7 } or { 7, 30 }
   for _, days in ipairs(order) do
@@ -208,7 +216,7 @@ function ns.PaceTier(days)
   return 4
 end
 
--- The AHledger price Sell: Safe counts at most (ProfitDB.safePrice, set in Options): "usual" (ns.UsualPrice, the
+-- The sales addon's price Sell: Safe counts at most (ProfitDB.safePrice, set in Options): "usual" (ns.UsualPrice, the
 -- default), "lower" (the lower of the 7 and 30 day medians) or "low" (the lowest in 30 days). The third field is
 -- how recipe details name it.
 ns.SafePrices = { { "usual", "Usual price", "its usual price" },
@@ -220,7 +228,7 @@ function ns.SafePriceMode()
   return "usual", ns.SafePrices[1]
 end
 
--- AHledger's price an auction is listed at most at (ns.SafePrices); nil without one.
+-- The sales addon's price an auction is listed at most at (ns.SafePrices); nil without one.
 local function SafeCap(itemID)
   local usual, p = ns.UsualPrice(itemID)
   if not usual then return nil end
@@ -235,12 +243,13 @@ local function SafeCap(itemID)
   return cap
 end
 
--- The price to list a crafted item at, each, which Sell: Safe also counts: 1c under Auctionator's lowest, capped at
--- AHledger's price (SafeCap) and at 1c under your last return (Journalator) when that's under 7 days old, unless you
--- sold at that price or more since, or in the same mailbox visit (part of a lot sold). { price, under (the auction
--- price it undercuts; nil when capped), capBy ("usual" or "return"), floor (what selling to vendors matches, before
--- the cut), vendor = true when the price is under it }; nil without an auction price. It doesn't price above the
--- cheapest auction: AHledger's sales a day count auctions relisted, too high to tell how many cheaper ones go first.
+-- The price to list a crafted item at, each, which Sell: Safe also counts: 1c under the lowest auction, capped at
+-- the sales addon's price (SafeCap) and at 1c under your last return (the ledger addon) when that's under 7 days
+-- old, unless you sold at that price or more since, or in the same mailbox visit (part of a lot sold). { price,
+-- under (the auction price it undercuts; nil when capped), capBy ("usual" or "return"), floor (what selling to
+-- vendors matches, before the cut), vendor = true when the price is under it }; nil without an auction price. It
+-- doesn't price above the cheapest auction: the sales addon's sales a day count auctions relisted, too high to tell
+-- how many cheaper ones go first.
 function ns.SuggestedPrice(itemID)
   local low = AuctionPrice(itemID)
   if not low then return nil end
@@ -269,15 +278,11 @@ local function SafePrice(itemID, price, yours)
   end
 end
 
--- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for (Auctionator's
--- duration, else the middle one). Auctionator labels its durations 12, 24 and 48 hours, but this client's auction
--- house runs them for 2, 8 and 24, and charges 2.5% of the vendor price an hour (checked in game).
-local DURATIONS = { [12] = 2, [24] = 8, [48] = 24 } -- Auctionator's setting -> hours in game
+-- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for (the auction
+-- addon's duration, Market.PostHours, else the middle one). This client's auction house charges 2.5% of the vendor
+-- price an hour (checked in game).
 local function Deposit(itemID, count, hours)
-  if not hours then
-    local ok, setting = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
-    hours = ok and DURATIONS[setting] or 8
-  end
+  if not hours then hours = Market.PostHours() or 8 end
   return ns.Items[itemID] and math.floor(ns.SellValue(itemID) * count * 0.025 * hours), hours
 end
 
@@ -308,41 +313,22 @@ local function RealmHour()
   return h + m / 60
 end
 
--- Your latest sale and return of each item over 90 days on this realm and faction, from Journalator's logs, by
--- item name: { sold = { price, time }, returned = { price, time, how }, bought = { count, spent, price, time } (what
--- you bought on the auction house, any of your characters: how many, for how much, and the latest one's price) },
--- kept a minute; nil without Journalator.
--- Its API has no prices, so this reads the logs with Journalator.Archiving.GetRange. A return's log has no
--- price: it's the posting it came back from, the oldest one of that item with some left after the sales (matched
--- by price) and earlier returns took theirs.
--- A section of Journalator's logs on this realm and faction, from the stores that reach back to `since` (so some
--- entries are older). The flow ledger (Flow.lua) reads them too.
-function ns.JournalatorLog(since, section)
-  -- The realm as Journalator logs it: its regional ruleset ("PvP") where the client has regional names, when
-  -- GetRealmName() is empty.
-  local source = Journalator.State.Source
-  local realm, faction, list = source and source.realm or GetRealmName(), UnitFactionGroup("player"), {}
-  local ok, entries = pcall(Journalator.Archiving.GetRange, since, section)
-  for _, e in ipairs(ok and type(entries) == "table" and entries or {}) do
-    local s = type(e) == "table" and e.source
-    if s and s.realm == realm and (not s.faction or s.faction == faction) then table.insert(list, e) end
-  end
-  return list
-end
+-- Your latest sale and return of each item over 90 days on this realm and faction, from the ledger addon's log
+-- (Adapters/Ledger.lua), by item name: { sold = { price, time }, returned = { price, time, how }, bought = { count,
+-- spent, price, time } (what you bought on the auction house, any of your characters: how many, for how much, and
+-- the latest one's price) }, kept a minute; nil without the ledger addon.
+-- A return's log has no price: it's the posting it came back from, the oldest one of that item with some left after
+-- the sales (matched by price) and earlier returns took theirs.
+local AUCTION_EVENTS = { post = true, buy = true, sell = true, ["return"] = true }
 local yours, yoursTime = nil, 0
 local function YourAuctions()
-  if not ns.Uses("Journalator") then return nil end
+  if not ns.Uses("ledger") then return nil end
   if yours and time() - yoursTime < 60 then return yours end
   local since, events = time() - 90 * 86400, {}
-  for _, section in ipairs({ "Posting", "Invoices", "Failures" }) do
-    for _, e in ipairs(ns.JournalatorLog(since, section)) do
-      if e.itemName and e.time and (e.count or 0) > 0
-        and (section ~= "Invoices" or (e.invoiceType == "seller" or e.invoiceType == "buyer") and e.value) then
-        table.insert(events, { section = section, e = e })
-      end
-    end
+  for _, e in ipairs(Ledger.Log(since)) do
+    if AUCTION_EVENTS[e.kind] and e.name and e.t and (e.n or 0) > 0 then table.insert(events, e) end
   end
-  table.sort(events, function(a, b) return a.e.time < b.e.time end)
+  table.sort(events, function(a, b) return a.t < b.t end)
   -- Takes `count` from the item's postings left, oldest first (only those at `price` when given); the first one.
   local function Take(posted, count, price)
     local first
@@ -357,23 +343,22 @@ local function YourAuctions()
     return first
   end
   yours, yoursTime = {}, time()
-  for _, event in ipairs(events) do
-    local e = event.e
-    local item = yours[e.itemName] or { posted = {} }
-    yours[e.itemName] = item
-    if event.section == "Posting" then
-      table.insert(item.posted, { price = e.buyout and e.buyout > 0 and e.buyout or nil, left = e.count })
-    elseif event.section == "Invoices" and e.invoiceType == "buyer" then
+  for _, e in ipairs(events) do
+    local item = yours[e.name] or { posted = {} }
+    yours[e.name] = item
+    if e.kind == "post" then
+      table.insert(item.posted, { price = e.money and e.money > 0 and e.money or nil, left = e.n })
+    elseif e.kind == "buy" then
       local b = item.bought or { count = 0, spent = 0 }
-      b.count, b.spent, b.price, b.time = b.count + e.count, b.spent + e.value, e.value / e.count, e.time
+      b.count, b.spent, b.price, b.time = b.count + e.n, b.spent + e.money, e.money / e.n, e.t
       item.bought = b
-    elseif event.section == "Invoices" then
-      local price = e.value / e.count
-      if not Take(item.posted, e.count, price) then Take(item.posted, e.count) end
-      item.sold = { price = price, time = e.time }
+    elseif e.kind == "sell" then
+      local price = e.money / e.n
+      if not Take(item.posted, e.n, price) then Take(item.posted, e.n) end
+      item.sold = { price = price, time = e.t }
     else
-      local lot = Take(item.posted, e.count)
-      item.returned = { price = lot and lot.price, time = e.time, how = e.failedType }
+      local lot = Take(item.posted, e.n)
+      item.returned = { price = lot and lot.price, time = e.t, how = e.how }
     end
   end
   return yours
@@ -390,8 +375,8 @@ local function PatternScan()
     (UnitFactionGroup("player") or "")]
 end
 
--- Whether one of a recipe's patterns is on the auction house: "listed" when it was in Auctionator's
--- latest full scan, "seen" when Auctionator saw it before but not then, nil when never.
+-- Whether one of a recipe's patterns is on the auction house: "listed" when it was in the auction addon's
+-- latest full scan, "seen" when the price addon saw it before but not then, nil when never.
 function ns.PatternState(spellID)
   local r, scan = ns.Recipes[spellID], PatternScan()
   local state
@@ -572,10 +557,9 @@ end
 -- SkillUp is still loading. It fills what Profit's data and trainer visits don't have.
 local skillUpTrainers = {}
 local function SkillUpTrainer(spellID)
-  if not ns.Uses("SkillUpForever") then return nil end
-  local api = SkillUpForever.API
+  if not ns.Uses("crafting") then return nil end
   if skillUpTrainers[spellID] == nil then
-    local ok, req, reason = pcall(api.RecipeRequirement, spellID)
+    local ok, req, reason = pcall(Crafting.RecipeRequirement, spellID)
     if not ok or reason == "loading" then return nil end
     skillUpTrainers[spellID] = type(req) == "table" and req.source == "trainer" and req.skill
       and { skill = req.skill, cost = req.trainerFee } or false
@@ -589,9 +573,9 @@ end
 -- like SkillUpTrainer.
 local skillUpSources = {}
 local function SkillUpSources(spellID)
-  if not (ns.Uses("SkillUpForever") and SkillUpForever.API.RecipeSources) then return nil end
+  if not (ns.Uses("crafting") and Crafting.Supports("RecipeSources")) then return nil end
   if skillUpSources[spellID] == nil then
-    local ok, src, reason = pcall(SkillUpForever.API.RecipeSources, spellID)
+    local ok, src, reason = pcall(Crafting.RecipeSources, spellID)
     if not ok or reason == "loading" then return nil end
     local lines = {}
     local function other(row) return row.usable == false and " (other faction)" or "" end
@@ -619,7 +603,7 @@ end
 
 -- An addon switched on or off in Options: forget what was read from it, and redraw.
 function ns.IntegrationChanged()
-  ahledgerRows, ahledgerTime, yours, skillUpTrainers, skillUpSources = {}, 0, nil, {}, {}
+  paceRows, paceTime, yours, skillUpTrainers, skillUpSources = {}, 0, nil, {}, {}
   ns.Refresh()
 end
 
@@ -865,11 +849,11 @@ function ns.Evaluate(spellID, sellTo, crafts)
   return result
 end
 
--- Market depth: every auction of each material, kept from Auctionator's full scans and from item
--- searches (Auctionator itself saves only the lowest price), so a batch's materials cost what buying
+-- Market depth: every auction of each material, kept from the auction addon's full scans (Market.OnFullScan) and
+-- from item searches (the addon itself saves only the lowest price), so a batch's materials cost what buying
 -- that many would. ProfitDB.market["realm-faction"] = { time, items = { [itemID] = rungs } }, where
--- rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. The
--- full scan event is Auctionator's, not part of its API; without it prices are Auctionator's lowest.
+-- rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. Without full
+-- scans prices are the lowest ones.
 local materials, market = {}, nil
 for _, recipe in pairs(ns.Recipes) do
   for i = 1, #recipe.r, 2 do materials[recipe.r[i]] = true end
@@ -927,9 +911,8 @@ function ns.ForgetMarket()
 end
 
 -- A full scan sees every auction, so it replaces what was kept. Only the full scan that reads every
--- auction (legacy auction house, or "Use alternate slower scan mode" in Auctionator's Advanced options
--- on the modern one) fires this; the fast one sees only each item's lowest price and total.
--- Which patterns (recipe items) were on the auction house in Auctionator's latest full scan, of either
+-- auction fires this (Market.OnFullScan); the fast one sees only each item's lowest price and total.
+-- Which patterns (recipe items) were on the auction house in the auction addon's latest full scan, of either
 -- kind, per realm and faction: ProfitDB.patternScan[MarketKey()] = { time, items = { [itemID] = true } }.
 -- Entries are auctions (auctionInfo/replicateInfo, item ID at 17) or browse results (itemKey).
 local patternItems
@@ -958,13 +941,13 @@ local function OnFullScan(rawFullScan)
   ns.Refresh()
 end
 
--- Auctionator's quick full scan (browse results, no single auctions) on the modern auction house.
+-- The auction addon's quick full scan (browse results, no single auctions) on the modern auction house.
 local function OnQuickScan(rawScan)
   SavePatternScan(rawScan)
   ns.Refresh()
 end
 
--- A commodity search (selecting an item in Auctionator's search results, or the selling tab) lists the
+-- A commodity search (selecting an item in the auction addon's search results, or the selling tab) lists the
 -- item's auctions by unit price, cheapest first. When not all have loaded, its rungs replace the kept ones
 -- up to its dearest price (where loading may stop partway) and the kept ones above that stay.
 local function OnCommoditySearch(itemID)
@@ -999,17 +982,14 @@ local function OnCommoditySearch(itemID)
   ns.Refresh()
 end
 
--- Material scan: searches materials one at a time through Auctionator's search queue (which waits
--- out the server's throttle and retries searches the server drops), so each one's auctions reach
--- OnCommoditySearch, as if selected in Auctionator. scan = { items, index, token } while running; a
--- material whose results don't arrive within SEARCH_TIMEOUT seconds is skipped.
+-- Material scan: searches materials one at a time through the auction addon's search queue (Market.SearchItem),
+-- so each one's auctions reach OnCommoditySearch, as if selected there. scan = { items, index, token } while
+-- running; a material whose results don't arrive within SEARCH_TIMEOUT seconds is skipped.
 local SEARCH_TIMEOUT = 10
 local scan, auctionHouseOpen = nil, false
 
 function ns.CanScanMaterials()
-  return auctionHouseOpen and C_AuctionHouse and C_AuctionHouse.MakeItemKey and Auctionator.AH
-    and Auctionator.AH.SendSearchQueryByItemKey and Auctionator.Constants
-    and Auctionator.Constants.CommodityResultsSorts and true or false
+  return auctionHouseOpen and Market.CanSearchItem()
 end
 
 -- Materials searched so far and how many in all, or nil when not scanning.
@@ -1029,16 +1009,15 @@ local function NextSearch()
   if not (itemID and ns.CanScanMaterials()) then return ns.StopMaterialScan() end
   local token = {}
   scan.token = token
-  Auctionator.AH.SendSearchQueryByItemKey(C_AuctionHouse.MakeItemKey(itemID),
-    Auctionator.Constants.CommodityResultsSorts, false)
+  Market.SearchItem(itemID)
   C_Timer.After(SEARCH_TIMEOUT, function()
     if scan and scan.token == token then NextSearch() end
   end)
   ns.Refresh()
 end
 
--- The material scan's current search got an answer: search the next material. Deferred, so Auctionator handles the
--- same event first; once per search, whichever answer comes first.
+-- The material scan's current search got an answer: search the next material. Deferred, so the auction addon
+-- handles the same event first; once per search, whichever answer comes first.
 local function Searched(itemID)
   if not (scan and scan.items[scan.index] == itemID) then return end
   local token = scan.token
@@ -1048,7 +1027,7 @@ local function Searched(itemID)
 end
 
 -- Searches the auction materials of these recipes, and of the recipes making their materials when
--- materials may be made, skipping unlimited vendor items and items Auctionator has no price for
+-- materials may be made, skipping unlimited vendor items and items with no auction price
 -- (Profit only uses auctions next to that price, see Ladder).
 function ns.ScanMaterials(spellIDs)
   local items, seen = {}, {}
@@ -1072,45 +1051,33 @@ end
 
 function ns.WatchMarket()
   market = ProfitDB.market and ProfitDB.market[MarketKey()]
-  -- Errors here must not break Auctionator's own handling of the scan.
+  -- Errors here must not break the auction addon's own handling of the scan.
   local function Safely(handler)
     return function(data)
       local ok, err = pcall(handler, data)
       if not ok then print("|cffffd100Profit:|r couldn't read the auction house results: " .. tostring(err)) end
     end
   end
-  local onFullScan = Safely(OnFullScan)
-  pcall(function()
-    Auctionator.EventBus:Register({ ReceiveEvent = function(_, _, rawFullScan)
-      if type(rawFullScan) == "table" then onFullScan(rawFullScan) end
-    end }, { Auctionator.FullScan.Events.ScanComplete })
-  end)
-  local onQuickScan = Safely(OnQuickScan)
-  pcall(function()
-    Auctionator.EventBus:Register({ ReceiveEvent = function(_, _, rawScan)
-      if type(rawScan) == "table" then onQuickScan(rawScan) end
-    end }, { Auctionator.IncrementalScan.Events.ScanComplete })
-  end)
+  Market.OnFullScan(Safely(OnFullScan))
+  Market.OnQuickScan(Safely(OnQuickScan))
   if C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
     local onSearch, events = Safely(OnCommoditySearch), CreateFrame("Frame")
     for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_ADDED",
       "ITEM_SEARCH_RESULTS_UPDATED" }) do
       pcall(events.RegisterEvent, events, event)
     end
-    -- The material scan moves on as soon as the server answers its search, even with no auctions: Auctionator
-    -- searches an empty answer again and never says it's done, which left the scan waiting SEARCH_TIMEOUT.
+    -- The material scan moves on as soon as the server answers its search, even with no auctions: the auction addon
+    -- may search an empty answer again and never say it's done, which left the scan waiting SEARCH_TIMEOUT.
     events:SetScript("OnEvent", function(_, event, arg)
       if type(arg) == "number" then onSearch(arg) end
       if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then Searched(arg) end
       if event == "ITEM_SEARCH_RESULTS_UPDATED" and type(arg) == "table" then Searched(arg.itemID) end
     end)
   end
-  -- Material scan: also the next search once Auctionator has any search's results (one the player starts
+  -- Material scan: also the next search once the auction addon has any search's results (one the player starts
   -- replaces ours).
-  pcall(function()
-    Auctionator.EventBus:Register({ ReceiveEvent = function()
-      if scan then Searched(scan.items[scan.index]) end
-    end }, { Auctionator.AH.Events.CommoditySearchResultsReady, Auctionator.AH.Events.ItemSearchResultsReady })
+  Market.OnSearchResults(function()
+    if scan then Searched(scan.items[scan.index]) end
   end)
   local house = CreateFrame("Frame")
   for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do pcall(house.RegisterEvent, house, event) end
@@ -1121,16 +1088,14 @@ function ns.WatchMarket()
   end)
 end
 
--- An item's kept rungs and the index of the first one to use. When Auctionator has done a full scan
+-- An item's kept rungs and the index of the first one to use. When the price addon has done a full scan
 -- since they were seen, its lowest price is newer, so rungs below it are gone (sold or expired).
 -- nil when nothing's kept.
 local function Ladder(itemID)
   local rungs = market and market.items[itemID]
   local low = rungs and AuctionPrice(itemID)
   if not low then return nil end
-  local state = type(Auctionator.SavedState) == "table" and Auctionator.SavedState or {}
-  local fresh = (rungs.t or 0) >= math.max(state.TimeOfLastBrowseScan or 0, state.TimeOfLastReplicateScan or 0,
-    state.TimeOfLastGetAllScan or 0)
+  local fresh = (rungs.t or 0) >= Prices.LastScan()
   for i = 1, #rungs, 2 do
     if fresh or rungs[i] >= low then return rungs, i end
   end
@@ -1138,7 +1103,7 @@ end
 
 -- What buying `count` of an auction item costs once `from` have been bought for the same batch: its
 -- auctions cheapest first (part of the last stack, pro rata), anything past them at the dearest
--- price seen. Without kept auctions, Auctionator's lowest price for all of them.
+-- price seen. Without kept auctions, the lowest price for all of them.
 local function AuctionCost(itemID, from, count)
   local rungs, first = Ladder(itemID)
   if not rungs then
@@ -1156,8 +1121,8 @@ local function AuctionCost(itemID, from, count)
   return cost + (finish - math.max(from, seen)) * rungs[#rungs - 1]
 end
 
--- How many of an item are listed: the kept auctions' total, else the last Auctionator scan's count
--- (its highest that day) from its price database, or nil if unknown.
+-- How many of an item are listed: the kept auctions' total, else the last price scan's count
+-- (its highest that day, Prices.Listed), or nil if unknown.
 function ns.Listed(itemID)
   local rungs, first = Ladder(itemID)
   if rungs then
@@ -1165,14 +1130,7 @@ function ns.Listed(itemID)
     for i = first, #rungs, 2 do count = count + rungs[i + 1] end
     return count
   end
-  local ok, entry = pcall(function() return Auctionator.Database.db[tostring(itemID)] end)
-  if not (ok and type(entry) == "table" and type(entry.a) == "table") then return nil end
-  local day, count
-  for d, n in pairs(entry.a) do
-    local num = tonumber(d)
-    if num and (not day or num > day) then day, count = num, n end
-  end
-  return count
+  return Prices.Listed(itemID)
 end
 
 -- Cheapest way to get `count` of an item: buy it, or make it with a known recipe. Unlike
@@ -1320,9 +1278,9 @@ function ns.ShortLines(short)
   return lines
 end
 
--- Replaces the Auctionator shopping list "Profit: <recipe>" with the auction house materials for
--- `crafts` crafts (see ns.Batch; `revenue` as there), and says in chat what to buy from vendors. The crafted item
--- goes last with no quantity: searching the list then refreshes its price too, since Auctionator
+-- Replaces the auction addon's shopping list "Profit: <recipe>" (Market.MakeList) with the auction house materials
+-- for `crafts` crafts (see ns.Batch; `revenue` as there), and says in chat what to buy from vendors. The crafted item
+-- goes last with no quantity: searching the list then refreshes its price too, since the addon
 -- saves what its searches find. With `disenchant` (the Disenchant tab), so does what it disenchants into.
 -- "Indur 20, Khamul 4" from ns.Owned's counts by character, with first names.
 local function OwnedBy(by)
@@ -1360,24 +1318,21 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
   local terms, listed = {}, {}
   for _, m in ipairs(auction) do
     listed[m.itemID] = true
-    table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
-      { searchString = ns.ItemName(m.itemID), isExact = true, quantity = m.count }))
+    table.insert(terms, Market.SearchTerm(ns.ItemName(m.itemID), m.count))
   end
   local gives = {} -- names of what it disenchants into, less the ones the list buys anyway
   if recipe.m then
-    table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
-      { searchString = ns.ItemName(recipe.m[1]), isExact = true }))
+    table.insert(terms, Market.SearchTerm(ns.ItemName(recipe.m[1])))
     for _, o in ipairs(disenchant and select(2, ns.DisenchantValue(recipe.m[1])) or {}) do
       if not listed[o.itemID] then
         table.insert(gives, ns.ItemName(o.itemID))
-        table.insert(terms, Auctionator.API.v1.ConvertToSearchString(addonName,
-          { searchString = ns.ItemName(o.itemID), isExact = true }))
+        table.insert(terms, Market.SearchTerm(ns.ItemName(o.itemID)))
       end
     end
   end
-  if #terms > 0 then Auctionator.API.v1.CreateShoppingList(addonName, name, terms) end
+  if #terms > 0 then Market.MakeList(name, terms) end
   if #auction > 0 then
-    print(string.format("|cffffd100Profit:|r Auctionator list \"%s\" for %d craft%s: %s", name, crafts,
+    print(string.format("|cffffd100Profit:|r %s list \"%s\" for %d craft%s: %s", Market.name, name, crafts,
       crafts == 1 and "" or "s", Names(auction)))
   else
     print(string.format("|cffffd100Profit:|r %s needs nothing from the auction house.", recipe.n))
@@ -1425,7 +1380,7 @@ local function Taught(spellID)
   return false
 end
 
--- A pattern of the recipe is on sale: a vendor's, or in Auctionator's latest full scan.
+-- A pattern of the recipe is on sale: a vendor's, or in the auction addon's latest full scan.
 local function PatternSold(spellID)
   local r, scan = ns.Recipes[spellID], PatternScan()
   for i = 1, r.ri and #r.ri or 0, 2 do
@@ -1455,7 +1410,7 @@ end
 --   "known" known recipes only
 --   "available" known recipes plus ones you can learn now, in the character's professions: taught by
 --           a trainer (or probably, "trainer_inferred"), or with a pattern on sale: sold by a vendor, or in
---           Auctionator's latest full scan (PatternScan), that the character's skill can learn (LearnableNow).
+--           the auction addon's latest full scan (PatternScan), that the character's skill can learn (LearnableNow).
 --   "favorites" this character's favorite recipes
 --   "all"   every recipe
 -- `profession` is one profession's name, a set of names (see ns.MainProfessions), or nil for all.
@@ -1471,7 +1426,7 @@ end
 -- (the last scan listed too few of a material; the third value is the most crafts it has them for). A batch
 -- never needs more of a material than was listed (ns.Batch's short).
 -- Searches from the per-craft estimate. Answers are kept while one craft's sale and cost stay the same
--- (Auctionator doesn't announce every price it saves) and until ns.ClearCraftsCache (auctions seen).
+-- (the price addon doesn't announce every price it saves) and until ns.ClearCraftsCache (auctions seen).
 local MAX_CRAFTS = 999
 ns.MAX_CRAFTS = MAX_CRAFTS
 local craftsCache, stepsCache = {}, {}
@@ -1583,14 +1538,14 @@ end
 -- crafts still cost less than they sell for: a binary search over every rung end, not a few sizes. One craft's sale
 -- only falls with the batch (Sell: Safe drops to the vendor's past what sells fast), so the sizes split where it
 -- falls and each part is searched. Sales on the auction house (the crafted item, or with Sell: Disenchant its main
--- material) are capped at what sells in the Stock's "steady" days (ns.PaceDays()[2], with AHledger). Returns
+-- material) are capped at what sells in the Stock's "steady" days (ns.PaceDays()[2], with the sales addon). Returns
 -- { best, why, cap = { crafts, by }, paceItem, steps }, or nil for a recipe that makes no item. steps (only with
 -- `rows`, for the details): up to MAX_ROWS of { from, to, each (what those crafts cost each), revenue (one craft's
 -- sale), profit (the batch's, at `to`), jump = { itemID, from, to } (a material's price rising there) }, through the
 -- best and one more. why, when there's no best: "price", "listed", "loss", "thin", "gold", "pace" (not one craft
 -- sells in those days), "high" (it only pays at today's price, well over the usual one) or "flat" (no material gets
 -- dearer with the batch: only their lowest auction is known, or vendors sell them). cap.by: "listed" (the last
--- scan's materials), "pace" or "max". An auction price well over the usual one (HighPrice, with AHledger) may not
+-- scan's materials), "pace" or "max". An auction price well over the usual one (HighPrice, sales addon) may not
 -- hold for a batch, so the sale counts no more than that: `counted` is then { sale, today }, one craft's, and
 -- `revenue(n)` is what one craft of n counts for.
 local MAX_ROWS = 8
@@ -1647,7 +1602,7 @@ local function FirstJump(one, list)
   end
 end
 
--- An auction price, at most HighPrice over the item's usual one (AHledger).
+-- An auction price, at most HighPrice over the item's usual one (the sales addon).
 local function UsualCap(itemID, price)
   local usual = ns.UsualPrice(itemID)
   return usual and math.min(price, usual * HighPrice()) or price
@@ -1926,22 +1881,15 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
   return rows
 end
 
--- Upgrades and Disenchant from AH list only gear Auctionator saw today: it keeps an item's price after its
+-- Upgrades and Disenchant from AH list only gear the price addon saw today: it keeps an item's price after its
 -- auctions are gone.
 local function SeenToday(itemID) return AuctionAge(itemID) == 0 end
 
--- Item IDs Auctionator has prices for. Reads its price database, which isn't part of its API,
--- so fall back to every item in our data if that changes. Second value: true if from Auctionator.
+-- Item IDs the price addon has prices for (Prices.ItemIds), else, when its data can't be read that way, every item
+-- in our data. Second value: true if from the price addon.
 local function PricedItemIDs()
-  local ok, db = pcall(function() return Auctionator.Database.db end)
-  if ok and type(db) == "table" then
-    local ids = {}
-    for key in pairs(db) do
-      local id = type(key) == "string" and tonumber(key:match("^(%d+)$"))
-      if id then table.insert(ids, id) end
-    end
-    return ids, true
-  end
+  local ids = Prices.ItemIds()
+  if ids then return ids, true end
   local ids = {}
   for _, de in pairs(ns.Disenchant) do
     for _, itemID in ipairs(de.i) do table.insert(ids, itemID) end
@@ -1971,8 +1919,8 @@ end
 -- route to the targets on its route page. Empty without SkillUp or an Enchanting route.
 local function RouteNeeds()
   local needs = {}
-  if not (ns.Uses("SkillUpForever") and SkillUpForever.API.Professions) then return needs end
-  local ok, list = pcall(SkillUpForever.API.Professions, { steps = 1, recipes = 1 })
+  if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then return needs end
+  local ok, list = pcall(Crafting.Professions, { steps = 1, recipes = 1 })
   for _, entry in ipairs(ok and type(list) == "table" and list or {}) do
     if entry.name == "Enchanting" then
       for _, reagent in ipairs(entry.reagents or {}) do
@@ -2053,14 +2001,14 @@ function ns.DisenchantLines(itemID)
 end
 
 -- Upgrades: the ways to upgrade each of your characters' gear, buying it on the auction house or crafting it, from
--- Forever Leveling BiS's gains (its public API, ForeverLevelingBiS_API, version 2). BiS scores only for the character
+-- Forever Leveling BiS's gains (TiboKit.Data.Scores, its API version 2 at least). BiS scores only for the character
 -- logged in, so each character's gains are kept in its entry (ns.AllCharacters): gearGains[itemID] = { gain, pct,
 -- lighter }, for gear seen on the auction house today and gear any of your characters makes or can learn to, scored
 -- a few seconds after login, when BiS says something changed, and while the tab is open; gearScanned is when. Only
 -- items not scored yet for the gear worn (GearKey) are scored again, unless the gear changed. craftedGains: the same
 -- from the tab's earlier version, until the character logs in. Other characters' gains are as of their last login; prices and crafters are today's.
 -- lighter: lighter armor than the character's class wears, which BiS's "Armor type: Class type" leaves out.
-function ns.UpgradesAvailable() return ns.Uses("ForeverLevelingBiS") end
+function ns.UpgradesAvailable() return ns.Uses("scores") end
 
 local MIN_GAIN = 0.05 -- the gain BiS's tooltips show as an upgrade
 local SKILL_UP = { orange = true, yellow = true, green = true }
@@ -2068,7 +2016,7 @@ local SKILL_UP = { orange = true, yellow = true, green = true }
 -- The gain as a share of what the item replaces, as BiS's tooltip shows it ("+6.1 (+8%)"): what it
 -- replaces scores the item's score less the gain. nil for an empty slot (nothing to compare with).
 local function GainPercent(item, gain) -- item: an item ID or link
-  local ok, score = pcall(ForeverLevelingBiS_API.ScoreItem, item)
+  local ok, score = pcall(Scores.Score, item)
   local base = ok and type(score) == "number" and gain and score - gain
   return base and base > 0 and gain / base * 100 or nil
 end
@@ -2078,78 +2026,50 @@ local function SlotName(itemID)
   return ok and equipLoc and _G[equipLoc] or "?"
 end
 
--- Items Auctionator prices per random suffix too ("gr:<id>:of the Bear"); their plain price is for any suffix.
-local function SuffixedItemIDs()
-  local ids = {}
-  local ok, db = pcall(function() return Auctionator.Database.db end)
-  if ok and type(db) == "table" then
-    for key in pairs(db) do
-      local id = type(key) == "string" and tonumber(key:match("^gr:(%d+):"))
-      if id then ids[id] = true end
-    end
+-- Items with a random suffix ("... of the Bear") are scored once per suffix seen on the auction house today, keyed
+-- "<itemID>:<suffix>" in a character's gains, the suffix being its bonus ID, each priced at its own
+-- (Prices.VariantPrice). The bonus ID is what the price addon keys a suffix's price by and what BiS scores it with;
+-- the words aren't one to one ("of Intellect" is two suffixes), so they're only shown (Prices.SuffixLabel). Gains an
+-- older Profit kept by the words ("2578:of the Bear") are skipped (KeyItem), until that character's next scan.
+-- The price addon's suffix prices, read whole (Prices.Variants) and kept a minute: { [itemID] = { { suffix, price,
+-- age }, ... } } for those seen in the last three weeks, and whether it has suffix prices at all. An item in it is
+-- priced per suffix; its plain price is for any suffix.
+local variants, variantsReadable, variantsTime = nil, false, 0
+local function Variants()
+  if not variants or time() - variantsTime > 60 then
+    local counts
+    variants, counts = Prices.Variants()
+    variantsReadable, variantsTime = not counts.unreadable, time()
   end
-  return ids
+  return variants, variantsReadable
 end
 
--- Items with a random suffix are scored once per suffix seen on the auction house today, keyed "<itemID>:<label>"
--- ("2578:of the Bear") in a character's gains, each priced at its own: Auctionator keeps a price per suffix,
--- "gr:<itemID>:<label>". To score one, BiS needs a link with the suffix's bonus ID, which Auctionator's Forever suffix
--- tables give for each label (not its API, so only while they're there): { [label] = { bonusID, ... } }, two for
--- "of Intellect", "of Spirit" and "of Stamina": an item takes only one of them, and BiS scores it with the other as
--- if it had no suffix.
-local suffixBonuses
-local function SuffixBonuses()
-  if suffixBonuses then return suffixBonuses end
-  local ok, ids, labels = pcall(function()
-    return Auctionator.Utilities.SuffixBonusIDs, Auctionator.Utilities.SuffixLabels
-  end)
-  suffixBonuses = {}
-  if ok and type(ids) == "table" and type(labels) == "table" then
-    for bonusID, index in pairs(ids) do
-      local label = labels[index]
-      if label then
-        suffixBonuses[label] = suffixBonuses[label] or {}
-        table.insert(suffixBonuses[label], bonusID)
-      end
-    end
-  end
-  return suffixBonuses
-end
-
--- A gains key's item ID and suffix label (nil for an item without one).
+-- A gains key's item ID and suffix (nil for an item without one); nil for a key of the older shape.
 local function KeyItem(key)
   if type(key) == "number" then return key end
-  local id, label = key:match("^(%d+):(.+)$")
-  return tonumber(id), label
+  local id, suffix = tostring(key):match("^(%d+):(%d+)$")
+  return tonumber(id), tonumber(suffix)
 end
 
 -- The link BiS scores an item with a random suffix by: the game's, once it has loaded it, else the item string.
-local function SuffixLink(itemID, bonusID)
-  local itemString = string.format("item:%d::::::::::::1:%d", itemID, bonusID)
+local function SuffixLink(itemID, suffix)
+  local itemString = Prices.ItemString(itemID, suffix)
   local ok, _, link = pcall(GetItemInfo, itemString)
   return ok and link or itemString
 end
 
--- Auctionator's price for an item with a suffix, and whether it saw it today.
-local function SuffixPrice(itemID, label)
-  local key = "gr:" .. itemID .. ":" .. label
-  local ok, price, age = pcall(function()
-    return Auctionator.Database:GetPrice(key), Auctionator.Database:GetPriceAge(key)
-  end)
+-- The price of an item with a suffix, and whether it was seen today.
+local function SuffixPrice(itemID, suffix)
+  local ok, price, age = pcall(Prices.VariantPrice, itemID, suffix)
   return ok and price or nil, ok and age == 0
 end
 
--- The suffixed items Auctionator saw today, as gains keys.
+-- The suffixed items seen today, as gains keys.
 local function SuffixKeysToday()
   local keys = {}
-  if not next(SuffixBonuses()) then return keys end
-  local ok, db = pcall(function() return Auctionator.Database.db end)
-  if not (ok and type(db) == "table") then return keys end
-  for key in pairs(db) do
-    local id, label
-    if type(key) == "string" then id, label = key:match("^gr:(%d+):(.+)$") end
-    if id and SuffixBonuses()[label] and select(2, SuffixPrice(id, label)) then
-      table.insert(keys, id .. ":" .. label)
+  for itemID, list in pairs((Variants())) do
+    for _, v in ipairs(list) do
+      if v.age == 0 then table.insert(keys, itemID .. ":" .. v.suffix) end
     end
   end
   return keys
@@ -2200,35 +2120,16 @@ local function Crafter(spellID, wearer, available, bop)
   return best
 end
 
--- Whether items are scored both ways for lighter armor: through BiS's own "Armor type: Class type" setting
--- (ForeverLevelingBiSDB.classArmorOnly), which isn't part of its API, so only while it's there.
-function ns.UpgradeArmorSwitch()
-  return type(ForeverLevelingBiSDB) == "table" and type(ForeverLevelingBiSDB.classArmorOnly) == "boolean"
-end
+-- Whether items are scored both ways for lighter armor (BiS's "Armor type: Class type" setting can be flipped).
+function ns.UpgradeArmorSwitch() return Scores.BothArmorTypes() end
 
--- BiS's gain for an item with any armor type, whether only lighter armor makes it one, and whether it's loading:
--- scored with "Class type" off and on, the player's setting put back right after. The player's setting goes first:
--- BiS keeps the gear it compares with (the best in the bags, for some specs) under it.
-local function GearGain(item) -- an item ID or link
-  if not ns.UpgradeArmorSwitch() then
-    local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, item)
-    return ok and gain, false, ok and loading
-  end
-  local db = ForeverLevelingBiSDB
-  local was = db.classArmorOnly
-  local ok, gain, loading = pcall(ForeverLevelingBiS_API.GetGain, item)
-  db.classArmorOnly = not was
-  local okOther, other, otherLoading = pcall(ForeverLevelingBiS_API.GetGain, item)
-  db.classArmorOnly = was
-  if not (ok and okOther) then return nil, false, false end
-  local any, class = gain, other -- not `was and gain or other`: a nil gain would fall through to the other
-  if was then any, class = other, gain end
-  return any, any and class == nil, loading or otherLoading
-end
+-- BiS's gain for an item (an item ID or link) with any armor type, whether only lighter armor makes it one, and
+-- whether it's loading (Scores.GainAnyArmor: scored with "Class type" off and on, the player's setting put back).
+local function GearGain(item) return Scores.GainAnyArmor(item) end
 
 -- What this character's gains depend on: level, BiS's spec and weapon setup, and the worn gear.
 local function GearKey()
-  local ok, spec, setup = pcall(ForeverLevelingBiS_API.GetSpec)
+  local ok, spec, setup = pcall(Scores.Spec)
   local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "" }
   for slot = 1, 19 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
   return table.concat(parts, "|")
@@ -2246,8 +2147,8 @@ local SETUP_ONLY = { INVTYPE_2HWEAPON = "twohand", INVTYPE_SHIELD = "shield", IN
   INVTYPE_WEAPONOFFHAND = "dualwield" }
 
 local function ScoreGear(key)
-  local itemID, label = KeyItem(key)
-  if notGear[itemID] then return end
+  local itemID, suffix = KeyItem(key)
+  if not itemID or notGear[itemID] then return end
   local okInstant, _, _, _, equipLoc, _, class = pcall(GetItemInfoInstant, itemID)
   if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
     notGear[itemID] = true
@@ -2256,7 +2157,7 @@ local function ScoreGear(key)
   local me = ns.AllCharacters()[ns.MyName()]
   local gains = scan.next or me and me.gearGains
   if not gains then return end
-  local okSpec, _, setup = pcall(ForeverLevelingBiS_API.GetSpec)
+  local okSpec, _, setup = pcall(Scores.Spec)
   local only = okInstant and SETUP_ONLY[equipLoc]
   if only and okSpec and setup and only ~= setup then
     scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
@@ -2269,25 +2170,19 @@ local function ScoreGear(key)
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
   end
   -- A suffix only for an item the character can wear at all (wearable: per item, for the gear scored for).
-  if label and scan.wearable[itemID] == nil then
+  if suffix and scan.wearable[itemID] == nil then
     local base, _, waiting = GearGain(itemID)
     if waiting then return Wait() end
     scan.wearable[itemID] = base ~= nil
   end
-  if label and not scan.wearable[itemID] then
+  if suffix and not scan.wearable[itemID] then
     scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
     return
   end
-  -- With a suffix that has two bonus IDs, the item's (the higher gain).
-  local gain, lighter, loading, item = nil, nil, false, itemID
-  for _, bonusID in ipairs(label and SuffixBonuses()[label] or { false }) do
-    local link = bonusID and SuffixLink(itemID, bonusID) or itemID
-    local g, l, waiting = GearGain(link)
-    loading = loading or waiting
-    if g and (not gain or g > gain) then gain, lighter, item = g, l, link end
-  end
+  local item = suffix and SuffixLink(itemID, suffix) or itemID
+  local gain, lighter, loading = GearGain(item)
   if loading then return Wait() end
-  if not label then scan.wearable[itemID] = gain ~= nil end
+  if not suffix then scan.wearable[itemID] = gain ~= nil end
   scan.waiting[key], scan.scored[key] = nil, scan.key
   gains[key] = gain and gain >= MIN_GAIN and { gain, GainPercent(item, gain) or false, lighter or nil } or nil
 end
@@ -2326,7 +2221,7 @@ end
 -- can learn to, `delay` seconds from now (5 by default; once for several calls): everything when the gear worn
 -- changed (or nothing was scored yet), else only what isn't scored yet.
 function ns.ScanUpgrades(delay)
-  if scan.pending or not (ns.Uses("ForeverLevelingBiS") and ForeverLevelingBiS_API.GetGain) then return end
+  if scan.pending or not (ns.Uses("scores") and Scores.Ok({ minVersion = 2 })) then return end
   scan.pending = true
   C_Timer.After(delay or 5, function()
     scan.pending = false
@@ -2385,7 +2280,7 @@ end
 -- house (on it today) and from a crafter (Crafter), so an item can have two; an item with random suffixes gets a
 -- row for each suffix on the auction house instead of its own (only when it's crafted, or when there are no suffix
 -- prices: then random, its gain without one). Each row: { key, itemID, name, slot, wearer, gain, pct, lighter,
--- suffix (the label), random, cost (auction price or one craft's cost; nil when unknown), perGold (gain per
+-- suffix (its words), random, cost (auction price or one craft's cost; nil when unknown), perGold (gain per
 -- gold of it), source ("auction" or "craft"), and for a craft spellID, crafter, known (false: learn it first),
 -- skill, color, bop, and price (the auction price, when it's on the auction house too) }.
 -- opts: available (recipes your characters can learn now too), anyArmor (lighter armor than the wearer's class too),
@@ -2393,21 +2288,22 @@ end
 function ns.Upgrades(search, opts)
   search = search and search ~= "" and search:lower() or nil
   opts = opts or {}
-  local rows, suffixed, perSuffix = {}, SuffixedItemIDs(), next(SuffixBonuses()) ~= nil
+  local rows, suffixed, perSuffix = {}, Variants()
   for wearer, entry in pairs(ns.AllCharacters()) do
     for gainsKey, scored in pairs(entry.gearGains or entry.craftedGains or {}) do
-      local itemID, label = KeyItem(gainsKey)
-      local name = ns.ItemDisplayName(itemID) .. (label and " " .. label or "")
-      if (not search or name:lower():find(search, 1, true)) and (opts.anyArmor or not scored[3]) then
+      local itemID, suffix = KeyItem(gainsKey)
+      local label = suffix and (Prices.SuffixLabel(suffix) or ("#" .. suffix)) -- the words, to show
+      local name = itemID and ns.ItemDisplayName(itemID) .. (label and " " .. label or "")
+      if name and (not search or name:lower():find(search, 1, true)) and (opts.anyArmor or not scored[3]) then
         local function Row(source, cost)
           return { key = "item:" .. gainsKey .. ":" .. wearer .. ":" .. source, itemID = itemID, name = name,
             slot = SlotName(itemID), wearer = wearer, gain = scored[1], pct = scored[2] or nil, lighter = scored[3],
-            suffix = label, random = not label and suffixed[itemID] or nil, cost = cost,
+            suffix = label, random = not suffix and suffixed[itemID] and true or nil, cost = cost,
             perGold = cost and cost > 0 and scored[1] / cost * 10000 or nil, source = source }
         end
         local price
-        if label then
-          local suffixPrice, today = SuffixPrice(itemID, label)
+        if suffix then
+          local suffixPrice, today = SuffixPrice(itemID, suffix)
           price = today and suffixPrice or nil
         elseif not (perSuffix and suffixed[itemID]) then
           price = SeenToday(itemID) and AuctionPrice(itemID) or nil
@@ -2417,7 +2313,7 @@ function ns.Upgrades(search, opts)
         local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
         if not (ok and bind) then RequestItem(itemID) end
         local bop, best = ok and bind == 1, nil
-        for _, spellID in ipairs(not label and Makers()[itemID] or {}) do
+        for _, spellID in ipairs(not suffix and Makers()[itemID] or {}) do
           local c = Crafter(spellID, wearer, opts.available, bop)
           if c and (not best or Before(c.order, best.order)) then best, c.spellID = c, spellID end
         end
@@ -2521,7 +2417,7 @@ local function LearnCost(spellID)
 end
 
 -- How far to trust a batch's profit, 0 to 10, and why. It weighs the chance it sells against the chance it needs to
--- sell to break even. The chance is a guess by Stock (SELL_CHANCE; no AHledger sales data: 60%), lowered for a price
+-- sell to break even. The chance is a guess by Stock (SELL_CHANCE; no sales data: 60%), lowered for a price
 -- from a previous day, an inflated price (not with Sell: Safe, which counts the usual price instead), a falling price
 -- and your last one coming back in the last 7 days. Break-even is the loss if it doesn't sell (vendor price less the deposit and the
 -- materials) over that loss plus the profit: 0% when vendoring it pays back the materials. Confidence is how far the
@@ -2541,7 +2437,7 @@ function ns.Confidence(spellID, e, crafts, sellTo)
   local pace = ns.Pace(itemID, count)
   local tier = pace and ns.PaceTier(pace.days)
   local chance = tier and SELL_CHANCE[tier] or 0.6
-  table.insert(why, tier and ns.PaceNames[tier] or ns.Uses("AHledger") and "no sales data"
+  table.insert(why, tier and ns.PaceNames[tier] or ns.Uses("pace") and "no sales data"
     or "a guess, sales data needs AHledger")
   local age = AuctionAge(itemID)
   if age and age > 0 then
@@ -2579,7 +2475,7 @@ end
 
 -- Breakdown of one recipe as display lines, shared by chat and the window. `sellTo` as in ns.Evaluate.
 -- `crafts` (default 1) is the batch size for the gold per hour.
--- A pattern on the auction house: its price and when Auctionator last saw it, which says whether to look.
+-- A pattern on the auction house: its price and when the price addon last saw it, which says whether to look.
 local function AuctionWhere(itemID)
   local price, scan = AuctionPrice(itemID), PatternScan()
   if not price then return "never seen on the auction house by Auctionator" end
@@ -2695,7 +2591,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
       add("  Master Chef %d: %.1f made per craft on average (set in Options)", ns.MasterChefRanks(), ns.Yield(r))
     end
-    -- Auctionator keeps an item's last price after the listings are gone, so an old one may no longer be there.
+    -- The price addon keeps an item's last price after the listings are gone, so an old one may no longer be there.
     local age = sells and e.soldTo == "auction" and AuctionAge(r.m[1])
     if age and age > 0 then
       add("  |cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting",
@@ -2737,7 +2633,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         math.floor(chance * 100 + 0.5), needed < 0.005 and "and no loss if it doesn't"
         or string.format("worth the risk above %d%%", math.floor(needed * 100 + 0.5))) or "", table.concat(why, "; ")))
     end
-    -- Under it, what a craft's materials cost now and at what you paid for them on the auction house (Journalator,
+    -- Under it, what a craft's materials cost now and at what you paid for them on the auction house (the ledger addon,
     -- ns.YourAuctions): each auction material at your average price, those you never bought at today's.
     local paid, bought = 0, {}
     local function Leaf(itemID, count, each, source)
@@ -2770,8 +2666,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       table.insert(lines, adviceAt + (confidence and 1 or 0), text)
     end
 
-    -- Whether it sells on the auction house: AHledger's pace and usual price, and your own sales (Journalator), for
-    -- every Sell, so the details read the same; when Sell counts the vendor, it's for listing it anyway.
+    -- Whether it sells on the auction house: the sales addon's pace and usual price, and your own sales (the ledger
+    -- addon), for every Sell, so the details read the same; when Sell counts the vendor, it's for listing it anyway.
     local pace, mine = ns.Pace(r.m[1], ns.Yield(r) * crafts), ns.YourAuctions(r.m[1])
     local usual, ah, days = ns.UsualPrice(r.m[1])
     local suggest = ns.SuggestedPrice(r.m[1])
@@ -2834,14 +2730,14 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         or "price unknown", mine.returned.how or "returned", Ago(time() - mine.returned.time))
     end
     if pace and (on("pace") or on("post")) or usual and on("usual") then
-      add("|cffa0a0a0%s|r", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
+      add("|cffa0a0a0%s|r", PaceSource.Credit())
     end
   end
 
   -- What it's made from, per craft, down the chain of materials you make.
   header("materials", "Materials, per craft: %s%s", FormatMoney(e.cost), ns.DetailShown("paid")
     and MarkText(boughtNow, boughtPaid, "|cffffd100") or "")
-  -- Under a material bought on the auction house: what you paid for it (Journalator), e.g. "you paid 1s 20c on
+  -- Under a material bought on the auction house: what you paid for it (the ledger addon), e.g. "you paid 1s 20c on
   -- average (40, the latest 1s 30c 3 days ago)". The mark after its price compares it with `each`, the price the
   -- cost counts, which buys past the lowest auction when that one is short.
   local function Marks(itemID, each, resume) -- after an auction material's price
@@ -2952,7 +2848,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     end
     if steps.best and steps.blind then
       add("|cffffd100How many will sell isn't known (%s): this is only how far the materials are worth buying.|r",
-        ns.Uses("AHledger") and "AHledger has no sales of it" or "sales data needs AHledger")
+        ns.Uses("pace") and "AHledger has no sales of it" or "sales data needs AHledger")
     end
     for i, s in ipairs(steps.steps) do
       if i > 8 then add("|cffa0a0a0  and %d more|r", #steps.steps - 8) break end
@@ -3008,7 +2904,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         "for a batch.", FormatMoney(counted.sale), FormatMoney(counted.today), math.floor((HighPrice() - 1) * 100 + 0.5))
     end
     if why == "pace" or stop == "pace" or counted then
-      Note("%s", AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)")
+      Note("%s", PaceSource.Credit())
     end
     skip = was
   end
@@ -3122,12 +3018,36 @@ local function ProfessionName(text)
   return false
 end
 
+-- Alternatives read through another addon (TiboKit.Data's surfaces, Profit's Adapters/*.lua): { name, check, game
+-- function, ... }, check() -> true, or false and what's missing.
+local STATES = { old = "too old a version", disabled = "installed, not loaded", absent = "not installed" }
+local function Via(name, check, ...) return { name, check = check, ... } end
+local function Serves(surface, need, has) -- the surface's provider serves `need`, and has() says yes
+  return function()
+    local s = surface.Status(need)
+    if not s then return false, "no addon for it" end
+    if s.state ~= "ok" then return false, STATES[s.state] end
+    if has then return has() end
+    return true
+  end
+end
+local function CraftingHas(name) return function() return Crafting.Supports(name), "no " .. name end end
+local function MarketHas(capability) return function() return Market.Has(capability) end end
+local function Loaded(provider) -- one of Profit's adapters' addons
+  return function()
+    if Data.Registry.Ok(provider) then return true end
+    return false, STATES[Data.Registry.Status(provider).state]
+  end
+end
+local pricesName = select(2, Addon(Data.Registry.Pick("prices"))) or "?"
+local function PriceDatabase() return Prices.ItemIds() ~= nil, "its price database can't be read" end
+
 -- /prof debug: which game API each feature uses on this client. Each feature lists alternatives
--- in the order the code tries them, as { name, function, ... }; the first whose functions all
+-- in the order the code tries them, as { name, function, ... } (or Via's); the first whose functions all
 -- exist is in use. Keep in step with the code when adding or changing an API call.
 local API_FEATURES = {
-  { "Prices", { "Auctionator", "Auctionator.API.v1.GetAuctionPriceByItemID" } },
-  { "Price updates", { "Auctionator", "Auctionator.API.v1.RegisterForDBUpdate" }, optional = true },
+  { "Prices", Via(pricesName, Serves(Prices)) },
+  { "Price updates", Via(pricesName, Serves(Prices)), optional = true },
   { "Skill levels", { "skill list", "GetNumSkillLines", "GetSkillLineInfo" },
     { "professions", "GetProfessions", "GetProfessionInfo" } },
   { "Known recipes", { "C_TradeSkillUI", "C_TradeSkillUI.GetAllRecipeIDs", "C_TradeSkillUI.GetRecipeInfo" },
@@ -3140,12 +3060,11 @@ local API_FEATURES = {
     "GetTrainerServiceSkillReq" } },
   { "Trainer filters", { "trainer filters", "GetTrainerServiceTypeFilter", "SetTrainerServiceTypeFilter" },
     optional = true },
-  { "Rested XP", { "rested XP", "GetXPExhaustion", "UnitXPMax", "IsResting" }, optional = true },
   { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
   { "Client language", { "GetLocale", "GetLocale" }, optional = true },
-  { "Upgrades per random suffix", { "Auctionator's Forever suffixes", "Auctionator.Utilities.SuffixBonusIDs",
-    "Auctionator.Utilities.SuffixLabels", "Auctionator.Database.GetPrice", "Auctionator.Database.GetPriceAge" },
-    optional = true },
+  { "Upgrades per random suffix", Via(pricesName .. " suffix prices", function()
+    return select(2, Variants()), "its suffix prices can't be read"
+  end), optional = true },
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
   { "Disenchant (items not in data)", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" } },
@@ -3155,55 +3074,51 @@ local API_FEATURES = {
       "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo" },
     { "bag click (old API)", "UseContainerItem", "GetContainerItemID", "SpellIsTargeting", "GetNumLootItems",
       "GetLootSlotLink", "GetLootSlotInfo" } },
-  { "Disenchant deals (item list)", { "Auctionator price database", "Auctionator.Database.db" },
-    { "Profit's item data", "Auctionator.API.v1.GetAuctionPriceByItemID" } },
+  { "Disenchant deals (item list)", Via(pricesName .. " price database", PriceDatabase),
+    Via("Profit's item data", Serves(Prices)) },
   { "Disenchant deals (load items)", { "C_Item", "C_Item.RequestLoadItemDataByID" }, optional = true },
   { "Disenchant (skip non-gear)", { "C_Item", "C_Item.GetItemInfoInstant" }, { "GetItemInfoInstant", "GetItemInfoInstant" },
     optional = true },
-  { "Disenchant deals (AH search)", { "Auctionator", "Auctionator.API.v1.MultiSearchExact" }, optional = true },
-  { "Pattern last seen", { "Auctionator", "Auctionator.API.v1.GetAuctionAgeByItemID" }, optional = true },
-  { "Stock column", { "AHledger", "AHledgerAPI.GetPrice" }, optional = true, integration = "AHledger" },
+  { "Disenchant deals (AH search)", Via(Market.name, MarketHas("search")), optional = true },
+  { "Pattern last seen", Via(pricesName, Serves(Prices)), optional = true },
+  { "Stock column", Via(PaceSource.provider.name, Loaded(PaceSource.provider)), optional = true, integration = "pace" },
   { "Posting duration (realm time)", { "GetGameTime", "GetGameTime" }, optional = true },
   { "Best batch: your gold", { "GetMoney", "GetMoney" }, optional = true },
-  { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
-    integration = "Journalator" },
-  { "Flow tab: purchases and sales", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
-    integration = "Journalator" },
-  { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,
-    integration = "SkillUpForever" },
-  { "Where patterns come from", { "SkillUp Forever", "SkillUpForever.API.RecipeSources" }, optional = true,
-    integration = "SkillUpForever" },
-  { "Leveling path (/prof path)", { "SkillUp Forever", "SkillUpForever.API.Professions" }, optional = true,
-    integration = "SkillUpForever" },
-  { "Patterns in quick scans", { "Auctionator scan event", "Auctionator.EventBus.Register",
-    "Auctionator.IncrementalScan.Events.ScanComplete" }, optional = true },
+  { "Your last sale and return", Via(Ledger.provider.name .. " logs", Loaded(Ledger.provider)), optional = true,
+    integration = "ledger" },
+  { "Flow tab: purchases and sales", Via(Ledger.provider.name .. " logs", Loaded(Ledger.provider)), optional = true,
+    integration = "ledger" },
+  { "Trainer levels and fees", Via(craftingName, Serves(Crafting, nil, CraftingHas("RecipeRequirement"))),
+    optional = true, integration = "crafting" },
+  { "Where patterns come from", Via(craftingName, Serves(Crafting, nil, CraftingHas("RecipeSources"))),
+    optional = true, integration = "crafting" },
+  { "Leveling path (/prof path)", Via(craftingName, Serves(Crafting, nil, CraftingHas("Professions"))),
+    optional = true, integration = "crafting" },
+  { "Patterns in quick scans", Via(Market.name .. " scan event", MarketHas("quickScan")), optional = true },
   { "Vendor prices from the game", { "C_Item", "C_Item.IsItemDataCachedByID", "C_Item.GetItemInfo" },
     { "GetItemInfo", "C_Item.IsItemDataCachedByID", "GetItemInfo" }, optional = true },
   { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
-  { "Upgrades tab", { "Forever Leveling BiS", "ForeverLevelingBiS_API.GetGain", "ForeverLevelingBiS_API.OnChanged",
-    "ForeverLevelingBiS_API.GetSpec", "ForeverLevelingBiS_API.ScoreItem", "GetInventoryItemLink", "UnitLevel" },
-    optional = true, integration = "ForeverLevelingBiS" },
+  { "Upgrades tab", Via(scoresName, Serves(Scores, { minVersion = 2 }), "GetInventoryItemLink", "UnitLevel"),
+    optional = true, integration = "scores" },
   { "List icons", { "C_Item", "C_Item.GetItemIconByID" }, { "GetItemIcon", "GetItemIcon" }, optional = true },
-  { "Shopping lists", { "Auctionator", "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
-    optional = true },
+  { "Shopping lists", Via(Market.name, MarketHas("shoppingList")), optional = true },
   { "Create All time", { "Professions window", "C_TradeSkillUI.GetCraftableCount", "EventRegistry.RegisterCallback" },
     optional = true },
   { "Link in the game's options", { "Settings", "Settings.RegisterCanvasLayoutCategory", "Settings.RegisterAddOnCategory" },
     { "Interface options", "InterfaceOptions_AddCategory" }, optional = true },
   { "Cast times (gold per hour)", { "C_Spell", "C_Spell.GetSpellInfo" }, { "GetSpellInfo", "GetSpellInfo" },
     optional = true },
-  { "Listed quantities", { "Auctionator price database", "Auctionator.Database.db" }, optional = true },
-  { "Market depth (full scans)", { "Auctionator scan event", "Auctionator.EventBus.Register",
-    "Auctionator.FullScan.Events.ScanComplete" }, optional = true },
+  { "Listed quantities", Via(pricesName .. " price database", PriceDatabase), optional = true },
+  { "Market depth (full scans)", Via(Market.name .. " scan event", MarketHas("fullScan")), optional = true },
   { "Market depth (item searches)", { "C_AuctionHouse", "C_AuctionHouse.GetNumCommoditySearchResults",
     "C_AuctionHouse.GetCommoditySearchResultInfo", "C_AuctionHouse.HasFullCommoditySearchResults" }, optional = true },
-  { "Material scan", { "Auctionator search queue", "Auctionator.AH.SendSearchQueryByItemKey",
-    "C_AuctionHouse.MakeItemKey", "Auctionator.AH.Events.CommoditySearchResultsReady" }, optional = true },
+  { "Material scan", Via(Market.name .. " search queue", MarketHas("searchItem"), "C_AuctionHouse.MakeItemKey"),
+    optional = true },
   { "Item tooltip", { "tooltip data", "TooltipDataProcessor.AddTooltipPostCall", "Enum.TooltipDataType" },
     { "OnTooltipSetItem", "GameTooltip.HookScript", "GameTooltip.GetItem" } },
   { "Addon version", { "C_AddOns", "C_AddOns.GetAddOnMetadata" }, { "GetAddOnMetadata", "GetAddOnMetadata" },
     optional = true },
-  { "Minimap button", { "LibDBIcon", "LibDBIcon10_Profit" }, optional = true },
+  { "Minimap button", { "TiboKit's", "TiboKit.MinimapButton", "Minimap" }, optional = true },
 }
 
 local function Exists(path)
@@ -3237,8 +3152,13 @@ local function DebugText()
       for i = 2, #alternative do
         if not Exists(alternative[i]) then table.insert(absent, alternative[i]) end
       end
-      if #absent == 0 then using = alternative[1] break end
-      table.insert(missing, alternative[1] .. " (no " .. table.concat(absent, ", ") .. ")")
+      local why = #absent > 0 and { "no " .. table.concat(absent, ", ") } or {}
+      if alternative.check then
+        local ok, lacking = alternative.check()
+        if not ok then table.insert(why, lacking or "not there") end
+      end
+      if #why == 0 then using = alternative[1] break end
+      table.insert(missing, alternative[1] .. " (" .. table.concat(why, "; ") .. ")")
     end
     if using then
       add("  %s: %s%s", feature[1], using, feature.integration and ns.SwitchedOff(feature.integration)
@@ -3259,8 +3179,8 @@ local function DebugText()
     or "no professions detected", known)
   add("  Recorded: %d trainer recipes, %d merchant items, %d disenchant%s", trainer, merchant, disenchants,
     disenchants == 1 and "" or "s")
-  if SkillUpForever then
-    add("  SkillUp Forever disenchant patch: %s", ProfitSkillUpPatched and "applied" or "not applied")
+  if Crafting.Ok() then -- tools/skillup_patch.lua, for SkillUp Forever
+    add("  %s disenchant patch: %s", craftingName, ProfitSkillUpPatched and "applied" or "not applied")
   end
   return table.concat(lines, "\n")
 end
@@ -3278,8 +3198,6 @@ SlashCmdList.PROFIT = function(msg)
     print("/prof top [count] [profession] - most profitable known or learnable crafts")
     print("/prof <recipe name> - cost and profit breakdown for one recipe")
     print("/prof path - level Enchanting and your other profession together, from SkillUp Forever's routes")
-    print("/prof rested - your characters' rested XP and when it's full")
-    print("/prof rested <0-5> - your Well Rested rank (Legacy) for every character, which the game doesn't tell addons")
     print("/prof tooltip - show or hide craft costs and disenchant values in item tooltips")
     print("/prof minimap - show or hide the minimap button")
     print("/prof changelog - what's new in each update")
@@ -3313,13 +3231,8 @@ SlashCmdList.PROFIT = function(msg)
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then
     if ns.ToggleTooltip then ns.ToggleTooltip() end
-  elseif cmd == "rested" then
-    if rest ~= "" and not ns.SetWellRested(tonumber(rest)) then
-      print("Profit: /prof rested <0-5> sets your Well Rested rank (the Legacy perk) for every character")
-      return
-    end
-    print("|cffffd100Profit:|r rested XP")
-    for _, line in ipairs(ns.RestedLines()) do print("  " .. line) end
+  elseif cmd == "rested" then -- moved to TiboKit (/tibo rested); kept for the habit
+    TiboKit.RunCommand("rested " .. rest)
   else
     local spellID = FindRecipe(msg)
     if not spellID then print("No recipe matching \"" .. msg .. "\"") return end
@@ -3345,9 +3258,7 @@ frame:SetScript("OnEvent", function(_, event, itemID)
     end
     return
   end
-  if Auctionator.API.v1.RegisterForDBUpdate then
-    Auctionator.API.v1.RegisterForDBUpdate(addonName, function() ns.Refresh() end)
-  end
+  Prices.OnChanged(addonName, function() ns.Refresh() end)
   ns.WatchMarket()
   -- A game newer than the data: say so once per build. Vendor prices and your recipes' materials come from the game
   -- (ns.SellValue, Known.lua); the rest may be out of date until Profit's data is regenerated.
@@ -3361,7 +3272,5 @@ frame:SetScript("OnEvent", function(_, event, itemID)
   end
   -- Upgrades: score this character's after login, and again when BiS says its gear, level or spec changed.
   ns.ScanUpgrades()
-  if ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
-    ForeverLevelingBiS_API.OnChanged(function() ns.ScanUpgrades() end)
-  end
+  if ns.Installed("scores") then Scores.OnChanged(function() ns.ScanUpgrades() end) end
 end)

@@ -2,13 +2,19 @@
 -- (tools/stubs.lua), so a change that should keep the logic as it is can be checked against tools/golden.txt.
 -- From profit/, with LuaJIT:
 --   luajit tools/golden.lua | diff - tools/golden.txt
--- Only the data and logic files are loaded (no windows): Data/*.lua, Core, Path, Record, Known and Flow.
+-- Only the data and logic files are loaded (no windows): TiboKit's data adapters (TiboKit/Data, which read the
+-- stand-ins of the other addons), then Profit's Data/*.lua, Adapters/*.lua, Core, Path, Record, Known and Flow.
 local S = dofile("tools/stubs.lua")
+TiboKit = {}
+for line in io.lines("../TiboKit/TiboKit.toc") do
+  if line:match("^Data/.*%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", {}) end
+end
 local ns = {}
 S.ns = ns
 S.Load("", "Profit.toc", "Profit", ns, { ["Data/Items.lua"] = true, ["Data/Recipes.lua"] = true,
-  ["Data/Disenchant.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true, ["Record.lua"] = true, ["Known.lua"] = true,
-  ["Flow.lua"] = true })
+  ["Data/Disenchant.lua"] = true, ["Adapters/Market.lua"] = true, ["Adapters/Pace.lua"] = true,
+  ["Adapters/Ledger.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true, ["Record.lua"] = true,
+  ["Known.lua"] = true, ["Flow.lua"] = true })
 S.Setup(ns)
 S.Login("Profit")
 -- An Auctionator full scan with several auctions of the known recipes' first materials, for batches priced from
@@ -200,6 +206,34 @@ Lines(S.tailoring[1] .. " default", ns.BreakdownLines(S.tailoring[1]))
 Line("flow source: " .. V(ns.Flow().source) .. ", upgrades: " .. V(ns.UpgradesAvailable()))
 ProfitDB.off = nil
 ns.IntegrationChanged()
+
+Line("# Shopping lists")
+for _, list in ipairs({ { S.tailoring[1], 3 }, { S.tailoring[2], 2, true }, { S.enchanting[2], 4 } }) do
+  local from = #S.printed + 1
+  ns.CreateShoppingList(list[1], list[2], list[3])
+  local name = "Profit: " .. ns.Recipes[list[1]].n
+  Lines(string.format("%s, %d crafts%s", name, list[2], list[3] and ", disenchant" or ""), S.lists[name])
+  for i = from, #S.printed do Line("  printed: " .. S.printed[i]) end
+end
+
+Line("# Item searches (material scan)")
+Line("can scan, auction house closed: " .. V(ns.CanScanMaterials()))
+S.Fire("AUCTION_HOUSE_SHOW")
+Line("can scan, auction house open: " .. V(ns.CanScanMaterials()))
+local scanned = { S.tailoring[1], S.tailoring[2], S.tailoring[4] }
+ns.ScanMaterials(scanned)
+local done, total = ns.MaterialScanProgress()
+Line("progress after the first search: " .. V(done) .. " " .. V(total))
+S.Drain()
+Line("searched: " .. table.concat(S.searches, ", ") .. "; progress: " .. V(ns.MaterialScanProgress()) ..
+  "; materials kept: " .. ns.MarketCount())
+for _, itemID in ipairs(S.searches) do
+  Line(string.format("  %d listed=%s", itemID, V(ns.Listed(itemID))))
+end
+Rows("known, Sell: AH, 12 crafts, after the searches", ns.Rank("known", nil, "", "auction", 12))
+Lines(scanned[1] .. " default, 12 crafts", ns.BreakdownLines(scanned[1], "auction", 12))
+S.Fire("AUCTION_HOUSE_CLOSED")
+Line("can scan, auction house closed again: " .. V(ns.CanScanMaterials()))
 
 Line("# Printed after loading")
 for _, line in ipairs(S.printed) do Line("  " .. line) end

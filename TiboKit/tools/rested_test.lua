@@ -1,10 +1,10 @@
 -- Offline test of TiboKit's rested XP (Rested.lua) and /tibo (Commands.lua),
 -- not part of the addon. Loads the kit against TiboRoleBind's game mock (the top
--- of keybindings/tools/preview.lua, up to where it loads the addons), and
--- Profit's Known.lua beside it when the repository has it, then fakes two
--- characters logging in after one another and a ProfitDB from before the
--- kit, and checks that /tibo rested shows the lines Profit's own
--- ns.RestedLines makes from the same data.
+-- of keybindings/tools/preview.lua, up to where it loads the addons), then
+-- fakes two characters logging in after one another and a ProfitDB from
+-- before the kit, and checks that /tibo rested shows the lines Profit's
+-- /prof rested made from the same data (Profit's ns.RestedLines, compared
+-- live until rested XP left Profit; its lines are kept below as they were).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/rested_test.lua
 -- License: GPL-3.0-or-later.
@@ -170,24 +170,54 @@ NOW = NOW + HOUR
 player.xp = 2900
 Fire(kitFrames, "UPDATE_EXHAUSTION")
 
--- Profit beside it, when this repository has it -------------------------------
+-- What Profit's ns.RestedLines made from the same data, at each check (the
+-- command that sets the rank written as /tibo's): the lines the kit's must be.
+local EXPECTED = {
+    ["Alta playing, resting, Well Rested 2"] = {
+        "|cffa0a0a0With Well Rested rank 2 (set with /tibo rested <0-5>)|r",
+        "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff24%|r |cffa0a0a0(0.4 levels, 2900 / 11988)|r full in |cffffffff7.6 days|r |cff40c040resting|r",
+        "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
+        "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff16%|r |cffa0a0a0(0.3 levels, 2285 / 14256)|r full in |cffffffff33.6 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.4 in an inn)|r",
+        "|cffffffffDelta|r: |cffa0a0a0no data yet: log in on it once|r",
+        "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.6 levels, 64800 / 64800)|r |cff40c040full|r",
+    },
+    ["Foxtrot playing, not resting, Well Rested 2"] = {
+        "|cffa0a0a0With Well Rested rank 2 (set with /tibo rested <0-5>)|r",
+        "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff28%|r |cffa0a0a0(0.5 levels, 3399 / 11988)|r full in |cffffffff7.2 days|r |cff40c040logged out resting|r",
+        "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
+        "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff17%|r |cffa0a0a0(0.3 levels, 2433 / 14256)|r full in |cffffffff33.2 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.3 in an inn)|r",
+        "|cffffffffDelta|r: |cffa0a0a0no data yet: log in on it once|r",
+        "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.6 levels, 64800 / 64800)|r |cff40c040full|r",
+        "|cffc69b6dFoxtrot|r: |cffa0a0a0level 33|r |cffa0a0a0[|r|cff40c040|||r|cffa0a0a0||||||||||||||||||]|r |cffffffff11%|r |cffa0a0a0(0.2 levels, 4000 / 35154)|r full in |cffffffff35.4 days|r |cffff8040not resting|r|cffa0a0a0 (8.9 in an inn)|r",
+    },
+    ["Foxtrot, two hours on, no Well Rested"] = {
+        "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff31%|r |cffa0a0a0(0.5 levels, 3455 / 11100)|r full in |cffffffff6.9 days|r |cff40c040logged out resting|r",
+        "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
+        "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff18%|r |cffa0a0a0(0.3 levels, 2369 / 13200)|r full in |cffffffff32.8 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.2 in an inn)|r",
+        "|cffffffffDelta|r: |cffa0a0a0no data yet: log in on it once|r",
+        "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.5 levels, 60000 / 60000)|r |cff40c040full|r",
+        "|cffc69b6dFoxtrot|r: |cffa0a0a0level 33|r |cffa0a0a0[|r|cff40c040|||r|cffa0a0a0||||||||||||||||||]|r |cffffffff12%|r |cffa0a0a0(0.2 levels, 4000 / 32550)|r full in |cffffffff35.1 days|r |cffff8040not resting|r|cffa0a0a0 (8.8 in an inn)|r",
+    },
+    ["Foxtrot, Well Rested 5"] = {
+        "|cffa0a0a0With Well Rested rank 5 (set with /tibo rested <0-5>)|r",
+        "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff27%|r |cffa0a0a0(0.5 levels, 3566 / 13320)|r full in |cffffffff7.3 days|r |cff40c040logged out resting|r",
+        "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
+        "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff16%|r |cffa0a0a0(0.3 levels, 2603 / 15840)|r full in |cffffffff33.4 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.4 in an inn)|r",
+        "|cffffffffDelta|r: |cffa0a0a0no data yet: log in on it once|r",
+        "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.8 levels, 72000 / 72000)|r |cff40c040full|r",
+        "|cffc69b6dFoxtrot|r: |cffa0a0a0level 33|r |cffa0a0a0[|r|cff40c040|||r|cffa0a0a0||||||||||||||||||]|r |cffffffff10%|r |cffa0a0a0(0.2 levels, 4000 / 39060)|r full in |cffffffff35.9 days|r |cffff8040not resting|r|cffa0a0a0 (9.0 in an inn)|r",
+    },
+    ["Foxtrot after a second login"] = {
+        "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff31%|r |cffa0a0a0(0.5 levels, 3455 / 11100)|r full in |cffffffff6.9 days|r |cff40c040logged out resting|r",
+        "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
+        "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff18%|r |cffa0a0a0(0.3 levels, 2369 / 13200)|r full in |cffffffff32.8 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.2 in an inn)|r",
+        "|cffffffffDelta|r: |cffa0a0a0no data yet: log in on it once|r",
+        "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.5 levels, 60000 / 60000)|r |cff40c040full|r",
+        "|cffc69b6dFoxtrot|r: |cffa0a0a0level 33|r |cffa0a0a0[|r|cff40c040|||r|cffa0a0a0||||||||||||||||||]|r |cffffffff12%|r |cffa0a0a0(0.2 levels, 4000 / 32550)|r full in |cffffffff35.1 days|r |cffff8040not resting|r|cffa0a0a0 (8.8 in an inn)|r",
+    },
+}
 
-local profit = {}
-local known = Read("../profit/Known.lua")
-if known then
-    profit.ns = { Recipes = {}, ProfessionNames = {}, Refresh = function() end }
-    local from = #made + 1
-    assert(loadstring(known, "=Known.lua"))("Profit", profit.ns)
-    profit.frames = EventFrames(from)
-    if profit.ns.RestedLines and profit.ns.SetWellRested then
-        Fire(profit.frames, "ADDON_LOADED", "Profit")
-        Fire(profit.frames, "PLAYER_LOGIN")
-    else
-        profit = {} -- Profit no longer has the feature: nothing to compare with
-    end
-end
-
--- What the window shows, and what Profit prints for the same data.
+-- What the window shows, against what Profit printed for the same data.
 local function WindowLines()
     local lines = {}
     for _, line in ipairs(TiboKitRestedFrame.lines) do
@@ -209,16 +239,11 @@ local function Compare(label)
     for _, line in ipairs(mine) do
         io.write("  ", Plain(line), "\n")
     end
-    if not profit.ns then
-        return
-    end
-    local theirs = profit.ns.RestedLines()
+    local theirs = assert(EXPECTED[label], label)
     Check(#mine == #theirs, label .. ": " .. #mine .. " lines, Profit " .. #theirs)
     for index = 1, math.max(#mine, #theirs) do
-        -- The only text that differs: the command that sets the rank.
-        local want = theirs[index] and theirs[index]:gsub("/prof rested <0%-5>", "/tibo rested <0-5>")
-        Check(mine[index] == want, label .. ", line " .. index .. ":\n  kit:    " .. tostring(mine[index]) ..
-            "\n  Profit: " .. tostring(want))
+        Check(mine[index] == theirs[index], label .. ", line " .. index .. ":\n  kit:    " .. tostring(mine[index]) ..
+            "\n  Profit: " .. tostring(theirs[index]))
         compared = compared + 1
     end
 end
@@ -232,9 +257,6 @@ end
 
 player.bar = 0
 Fire(kitFrames, "PLAYER_LOGOUT")
-if profit.frames then
-    Fire(profit.frames, "PLAYER_LOGOUT")
-end
 Check(alliance.Alta.rested.xp == 2900 and alliance.Alta.rested.bar == 7400, "logout keeps the last reading")
 
 -- Ten hours later, Foxtrot: away from an inn --------------------------------------
@@ -242,25 +264,16 @@ Check(alliance.Alta.rested.xp == 2900 and alliance.Alta.rested.bar == 7400, "log
 NOW = NOW + 10 * HOUR
 player = { name = "Foxtrot", class = "WARRIOR", level = 33, bar = 21700, xp = 4000, resting = false }
 Fire(kitFrames, "PLAYER_LOGIN")
-if profit.frames then
-    Fire(profit.frames, "PLAYER_LOGIN")
-end
 Check(alliance.Foxtrot.rested.xp == 4000 and alliance.Foxtrot.class == "WARRIOR", "Foxtrot's reading")
 Compare("Foxtrot playing, not resting, Well Rested 2")
 
--- The rank, from /tibo rested <0-5> and Profit's own setter.
+-- The rank, from /tibo rested <0-5>.
 NOW = NOW + 2 * HOUR
 SlashCmdList.TIBO("rested 0")
 Check(kitDB.wellRested == nil, "/tibo rested 0 clears the rank")
-if profit.ns then
-    profit.ns.SetWellRested(0)
-end
 Compare("Foxtrot, two hours on, no Well Rested")
 SlashCmdList.TIBO("rested 5")
 Check(kitDB.wellRested == 5, "/tibo rested 5 sets the rank")
-if profit.ns then
-    profit.ns.SetWellRested(5)
-end
 Compare("Foxtrot, Well Rested 5")
 local count = #printed
 SlashCmdList.TIBO("rested 7")
@@ -269,9 +282,6 @@ Check(kitDB.wellRested == 5 and printed[count + 1]
 
 -- A later login doesn't import again: the rank set to 0 stays 0.
 SlashCmdList.TIBO("rested 0")
-if profit.ns then
-    profit.ns.SetWellRested(0)
-end
 Fire(kitFrames, "PLAYER_LOGIN")
 Check(kitDB.wellRested == nil, "no second import")
 Compare("Foxtrot after a second login")
@@ -284,7 +294,6 @@ count = #printed
 SlashCmdList.TIBO("nope")
 Check(printed[count + 1] == "TiboKit: no command \"nope\"", "an unknown command is named")
 
-io.write(profit.ns and ("compared " .. compared .. " lines with Profit's ns.RestedLines\n")
-    or "Profit's Known.lua or its ns.RestedLines not found: nothing compared with it\n")
+io.write("compared " .. compared .. " lines with Profit's ns.RestedLines (as it was)\n")
 io.write(failures == 0 and "all rested checks passed\n" or (failures .. " check(s) failed\n"))
 os.exit(failures == 0 and 0 or 1)

@@ -8,16 +8,14 @@
 ## Dependencies: Auctionator, TiboKit
 ## SavedVariables: ProfitDB
 ## SavedVariablesPerCharacter: ProfitCharDB
-## OptionalDeps: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0, AHledger
-
-Libs\LibStub\LibStub.lua
-Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
-Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
-Libs\LibDBIcon-1.0\lib.xml
+## OptionalDeps: AHledger
 
 Data\Items.lua
 Data\Recipes.lua
 Data\Disenchant.lua
+Adapters\Market.lua
+Adapters\Pace.lua
+Adapters\Ledger.lua
 Core.lua
 Path.lua
 Record.lua
