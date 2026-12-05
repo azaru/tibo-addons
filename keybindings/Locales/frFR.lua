@@ -46,6 +46,8 @@ ns.LOCALES.frFR = {
     ["role.extra_13"] = "Libre 13",
     ["role.extra_14"] = "Libre 14",
     ["role.extra_15"] = "Libre 15",
+    ["role.zoom_in"] = "Zoom +",
+    ["role.zoom_out"] = "Zoom -",
 
     ["desc.interrupt"] = "Interrompt l'incantation de l'ennemi.",
     ["desc.stun_main"] = "Votre étourdissement principal.",
@@ -81,6 +83,10 @@ ns.LOCALES.frFR = {
     ["desc.extra_13"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
     ["desc.extra_14"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
     ["desc.extra_15"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.zoom_in"] = "Rapproche la caméra.",
+    ["desc.zoom_out"] = "Éloigne la caméra.",
+    ["Zoom in"] = "Zoom avant",
+    ["Zoom out"] = "Zoom arrière",
 
     ["gear.dagger"] = "Dague en main droite",
     ["gear.shield"] = "Bouclier équipé",
@@ -93,6 +99,7 @@ ns.LOCALES.frFR = {
     ["target.default"] = "normale",
     ["target.player"] = "moi",
     ["target.focus"] = "focalisation",
+    ["target.mouseover"] = "sous le curseur",
 
     -- Tabs and shared controls
     ["Keyboard"] = "Clavier",
@@ -117,11 +124,11 @@ ns.LOCALES.frFR = {
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Quel groupe est dessiné à gauche. Souris en premier convient à une souris pour gaucher.",
     ["Second layer"] = "Deuxième couche",
-    ["The modifier of the second set of keys (free slots 7 to 15 and the mount). Changing it moves those keys to the new one."] =
-        "La touche de modification du second jeu de touches (emplacements libres 7 à 15 et la monture). La changer y déplace ces touches.",
+    ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one."] =
+        "La touche de modification du second jeu de touches (emplacements libres 9 à 15 et la monture). La changer y déplace ces touches.",
     ["Modifier keys"] = "Touches de modification",
-    ["Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it."] =
-        "Les touches de modification qui ont une petite case sur l'affichage. La case s'allume tant que vous maintenez la touche et quand le sort recommandé en a besoin.",
+    ["Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it."] =
+        "Les touches de modification qui ont une case sur l'affichage. Elle s'allume quand vous la maintenez et quand le sort recommandé la demande.",
     ["Movement keys"] = "Touches de déplacement",
     ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
         "Dessine vos touches de déplacement sur l'affichage sous forme de cases vides et ternes, pour voir où repose votre main.",
@@ -137,8 +144,8 @@ ns.LOCALES.frFR = {
     ["Left-click opens this window; right-click shows or hides the overlay."] =
         "Le clic gauche ouvre cette fenêtre ; le clic droit affiche ou masque l'affichage.",
     ["Key template"] = "Modèle de touches",
-    ["Puts every role back on its default key, for all characters. Your own layout is lost."] =
-        "Remet chaque rôle sur sa touche par défaut, pour tous les personnages. Votre disposition est perdue.",
+    ["Puts every role back on its default key, for all characters. Undo brings your layout back."] =
+        "Remet chaque rôle sur sa touche par défaut, pour tous les personnages. Annuler rétablit votre disposition.",
     ["On"] = "Activé",
     ["Off"] = "Désactivé",
     ["Shown"] = "Affiché",
@@ -154,11 +161,29 @@ ns.LOCALES.frFR = {
     ["Right-click: overlay on or off"] = "Clic droit : afficher ou masquer l'affichage",
     ["Drag: move around the minimap"] = "Glisser : déplacer autour de la minicarte",
     ["Role on another layer"] = "Rôle sur une autre couche",
+    ["An overlay on screen shows what each key casts. Drag its \"RoleBind\" label to move it."] =
+        "Un affichage à l'écran montre ce que lance chaque touche. Faites glisser son étiquette \"RoleBind\" pour le déplacer.",
+    ["Holding %s gives a second set of keys. The General tab can move it to another modifier."] =
+        "Maintenir %s donne un second jeu de touches. L'onglet Général peut le déplacer sur une autre touche de modification.",
+    ["A key RoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."] =
+        "Une touche utilisée par RoleBind ne fait que ce que montre l'affichage : rien tant que son rôle n'a pas de sort sur ce personnage, et rien avec une touche de modification où elle n'a pas de sort.",
+    ["Your own game keybinds on those keys do nothing while RoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."] =
+        "Vos raccourcis du jeu sur ces touches ne font rien tant que RoleBind est activé. L'onglet Général les liste, et \"Touches vides\" vous les rend.",
+    ["Empty keys"] = "Touches vides",
+    ["Where the overlay shows a used key empty, it does nothing. Left to the game, your own keybind or the key's plain spell runs there."] =
+        "Là où l'affichage montre vide une touche utilisée, elle ne fait rien. Laissées au jeu, votre raccourci ou le sort de la touche seule s'y lance.",
+    ["Left to the game"] = "Laissées au jeu",
+    ["Do nothing"] = "Ne font rien",
+    ["Keys with the overlay"] = "Touches avec l'affichage",
+    ["On, hiding the overlay also turns RoleBind's keys off on that character, and showing it turns them on again."] =
+        "Activé, masquer l'affichage désactive aussi les touches de RoleBind sur ce personnage, et l'afficher les réactive.",
+    ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
+        "Cette souris a besoin que certains boutons soient d'abord assignés dans son logiciel : l'onglet Souris dit lesquels.",
     ["Undo"] = "Annuler",
     ["Also on: %s"] = "Aussi sur : %s",
     ["Now casts: %s"] = "Lance maintenant : %s",
     ["RoleBind: the second layer is now on %s."] = "RoleBind : la deuxième couche est maintenant sur %s.",
-    ["Layer:"] = "Couche :",
+    ["Modifier:"] = "Modificateur :",
     ["Rotation"] = "Rotation",
     ["Reaction"] = "Réaction",
     ["Defense and utility"] = "Défense et utilitaire",
@@ -169,9 +194,20 @@ ns.LOCALES.frFR = {
     ["%s is not assigned on this layer. Select a key, then choose it."] =
         "%s n'est pas assigné sur cette couche. Sélectionnez une touche, puis choisissez-le.",
     ["Select a key or a mouse button."] = "Sélectionnez une touche ou un bouton de la souris.",
-    ["Select a key, then choose its role below. With none selected, a role shows where it is."] =
-        "Sélectionnez une touche, puis choisissez son rôle ci-dessous. Sans sélection, un rôle indique où il se trouve.",
-    ["None"] = "Aucune",
+    ["Select a key and choose its role below, or drag a spell or an item onto a key."] =
+        "Sélectionnez une touche et choisissez son rôle ci-dessous, ou faites glisser un sort ou un objet sur une touche.",
+    ["That key cannot be used: pick another one."] =
+        "Cette touche ne peut pas être utilisée : choisissez-en une autre.",
+    ["Done: %s now casts it, on this character only. Change it again in the Roles tab."] =
+        "Fait : %s lance cela désormais, sur ce personnage seulement. Changez-le à nouveau dans l'onglet Rôles.",
+    ["No free slot is left for this key. Empty one in the Roles tab, or give the key a role first."] =
+        "Il ne reste aucun emplacement libre pour cette touche. Videz-en un dans l'onglet Rôles, ou donnez d'abord un rôle à la touche.",
+    ["To make this key cast something else, drag onto it a spell from your spellbook, an item from your bags or one you have equipped (a trinket)."] =
+        "Pour que cette touche lance autre chose, faites glisser dessus un sort du grimoire, un objet des sacs ou un objet équipé (un bijou).",
+    ["Choose what it casts..."] = "Choisir ce qu'elle lance...",
+    ["No modifier"] = "Sans modificateur",
+    ["Rank: %s"] = "Rang : %s",
+    ["highest (%d)"] = "le plus haut (%d)",
     ["Target: %s"] = "Cible : %s",
     ["Calibrate keys"] = "Calibrer les touches",
     ["Keyboard: %s"] = "Clavier : %s",
@@ -187,7 +223,7 @@ ns.LOCALES.frFR = {
     -- Legend and tooltips
     ["Assigned"] = "Assignée",
     ["Role without a spell"] = "Rôle sans sort",
-    ["Free"] = "Libre",
+    ["Unassigned"] = "Non assignée",
     ["Key name unknown (calibrate it)"] = "Nom de touche inconnu (calibrez-la)",
     ["Unused button"] = "Bouton inutilisé",
     ["Needs %s assigned in the mouse software"] = "Doit être assigné à %s dans le logiciel de la souris",
@@ -237,6 +273,9 @@ ns.LOCALES.frFR = {
     ["Chained spells"] = "Sorts enchaînés",
     ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
         "Une touche peut lancer avant le sien un sort hors temps de recharge global (Judgement avant Holy Strike). Désactivé, chacun a sa touche.",
+    ["Chat messages"] = "Messages dans le chat",
+    ["RoleBind's own notices in the chat: a key that casts another spell, roles without a key, confirmations. Errors always show."] =
+        "Les avis de RoleBind dans le chat : une touche qui change de sort, rôles sans touche, confirmations. Les erreurs s'affichent toujours.",
     ["Upcoming spells"] = "Sorts à venir",
     ["The Roles tab says which spell takes a role over next and at what level."] =
         "L'onglet Rôles indique quel sort reprendra un rôle ensuite et à quel niveau.",
@@ -246,26 +285,26 @@ ns.LOCALES.frFR = {
         "Valeur par défaut de la classe (le premier que vous connaissez l'emporte ; gris = inconnu) :",
     ["in stealth"] = "en furtivité",
     ["This class has no default for this role."] = "Cette classe n'a pas de valeur par défaut pour ce rôle.",
-    ["Use another spell (click one):"] = "Utiliser un autre sort (cliquez sur l'un d'eux) :",
+    ["Use another spell on this character (click one):"] = "Utiliser un autre sort sur ce personnage (cliquez) :",
     ["Or drop a spell or an item here."] =
         "Ou déposez ici un sort ou un objet.",
     ["Back to class default"] = "Revenir à la valeur de la classe",
     ["Your macro"] = "Votre macro",
     ["Save macro"] = "Enregistrer la macro",
-    ["Macro for this key (yours):"] = "Macro de cette touche (la vôtre) :",
-    ["Macro for this key (written by RoleBind; edit it to make it yours):"] =
-        "Macro de cette touche (écrite par RoleBind ; modifiez-la pour en faire la vôtre) :",
+    ["Macro for this role, this character only (yours):"] = "Macro de ce rôle, ce personnage seulement (la vôtre) :",
+    ["Macro for this role, this character only (written by RoleBind; edit it to make it yours):"] =
+        "Macro de ce rôle, ce personnage seulement (écrite par RoleBind ; modifiez-la pour la faire vôtre) :",
     ["Your macro replaces everything RoleBind writes for this role. Up to 255 characters."] =
         "Votre macro remplace tout ce que RoleBind écrit pour ce rôle. 255 caractères maximum.",
     ["* = your own choice for this character"] = "* = votre propre choix pour ce personnage",
 
     -- Share tab
-    ["Export writes the whole template as one line: copy it with Ctrl+C (Cmd+C on macOS)."] =
-        "Exporter écrit tout le modèle sur une seule ligne : copiez-la avec Ctrl+C (Cmd+C sur macOS).",
-    ["To import, paste a line here and press Import. It replaces the whole template."] =
-        "Pour importer, collez une ligne ici et appuyez sur Importer. Cela remplace tout le modèle.",
-    ["Only the template travels: calibration and character choices do not."] =
-        "Seul le modèle est transmis : pas le calibrage ni les choix du personnage.",
+    ["1. Press Export and copy the text with Ctrl+C (Cmd+C on macOS)."] =
+        "1. Appuyez sur Exporter et copiez le texte avec Ctrl+C (Cmd+C sur macOS).",
+    ["2. Whoever receives it pastes it here and presses Import. It replaces their whole key layout."] =
+        "2. La personne qui le reçoit le colle ici et appuie sur Importer. Cela remplace toute sa disposition de touches.",
+    ["What travels: which role is on each key. What does not: chosen spells, macros, calibration and the overlay look."] =
+        "Ce qui voyage : quel rôle est sur chaque touche. Ce qui ne voyage pas : sorts choisis, macros, calibrage et apparence de l'affichage.",
     ["Export"] = "Exporter",
     ["Import"] = "Importer",
     ["RoleBind: imported %d entries."] = "RoleBind : %d entrées importées.",
@@ -295,27 +334,28 @@ ns.LOCALES.frFR = {
     ["Only in combat"] = "En combat uniquement",
     ["Hides the overlay until a fight starts, and again when it ends."] =
         "Masque l'affichage jusqu'au début d'un combat, et à nouveau quand il se termine.",
-    ["Editing: all characters"] = "Modification : tous les personnages",
-    ["Editing: this character"] = "Modification : ce personnage",
+    ["Changes for:"] = "Changements pour :",
+    ["All characters"] = "Tous les personnages",
+    ["This character"] = "Ce personnage",
     ["Discard differences (%d)"] = "Abandonner les différences (%d)",
     ["Changed on this character"] = "Modifiée sur ce personnage",
     ["Changed on this character. Account: %s."] = "Modifiée sur ce personnage. Compte : %s.",
     ["nothing"] = "rien",
     ["Use the account key"] = "Utiliser la touche du compte",
-    ["In the game: %s"] = "Dans le jeu : %s",
+    ["In the game: %s (covered while RoleBind uses this key)"] = "Dans le jeu : %s (recouvert tant que RoleBind utilise cette touche)",
     ["This character keeps its own key here; the change applies to the others."] =
         "Ce personnage garde sa propre touche ici ; le changement s'applique aux autres.",
-    ["Restore previous layout"] = "Restaurer le modèle précédent",
+    ["Undo last key change"] = "Annuler le dernier changement",
     ["RoleBind: previous layout restored. Press the button again to go back."] =
         "RoleBind : modèle précédent restauré. Appuyez à nouveau sur le bouton pour annuler.",
-    ["You can undo this in the Share tab (Restore previous layout)."] =
-        "Vous pouvez annuler cela dans l'onglet Partager (Restaurer le modèle précédent).",
+    ["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."] =
+        "Vous pouvez l'annuler avec Annuler, dans les onglets Clavier, Souris et Partager.",
     ["This character still has its own key changes on top of it (%d)."] =
         "Ce personnage a encore ses propres changements de touches par-dessus (%d).",
     ["Export includes this character's own key changes. Import replaces the account layout only."] =
         "L'exportation inclut les changements de touches propres à ce personnage. L'importation ne remplace que le modèle du compte.",
-    ["Import, reset to default and discarding differences can be undone with Restore previous layout."] =
-        "L'importation, la réinitialisation et l'abandon des différences peuvent être annulés avec Restaurer le modèle précédent.",
+    ["An import can be undone with the button on the right, Undo last key change."] =
+        "Une importation s'annule avec le bouton de droite, Annuler le dernier changement.",
     ["RoleBind: this character's key differences were discarded."] =
         "RoleBind : les différences de touches de ce personnage ont été abandonnées.",
     ["RoleBind: key template reset to the default."] = "RoleBind : modèle de touches réinitialisé par défaut.",
@@ -425,4 +465,8 @@ ns.LOCALES.frFR = {
         "Couleur de l'éclat",
     ["Click: choose a colour. Right-click: the default colour."] =
         "Clic : choisir une couleur. Clic droit : la couleur par défaut.",
+    -- Titles of the General tab's cards and the help panel of the settings tabs.
+    ["Keys (whole account)"] = "Touches (tout le compte)",
+    ["Addon (whole account)"] = "Addon (tout le compte)",
+    ["Point at a setting to read what it does."] = "Survolez un réglage pour lire ce qu'il fait.",
 }

@@ -3,24 +3,22 @@
 local _, ns = ...
 local L = ns.L
 local UI = ns.UI
-local C_EDGE, C_MUTED, C_PANEL, WIDTH = UI.C_EDGE, UI.C_MUTED, UI.C_PANEL, UI.WIDTH
+local C_MUTED, WIDTH = UI.C_MUTED, UI.WIDTH
 local FlatButton, SetState, Skin, Text = UI.FlatButton, UI.SetState, UI.Skin, UI.Text
 
 -- Share tab ------------------------------------------------------------------
 
 local function CreateSharePage(page)
-    local card = CreateFrame("Frame", nil, page)
-    card:SetSize(WIDTH - 40, 186)
+    local card = UI.Card(page, WIDTH - 40, 236, L["Share"])
     card:SetPoint("TOPLEFT")
-    Skin(card, C_PANEL, C_EDGE)
 
-    local y = 14
+    local y = 44
     for _, text in ipairs({
-        "Export writes the whole template as one line: copy it with Ctrl+C (Cmd+C on macOS).",
-        "To import, paste a line here and press Import. It replaces the whole template.",
-        "Only the template travels: calibration and character choices do not.",
+        "1. Press Export and copy the text with Ctrl+C (Cmd+C on macOS).",
+        "2. Whoever receives it pastes it here and presses Import. It replaces their whole key layout.",
+        "What travels: which role is on each key. What does not: chosen spells, macros, calibration and the overlay look.",
         "Export includes this character's own key changes. Import replaces the account layout only.",
-        "Import, reset to default and discarding differences can be undone with Restore previous layout.",
+        "An import can be undone with the button on the right, Undo last key change.",
     }) do
         local label = Text(card, "GameFontHighlightSmall", C_MUTED)
         label:SetPoint("TOPLEFT", 14, -y)
@@ -28,9 +26,13 @@ local function CreateSharePage(page)
         y = y + 18
     end
 
-    UI.shareBox = CreateFrame("EditBox", nil, card, "InputBoxTemplate")
-    UI.shareBox:SetSize(WIDTH - 40 - 34, 22)
-    UI.shareBox:SetPoint("TOPLEFT", 20, -(y + 10))
+    -- A plain edit box in the window's own skin, like the macro box.
+    UI.shareBox = CreateFrame("EditBox", nil, card)
+    UI.shareBox:SetSize(WIDTH - 40 - 28, 26)
+    UI.shareBox:SetPoint("TOPLEFT", 14, -(y + 10))
+    Skin(UI.shareBox, UI.C_WINDOW, UI.C_EDGE_STRONG)
+    UI.shareBox:SetFontObject(GameFontHighlightSmall)
+    UI.shareBox:SetTextInsets(8, 8, 0, 0)
     UI.shareBox:SetAutoFocus(false)
     UI.shareBox:SetScript("OnEscapePressed", UI.shareBox.ClearFocus)
     -- A focused edit box swallows every key: never keep it into a fight.
@@ -39,15 +41,18 @@ local function CreateSharePage(page)
     UI.shareBox:SetScript("OnEditFocusGained", function(self)
         if InCombatLockdown() then
             self:ClearFocus()
+        else
+            UI.SetSkin(self, UI.C_WINDOW, UI.C_GOLD)
         end
     end)
+    UI.shareBox:SetScript("OnEditFocusLost", function(self) UI.SetSkin(self, UI.C_WINDOW, UI.C_EDGE_STRONG) end)
 
     local export = FlatButton(card, 120, L["Export"], function()
         UI.shareBox:SetText(ns.ExportTemplate())
         UI.shareBox:SetFocus()
         UI.shareBox:HighlightText()
-    end)
-    export:SetPoint("TOPLEFT", 14, -(y + 44))
+    end, "primary")
+    export:SetPoint("TOPLEFT", 14, -(y + 48))
 
     local import = FlatButton(card, 120, L["Import"], function()
         -- On success the second result is how many of this character's own
@@ -56,11 +61,11 @@ local function CreateSharePage(page)
         UI.shareBox:ClearFocus()
         if count then
             local message = L["RoleBind: imported %d entries."]:format(count) .. " "
-                .. L["You can undo this in the Share tab (Restore previous layout)."]
+                .. L["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."]
             if second > 0 then
                 message = message .. " " .. L["This character still has its own key changes on top of it (%d)."]:format(second)
             end
-            print(message)
+            ns.Say(message)
             UI.UpdateShare()
             UI.Refresh()
         else
@@ -70,62 +75,49 @@ local function CreateSharePage(page)
     import:SetPoint("LEFT", export, "RIGHT", 8, 0)
 
     -- Swaps the current and the saved layout, so a second press goes back.
-    local restore = FlatButton(card, 200, L["Restore previous layout"], function()
+    local restore = FlatButton(card, 200, L["Undo last key change"], function()
         if ns.RestoreTemplate() then
-            print(L["RoleBind: previous layout restored. Press the button again to go back."])
+            ns.Say(L["RoleBind: previous layout restored. Press the button again to go back."])
             ns.RequestApply()
             UI.Refresh()
-            UI.UpdateShare() -- the list of covered keybinds follows the layout
+            UI.UpdateShare()
         end
     end)
     restore:SetPoint("LEFT", import, "RIGHT", 8, 0)
-    -- The player's own keybinds that sit on a key RoleBind is using: they do
-    -- nothing while RoleBind is on. Three columns of twelve; the rest is counted.
-    local covered = CreateFrame("Frame", nil, page)
-    covered:SetSize(WIDTH - 40, 266)
-    covered:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -12)
-    Skin(covered, C_PANEL, C_EDGE)
-    local heading = Text(covered, "GameFontNormal", UI.C_GOLD)
-    heading:SetPoint("TOPLEFT", 14, -12)
-    heading:SetText(L["Game keybinds covered by RoleBind"])
-    local summary = Text(covered, "GameFontHighlightSmall", C_MUTED)
-    summary:SetPoint("TOPLEFT", 14, -34)
-    local cells = {}
-    for index = 1, 36 do
-        local cell = Text(covered, "GameFontHighlightSmall")
-        cell:SetPoint("TOPLEFT", 14 + math.floor((index - 1) / 12) * 290, -(56 + (index - 1) % 12 * 16))
-        cell:SetWidth(280)
-        cell:SetJustifyH("LEFT")
-        cell:SetWordWrap(false)
-        cells[index] = cell
-    end
-
-    local function UpdateCovered()
-        local lines, seen = {}, {}
-        for _, row in ipairs(ns.Plan()) do
-            local command = row.key and row.action and not seen[row.key] and UI.GameCommand(row.entry)
-            if command then
-                seen[row.key] = true
-                lines[#lines + 1] = "|cfff0c75e" .. UI.ShortKey(row.entry) .. "|r  " .. command
-            end
-        end
-        local shown = math.min(#lines, #cells)
-        for index, cell in ipairs(cells) do
-            cell:SetText(lines[index] or "")
-        end
-        if #lines == 0 then
-            summary:SetText(L["None of the keys RoleBind uses has a game keybind of yours."])
-        else
-            summary:SetText(L["These do nothing on these keys while RoleBind is on, and come back when it is off."]
-                .. (#lines > shown and (" " .. L["%d more not shown."]:format(#lines - shown)) or ""))
-        end
-    end
-
     -- Enabled only when there is something to restore. The page is shown on
     -- every visit to the tab, after any change that makes a backup.
+    -- Under it, the layout that travels: every role and the keys it is on
+    -- for this character, in the order and colours of the palette.
+    local summary = UI.Card(page, WIDTH - 40, (page:GetHeight() or 572) - 248, L["Key template"])
+    summary:SetPoint("TOPLEFT", 0, -248)
+    local lines = {}
+    local perColumn = math.ceil(#UI.ROLE_ORDER / 3)
+    for index, role in ipairs(UI.ROLE_ORDER) do
+        local x = 16 + math.floor((index - 1) / perColumn) * 300
+        local y = 44 + ((index - 1) % perColumn) * 19
+        local dot = summary:CreateTexture(nil, "ARTWORK")
+        UI.Color(dot, UI.roleColor[role] or UI.C_GOLD)
+        dot:SetSize(6, 6)
+        dot:SetPoint("TOPLEFT", x, -(y + 4))
+        local name = Text(summary, "GameFontHighlightSmall", UI.C_TEXT)
+        name:SetPoint("TOPLEFT", x + 14, -y)
+        name:SetWidth(130)
+        name:SetJustifyH("LEFT")
+        name:SetWordWrap(false)
+        name:SetText(UI.RoleName(role))
+        local keys = Text(summary, "GameFontHighlightSmall", UI.C_GOLD)
+        keys:SetPoint("TOPLEFT", x + 150, -y)
+        keys:SetWidth(130)
+        keys:SetJustifyH("LEFT")
+        keys:SetWordWrap(false)
+        lines[role] = keys
+    end
     local function UpdateRestore()
         SetState(restore, ns.HasBackup() and "normal" or "disabled")
-        UpdateCovered()
+        local bound = UI.BoundKeys()
+        for role, keys in pairs(lines) do
+            keys:SetText(bound[role] or "|cff585b69-|r")
+        end
     end
     page:SetScript("OnShow", UpdateRestore)
     UI.UpdateShare = UpdateRestore

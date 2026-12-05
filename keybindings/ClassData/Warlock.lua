@@ -97,26 +97,30 @@ RoleBindClassData.WARLOCK = {
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { { spell = "BANE_OF_AGONY", attack = true } },
         -- Affliction uses neither; Siphon Life is hidden behind Wrack there.
         extra_2         = { { spell = "SIPHON_LIFE", spec = 1 }, "CONFLAGRATE", "SEARING_PAIN" },
         extra_3         = { "CURSE_OF_THE_ELEMENTS", "CURSE_OF_WEAKNESS" },
         extra_4         = { "WRACK", "SIPHON_LIFE", "DRAIN_SOUL" },
-        extra_5         = { "BANE_OF_HAVOC", "CURSE_OF_EXHAUSTION", "CURSE_OF_TONGUES" },
+        extra_7         = { "BANE_OF_HAVOC", "CURSE_OF_EXHAUSTION", "CURSE_OF_TONGUES" },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
-        extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, "CREATE_HEALTHSTONE" },
+        extra_8         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, "CREATE_HEALTHSTONE" },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
-        extra_7         = { "CURSE_OF_RECKLESSNESS" },
-        extra_8         = { "HELLFIRE" },
-        extra_9         = { "BANE_OF_DOOM" },
-        extra_10        = { "SOUL_FIRE" },
-        extra_11        = { "AMPLIFY_CURSE" },
-        extra_12        = { "SEARING_PAIN" },
+        extra_9         = { "CURSE_OF_RECKLESSNESS" },
+        extra_10        = { "HELLFIRE" },
+        extra_11        = { "BANE_OF_DOOM" },
+        extra_12        = { "SOUL_FIRE" },
+        extra_13        = { "AMPLIFY_CURSE" },
+        extra_6         = { "SEARING_PAIN" },
         -- Destruction's second filler (its builder is Incinerate).
-        extra_13        = { { spell = "SHADOW_BOLT", spec = 3 } },
+        extra_5         = { { spell = "SHADOW_BOLT", spec = 3 } },
         extra_15        = { "CURSE_OF_WEAKNESS" },
     },
 }

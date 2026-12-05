@@ -108,20 +108,24 @@ RoleBindClassData.HUNTER = {
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { { spell = "SNIPER_SHOT", attack = true }, { spell = "MONGOOSE_BITE", attack = true } },
         -- Raptor Strike never resolves in builder (Arcane Shot comes first);
         -- the Survival guide uses it in melee (research-phase7.md, A.3).
         extra_2         = { { spell = "STRIDER_KICK", attack = true }, { spell = "RAPTOR_STRIKE", attack = true } },
         extra_3         = { { spell = "SUMMON_HAWK", attack = true } },
         extra_4         = { "IMMOLATION_TRAP" },
-        extra_5         = { { spell = "TRANQUILIZING_SHOT", stopcasting = true }, "VIPER_STING" },
-        extra_6         = { "FLARE", "SCARE_BEAST" },
+        extra_7         = { { spell = "TRANQUILIZING_SHOT", stopcasting = true }, "VIPER_STING" },
+        extra_8         = { "FLARE", "SCARE_BEAST" },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
-        extra_7         = { { spell = "RAPTOR_STRIKE", attack = true } },
-        extra_9         = { { spell = "MONGOOSE_BITE", attack = true } },
-        extra_11        = { { spell = "RAPID_FIRE", cond = "harm,nodead" } },
+        extra_9         = { { spell = "RAPTOR_STRIKE", attack = true } },
+        extra_11        = { { spell = "MONGOOSE_BITE", attack = true } },
+        extra_5         = { { spell = "RAPID_FIRE", cond = "harm,nodead" } },
         extra_13        = { "CALL_PET" },
         extra_14        = { "REVIVE_PET" },
         extra_15        = { { spell = "ASPECT_OF_THE_BEAST", toggle = true } },

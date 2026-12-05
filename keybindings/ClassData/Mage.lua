@@ -90,6 +90,10 @@ RoleBindClassData.MAGE = {
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { "SCORCH" },
         -- By tree (Hekili's priorities, 2026-11-27): only Frost uses Ice
         -- Lance and only Arcane uses Arcane Wrath.
@@ -101,16 +105,16 @@ RoleBindClassData.MAGE = {
         },
         extra_3         = { { spell = "CONE_OF_COLD", spec = 3 }, "ARCANE_WRATH", "CONE_OF_COLD" },
         extra_4         = { "BLIZZARD", "FLAMESTRIKE" },
-        extra_5         = { { spell = "COLD_SNAP", stopcasting = true, cond = "combat" }, "FROST_WARD" },
+        extra_7         = { { spell = "COLD_SNAP", stopcasting = true, cond = "combat" }, "FROST_WARD" },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
-        extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "ARCANE_INTELLECT", mouseover = "help" } },
+        extra_8         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "ARCANE_INTELLECT", mouseover = "help" } },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
         -- The second filler of Arcane and Fire (their builder is another).
-        extra_7         = { { spell = "FROSTBOLT", spec = 1 }, { spell = "ARCANE_BLAST", spec = 2 } },
-        extra_9         = { "FROSTFIRE_BOLT" },
-        extra_11        = { { spell = "PRESENCE_OF_MIND", cond = "harm,nodead" } },
+        extra_6         = { { spell = "FROSTBOLT", spec = 1 }, { spell = "ARCANE_BLAST", spec = 2 } },
+        extra_11        = { "FROSTFIRE_BOLT" },
+        extra_5         = { { spell = "PRESENCE_OF_MIND", cond = "harm,nodead" } },
     },
 }

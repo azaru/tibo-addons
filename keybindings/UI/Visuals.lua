@@ -4,13 +4,15 @@ local _, ns = ...
 local L = ns.L
 local UI = ns.UI
 
--- Seventeen rows in two cards fill the page at this row height. Everything
--- is account-wide except the first two rows.
-local ROW = 26
+-- Two cards side by side (UI.SettingsCard). Everything is account-wide
+-- except the first two rows.
 
 -- A swatch for one of the overlay's colours (ns.HUDColor).
 local function ColorOf(name, tip)
-    return { tip, function() return ns.HUDColor(name) end, function(r, g, b) ns.SetHUDColor(name, r, g, b) end }
+    return { tip, function() return ns.HUDColor(name) end, function(r, g, b)
+        ns.SetHUDColor(name, r, g, b)
+        UI.Refresh() -- the sample wears the colour
+    end }
 end
 -- One on/off button for the overlay cell of each modifier.
 local function ModToggles()
@@ -22,73 +24,219 @@ local function ModToggles()
     return toggles
 end
 
+-- A sample of the overlay inside the tab: six of the character's keys drawn
+-- with the look being set (spacing, key names, opacity). Three of them wear
+-- the highlight in its colours and in the style in use, animated as on the
+-- overlay, and a fourth repeats the press flash.
+local sample
+local SAMPLE_MARKS = { "Primary", "Defensives", "Interrupts", "flash" }
+local FLASH, FLASH_EVERY = 0.3, 1.5 -- seconds the flash lasts, and between two
+
+local function RedrawSample()
+    if not sample then
+        return
+    end
+    local rows = {}
+    for _, row in ipairs(ns.Plan()) do
+        if row.key and row.action and #rows < #sample.cells then
+            rows[#rows + 1] = row
+        end
+    end
+    local gap, out = RoleBindDB.hudGap or 4, RoleBindDB.hudGlowOffset or 3
+    sample.holder:SetAlpha(RoleBindDB.hudAlpha or 1)
+    for index, cell in ipairs(sample.cells) do
+        local row = rows[index]
+        cell:ClearAllPoints()
+        cell:SetPoint("LEFT", (index - 1) * (36 + gap + 8), 0)
+        local mark = row and SAMPLE_MARKS[index]
+        cell.flashing = mark == "flash" and not RoleBindDB.hudNoFlash
+        cell.ring:ClearAllPoints()
+        cell.ring:SetPoint("TOPLEFT", -math.max(out, 2), math.max(out, 2))
+        cell.ring:SetPoint("BOTTOMRIGHT", math.max(out, 2), -math.max(out, 2))
+        cell.glowBox:SetSize(36 + 2 * out, 36 + 2 * out)
+        if cell.out ~= out then
+            cell.out, cell.hintShown = out, false -- redrawn at the new size
+        end
+        if mark and mark ~= "flash" then
+            ns.SampleHint(cell, ns.HUDColor(mark))
+        else
+            ns.SampleHint(cell)
+        end
+        if cell.flashing then
+            local r, g, b = ns.HUDColor("flash")
+            cell.ring:SetColorTexture(r, g, b, 1)
+            cell.wash:SetColorTexture(r, g, b, 1)
+            cell.ring:Show()
+            cell.wash:Show()
+        else
+            cell.wash:Hide()
+            if not cell.hintStyle then
+                cell.ring:Hide()
+            end
+        end
+        if row then
+            cell.tex:SetTexture(UI.ActionIcon(row.action))
+            cell.label:SetText(UI.ShortKey(row.entry) or "")
+            if cell.labelFont then
+                cell.label:SetFont(cell.labelFont, RoleBindDB.hudLabelSize or 10, "OUTLINE")
+            end
+            if RoleBindDB.hudHideLabels then
+                cell.label:Hide()
+            else
+                cell.label:Show()
+            end
+            cell:Show()
+        else
+            cell:Hide()
+        end
+    end
+end
+
+-- Every frame the tab is open: the plain ring breathes as on the overlay
+-- (the other styles animate themselves) and the flash cell is "pressed"
+-- again every FLASH_EVERY seconds.
+local function AnimateSample(_, delta)
+    sample.time = (sample.time or 0) + delta
+    local breath = 0.55 + 0.45 * math.abs(math.sin(sample.time * 4))
+    local flash = math.max(0, 1 - (sample.time % FLASH_EVERY) / FLASH)
+    for _, cell in ipairs(sample.cells) do
+        if cell.flashing then
+            cell.ring:SetAlpha(flash)
+            cell.wash:SetAlpha(flash * 0.3)
+        elseif cell.hintStyle == "ring" then
+            cell.ring:SetAlpha(breath)
+        end
+    end
+end
+
+local function CreateSample(page, x, y, width, height)
+    local card = UI.Card(page, width, height, L["On-screen overlay"])
+    card:SetPoint("TOPLEFT", x, -y)
+    sample = { cells = {} }
+    sample.holder = CreateFrame("Frame", nil, card)
+    sample.holder:SetSize(width - 44, 44)
+    sample.holder:SetPoint("TOPLEFT", 22, -(42 + (height - 42 - 44) / 2))
+    for index = 1, 6 do
+        local cell = CreateFrame("Frame", nil, sample.holder)
+        cell:SetSize(36, 36)
+        cell.ring = cell:CreateTexture(nil, "BACKGROUND")
+        cell.glowBox = CreateFrame("Frame", nil, cell)
+        cell.glowBox:SetPoint("CENTER")
+        cell.bg = cell:CreateTexture(nil, "BORDER")
+        cell.bg:SetPoint("TOPLEFT", -1, 1)
+        cell.bg:SetPoint("BOTTOMRIGHT", 1, -1)
+        cell.bg:SetColorTexture(0.043, 0.047, 0.063, 1)
+        cell.tex = cell:CreateTexture(nil, "ARTWORK")
+        cell.tex:SetAllPoints()
+        cell.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        cell.wash = cell:CreateTexture(nil, "OVERLAY")
+        cell.wash:SetAllPoints()
+        cell.label = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        cell.label:SetPoint("TOPLEFT", 1, -1)
+        cell.labelFont = cell.label:GetFont()
+        sample.cells[index] = cell
+    end
+    sample.holder:SetScript("OnUpdate", AnimateSample)
+    UI.settingRows[#UI.settingRows + 1] = RedrawSample
+end
+
+-- The setters of the sliders and the swatches: they do not redraw the
+-- window, so the sample is redrawn here.
+local function Option(name, value)
+    ns.SetHUDOption(name, value)
+    RedrawSample()
+end
+
 local function CreateVisualsPage(page)
-    UI.SettingsCards(page, {
-        { "Overlay", {
-            { "On-screen overlay", "The icons that show what each key casts while you play. This character only.",
-                function() return RoleBindCharDB.hud.shown and L["Shown"] or L["Hidden"], RoleBindCharDB.hud.shown end,
-                function() ns.ToggleHUD() end },
-            { "Overlay position", "Puts the overlay back under the middle of the screen. You move it by dragging its \"RoleBind\" label.",
-                function() return L["Reset position"], false end,
-                function() ns.ResetHUDPosition() end },
-            { "Overlay size", "How big the overlay is drawn on screen.",
-                slider = { 60, 160, 5, "%d %%",
-                    function() return math.floor((RoleBindDB.hudScale or 1) * 100 + 0.5) end,
-                    function(value) ns.SetHUDOption("hudScale", value / 100) end } },
-            { "Overlay opacity", "How see-through the overlay is. Lower values keep it out of the way.",
-                slider = { 20, 100, 5, "%d %%",
-                    function() return math.floor((RoleBindDB.hudAlpha or 1) * 100 + 0.5) end,
-                    function(value) ns.SetHUDOption("hudAlpha", value / 100) end } },
-            { "Icon spacing", "The gap between the icons, in pixels.",
-                slider = { 0, 12, 1, "%d px",
-                    function() return RoleBindDB.hudGap or 4 end,
-                    function(value) ns.SetHUDOption("hudGap", value) end } },
-            { "Only in combat", "Hides the overlay until a fight starts, and again when it ends.",
-                function() return RoleBindDB.hudCombatOnly and L["On"] or L["Off"], RoleBindDB.hudCombatOnly end,
-                function() ns.ToggleHUDCombatOnly() end },
-            { "Overlay order", "Which group is drawn on the left. Mouse first suits a left-handed mouse.",
-                function() return RoleBindDB.hudMouseFirst and L["Mouse, keyboard"] or L["Keyboard, mouse"], false end,
-                function() ns.SwapHUD() end },
-            { "Movement keys", "Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests.",
-                function() return RoleBindDB.hudMovement and L["Shown"] or L["Hidden"], RoleBindDB.hudMovement end,
-                function() ns.ToggleHUDMovement() end },
-            { "Keys without a spell", "Keys whose role has nothing to cast on this character, drawn as dim empty cells.",
-                function() return RoleBindDB.hudHideEmpty and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideEmpty end,
-                function() ns.SetHUDOption("hudHideEmpty", not RoleBindDB.hudHideEmpty or nil) end },
-            { "Modifier keys", "Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it.",
-                toggles = ModToggles() },
-            { "\"RoleBind\" label", "The small text above the overlay. Hidden, you can still drag the overlay from that spot.",
-                function() return RoleBindDB.hudHideTitle and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideTitle end,
-                function() ns.SetHUDOption("hudHideTitle", not RoleBindDB.hudHideTitle or nil) end },
-        } },
-        { "Icons", {
-            { "Key highlight", "How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings.",
-                function() return L["highlight." .. ns.HintStyle()], false end,
-                function() ns.CycleHintStyle() end,
-                swatches = { ColorOf("Primary", "Rotation colour"), ColorOf("Defensives", "Defensive colour"),
-                    ColorOf("Interrupts", "Interrupt colour") } },
-            { "Highlight offset", "How far outside the icon the highlight runs. Raise it if the glow sits over the icon.",
-                slider = { 0, 8, 1, "%d px",
-                    function() return RoleBindDB.hudGlowOffset or 3 end,
-                    function(value) ns.SetHUDOption("hudGlowOffset", value) end } },
-            { "Key names", "The name of the key in the corner of each icon.",
-                function() return RoleBindDB.hudHideLabels and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideLabels end,
-                function() ns.SetHUDOption("hudHideLabels", not RoleBindDB.hudHideLabels or nil) end },
-            { "Key name size", "How big the key names are written.",
-                slider = { 8, 16, 1, "%d",
-                    function() return RoleBindDB.hudLabelSize or 10 end,
-                    function(value) ns.SetHUDOption("hudLabelSize", value) end } },
-            { "Press flash", "A gold border for a moment on the key you press.",
-                function() return RoleBindDB.hudNoFlash and L["Off"] or L["On"], not RoleBindDB.hudNoFlash end,
-                function() ns.SetHUDOption("hudNoFlash", not RoleBindDB.hudNoFlash or nil) end,
-                swatches = { ColorOf("flash", "Flash colour") } },
-            { "Cooldown numbers", "The seconds left, written over the cooldown sweep by the game.",
-                function() return RoleBindDB.hudHideNumbers and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideNumbers end,
-                function() ns.SetHUDOption("hudHideNumbers", not RoleBindDB.hudHideNumbers or nil) end },
-            { "Out-of-range tint", "Icons turn red when the spell cannot reach your target.",
-                function() return RoleBindDB.hudNoRange and L["Off"] or L["On"], not RoleBindDB.hudNoRange end,
-                function() ns.SetHUDOption("hudNoRange", not RoleBindDB.hudNoRange or nil) end },
-        } },
-    }, ROW)
+    local half = (UI.WIDTH - 40 - 12) / 2
+    local tall = (page:GetHeight() or 572)
+    CreateSample(page, half + 12, 284, half, 116)
+    UI.HelpCard(page, "Visuals", 412, tall - 412)
+    UI.SettingsCard(page, 0, 0, half, "Overlay", {
+        { "On-screen overlay", "The icons that show what each key casts while you play. This character only.",
+            function() return RoleBindCharDB.hud.shown and L["Shown"] or L["Hidden"], RoleBindCharDB.hud.shown end,
+            function() ns.ToggleHUD() end },
+        { "Overlay position", "Puts the overlay back under the middle of the screen. You move it by dragging its \"RoleBind\" label.",
+            function() return L["Reset position"], false end,
+            function() ns.ResetHUDPosition() end, action = true },
+        { "Overlay size", "How big the overlay is drawn on screen.",
+            slider = { 60, 160, 5, "%d %%",
+                function() return math.floor((RoleBindDB.hudScale or 1) * 100 + 0.5) end,
+                function(value) Option("hudScale", value / 100) end } },
+        { "Overlay opacity", "How see-through the overlay is. Lower values keep it out of the way.",
+            slider = { 20, 100, 5, "%d %%",
+                function() return math.floor((RoleBindDB.hudAlpha or 1) * 100 + 0.5) end,
+                function(value) Option("hudAlpha", value / 100) end } },
+        { "Icon spacing", "The gap between the icons, in pixels.",
+            slider = { 0, 12, 1, "%d px",
+                function() return RoleBindDB.hudGap or 4 end,
+                function(value) Option("hudGap", value) end } },
+        { "Only in combat", "Hides the overlay until a fight starts, and again when it ends.",
+            function() return RoleBindDB.hudCombatOnly and L["On"] or L["Off"], RoleBindDB.hudCombatOnly end,
+            function() ns.ToggleHUDCombatOnly() end },
+        { "Overlay order", "Which group is drawn on the left. Mouse first suits a left-handed mouse.",
+            toggles = {
+                { function() return L["Keyboard, mouse"], not RoleBindDB.hudMouseFirst end,
+                    function()
+                        if RoleBindDB.hudMouseFirst then
+                            ns.SwapHUD()
+                        end
+                    end },
+                { function() return L["Mouse, keyboard"], RoleBindDB.hudMouseFirst end,
+                    function()
+                        if not RoleBindDB.hudMouseFirst then
+                            ns.SwapHUD()
+                        end
+                    end },
+            } },
+        { "Movement keys", "Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests.",
+            function() return RoleBindDB.hudMovement and L["Shown"] or L["Hidden"], RoleBindDB.hudMovement end,
+            function() ns.ToggleHUDMovement() end },
+        { "Keys without a spell", "Keys whose role has nothing to cast on this character, drawn as dim empty cells.",
+            function() return RoleBindDB.hudHideEmpty and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideEmpty end,
+            function() ns.SetHUDOption("hudHideEmpty", not RoleBindDB.hudHideEmpty or nil) end },
+        { "Modifier keys", "Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it.",
+            toggles = ModToggles() },
+        { "\"RoleBind\" label", "The small text above the overlay. Hidden, you can still drag the overlay from that spot.",
+            function() return RoleBindDB.hudHideTitle and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideTitle end,
+            function() ns.SetHUDOption("hudHideTitle", not RoleBindDB.hudHideTitle or nil) end },
+    })
+    UI.SettingsCard(page, half + 12, 0, half, "Icons", {
+        { "Key highlight", "How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings.",
+            choices = {
+                function()
+                    local items = {}
+                    for index, style in ipairs(ns.HINT_STYLES) do
+                        items[index] = { style, L["highlight." .. style], style == ns.HintStyle() }
+                    end
+                    return items
+                end,
+                function(style) ns.SetHintStyle(style) end,
+                function() return L["highlight." .. ns.HintStyle()] end,
+            },
+            swatches = { ColorOf("Primary", "Rotation colour"), ColorOf("Defensives", "Defensive colour"),
+                ColorOf("Interrupts", "Interrupt colour") } },
+        { "Highlight offset", "How far outside the icon the highlight runs. Raise it if the glow sits over the icon.",
+            slider = { 0, 8, 1, "%d px",
+                function() return RoleBindDB.hudGlowOffset or 3 end,
+                function(value) Option("hudGlowOffset", value) end } },
+        { "Key names", "The name of the key in the corner of each icon.",
+            function() return RoleBindDB.hudHideLabels and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideLabels end,
+            function() ns.SetHUDOption("hudHideLabels", not RoleBindDB.hudHideLabels or nil) end },
+        { "Key name size", "How big the key names are written.",
+            slider = { 8, 16, 1, "%d",
+                function() return RoleBindDB.hudLabelSize or 10 end,
+                function(value) Option("hudLabelSize", value) end } },
+        { "Press flash", "A gold border for a moment on the key you press.",
+            function() return RoleBindDB.hudNoFlash and L["Off"] or L["On"], not RoleBindDB.hudNoFlash end,
+            function() ns.SetHUDOption("hudNoFlash", not RoleBindDB.hudNoFlash or nil) end,
+            swatches = { ColorOf("flash", "Flash colour") } },
+        { "Cooldown numbers", "The seconds left, written over the cooldown sweep by the game.",
+            function() return RoleBindDB.hudHideNumbers and L["Hidden"] or L["Shown"], not RoleBindDB.hudHideNumbers end,
+            function() ns.SetHUDOption("hudHideNumbers", not RoleBindDB.hudHideNumbers or nil) end },
+        { "Out-of-range tint", "Icons turn red when the spell cannot reach your target.",
+            function() return RoleBindDB.hudNoRange and L["Off"] or L["On"], not RoleBindDB.hudNoRange end,
+            function() ns.SetHUDOption("hudNoRange", not RoleBindDB.hudNoRange or nil) end },
+    })
 end
 UI.CreateVisualsPage = CreateVisualsPage

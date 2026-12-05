@@ -4,37 +4,35 @@
 local _, ns = ...
 local L = ns.L
 local UI = ns.UI
-local C_EDGE, C_EDGE_STRONG, C_GOLD, C_HEADER = UI.C_EDGE, UI.C_EDGE_STRONG, UI.C_GOLD, UI.C_HEADER
+local C_EDGE_STRONG, C_GOLD = UI.C_EDGE_STRONG, UI.C_GOLD
 local C_MUTED, C_WINDOW, HEADER = UI.C_MUTED, UI.C_WINDOW, UI.HEADER
-local Color, FlatButton, SetLabel, SetState, Skin, Text = UI.Color, UI.FlatButton, UI.SetLabel, UI.SetState, UI.Skin, UI.Text
+local FlatButton, SetState, Skin, Text = UI.FlatButton, UI.SetState, UI.Skin, UI.Text
 
 local WIDTH = 540
-local BASE_HEIGHT = 225  -- without the mouse wheel block
+local BASE_HEIGHT = 400  -- without the mouse wheel block
 local WHEEL_HEIGHT = 135 -- the mouse wheel block
 local PAD = 20
 
 local frame
 local Update -- defined below; the buttons call it
 
--- The id after `current` in the sorted keys of `map`.
-local function NextId(map, current)
-    local ids = {}
-    for id in pairs(map) do
-        ids[#ids + 1] = id
+-- The entries of `map` (ns.KEYBOARDS or ns.MICE) by name, for a list.
+local function Items(map, current)
+    local items = {}
+    for id, device in pairs(map) do
+        items[#items + 1] = { id, L[device.name], id == current }
     end
-    table.sort(ids)
-    for index, id in ipairs(ids) do
-        if id == current then
-            return ids[index % #ids + 1]
-        end
-    end
-    return ids[1]
+    table.sort(items, function(a, b) return a[1] < b[1] end)
+    return items
 end
 
--- Same switch as the Keyboard tab; the tab's key layout is redrawn when it
+-- Same choice as the Keyboard tab; the tab's key layout is redrawn when it
 -- already exists.
-local function NextKeyboard()
-    ns.SetKeyboard(NextId(ns.KEYBOARDS, RoleBindDB.keyboard))
+local function PickKeyboard(id)
+    if id == RoleBindDB.keyboard then
+        return
+    end
+    ns.SetKeyboard(id)
     if UI.frame then
         if UI.calibrating then
             UI.StopCalibration()
@@ -49,9 +47,12 @@ local function NextKeyboard()
     Update()
 end
 
--- Same switch as the Mouse tab.
-local function NextMouse()
-    RoleBindDB.mouse = NextId(ns.MICE, RoleBindDB.mouse)
+-- Same choice as the Mouse tab.
+local function PickMouse(id)
+    if id == RoleBindDB.mouse then
+        return
+    end
+    RoleBindDB.mouse = id
     UI.selected = nil
     ns.RequestApply()
     ns.RefreshUI()
@@ -101,8 +102,27 @@ local function KeepWheelForZoom()
 end
 
 function Update()
-    SetLabel(frame.keyboardButton, L["Keyboard: %s"]:format(L[ns.KEYBOARDS[RoleBindDB.keyboard].name]), 220)
-    SetLabel(frame.mouseButton, L["Mouse: %s"]:format(L[ns.MICE[RoleBindDB.mouse].name]), 200)
+    frame.keyboardButton.text:SetText(L["Keyboard: %s"]:format(L[ns.KEYBOARDS[RoleBindDB.keyboard].name]))
+    frame.mouseButton.text:SetText(L["Mouse: %s"]:format(L[ns.MICE[RoleBindDB.mouse].name]))
+    -- What a new player would otherwise have to find out alone.
+    local layer = ""
+    for _, def in ipairs(ns.HUD_MODIFIERS) do
+        if def[1] == ns.LayerModifier() then
+            layer = def[2]
+        end
+    end
+    local notes = {
+        L["An overlay on screen shows what each key casts. Drag its \"RoleBind\" label to move it."],
+        L["Holding %s gives a second set of keys. The General tab can move it to another modifier."]:format(layer),
+        L["A key RoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."],
+        L["Your own game keybinds on those keys do nothing while RoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."],
+    }
+    for _, def in ipairs(ns.MICE[RoleBindDB.mouse].buttons) do
+        if def.ghub then
+            notes[5] = L["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."]
+        end
+    end
+    frame.notes:SetText("- " .. table.concat(notes, "\n- "))
     local up, down = WheelRole("WHEEL_UP"), WheelRole("WHEEL_DOWN")
     if HasWheelEntries() then
         frame.wheel:Show()
@@ -135,19 +155,7 @@ local function Create()
     end)
 
     -- Header bar, as in the main window.
-    local header = frame:CreateTexture(nil, "BORDER")
-    Color(header, C_HEADER)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(HEADER - 1)
-    local rule = frame:CreateTexture(nil, "ARTWORK")
-    Color(rule, C_EDGE)
-    rule:SetPoint("TOPLEFT", 1, -HEADER)
-    rule:SetPoint("TOPRIGHT", -1, -HEADER)
-    rule:SetHeight(1)
-    local title = Text(frame, "GameFontNormalLarge", C_GOLD)
-    title:SetPoint("TOPLEFT", PAD, -12)
-    title:SetText(L["Welcome to RoleBind"])
+    UI.Header(frame, L["Welcome to RoleBind"])
 
     local intro = Text(frame)
     intro:SetPoint("TOPLEFT", PAD, -(HEADER + 16))
@@ -161,16 +169,27 @@ local function Create()
     pick:SetJustifyH("LEFT")
     pick:SetText(L["Pick the keyboard and mouse you have, so the keys match your hardware:"])
 
-    frame.keyboardButton = FlatButton(frame, 220, "", NextKeyboard)
+    frame.keyboardButton = UI.Dropdown(frame, 246, function()
+        return Items(ns.KEYBOARDS, RoleBindDB.keyboard)
+    end, PickKeyboard)
     frame.keyboardButton:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -8)
-    frame.mouseButton = FlatButton(frame, 200, "", NextMouse)
+    frame.mouseButton = UI.Dropdown(frame, 246, function()
+        return Items(ns.MICE, RoleBindDB.mouse)
+    end, PickMouse)
     frame.mouseButton:SetPoint("LEFT", frame.keyboardButton, "RIGHT", 8, 0)
+
+    -- A fixed height, so the wheel block under it does not move.
+    frame.notes = Text(frame, "GameFontHighlightSmall", C_MUTED)
+    frame.notes:SetPoint("TOPLEFT", frame.keyboardButton, "BOTTOMLEFT", 0, -14)
+    frame.notes:SetSize(WIDTH - 2 * PAD, 146)
+    frame.notes:SetJustifyH("LEFT")
+    frame.notes:SetJustifyV("TOP")
 
     -- Mouse wheel block; hidden when the template has no wheel entry.
     local wheel = CreateFrame("Frame", nil, frame)
     frame.wheel = wheel
     wheel:SetSize(WIDTH - 2 * PAD, WHEEL_HEIGHT - 20)
-    wheel:SetPoint("TOPLEFT", frame.keyboardButton, "BOTTOMLEFT", 0, -16)
+    wheel:SetPoint("TOPLEFT", frame.notes, "BOTTOMLEFT", 0, -14)
     local heading = Text(wheel, "GameFontNormal", C_GOLD)
     heading:SetPoint("TOPLEFT", 0, 0)
     heading:SetText(L["Mouse wheel"])
@@ -194,7 +213,7 @@ local function Create()
         if not (UI.frame and UI.frame:IsShown()) then
             ns.ToggleUI()
         end
-    end)
+    end, "primary")
     open:SetPoint("RIGHT", close, "LEFT", -8, 0)
     local back = Text(frame, "GameFontHighlightSmall", C_MUTED)
     back:SetPoint("BOTTOMLEFT", PAD, 20)

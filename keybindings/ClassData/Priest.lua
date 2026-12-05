@@ -86,15 +86,17 @@ RoleBindClassData.PRIEST = {
     roles = {
         interrupt       = { { spell = "SILENCE", stopcasting = true, mouseover = "harm" } },
         cc_quick        = { { spell = "PSYCHIC_SCREAM", stopcasting = true } },
-        defensive_major = { { spell = "POWER_WORD_SHIELD", target = "player", stopcasting = true } },
+        defensive_major = { { spell = "POWER_WORD_SHIELD", mouseover = "help", stopcasting = true } },
         -- Desperate Prayer (a long cooldown) only in combat; out of combat
-        -- the key is a plain Flash Heal on yourself.
+        -- the key is a plain Flash Heal. Heals go to the friend under the
+        -- cursor, else a friendly target, else yourself (in a group they were
+        -- self-casts only; player report, 2026-12-04).
         -- Heals are refused in Shadowform (research-phase7.md, A.3): the
         -- macro leaves the form first, as the druid's do. One `cancelform`
         -- writes the line for the whole key, Desperate Prayer included.
         panic           = {
             { spell = "DESPERATE_PRAYER", stopcasting = true, cond = "combat" },
-            { spell = "FLASH_HEAL", target = "player", cancelform = true },
+            { spell = "FLASH_HEAL", mouseover = "help", cancelform = true },
         },
         cc_long         = { { spell = "SHACKLE_UNDEAD", mouseover = "harm" } },
         defensive_minor = { { spell = "FADE", stopcasting = true } },
@@ -108,27 +110,31 @@ RoleBindClassData.PRIEST = {
         cd_offensive    = { { spell = "INNER_FOCUS", spec = 3 }, "POWER_INFUSION", "INNER_FOCUS" },
         utility         = { "DISPEL_MAGIC" },
         self_heal_ooc   = {
-            { spell = "HEAL", target = "player", cancelform = true },
-            { spell = "LESSER_HEAL", target = "player", cancelform = true },
+            { spell = "HEAL", mouseover = "help", cancelform = true },
+            { spell = "LESSER_HEAL", mouseover = "help", cancelform = true },
         },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { { spell = "DEVOURING_PLAGUE", attack = true } },
         extra_2         = { { spell = "SHADOW_WORD_DEATH", stopcasting = true } },
         extra_3         = { "VAMPIRIC_EMBRACE" },
         -- Shadowform is preparation: on the Shift layer (extra_15).
         extra_4         = { "PENANCE" },
-        extra_5         = { { spell = "RENEW", target = "player", cancelform = true } },
+        extra_7         = { { spell = "RENEW", mouseover = "help", cancelform = true } },
         -- Wand on an enemy, the previous spell of this slot otherwise. "!Shoot"
         -- keeps shooting when the key is mashed (wiki "Making a macro").
-        extra_6         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "POWER_WORD_FORTITUDE", mouseover = "help" } },
+        extra_8         = { { spell = "SHOOT", cond = "harm,nodead", toggle = true }, { spell = "POWER_WORD_FORTITUDE", mouseover = "help" } },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
         -- The racial spells, one per race: the ones Hekili asks for, then the rest.
-        extra_7         = { "ELUNES_GRACE", "HEX_OF_WEAKNESS", "TOUCH_OF_WEAKNESS", "FEEDBACK" },
-        extra_9         = { "STARSHARDS", "SHADOWGUARD", "DARK_SACRIFICE" },
+        extra_9         = { "ELUNES_GRACE", "HEX_OF_WEAKNESS", "TOUCH_OF_WEAKNESS", "FEEDBACK" },
+        extra_5         = { "STARSHARDS", "SHADOWGUARD", "DARK_SACRIFICE" },
         extra_15        = { "SHADOWFORM" },
     },
 }

@@ -18,15 +18,19 @@ local _, ns = ...
 --   thumb buttons   cost no movement finger: the two most pressed roles
 --   wheel           fast but imprecise: reactions (interrupt, stun)
 --   E / Q / R / F   index and ring finger, next to WASD: frequent or timed
---   1-3, V, C       a stretch: planned or rare presses
---   wheel tilt, G7, G8   awkward: rare presses
+--   1-3, 5, V, C    a stretch: planned or rare presses
+--   wheel tilt      awkward: rare presses
+--   the two buttons by the left click (G502: G10, G11)   among the best,
+--   by the player's ranking (2026-11-28); the one behind the wheel is not
 -- Which thumb button is easier depends on the grip; no source settles it.
 -- The builder is on the back one at the player's request.
 -- Free slot 1 holds each class's most used ability without a role (Shank,
 -- Sunder Armor...), so it sits on F, next to the movement keys; utility, a
 -- situational role, moved to 4. The other free slots take the best keys that
 -- were left, in the order keybinding guides rank them
--- (docs/research-phase5.md): 5 / T / G, then X / Z.
+-- (docs/research-phase5.md): T / G / 5 / V, then X / Z, then the Shift layer.
+-- `alt`: the key an entry takes on a mouse without that button (and the key
+-- the entry it displaces takes); ns.DefaultTemplate applies and removes it.
 ns.DEFAULT_TEMPLATE = {
     { role = "builder",         mouse = "THUMB_BACK" },
     { role = "finisher",        mouse = "THUMB_FRONT" },
@@ -36,7 +40,13 @@ ns.DEFAULT_TEMPLATE = {
     { role = "panic",           mouse = "G6" },
     { role = "mobility",        mouse = "TILT_LEFT" },
     { role = "cc_long",         mouse = "TILT_RIGHT" },
-    { role = "potion",          mouse = "G7" },
+    -- The two buttons by the left click are among the best on the mouse
+    -- (the player's own ranking): the emergency defensive and the second
+    -- most pressed free slot. The button behind the wheel, an awkward one,
+    -- holds the potion.
+    { role = "defensive_major", mouse = "G7", alt = "V" },
+    { role = "extra_2",         mouse = "G8", alt = "5" },
+    { role = "potion",          mouse = "G9" },
     { role = "opener",          key = "Q" },
     { role = "cc_quick",        key = "E" },
     { role = "aoe",             key = "R" },
@@ -44,32 +54,32 @@ ns.DEFAULT_TEMPLATE = {
     { role = "cd_offensive",    key = "1" },
     { role = "dot",             key = "2" },
     { role = "maintain_buff",   key = "3" },
-    { role = "defensive_major", key = "V" },
     { role = "self_heal_ooc",   key = "C" },
     { role = "mount",           key = "SHIFT-Z" },
     { role = "utility",         key = "4" },
-    { role = "extra_2",         key = "5" },
     { role = "extra_3",         key = "T" },
     { role = "extra_4",         key = "G" },
-    { role = "extra_5",         key = "X" },
-    { role = "extra_6",         key = "Z" },
+    { role = "extra_5",         key = "5", alt = "SHIFT-1" },
+    { role = "extra_6",         key = "V", alt = "SHIFT-4" },
+    { role = "extra_7",         key = "X" },
+    { role = "extra_8",         key = "Z" },
     -- Shift layer: the other version of the key under it (Heroic Strike /
     -- Cleave), then cooldowns and preparation (stances, auras, buffs).
-    { role = "extra_7",         key = "SHIFT-T" },
-    { role = "extra_8",         key = "SHIFT-R" },
-    { role = "extra_9",         key = "SHIFT-F" },
-    { role = "extra_10",        key = "SHIFT-2" },
-    { role = "extra_11",        key = "SHIFT-1" },
-    { role = "extra_12",        key = "SHIFT-4" },
+    { role = "extra_9",         key = "SHIFT-T" },
+    { role = "extra_10",        key = "SHIFT-R" },
+    { role = "extra_11",        key = "SHIFT-F" },
+    { role = "extra_12",        key = "SHIFT-2" },
     { role = "extra_13",        key = "SHIFT-C" },
     { role = "extra_14",        key = "SHIFT-V" },
     { role = "extra_15",        key = "SHIFT-X" },
-    -- Ctrl, not Shift: Shift + wheel zooms the camera (Apply.lua).
+    -- Ctrl, not Shift: Shift + wheel zooms the camera.
     { role = "interrupt",       mouse = "WHEEL_UP", mod = "CTRL-", target = "focus" },
+    { role = "zoom_in",         mouse = "WHEEL_UP", mod = "SHIFT-" },
+    { role = "zoom_out",        mouse = "WHEEL_DOWN", mod = "SHIFT-" },
 }
 
 local EMPTY = {}
-local NEXT_TARGET = { player = "focus" } -- nil -> player -> focus -> nil
+local NEXT_TARGET = { player = "focus", focus = "mouseover" } -- nil -> player -> focus -> mouseover -> nil
 local version = 0 -- bumped by every change made here
 local state
 
@@ -87,6 +97,24 @@ end
 function ns.DefaultTemplate(keyboard)
     local swap = (ns.KEYBOARDS[keyboard or RoleBindDB.keyboard] or EMPTY).swap or EMPTY
     local template = CopyTable(ns.DEFAULT_TEMPLATE)
+    -- A mouse without one of the buttons: the entry goes to its `alt` key,
+    -- and the entry that had that key to its own.
+    local has, taken = {}, {}
+    for _, def in ipairs((ns.MICE[RoleBindDB.mouse] or EMPTY).buttons or EMPTY) do
+        has[def.id] = true
+    end
+    for _, entry in ipairs(template) do
+        if entry.mouse and entry.alt and not has[entry.mouse] then
+            entry.mouse, entry.key = nil, entry.alt
+            taken[entry.alt] = entry
+        end
+    end
+    for _, entry in ipairs(template) do
+        if entry.key and entry.alt and taken[entry.key] and taken[entry.key] ~= entry then
+            entry.key = entry.alt
+        end
+        entry.alt = nil
+    end
     for _, entry in ipairs(template) do
         if entry.key then
             local prefix, base = entry.key:match("^(.-)([^-]+)$")
@@ -113,7 +141,7 @@ local function SameTemplate(a, b)
     for index, entry in ipairs(a) do
         local other = b[index]
         if entry.role ~= other.role or entry.key ~= other.key or entry.mouse ~= other.mouse
-            or entry.mod ~= other.mod or entry.target ~= other.target then
+            or entry.mod ~= other.mod or entry.target ~= other.target or entry.rank ~= other.rank then
             return false
         end
     end
@@ -224,8 +252,8 @@ function ns.CharDiffCount()
     return State().count
 end
 
-local function Fresh(slot, role, target)
-    return { role = role, key = slot.key, mouse = slot.mouse, mod = slot.mod, target = target }
+local function Fresh(slot, role, target, rank)
+    return { role = role, key = slot.key, mouse = slot.mouse, mod = slot.mod, target = target, rank = rank }
 end
 
 local function DropDiff(slot)
@@ -241,7 +269,7 @@ end
 local function IsAccountKey(slot, entry)
     local _, base = Find(RoleBindDB.template, slot)
     if entry then
-        return base ~= nil and base.role == entry.role and base.target == entry.target
+        return base ~= nil and base.role == entry.role and base.target == entry.target and base.rank == entry.rank
     end
     return base == nil
 end
@@ -284,17 +312,75 @@ end
 -- Next target of the slot's entry; same scopes and return value as SetSlot.
 function ns.CycleTarget(slot, perChar)
     ns.BackupTemplate()
+    -- The target belongs to the key on screen: when that is this character's
+    -- own key, it changes there whatever the scope (the account may have
+    -- nothing on the slot).
+    perChar = perChar or ns.CharDiff(slot) ~= nil
     local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
     if entry then
         local target = entry.target == nil and "player" or NEXT_TARGET[entry.target]
         if perChar then
-            SetCharSlot(slot, Fresh(slot, entry.role, target))
+            SetCharSlot(slot, Fresh(slot, entry.role, target, entry.rank))
         else
             entry.target = target
             version = version + 1
         end
     end
     return not perChar and ns.CharDiff(slot) ~= nil
+end
+
+-- Next rank of the slot's entry: the highest (nil), then 1, 2... up to one
+-- below `top`, the highest the character knows. Same scopes and return value
+-- as CycleTarget; a change of role drops the rank (Fresh in SetSlot).
+function ns.CycleRank(slot, perChar, top)
+    ns.BackupTemplate()
+    perChar = perChar or ns.CharDiff(slot) ~= nil
+    local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
+    if entry then
+        local rank = (entry.rank or 0) + 1
+        if rank >= (top or 0) then
+            rank = nil
+        end
+        if perChar then
+            SetCharSlot(slot, Fresh(slot, entry.role, entry.target, rank))
+        else
+            entry.rank = rank
+            version = version + 1
+        end
+    end
+    return not perChar and ns.CharDiff(slot) ~= nil
+end
+
+-- Sets the target ("player", "focus", "mouseover" or nil for the default)
+-- or the rank (nil for the highest) of the slot's entry, for the window's
+-- lists. Same scopes and return value as CycleTarget.
+local function SetField(slot, perChar, field, value)
+    ns.BackupTemplate()
+    perChar = perChar or ns.CharDiff(slot) ~= nil
+    local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
+    if entry then
+        if perChar then
+            local target, rank = entry.target, entry.rank
+            if field == "target" then
+                target = value
+            else
+                rank = value
+            end
+            SetCharSlot(slot, Fresh(slot, entry.role, target, rank))
+        else
+            entry[field] = value
+            version = version + 1
+        end
+    end
+    return not perChar and ns.CharDiff(slot) ~= nil
+end
+
+function ns.SetTarget(slot, perChar, target)
+    return SetField(slot, perChar, "target", target)
+end
+
+function ns.SetRank(slot, perChar, rank)
+    return SetField(slot, perChar, "rank", rank)
 end
 
 -- This character goes back to the account's key on that slot.
@@ -397,4 +483,89 @@ function ns.SetLayerModifier(mod)
     RoleBindDB.layerMod = mod ~= "SHIFT-" and mod or nil
     RoleBindDB.template = template
     version = version + 1
+end
+
+-- Where the default layout had these roles before 2026-11-28 ("m:" a mouse
+-- button, else a key as the default template writes it).
+local OLD_PLACES = { extra_2 = "5", defensive_major = "V", potion = "m:G7", extra_5 = "X", extra_6 = "Z",
+    extra_7 = "SHIFT-T", extra_8 = "SHIFT-R", extra_9 = "SHIFT-F", extra_10 = "SHIFT-2", extra_11 = "SHIFT-1",
+    extra_12 = "SHIFT-4" }
+
+-- A saved layout follows the default's move of those roles: each one still
+-- at its old default place goes to the new one, unless the player has
+-- something else there (then it stays, and so does whatever was to take its
+-- place).
+function ns.FollowDefaultMoves()
+    local swap = (ns.KEYBOARDS[RoleBindDB.keyboard] or EMPTY).swap or EMPTY
+    local target = {}
+    for _, entry in ipairs(ns.DefaultTemplate()) do
+        if OLD_PLACES[entry.role] and not target[entry.role] then
+            target[entry.role] = entry
+        end
+    end
+    local moves, occupied = {}, {}
+    for _, entry in ipairs(RoleBindDB.template) do
+        local old, key, mouse = OLD_PLACES[entry.role], nil, nil
+        if old and old:sub(1, 2) == "m:" then
+            mouse = old:sub(3)
+        elseif old then
+            local prefix, base = old:match("^(.-)([^-]+)$")
+            key = (prefix == "SHIFT-" and ns.LayerModifier() or prefix) .. (swap[base] or base)
+        end
+        if old and target[entry.role] and entry.key == key and entry.mouse == mouse and not entry.mod then
+            moves[#moves + 1] = { entry = entry, to = target[entry.role] }
+        else
+            occupied[SlotId(entry)] = true
+        end
+    end
+    local changed = true
+    while changed do
+        changed = false
+        for index = #moves, 1, -1 do
+            local move = moves[index]
+            if occupied[SlotId(move.to)] then
+                occupied[SlotId(move.entry)] = true
+                table.remove(moves, index)
+                changed = true
+            end
+        end
+    end
+    for _, move in ipairs(moves) do
+        move.entry.key, move.entry.mouse = move.to.key, move.to.mouse
+    end
+    version = version + 1
+end
+
+-- Makes the key of `slot` cast `value` ("spell:<id>" or "item:<id>") on this
+-- character. A key with a role gets that role's spell chosen (every key of
+-- the role follows). A key without one takes a free slot that casts nothing
+-- on this character, as this character's own key, so the account layout and
+-- the other characters are untouched. Returns the role, or nil when no free
+-- slot is left.
+function ns.CastOnSlot(slot, value)
+    local _, entry = Find(ns.Template(), slot)
+    local role = entry and entry.role
+    if not role then
+        local used = {}
+        for _, other in ipairs(ns.Template()) do
+            used[other.role] = true
+        end
+        for number = 15, 1, -1 do
+            local name = "extra_" .. number
+            if not RoleBindCharDB.overrides[name] and not RoleBindCharDB.macros[name] and not ns.ResolveRole(name) then
+                role = role or name
+                if not used[name] then
+                    role = name -- one no key uses at all is the best choice
+                    break
+                end
+            end
+        end
+        if not role then
+            return nil
+        end
+        ns.SetSlot(slot, role, true)
+    end
+    RoleBindCharDB.overrides[role] = value
+    RoleBindCharDB.macros[role] = nil
+    return role
 end

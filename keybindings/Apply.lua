@@ -13,10 +13,62 @@ local function SpellName(id)
 end
 ns.SpellName = SpellName
 
+-- The spellbook also lists spells learned at a later level, as greyed
+-- "future" entries (Enum.SpellBookItemType: 1 Spell, 2 FutureSpell, the
+-- order LibRangeCheck-3.0 in Hekili's Forever build maps). Returns the
+-- entry's type, true when the type cannot be read, nil without an entry.
+local FUTURE_SPELL = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.FutureSpell or 2
+local function BookEntry(spell)
+    if not C_SpellBook.FindSpellBookSlotForSpell then
+        return nil
+    end
+    local ok, slot, bank = pcall(C_SpellBook.FindSpellBookSlotForSpell, spell, true)
+    if not ok or not slot then
+        return nil
+    end
+    local info = C_SpellBook.GetSpellBookItemInfo and select(2, pcall(C_SpellBook.GetSpellBookItemInfo, slot, bank))
+    return type(info) == "table" and info.itemType or true
+end
+
+-- What each check says about a spell, for /rolebind check.
+function ns.KnownSources(id)
+    local name = SpellName(id)
+    local ok, known = pcall(C_SpellBook.IsSpellKnown or error, id)
+    return ("book %s | IsSpellKnown %s | book by name %s | by name %s"):format(tostring(BookEntry(id)),
+        tostring(ok and known), tostring(name and BookEntry(name)), tostring(name and C_Spell.GetSpellInfo(name) ~= nil))
+end
+
+-- Talent spells of every class: they come with points, not with a level.
+local talents
+local function IsTalent(id)
+    if not talents then
+        talents = {}
+        for _, data in pairs(RoleBindClassData or {}) do
+            for _, spell in pairs(data.spells or {}) do
+                if spell.talent then
+                    talents[spell.id] = true
+                end
+            end
+        end
+    end
+    return talents[id]
+end
+
 local function IsKnown(id)
+    -- Seen in game (hunter 10): four aspects of levels 20 to 46 passed the
+    -- checks below. A trainer spell the game teaches at a higher level
+    -- cannot be known yet.
+    local level = not IsTalent(id) and C_Spell.GetSpellLevelLearned and C_Spell.GetSpellLevelLearned(id)
+    local mine = UnitLevel("player")
+    if type(level) == "number" and type(mine) == "number" and mine > 0 and level > mine then
+        return false
+    end
     -- FindSpellBookSlotForSpell is used by shipped Forever addons;
     -- IsSpellKnown is only documented, hence the pcall.
-    if C_SpellBook.FindSpellBookSlotForSpell and C_SpellBook.FindSpellBookSlotForSpell(id, true) ~= nil then
+    local entry = BookEntry(id)
+    if entry == FUTURE_SPELL then
+        return false -- seen in game: a level 9 hunter was shown an aspect
+    elseif entry then
         return true
     end
     if C_SpellBook.IsSpellKnown then
@@ -30,7 +82,10 @@ local function IsKnown(id)
     -- spells in the spellbook (warcraft.wiki.gg, API types/SpellIdentifier),
     -- whatever the rank.
     local name = SpellName(id)
-    return name ~= nil and C_Spell.GetSpellInfo(name) ~= nil
+    if name == nil or BookEntry(name) == FUTURE_SPELL then
+        return false
+    end
+    return C_Spell.GetSpellInfo(name) ~= nil
 end
 ns.IsKnown = IsKnown
 
@@ -234,6 +289,12 @@ local function ResolveOwn(role)
 
     local _, class = UnitClass("player")
     local data = RoleBindClassData[class]
+    local keyCommand = ns.KEY_COMMANDS[role]
+    if keyCommand then
+        -- Bound straight to the game's command (ApplyBindings), not cast.
+        return { kind = "macro", text = "", command = keyCommand.command, name = keyCommand.name,
+            label = keyCommand.name, icon = keyCommand.icon }
+    end
     local command = ns.PET_COMMANDS[role]
     if command then
         -- `label` tells a generated command from the player's own macro.
@@ -277,6 +338,8 @@ local function ResolveOwn(role)
                     stopcasting = options.stopcasting, stopattack = options.stopattack,
                     cancelform = options.cancelform, attack = options.attack,
                     first = not RoleBindDB.noChain and options.first and KnownNames(data, options.first) or nil,
+                    sequence = options.sequence and KnownNames(data, options.sequence) or nil,
+                    reset = options.reset,
                 }
                 if options.channel then
                     -- Not while already channelling it: no restart on a mash.
@@ -291,8 +354,10 @@ local function ResolveOwn(role)
     end
     local first = clauses[1]
     if not first then
-        -- Nothing from the class: the character's racial for this role.
-        for _, id in ipairs(ns.RACIALS[role] or {}) do
+        -- A role the class never fills: the character's racial for it. One
+        -- the class fills later would push the racial to another key the
+        -- day that spell is learned (MovedRacials places it for good).
+        for _, id in ipairs(not ns.ClassFills(role) and ns.RACIALS[role] or {}) do
             local name = SpellName(id)
             if name and IsKnown(id) then
                 return RacialAction(id, name, role)
@@ -307,8 +372,20 @@ local function ResolveOwn(role)
     return { kind = "spell", id = first.id, name = table.concat(names, " / "), clauses = clauses }
 end
 
--- A racial whose own role is taken by a class spell moves to a role that is
--- empty on this character and has a key, so it is never left without one.
+-- Whether the class has any spell for the role, learned or not: a role it
+-- fills is no lasting place for a racial.
+function ns.ClassFills(role)
+    local _, class = UnitClass("player")
+    local data = RoleBindClassData[class]
+    local candidates = data and data.roles[role]
+    return candidates ~= nil and #candidates > 0
+end
+
+-- A racial whose own role the class fills goes to a role with a key that
+-- the class never fills, so learning a spell never moves it (asked by the
+-- player after Adrenaline Rush pushed Blood Fury off a key). Only when there
+-- is no such role (the warrior fills them all) does it take one that is
+-- merely empty today.
 -- It looks first among roles of its own kind, most reachable key first (a
 -- design choice), then the free slots, then the other kinds. A utility
 -- racial (Cannibalize, Shadowmeld...) stops at the free slots: it would be a
@@ -319,12 +396,17 @@ local KINDS = {
     rotation = { "cd_offensive", "aoe", "dot", "maintain_buff", "opener", "finisher", "builder" },
     utility  = { "utility", "self_heal_ooc" },
     -- Only the unmodified free slots: a racial must not land on Shift.
-    extra    = { "extra_1", "extra_2", "extra_3", "extra_4", "extra_5", "extra_6" },
+    extra    = { "extra_1", "extra_2", "extra_3", "extra_4", "extra_5", "extra_6", "extra_7", "extra_8" },
 }
 local SEARCH = {
     reaction = { "reaction", "extra", "utility", "rotation" },
     rotation = { "rotation", "extra", "reaction", "utility" },
     utility  = { "utility", "extra" },
+}
+local ALL_KINDS = {
+    reaction = SEARCH.reaction,
+    rotation = SEARCH.rotation,
+    utility  = { "utility", "extra", "reaction", "rotation" },
 }
 local KIND_OF = {}
 for kind, roles in pairs(KINDS) do
@@ -360,12 +442,17 @@ local function MovedRacials()
                     local own = ResolveOwn(role)
                     placed = placed or (own ~= nil and own.id == id)
                 end
-                for _, kind in ipairs(SEARCH[KIND_OF[home]]) do
-                    for _, role in ipairs(KINDS[kind]) do
-                        if not placed and not moved[role] and HasKey(role) and not ResolveOwn(role) then
-                            moved[role] = RacialAction(id, name, home)
-                            moved[role].moved = true
-                            placed = true
+                for _, lasting in ipairs({ true, false }) do
+                    -- A lasting place may be a combat key even for a utility
+                    -- racial: better than one that changes later.
+                    for _, kind in ipairs(lasting and ALL_KINDS[KIND_OF[home]] or SEARCH[KIND_OF[home]]) do
+                        for _, role in ipairs(KINDS[kind]) do
+                            if not placed and not moved[role] and HasKey(role) and not ResolveOwn(role)
+                                and not (lasting and ns.ClassFills(role)) then
+                                moved[role] = RacialAction(id, name, home)
+                                moved[role].moved = role ~= home
+                                placed = true
+                            end
                         end
                     end
                 end
@@ -394,6 +481,33 @@ local function ResolveRole(role)
 end
 ns.ResolveRole = ResolveRole
 
+-- The highest rank the character knows of a spell, and the game's own words
+-- for a rank ("Rank %d", "Rango %d"...), from the spell's subtext. A cast
+-- by name is the highest rank (research-phase1); "Name(Rank 3)" casts rank
+-- 3 in Forever (games.gg and wow-forever.gg macro guides, Blizzard forum
+-- "Macro Auto Downrank Tag"). The subtext is what ForeverRank reads to tell
+-- ranks apart. nil for a spell without ranks.
+function ns.SpellRank(name)
+    if not name or not C_Spell.GetSpellSubtext then
+        return nil
+    end
+    local ok, subtext = pcall(C_Spell.GetSpellSubtext, name)
+    local top = ok and type(subtext) == "string" and tonumber(subtext:match("(%d+)"))
+    if not top then
+        return nil
+    end
+    return top, (subtext:gsub("%d+", "%%d", 1))
+end
+
+-- The spell a key's rank applies to: the role's own spell (its first one
+-- when several share the key), not a moved racial, an item or a macro.
+function ns.RankedSpell(action)
+    if not action or action.kind ~= "spell" or action.moved then
+        return nil
+    end
+    return action.clauses and action.clauses[1] or action
+end
+
 -- Builds the full plan without touching any binding (safe in combat).
 -- Each row: { entry, key, keyLabel, action }.
 function ns.Plan()
@@ -418,6 +532,16 @@ function ns.Plan()
                 clause.target = entry.target
             end
         end
+        -- A lower rank chosen on the key; one at or above the highest known
+        -- is the plain cast.
+        local main = entry.rank and ns.RankedSpell(row.action)
+        if main then
+            local top, words = ns.SpellRank(main.name)
+            if top and entry.rank < top then
+                main.rankText = words:format(entry.rank)
+                row.action.rank = entry.rank
+            end
+        end
         rows[#rows + 1] = row
     end
     return rows
@@ -435,12 +559,27 @@ local function Bracket(...)
     return #parts > 0 and ("[" .. table.concat(parts, ",") .. "]") or ""
 end
 
+-- What a clause casts, as written in its macro line: the spell name, or for
+-- a /castsequence clause the whole sequence ("reset=7 A, B"), which is also
+-- the name the game keeps the sequence's progress under.
+local function SpellText(clause)
+    local name = (clause.toggle and "!" or "") .. clause.name .. (clause.rankText and ("(" .. clause.rankText .. ")") or "")
+    if clause.sequence and #clause.sequence > 0 then
+        name = (clause.reset and ("reset=" .. clause.reset .. " ") or "") .. name .. ", " .. table.concat(clause.sequence, ", ")
+    end
+    return name
+end
+ns.SpellText = SpellText
+
 -- One clause of a /cast line: its conditions and the spell name.
 local function ClauseText(clause)
-    local name = (clause.toggle and "!" or "") .. clause.name
+    local name = SpellText(clause)
     local own = Bracket(clause.cond, clause.guard)
     local where
-    if clause.target then
+    if clause.target == "mouseover" then
+        -- Only the unit under the cursor: with nobody there the key does nothing.
+        where = Bracket("@mouseover,exists", clause.cond, clause.guard)
+    elseif clause.target then
         where = Bracket("@" .. clause.target, clause.cond, clause.guard)
     elseif clause.mouseover == "harm" and RoleBindDB.mouseover then
         -- The enemy under the cursor when there is one, else the target.
@@ -488,7 +627,9 @@ end
 -- general; that they behave like this in Forever comes from guides. In
 -- particular the wiki's "Making a macro" page says a failed cast blocks the
 -- lines after it, while the guides rely on the next /cast going off; `first`
--- is only used where a guide does.
+-- is only used where a guide does. Seen in game (2026-12-04): a Garrote
+-- refused out of stealth did block the Ghostly Strike line after it, so that
+-- pair is a `sequence` instead.
 local function MacroText(action)
     if action.kind == "macro" then
         return action.text
@@ -523,8 +664,9 @@ local function MacroText(action)
         end
     end
 
-    local casts = {}
+    local casts, sequence = {}, false
     for index, clause in ipairs(clauses) do
+        sequence = sequence or (clause.sequence and #clause.sequence > 0)
         if clause.cancelform then
             -- Only when this clause is the one cast: not in a form that an
             -- earlier clause handles.
@@ -543,7 +685,9 @@ local function MacroText(action)
         end
         casts[index] = ClauseText(clause)
     end
-    local cast = "/cast " .. table.concat(casts, "; ")
+    -- /castsequence picks among "; " clauses like /cast does; a clause with
+    -- one spell is a sequence of one.
+    local cast = (sequence and "/castsequence " or "/cast ") .. table.concat(casts, "; ")
     lines[#lines + 1] = cast
 
     local text = table.concat(lines, "\n")
@@ -579,41 +723,124 @@ local function MacroButton(index, text)
     return button
 end
 
--- While a role sits on the plain wheel the camera cannot be zoomed with it,
--- so Shift + wheel zooms instead. The raw key names, not the mouse profile's:
--- the zoom keeps the direction the game gives it.
-local ZOOM = { MOUSEWHEELUP = "CAMERAZOOMIN", MOUSEWHEELDOWN = "CAMERAZOOMOUT" }
+-- Seen in game (player report, 2026-11-27): a modified key with no binding
+-- of its own falls back to the plain key's, so Shift + a thumb button cast
+-- that button's spell. At the player's request a key RoleBind uses does only
+-- what the overlay shows for it: every combination of it and the modifiers
+-- that has nothing to cast is bound to a button that does nothing, also over
+-- a game keybind of the player's own.
+-- TODO: the order of the modifiers in a key name (ALT-CTRL-SHIFT-META-) has
+-- META last from one source (another Forever addon).
+local COMBOS = { "" }
+for _, mod in ipairs({ "ALT-", "CTRL-", "SHIFT-", "META-" }) do
+    for index = 1, #COMBOS do
+        COMBOS[#COMBOS + 1] = COMBOS[index] .. mod
+    end
+end
+-- One button for each key, so the overlay can flash the cell of an empty
+-- key that was pressed (the player sees what they hit).
+local idleButtons, idleCount = {}, 0
+local function IdleButton(base)
+    local button = idleButtons[base]
+    if not button then
+        idleCount = idleCount + 1
+        button = CreateFrame("Button", "RoleBindIdle" .. idleCount, UIParent)
+        button:SetScript("OnClick", function()
+            if ns.FlashKey then
+                ns.FlashKey(base)
+            end
+        end)
+        idleButtons[base] = button
+    end
+    button:RegisterForClicks(ClickMode())
+    return button
+end
+
+-- The key names of the plan's keys that must do nothing: for each key of the
+-- plan, the combinations with no action of their own. Also returns the set
+-- of keys that have one.
+-- A key name without its modifiers, and the modifiers.
+function ns.BaseKey(key)
+    local base, stripped = key
+    repeat
+        stripped = false
+        for _, mod in ipairs({ "ALT-", "CTRL-", "SHIFT-", "META-" }) do
+            if #base > #mod and base:sub(1, #mod) == mod then
+                base, stripped = base:sub(#mod + 1), true
+            end
+        end
+    until not stripped
+    return base, key:sub(1, #key - #base)
+end
+
+function ns.IdleKeys(rows)
+    local bound, bases, list = {}, {}, {}
+    for _, row in ipairs(rows) do
+        if row.key then
+            bases[ns.BaseKey(row.key)] = true
+            bound[row.key] = bound[row.key] or (row.action and true or nil)
+        end
+    end
+    -- A mouse button that only sends a key because the mouse software was
+    -- told to (`ghub`) is RoleBind's even with no role on it: it does
+    -- nothing, instead of whatever the game has on that key (F12, the bag).
+    for _, def in ipairs((ns.MICE[RoleBindDB.mouse] or {}).buttons or {}) do
+        if def.ghub and def.key then
+            bases[def.key] = true
+        end
+    end
+    for base in pairs(bases) do
+        for _, combo in ipairs(COMBOS) do
+            if not bound[combo .. base] then
+                list[#list + 1] = combo .. base
+            end
+        end
+    end
+    -- The plain key and the single modifiers first, the rarer combinations
+    -- last: if the game rejects one of those names, the common ones are in.
+    table.sort(list, function(a, b)
+        local _, modsA = ns.BaseKey(a)
+        local _, modsB = ns.BaseKey(b)
+        if #modsA ~= #modsB then
+            return #modsA < #modsB
+        end
+        return a < b
+    end)
+    return list, bound
+end
 
 -- Must only be called out of combat (Core guards this).
 -- Returns the plan that was applied.
 function ns.ApplyBindings()
     ClearOverrideBindings(owner)
     local rows = ns.Plan()
-    if not RoleBindCharDB.enabled then
+    -- "Keys with the overlay": hiding the overlay gives the keys back too.
+    if not RoleBindCharDB.enabled or (RoleBindDB.keysFollowHUD and not RoleBindCharDB.hud.shown) then
         return rows
     end
-    local bound = {}
     for index, row in ipairs(rows) do
         local action = row.action
-        if row.key and action then
+        if row.key and action and action.command then
+            SetOverrideBinding(owner, false, row.key, action.command) -- the zoom
+        elseif row.key and action then
             -- Every key clicks one of our buttons, even for a plain spell:
             -- the click is what lets the overlay know the key was pressed.
             local button = MacroButton(index, MacroText(action))
             button.boundKey = row.key
             SetOverrideBindingClick(owner, false, row.key, button:GetName(), "LeftButton")
-            bound[row.key] = true
         end
     end
-    -- Both directions as soon as one is taken (a class without an interrupt
-    -- leaves wheel up alone), so zooming in and out stay on the same keys.
-    if bound.MOUSEWHEELUP or bound.MOUSEWHEELDOWN then
-        for key, command in pairs(ZOOM) do
-            -- A role of the player's own on Shift + wheel wins, and so does
-            -- a game keybind there (zoom the other way round, for one).
-            if not bound["SHIFT-" .. key] and GetBindingAction("SHIFT-" .. key) == "" then
-                SetOverrideBinding(owner, false, "SHIFT-" .. key, command)
-            end
+    if not RoleBindDB.keepEmptyKeys then
+        -- One call at a time: a key name the game does not accept must not
+        -- stop the rest. ns.idleStatus is for /rolebind check.
+        local keys, rejected = ns.IdleKeys(rows), nil
+        for _, key in ipairs(keys) do
+            local ok = pcall(SetOverrideBindingClick, owner, false, key, IdleButton(ns.BaseKey(key)):GetName(), "LeftButton")
+            rejected = rejected or (not ok and key) or nil
         end
+        ns.idleStatus = ("%d keys bound to nothing, first rejected: %s"):format(#keys, rejected or "none")
+    else
+        ns.idleStatus = "off (Empty keys: left to the game)"
     end
     return rows
 end

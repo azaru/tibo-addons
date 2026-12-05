@@ -44,6 +44,8 @@ ns.LOCALES.enUS = {
     ["role.extra_13"] = "Extra 13",
     ["role.extra_14"] = "Extra 14",
     ["role.extra_15"] = "Extra 15",
+    ["role.zoom_in"] = "Zoom +",
+    ["role.zoom_out"] = "Zoom -",
 
     ["desc.interrupt"] = "Stops the enemy's cast.",
     ["desc.stun_main"] = "Your main stun.",
@@ -79,6 +81,8 @@ ns.LOCALES.enUS = {
     ["desc.extra_13"] = "Free slot: any spell, item or macro you choose in the Roles tab.",
     ["desc.extra_14"] = "Free slot: any spell, item or macro you choose in the Roles tab.",
     ["desc.extra_15"] = "Free slot: any spell, item or macro you choose in the Roles tab.",
+    ["desc.zoom_in"] = "Moves the camera closer.",
+    ["desc.zoom_out"] = "Moves the camera away.",
 
     ["gear.dagger"] = "Dagger in main hand",
     ["gear.shield"] = "Shield equipped",
@@ -86,6 +90,7 @@ ns.LOCALES.enUS = {
     ["target.default"] = "default",
     ["target.player"] = "self",
     ["target.focus"] = "focus",
+    ["target.mouseover"] = "mouseover",
     ["highlight.pixel"] = "Moving dashes",
     ["highlight.glow"] = "Game glow",
     ["highlight.proc"] = "Burst",

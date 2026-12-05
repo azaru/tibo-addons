@@ -6,12 +6,12 @@ local UI = ns.UI
 local AREA_W, C_EDGE, C_EDGE_STRONG, C_MUTED = UI.AREA_W, UI.C_EDGE, UI.C_EDGE_STRONG, UI.C_MUTED
 local C_PANEL, C_WINDOW, UNIT = UI.C_PANEL, UI.C_WINDOW, UI.UNIT
 local mouseButtons, mouseLines, mouseMarks = UI.mouseButtons, UI.mouseLines, UI.mouseMarks
-local Color, CreateDiagramButton, FlatButton = UI.Color, UI.CreateDiagramButton, UI.FlatButton
-local MouseLabel, SetLabel, Text = UI.MouseLabel, UI.SetLabel, UI.Text
+local Color, CreateDiagramButton = UI.Color, UI.CreateDiagramButton
+local MouseLabel, Text = UI.MouseLabel, UI.Text
 local UpdateDiagramButton = UI.UpdateDiagramButton
 
 -- Mouse tab geometry (see Devices/Mouse/G502X.lua).
-local SIL_X, SIL_Y, SIL_W, SIL_H = 255, 2, 180, 272
+local SIL_X, SIL_Y, SIL_W, SIL_H = 255, 0, 180, 272
 local CALL_W, CALL_H, CALL_STEP = 150, 40, 46
 
 -- Mouse tab ------------------------------------------------------------------
@@ -24,20 +24,21 @@ end
 -- The silhouette is built from thin horizontal slices: an outline pass with
 -- slightly larger slices behind a fill pass.
 local function CreateSilhouette(page)
-    local slices = SIL_H / 4
+    local STEP = 2 -- height of a slice: thin, so the outline reads as a curve
+    local slices = SIL_H / STEP
     local middle = SIL_X + SIL_W / 2
     for index = 0, slices - 1 do
         local half = HalfWidth((index + 0.5) / slices)
         local outline = page:CreateTexture(nil, "BACKGROUND")
         Color(outline, C_EDGE_STRONG)
-        outline:SetPoint("TOPLEFT", page, "TOPLEFT", middle - half - 1.5, -(SIL_Y + index * 4 - 1.5))
-        outline:SetSize(half * 2 + 3, 7)
+        outline:SetPoint("TOPLEFT", page, "TOPLEFT", middle - half - 1.5, -(SIL_Y + index * STEP - 1.5))
+        outline:SetSize(half * 2 + 3, STEP + 3)
         local fill = page:CreateTexture(nil, "BORDER")
         Color(fill, C_PANEL)
         -- One pixel taller than the step, so no hairline shows between slices
         -- at fractional UI scales.
-        fill:SetPoint("TOPLEFT", page, "TOPLEFT", middle - half, -(SIL_Y + index * 4))
-        fill:SetSize(half * 2, 5)
+        fill:SetPoint("TOPLEFT", page, "TOPLEFT", middle - half, -(SIL_Y + index * STEP))
+        fill:SetSize(half * 2, STEP + 1)
     end
     -- Split between the two main buttons, and where they end.
     local buttonsEnd = SIL_H * 0.4
@@ -89,12 +90,12 @@ local function UpdateMouse(page)
         local button = mouseButtons[index]
         if not button then
             button = CreateDiagramButton(page, CALL_W, CALL_H)
-            button.label:SetPoint("TOPLEFT", 5, -4)
-            button.tag:SetPoint("TOPRIGHT", -5, -4)
-            button.icon:SetSize(18, 18)
-            button.icon:SetPoint("BOTTOMLEFT", 5, 4)
-            button.role:SetPoint("BOTTOMLEFT", 27, 6)
-            button.role:SetWidth(CALL_W - 32)
+            button.icon:SetSize(28, 28)
+            button.icon:SetPoint("LEFT", 6, 1)
+            button.label:SetPoint("TOPLEFT", 40, -6)
+            button.tag:SetPoint("TOPRIGHT", -9, -5)
+            button.role:SetPoint("TOPLEFT", 40, -19)
+            button.role:SetWidth(CALL_W - 46)
             button.role:SetWordWrap(false)
             mouseButtons[index] = button
         end
@@ -144,22 +145,25 @@ local function UpdateMouse(page)
         UI.setupText:SetText(L["Assign in %s:"]:format(mouse.software or L["the mouse software"])
             .. "  " .. table.concat(setup, ",  "))
     end
-    SetLabel(UI.mouseButton, L["Mouse: %s"]:format(L[mouse.name]), 200)
+    UI.mouseButton.text:SetText(L["Mouse: %s"]:format(L[mouse.name]))
 end
 UI.UpdateMouse = UpdateMouse
 
-local function NextMouse()
-    local ids = {}
-    for id in pairs(ns.MICE) do
-        ids[#ids + 1] = id
+-- The mice, by name, for the list of the tab.
+local function MouseItems()
+    local items = {}
+    for id, mouse in pairs(ns.MICE) do
+        items[#items + 1] = { id, L[mouse.name], id == RoleBindDB.mouse }
     end
-    table.sort(ids)
-    for index, id in ipairs(ids) do
-        if id == RoleBindDB.mouse then
-            RoleBindDB.mouse = ids[index % #ids + 1]
-            break
-        end
+    table.sort(items, function(a, b) return a[1] < b[1] end)
+    return items
+end
+
+local function PickMouse(id)
+    if id == RoleBindDB.mouse then
+        return
     end
+    RoleBindDB.mouse = id
     UI.selected = nil
     ns.RequestApply()
     UI.Refresh()
@@ -168,12 +172,13 @@ end
 local function CreateMousePage(page)
     CreateSilhouette(page)
 
-    UI.mouseButton = FlatButton(page, 200, "", NextMouse)
+    UI.mouseButton = UI.Dropdown(page, UI.SIDE_W, MouseItems, PickMouse)
     UI.mouseButton:SetPoint("TOPRIGHT", UI.bindBar, "TOPRIGHT", 0, 0)
 
+    -- What the mouse software must send, under the legend.
     UI.setupText = Text(page, "GameFontHighlightSmall", C_MUTED)
-    UI.setupText:SetPoint("TOPLEFT", 0, -(6 * UNIT + 50)) -- under the scope row and the hint
-    UI.setupText:SetWidth(AREA_W)
+    UI.setupText:SetPoint("TOPLEFT", UI.legend, "BOTTOMLEFT", 2, -6)
+    UI.setupText:SetWidth(UI.WIDTH - 44)
     UI.setupText:SetJustifyH("LEFT")
 end
 UI.CreateMousePage = CreateMousePage

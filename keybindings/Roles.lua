@@ -42,6 +42,19 @@ ns.ROLES = {
     "extra_13",
     "extra_14",
     "extra_15",
+    "zoom_in",
+    "zoom_out",
+}
+
+-- Game keybind commands, as roles: a key that RoleBind takes does only what
+-- the overlay shows for it, so the camera zoom is a role the player can see
+-- and move like any other. CAMERAZOOMIN / CAMERAZOOMOUT are the game's
+-- binding names (seen in game, /rolebind check).
+-- TODO: the icon paths are from memory of the classic icon set; a missing
+-- one draws blank.
+ns.KEY_COMMANDS = {
+    zoom_in  = { command = "CAMERAZOOMIN",  name = "Zoom in",  icon = "Interface\\Icons\\INV_Misc_Spyglass_03" },
+    zoom_out = { command = "CAMERAZOOMOUT", name = "Zoom out", icon = "Interface\\Icons\\INV_Misc_Spyglass_02" },
 }
 
 -- Pet commands, as roles of their own for the classes with a pet (hunter and

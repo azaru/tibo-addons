@@ -26,6 +26,8 @@ You bind keys to *roles* (interrupt, stun, builder, finisher, panic button…) o
 ![Roles tab](docs/preview/roles.png)
 ![Overlay](docs/preview/overlay.png)
 ![Visuals tab](docs/preview/visuals.png)
+![General tab](docs/preview/general.png)
+![Share tab](docs/preview/share.png)
 
 These images are layout previews rendered outside the game: coloured squares stand in for spell icons and the fonts are not the game's. The overlay image shows one key in each state: cannot be cast (M4), no power (M5), out of range (Up), recommended (Dn) and just pressed (Mid).
 
@@ -39,7 +41,7 @@ These images are layout previews rendered outside the game: coloured squares sta
 
 ## Good to know before you start
 
-- **The mouse wheel alone stops zooming.** The default layout puts interrupt and stun on wheel up and down; while it does, Shift + wheel zooms the camera. The welcome panel shown on first login can give the plain wheel back to the zoom.
+- **The mouse wheel alone stops zooming.** The default layout puts interrupt and stun on wheel up and down; Shift + wheel zooms the camera instead (two roles of their own, movable like any other). The welcome panel shown on first login can give the plain wheel back to the zoom.
 - **The default layout assumes** WASD movement, a QWERTY keyboard and a right-handed mouse. Everything can be reassigned.
 - **Nothing changes in combat.** The game forbids it; changes are applied when combat ends.
 - **Potion and mount start empty.** Drag an item onto those roles in the Roles tab.
@@ -78,6 +80,7 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 | `/rolebind setup` | Lists the keys to assign in the mouse software |
 | `/rolebind check` | Opens a report of what the game answers to the calls RoleBind relies on, to copy into a bug report |
 | `/rolebind debug` | Prints the internal state, for bug reports |
+| `/rolebind record` | Turns on or off (and erases) a recording of what Hekili asked for and what you cast, kept in this character's saved variables to review fights outside the game. Off by default |
 
 ## Known limits
 
@@ -99,7 +102,7 @@ Run `/console scriptErrors 1`, reproduce the problem, and include the report of 
 
 ## Building
 
-`tools/build.sh` writes `dist/RoleBind-<version>.zip` with the files the `.toc` lists; `tools/build.sh install <AddOns folder>` also copies the addon into the game. `luajit tools/test.lua` runs the offline tests (every class in every language); they also run on GitHub for each push. Tagged releases are packaged by the BigWigs packager (`.pkgmeta`, `.github/workflows/release.yml`).
+`tools/build.sh` writes `dist/RoleBind-<version>.zip` with the files the `.toc` lists; `tools/build.sh install <AddOns folder>` also copies the addon into the game. `luajit tools/test.lua` runs the offline tests (every class in every language); they also run on GitHub for each push. `luajit tools/hekili_keys.lua <AddOns folder>` needs Hekili Forever installed and lists the spells its priorities ask for that no key casts in the state they ask for it. Tagged releases are packaged by the BigWigs packager (`.pkgmeta`, `.github/workflows/release.yml`).
 
 ## License
 

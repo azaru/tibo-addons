@@ -38,7 +38,7 @@ do
     local rows = ns.Plan()
     Check(#rows == #ns.Template(), "the plan has " .. #rows .. " rows for " .. #ns.Template() .. " entries")
     for _, row in ipairs(rows) do
-        if row.action then
+        if row.action and not row.action.command then -- the zoom is a game command, not a macro
             local text = ns.MacroText(row.action)
             Check(type(text) == "string" and #text > 0 and #text <= 255,
                 "macro of " .. row.entry.role .. " is " .. #tostring(text) .. " characters")
@@ -46,10 +46,149 @@ do
     end
 end
 
+-- A healer's heals reach the group: the friend under the cursor, a friendly
+-- target, then yourself; a key set to "player" stays a plain self-cast.
+local HEAL_ROLE = { PRIEST = "self_heal_ooc", DRUID = "self_heal_ooc", SHAMAN = "self_heal_ooc", PALADIN = "defensive_minor" }
+if HEAL_ROLE[CLASS] then
+    local saved = RoleBindDB.mouseover
+    for _, row in ipairs(ns.Plan()) do
+        if row.entry.role == HEAL_ROLE[CLASS] and row.action and not row.action.moved then
+            RoleBindDB.mouseover = true
+            local text = ns.MacroText(row.action)
+            Check(text:find("[@mouseover,help,nodead][help,nodead][@player]", 1, true), "the heal does not reach a friend: " .. text)
+            RoleBindDB.mouseover = false
+            text = ns.MacroText(row.action)
+            Check(text:find("[help,nodead][@player]", 1, true) and not text:find("@mouseover", 1, true),
+                "the heal without mouseover casting is wrong: " .. text)
+            for _, clause in ipairs(row.action.clauses or { row.action }) do
+                clause.target = "player"
+            end
+            text = ns.MacroText(row.action)
+            Check(text:find("[@player]", 1, true) and not text:find("help", 1, true), "a heal set to yourself is not a self-cast: " .. text)
+        end
+    end
+    RoleBindDB.mouseover = saved
+end
+
+-- Key target: focus is followed by the unit under the cursor, which casts on
+-- that unit only, survives a share and then goes back to the default.
+do
+    local saved = RoleBindDB.template
+    RoleBindDB.template = ns.DefaultTemplate()
+    local slot = { mouse = "WHEEL_UP", mod = "CTRL-" }
+    local function Entry()
+        for _, entry in ipairs(RoleBindDB.template) do
+            if entry.mouse == slot.mouse and entry.mod == slot.mod then return entry end
+        end
+    end
+    Check(Entry() and Entry().target == "focus", "the interrupt is not on focus by default")
+    ns.CycleTarget(slot)
+    Check(Entry().target == "mouseover", "focus is not followed by the unit under the cursor")
+    for _, row in ipairs(ns.Plan()) do
+        if row.entry == Entry() and row.action and not row.action.moved then -- a moved racial keeps its own target
+            local text = ns.MacroText(row.action)
+            Check(text:find("[@mouseover,exists", 1, true) and not text:find("[]", 1, true),
+                "the mouseover macro falls back to something else: " .. text)
+        end
+    end
+    local line = ns.ExportTemplate()
+    Check(line:find("interrupt@mouseover=", 1, true) and ns.ImportTemplate(line), "a mouseover key does not survive a share")
+    ns.CycleTarget(slot)
+    Check(Entry().target == nil, "the unit under the cursor is not followed by the default")
+    RoleBindDB.template = saved
+end
+
+-- A spell the spellbook lists as learned later (greyed) is not known, even
+-- when a lookup by its name answers.
+do
+    local book = C_SpellBook
+    C_SpellBook = {
+        FindSpellBookSlotForSpell = function() return 1, 0 end,
+        GetSpellBookItemInfo = function() return { itemType = 2 } end,
+    }
+    local _, spell = next(data.spells)
+    Check(ns.IsKnown(spell.id) == false, "a future spell counts as known")
+    C_SpellBook.GetSpellBookItemInfo = function() return { itemType = 1 } end
+    Check(ns.IsKnown(spell.id) == true, "a learned spell does not count as known")
+    C_SpellBook = book
+    -- Nor one the game teaches above your level, whatever the spellbook says.
+    local level, learned = UnitLevel, C_Spell.GetSpellLevelLearned
+    UnitLevel, C_Spell.GetSpellLevelLearned = function() return 10 end, function() return 20 end
+    Check(spell.talent or ns.IsKnown(spell.id) == false, "a spell above your level counts as known")
+    for _, other in pairs(data.spells) do
+        if other.talent then
+            Check(ns.IsKnown(other.id), "a talent is hidden by its level")
+            break
+        end
+    end
+    UnitLevel, C_Spell.GetSpellLevelLearned = level, learned
+end
+
+-- A racial known before any class spell sits where no class spell will ever
+-- go, so learning one never moves it (the warrior fills every role).
+do
+    local racial = {}
+    for _, ids in pairs(ns.RACIALS) do
+        for _, id in ipairs(ids) do racial[id] = true end
+    end
+    local book, info = C_SpellBook, C_Spell.GetSpellInfo
+    C_Spell.GetSpellInfo = function(x) return type(x) == "number" and info(x) or nil end
+    for mine in pairs(racial) do -- one race at a time
+        C_SpellBook = { FindSpellBookSlotForSpell = function(id) return id == mine and 1 or nil end }
+        for _, row in ipairs(ns.Plan()) do
+            if row.action and row.action.id == mine and CLASS ~= "WARRIOR" then
+                Check(not ns.ClassFills(row.entry.role), "racial " .. mine .. " sits on " .. row.entry.role .. ", which a class spell will take")
+            end
+        end
+    end
+    C_SpellBook, C_Spell.GetSpellInfo = book, info
+end
+
+-- Rank on a key: the highest by default, then 1 up to one below the highest
+-- known; the macro names the rank in the game's words, a share keeps it and
+-- a new role on the key drops it.
+do
+    local saved = RoleBindDB.template
+    RoleBindDB.template = ns.DefaultTemplate()
+    local slot, row
+    for _, candidate in ipairs(ns.Plan()) do
+        if not slot and candidate.entry.key and ns.RankedSpell(candidate.action) then
+            slot, row = { key = candidate.entry.key }, candidate
+        end
+    end
+    Check(slot, "no key casts a spell to rank")
+    if slot then
+        local name = ns.RankedSpell(row.action).name
+        SPELL_RANKS = { [name] = "Rank 3" }
+        local function Rank()
+            for _, other in ipairs(ns.Plan()) do
+                if other.entry.key == slot.key then return other.entry.rank, ns.MacroText(other.action) end
+            end
+        end
+        ns.CycleRank(slot, false, 3)
+        local rank, text = Rank()
+        Check(rank == 1 and text:find(name .. "(Rank 1)", 1, true), "rank 1 is not cast: " .. tostring(text))
+        Check(ns.ExportTemplate():find("#1=k:" .. slot.key, 1, true), "the rank is not shared")
+        Check(ns.ImportTemplate(ns.ExportTemplate()) and Rank() == 1, "a shared rank is not read back")
+        ns.CycleRank(slot, false, 3)
+        Check(Rank() == 2, "rank 2 does not follow rank 1")
+        ns.CycleRank(slot, false, 3)
+        rank, text = Rank()
+        Check(rank == nil and not text:find("(Rank", 1, true), "the highest rank does not follow the one below it")
+        ns.CycleRank(slot, false, 3)
+        SPELL_RANKS = nil -- the rank is not known (or the spell has none): the plain cast
+        rank, text = Rank()
+        Check(rank == 1 and not text:find("(Rank", 1, true), "a rank is cast without a known rank")
+        ns.SetSlot(slot, "utility")
+        Check(Rank() == nil, "a new role keeps the old role's rank")
+    end
+    RoleBindDB.template = saved
+end
+
 -- Roles: the pet roles only for the classes with a pet, valid for everyone.
 do
     local pet = CLASS == "HUNTER" or CLASS == "WARLOCK"
-    Check(#ns.ROLES == (pet and 36 or 34), #ns.ROLES .. " roles listed")
+    Check(#ns.ROLES == (pet and 38 or 36), #ns.ROLES .. " roles listed")
     Check(ns.ROLE_SET.pet_attack and ns.ROLE_SET.pet_back, "pet roles are not valid roles")
     Check((ns.ResolveRole("pet_attack") ~= nil) == pet, "pet_attack resolves on the wrong class")
     for _, role in ipairs(ns.ROLES) do
@@ -105,11 +244,11 @@ do
     end
     ns.ResetTemplate()
     ns.SetKeyboard("FR_AZERTY")
-    Check(KeyOf("opener") == "A" and KeyOf("extra_6") == "W", "AZERTY default did not move Q and Z")
+    Check(KeyOf("opener") == "A" and KeyOf("extra_8") == "W", "AZERTY default did not move Q and Z")
     ns.SetKeyboard("DE_QWERTZ")
-    Check(KeyOf("opener") == "Q" and KeyOf("extra_6") == "Y", "QWERTZ default did not move Z")
+    Check(KeyOf("opener") == "Q" and KeyOf("extra_8") == "Y", "QWERTZ default did not move Z")
     ns.SetKeyboard("US_ANSI")
-    Check(KeyOf("opener") == "Q" and KeyOf("extra_6") == "Z", "QWERTY default did not come back")
+    Check(KeyOf("opener") == "Q" and KeyOf("extra_8") == "Z", "QWERTY default did not come back")
     RoleBindDB.template[#RoleBindDB.template + 1] = { role = "utility", key = "H" }
     ns.SetKeyboard("FR_AZERTY")
     Check(KeyOf("opener") == "Q", "an edited layout was replaced on a keyboard switch")
@@ -155,7 +294,7 @@ elseif CLASS == "PALADIN" then
     Check(chained and chained[1] and chained[2], "paladin builder does not chain both Judgements")
     -- Outside Protection the slot is empty, or holds a moved racial.
     local function OnFree2()
-        local action = ns.ResolveRole("extra_2")
+        local action = ns.ResolveRole("extra_7") -- Righteous Fury's slot
         return action and action.id or (action and action.clauses and action.clauses[1].id)
     end
     RoleBindCharDB.spec = 2
@@ -177,8 +316,8 @@ do
     local CASES = {
         MAGE = { { 1, "extra_2", "ARCANE_MISSILES", "ICE_LANCE" }, { 3, "extra_3", "CONE_OF_COLD", "ARCANE_WRATH" } },
         PRIEST = { { 3, "cd_offensive", "INNER_FOCUS", "POWER_INFUSION" } },
-        SHAMAN = { { 2, "extra_1", "ROCKBITER_WEAPON", "WINDFURY_WEAPON" },
-            { 1, "extra_6", "MANA_SPRING_TOTEM", "HEALING_STREAM_TOTEM" } },
+        SHAMAN = { { 2, "extra_7", "ROCKBITER_WEAPON", "WINDFURY_WEAPON" },
+            { 1, "extra_5", "MANA_SPRING_TOTEM", "HEALING_STREAM_TOTEM" } },
         WARLOCK = { { 1, "builder", "SHADOW_BOLT", "INCINERATE" }, { 1, "extra_2", "SIPHON_LIFE", "CONFLAGRATE" } },
         DRUID = { { 1, "utility", "MOONKIN_FORM", "DIRE_BEAR_FORM" } },
     }
@@ -206,8 +345,23 @@ if CLASS == "PALADIN" then
     RoleBindDB.noChain = true
     Check(not ns.ResolveRole("builder").clauses[1].first, "the builder still chains with chaining off")
     Check(Id("finisher") == data.spells.JUDGEMENT.id and Id("cd_offensive") == data.spells.SWIFT_JUDGEMENT.id
-        and Id("extra_7") == data.spells.HAMMER_OF_WRATH.id, "chained spells have no key of their own with chaining off")
+        and Id("extra_2") == data.spells.HAMMER_OF_WRATH.id, "chained spells have no key of their own with chaining off")
     RoleBindDB.noChain = nil
+elseif CLASS == "ROGUE" then
+    -- Garrote after a Ghostly Strike: the next press of Ghostly Strike's key.
+    -- No Garrote is tried before the strike: refused, it blocks the strike.
+    local action = ns.ResolveRole("extra_2")
+    local garrote, strike = ns.SpellName(data.spells.GARROTE.id), ns.SpellName(data.spells.GHOSTLY_STRIKE.id)
+    local text = ns.MacroText(action)
+    Check(action.clauses[1].cond == "stealth" and action.clauses[1].id == data.spells.GARROTE.id
+        and action.clauses[2].id == data.spells.GHOSTLY_STRIKE.id
+        and text:find("/castsequence [stealth] " .. garrote .. "; reset=7 " .. strike .. ", " .. garrote, 1, true)
+        and not text:find("/cast ", 1, true), "Ghostly Strike's key is not the sequence Ghostly Strike, Garrote")
+    Check(ns.ResolveRole("dot").clauses[1].id == data.spells.RUPTURE.id, "the dot key does not cast Rupture alone")
+    -- Premeditation shares no key with Preparation, which is guarded.
+    local alone, guarded = ns.ResolveRole("extra_4").clauses, ns.ResolveRole("extra_6").clauses
+    Check(#alone == 1 and alone[1].id == data.spells.PREMEDITATION.id and not alone[1].cond, "Premeditation shares its key")
+    Check(guarded[2] and guarded[2].id == data.spells.PREPARATION.id and guarded[2].cond == "combat", "Preparation is not guarded")
 end
 
 -- Free slots 7 to 15 (the Shift layer) are roles.
@@ -221,7 +375,7 @@ end
 -- A recommended spell that only has a key on the Shift layer: the overlay
 -- shows that bind and lights the Shift cell; a spell with a plain key does not.
 if CLASS == "WARRIOR" then
-    local shifted = api.GetRoleAction("test", "extra_8").spells[1] -- Sweeping Strikes, Shift+R
+    local shifted = api.GetRoleAction("test", "extra_10").spells[1] -- Sweeping Strikes, Shift+R
     local plain = api.GetRoleAction("test", "builder").spells[1]
     api.SetHint("test", shifted)
     Check(ns.HUDStatus():find("mods=SHIFT- lit=SHIFT-", 1, true), "a Shift-only recommendation does not light Shift")
@@ -243,6 +397,70 @@ if CLASS == "WARRIOR" then
     api.ClearHint("test")
 end
 
+-- Whether a key's click goes to one of the buttons that do nothing.
+function Idle(name)
+    return type(name) == "string" and name:find("^RoleBindIdle%d+$") ~= nil
+end
+
+-- A key RoleBind uses does only what the overlay shows: its spell where it
+-- has one, nothing on every other combination with the modifiers (also over
+-- a game keybind of the player's own) and nothing on a role without a spell.
+do
+    local saved = RoleBindDB.template
+    RoleBindDB.template = ns.DefaultTemplate()
+    table.insert(RoleBindDB.template, { role = "potion", key = "F5" }) -- no potion in the mock
+    OWN_KEYS["ALT-BUTTON4"] = "Own"
+    CLICKS = {}
+    ns.ApplyBindings()
+    Check(CLICKS["BUTTON4"] and not Idle(CLICKS["BUTTON4"]), "the plain key lost its spell")
+    for _, key in ipairs({ "SHIFT-BUTTON4", "META-BUTTON4", "ALT-BUTTON4", "CTRL-SHIFT-BUTTON4", "ALT-CTRL-SHIFT-META-BUTTON4" }) do
+        Check(Idle(CLICKS[key]), key .. " still does something")
+    end
+    Check(ns.ResolveRole("potion") or Idle(CLICKS["F5"]), "a key whose role has no spell is not bound to nothing")
+    -- A button the mouse software maps to a key is bound even without a role.
+    for _, def in ipairs(ns.MICE[RoleBindDB.mouse].buttons) do
+        if def.ghub then
+            Check(CLICKS[def.key] ~= nil, "the mouse button on " .. def.key .. " is left to the game")
+        end
+    end
+    for _, row in ipairs(ns.Plan()) do
+        if row.action and (row.key or ""):find("^SHIFT%-") then
+            Check(not Idle(CLICKS[row.key]), "a key bound on Shift was blocked: " .. row.key)
+        end
+    end
+    OWN_KEYS["ALT-BUTTON4"] = nil
+    RoleBindDB.template = saved
+    ns.ApplyBindings()
+end
+
+-- "Empty keys" left to the game binds no key to nothing; "Keys with the
+-- overlay" takes every key back while the overlay is hidden.
+do
+    RoleBindDB.keepEmptyKeys = true
+    CLICKS = {}
+    ns.ApplyBindings()
+    local idle = false
+    for _, name in pairs(CLICKS) do
+        idle = idle or Idle(name)
+    end
+    Check(next(CLICKS) and not idle, "empty keys are still bound to nothing")
+    RoleBindDB.keepEmptyKeys = nil
+    RoleBindDB.keysFollowHUD = true
+    local shown = RoleBindCharDB.hud.shown
+    RoleBindCharDB.hud.shown = false
+    CLICKS, OVERRIDES = {}, {}
+    ns.ApplyBindings()
+    Check(next(CLICKS) == nil and next(OVERRIDES) == nil, "keys are bound while the overlay is hidden")
+    RoleBindCharDB.hud.shown = true
+    ns.ApplyBindings()
+    Check(next(CLICKS) ~= nil, "keys did not come back with the overlay")
+    RoleBindDB.keysFollowHUD, RoleBindCharDB.hud.shown = nil, shown
+    ns.ApplyBindings()
+end
+
+-- The Roles tab lists every role once, in the palette's order.
+Check(#ns.UI.ROLE_ORDER == #ns.ROLES, "the palette order misses a role")
+
 -- A single key change can be undone, and undone again brings it back.
 do
     local saved = RoleBindDB.template
@@ -257,6 +475,114 @@ do
     RoleBindDB.template = saved
 end
 
+local function KeyOf(template, role)
+    for _, entry in ipairs(template) do
+        if entry.role == role then
+            return entry.key
+        end
+    end
+end
+
+-- A spell or an item put on a key: a key with a role gets that role's spell
+-- chosen; a key without one takes an empty free slot as this character's own
+-- key, and the account layout is untouched.
+do
+    local saved, overrides, keys = RoleBindDB.template, RoleBindCharDB.overrides, RoleBindCharDB.keys
+    RoleBindDB.template, RoleBindCharDB.overrides, RoleBindCharDB.keys = ns.DefaultTemplate(), {}, nil
+    local count = #RoleBindDB.template
+    Check(ns.CastOnSlot({ key = "5" }, "item:12345") == "extra_5" and RoleBindCharDB.overrides.extra_5 == "item:12345",
+        "an item dropped on a key with a role is not that role's choice")
+    local action = ns.ResolveRole("extra_5")
+    Check(action and action.kind == "item" and action.id == 12345, "the key does not cast the dropped item")
+    local role = ns.CastOnSlot({ key = "H" }, "item:777")
+    if role then
+        Check(role:find("^extra_") and RoleBindCharDB.overrides[role] == "item:777", "a key without a role got " .. tostring(role))
+        Check(#RoleBindDB.template == count and ns.CharDiff({ key = "H" }), "the new key is not this character's own")
+    end
+    -- Its target cycles even with account-wide edits selected.
+    if role then
+        ns.CycleTarget({ key = "H" })
+        Check(ns.CharDiff({ key = "H" }).target == "player", "the target of this character's own key does not change")
+    end
+    RoleBindDB.template, RoleBindCharDB.overrides, RoleBindCharDB.keys = saved, overrides, keys
+end
+
+-- An item on a key shows its cooldown sweep and goes grey when it cannot be used.
+do
+    local overrides = RoleBindCharDB.overrides
+    RoleBindCharDB.overrides = { extra_5 = "item:4242" }
+    ITEM_COOLDOWNS[4242], ITEM_UNUSABLE[4242] = { 100, 120 }, true
+    local shown = RoleBindCharDB.hud.shown
+    RoleBindCharDB.hud.shown = true
+    ns.UpdateHUD(ns.Plan())
+    local active
+    for i = 1, 60 do
+        local name, value = debug.getupvalue(ns.HUDStatus, i)
+        if not name then break end
+        if name == "active" then active = value end
+    end
+    local found
+    for _, icon in ipairs(active or {}) do
+        if icon.item == 4242 then found = icon end
+    end
+    Check(found, "the item's key has no icon on the overlay")
+    if found then
+        -- UpdateHUD ends with a pass that reads state and new cooldowns.
+        Check(found.cooldown._cd and found.cooldown._cd[1] == 100 and found.cooldown._cd[2] == 120,
+            "the item's cooldown is not shown")
+        Check(found.tex._grey, "an item that cannot be used is not grey")
+    end
+    -- The hint mark of a modifier cell is as high as that cell, not a key.
+    for _, icon in ipairs(active or {}) do
+        if icon.modKey then
+            local _, high = icon:GetSize()
+            local _, glow = icon.glowBox:GetSize()
+            Check(glow - high == 2 * (RoleBindDB.hudGlowOffset or 3), "the modifier mark is " .. glow .. " high on a " .. high .. " cell")
+        end
+    end
+    RoleBindCharDB.overrides, RoleBindCharDB.hud.shown = overrides, shown
+    ITEM_COOLDOWNS[4242], ITEM_UNUSABLE[4242] = nil, nil
+end
+
+-- A layout saved with the old default places follows the new default; a key
+-- the player took for something else stops that one move.
+do
+    local saved = RoleBindDB.template
+    local function Old()
+        return {
+            { role = "extra_2", key = "5" }, { role = "defensive_major", key = "V" }, { role = "potion", mouse = "G7" },
+            { role = "extra_5", key = "X" }, { role = "extra_6", key = "Z" }, { role = "extra_7", key = "SHIFT-T" },
+            { role = "extra_11", key = "SHIFT-1" }, { role = "builder", mouse = "THUMB_BACK" },
+        }
+    end
+    local function Place(role)
+        for _, entry in ipairs(RoleBindDB.template) do
+            if entry.role == role then
+                return entry.mouse and ("m:" .. entry.mouse) or entry.key
+            end
+        end
+    end
+    RoleBindDB.template = Old()
+    ns.FollowDefaultMoves()
+    Check(Place("extra_2") == "m:G8" and Place("defensive_major") == "m:G7" and Place("potion") == "m:G9",
+        "the mouse buttons by the left click were not taken")
+    Check(Place("extra_5") == "5" and Place("extra_6") == "V" and Place("extra_7") == "X" and Place("extra_11") == "SHIFT-F",
+        "the free slots did not follow the new default")
+    RoleBindDB.template = Old()
+    table.insert(RoleBindDB.template, { role = "utility", mouse = "G8" }) -- the player's own use of that button
+    ns.FollowDefaultMoves()
+    Check(Place("extra_2") == "5" and Place("extra_5") == "X" and Place("extra_7") == "SHIFT-T" and Place("defensive_major") == "m:G7",
+        "a move onto a key the player uses was not held back, with the chain behind it")
+    -- A mouse without those buttons keeps the two roles on the keyboard.
+    local mouse = RoleBindDB.mouse
+    RoleBindDB.mouse = "GENERIC5"
+    local fallback = ns.DefaultTemplate()
+    RoleBindDB.template = fallback
+    Check(Place("defensive_major") == "V" and Place("extra_2") == "5" and Place("extra_5") == "SHIFT-1" and Place("extra_6") == "SHIFT-4",
+        "the default layout of a mouse without the side buttons")
+    RoleBindDB.mouse, RoleBindDB.template = mouse, saved
+end
+
 -- The second layer moves to another modifier and back; the default
 -- template follows it.
 do
@@ -268,7 +594,7 @@ do
     Check(RoleBindDB.template[#RoleBindDB.template].key == "CTRL-G", "a key on another modifier moved with the layer")
     -- Undo brings the keys and the setting back together, both ways.
     ns.RestoreTemplate()
-    Check(ns.LayerModifier() == "SHIFT-" and RoleBindDB.template[#RoleBindDB.template - 2].key == "SHIFT-X", "undo left the layer on Cmd")
+    Check(ns.LayerModifier() == "SHIFT-" and KeyOf(RoleBindDB.template, "extra_15") == "SHIFT-X", "undo left the layer on Cmd")
     ns.RestoreTemplate()
     Check(ns.LayerModifier() == "META-", "redo left the layer on Shift")
     local meta, shift = 0, 0
@@ -276,52 +602,42 @@ do
         meta = meta + ((entry.key or ""):find("^META%-") and 1 or 0)
         shift = shift + ((entry.key or ""):find("^SHIFT%-") and 1 or 0)
     end
-    Check(meta == 10 and shift == 0, "the Shift layer did not move to Cmd")
+    Check(meta == 8 and shift == 0, "the Shift layer did not move to Cmd")
     Check(RoleBindCharDB.keys["k:META-G"] and not RoleBindCharDB.keys["k:SHIFT-G"], "a character's key did not follow the layer")
-    Check(ns.DefaultTemplate()[#ns.DefaultTemplate() - 1].key == "META-X", "the default template ignores the layer modifier")
+    Check(KeyOf(ns.DefaultTemplate(), "extra_15") == "META-X", "the default template ignores the layer modifier")
     OVERRIDES = {}
     ns.ApplyBindings()
     Check(next(OVERRIDES) and not OVERRIDES["SHIFT-Z"], "a Shift key is still bound after the move")
     local text = ns.ExportTemplate()
     Check(text:find("k:META-", 1, true) and ns.ImportTemplate(text), "a Cmd layout does not export and import")
     ns.SetLayerModifier("SHIFT-")
-    Check(RoleBindDB.layerMod == nil and ns.DefaultTemplate()[#ns.DefaultTemplate() - 1].key == "SHIFT-X", "the layer did not come back to Shift")
+    Check(RoleBindDB.layerMod == nil and KeyOf(ns.DefaultTemplate(), "extra_15") == "SHIFT-X", "the layer did not come back to Shift")
     RoleBindDB.template, RoleBindCharDB.keys = saved, diffs
 end
 
--- Shift + wheel zooms while a role sits on the wheel, unless the player put
--- a role there; without wheel roles nothing is bound.
+-- The zoom is two roles on Shift + wheel, bound to the game's commands;
+-- without wheel entries nothing of the wheel is touched.
 do
     local saved = RoleBindDB.template
-    OVERRIDES = {}
+    RoleBindDB.template = ns.DefaultTemplate()
+    OVERRIDES, CLICKS = {}, {}
     ns.ApplyBindings()
     Check(OVERRIDES["SHIFT-MOUSEWHEELUP"] == "CAMERAZOOMIN" and OVERRIDES["SHIFT-MOUSEWHEELDOWN"] == "CAMERAZOOMOUT",
         "Shift + wheel does not zoom")
-    -- The player's own game keybinds on Shift + wheel are left alone.
-    OWN_KEYS["SHIFT-MOUSEWHEELUP"], OWN_KEYS["SHIFT-MOUSEWHEELDOWN"] = "CAMERAZOOMOUT", "CAMERAZOOMIN"
-    OVERRIDES = {}
-    ns.ApplyBindings()
-    Check(OVERRIDES["SHIFT-MOUSEWHEELUP"] == nil and OVERRIDES["SHIFT-MOUSEWHEELDOWN"] == nil,
-        "zoom overrides the player's own Shift + wheel keybinds")
-    OWN_KEYS["SHIFT-MOUSEWHEELUP"], OWN_KEYS["SHIFT-MOUSEWHEELDOWN"] = nil, nil
-    local own, bare = {}, {}
-    for _, entry in ipairs(saved) do
-        own[#own + 1] = entry
+    Check(CLICKS["SHIFT-MOUSEWHEELUP"] == nil, "the zoom key was also bound to nothing")
+    Check(Idle(CLICKS["ALT-MOUSEWHEELUP"]), "Alt + wheel still falls back")
+    local bare = {}
+    for _, entry in ipairs(RoleBindDB.template) do
         if not (entry.mouse or ""):find("WHEEL_") then
             bare[#bare + 1] = entry
         end
     end
-    own[#own + 1] = { role = "builder", mouse = "WHEEL_DOWN", mod = "SHIFT-" }
-    ns.SetAccountTemplate(own)
-    OVERRIDES = {}
+    RoleBindDB.template = bare
+    OVERRIDES, CLICKS = {}, {}
     ns.ApplyBindings()
-    Check(OVERRIDES["SHIFT-MOUSEWHEELDOWN"] == nil and OVERRIDES["SHIFT-MOUSEWHEELUP"] == "CAMERAZOOMIN",
-        "zoom takes a Shift + wheel key the player uses")
-    ns.SetAccountTemplate(bare)
-    OVERRIDES = {}
-    ns.ApplyBindings()
-    Check(next(OVERRIDES) == nil, "zoom bound without wheel roles")
-    ns.SetAccountTemplate(saved)
+    Check(next(OVERRIDES) == nil and CLICKS["MOUSEWHEELUP"] == nil and CLICKS["SHIFT-MOUSEWHEELUP"] == nil,
+        "the wheel is touched without wheel roles")
+    RoleBindDB.template = saved
     ns.ApplyBindings()
 end
 
@@ -349,6 +665,35 @@ do
     Check(ns.HUDColor("Primary") == r, "overlay colour not reset")
     Check(pcall(ns.SetHUDColor, "flash", 0, 1, 0) and pcall(ns.SetHUDColor, "flash"), "flash colour")
     Check(pcall(ns.SetHUDOption, "hudGlowOffset", 6) and pcall(ns.SetHUDOption, "hudGlowOffset", nil), "highlight offset")
+end
+
+-- Dual talent: the tree chosen by hand and the roles' choices follow the
+-- talent set; the free keys stay shared.
+do
+    local db = RoleBindCharDB
+    local savedInfo, savedSpec = C_SpecializationInfo, db.spec
+    local savedOverrides, savedMacros, savedSet, savedSets = db.overrides, db.macros, db.talentSet, db.talentSets
+    local active = 1
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return active end }
+    db.overrides, db.macros, db.talentSet, db.talentSets, db.spec = {}, {}, nil, nil, nil
+    Check(ns.SyncTalentSet() and db.talentSet == 1, "the first talent set is not taken")
+    db.spec, db.overrides.aoe, db.macros.burst, db.overrides.extra_5 = 2, "spell:1", "/say a", "item:5"
+    active = 2
+    Check(ns.SyncTalentSet(), "a talent set change is not seen")
+    Check(db.spec == nil and db.overrides.aoe == nil and db.macros.burst == nil, "set 2 kept set 1's choices")
+    Check(db.overrides.extra_5 == "item:5", "a free key was not shared")
+    db.spec, db.overrides.aoe = 3, "spell:2"
+    active = 1
+    ns.SyncTalentSet()
+    Check(db.spec == 2 and db.overrides.aoe == "spell:1" and db.macros.burst == "/say a", "set 1's choices did not come back")
+    active = 2
+    ns.SyncTalentSet()
+    Check(db.spec == 3 and db.overrides.aoe == "spell:2" and db.macros.burst == nil, "set 2's choices did not come back")
+    Check(not ns.SyncTalentSet(), "the same set counts as a change")
+    C_SpecializationInfo = {}
+    Check(not ns.SyncTalentSet() and db.spec == 3, "a missing API changed the settings")
+    C_SpecializationInfo, db.spec = savedInfo, savedSpec
+    db.overrides, db.macros, db.talentSet, db.talentSets = savedOverrides, savedMacros, savedSet, savedSets
 end
 
 -- /rolebind check builds its report.

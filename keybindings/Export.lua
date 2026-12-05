@@ -2,12 +2,12 @@
 -- License: GPL-3.0-or-later.
 --
 -- Format: "RoleBind1" followed by one token per template entry, separated by
--- spaces:   <role>[@<target>]=k:<WoW key>   or   <role>[@<target>]=m:[<MOD>-]<mouse button id>
+-- spaces:   <role>[@<target>][#<rank>]=k:<WoW key>   or   <role>[@<target>][#<rank>]=m:[<MOD>-]<mouse button id>
 -- Example:  RoleBind1 interrupt=m:WHEEL_UP interrupt@focus=m:SHIFT-WHEEL_UP
 local _, ns = ...
 
 local HEADER = "RoleBind1"
-local TARGETS = { player = true, focus = true }
+local TARGETS = { player = true, focus = true, mouseover = true }
 local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true, ["META-"] = true }
 -- Keys a shared layout may never take: the player could not click, chat or
 -- close a window until RoleBind was turned off.
@@ -26,18 +26,22 @@ function ns.ExportTemplate()
     local tokens = { HEADER }
     for _, entry in ipairs(ns.Template()) do
         local slot = entry.key and ("k:" .. entry.key) or ("m:" .. (entry.mod or "") .. entry.mouse)
-        tokens[#tokens + 1] = entry.role .. (entry.target and ("@" .. entry.target) or "") .. "=" .. slot
+        tokens[#tokens + 1] = entry.role .. (entry.target and ("@" .. entry.target) or "")
+            .. (entry.rank and ("#" .. entry.rank) or "") .. "=" .. slot
     end
     return table.concat(tokens, " ")
 end
 
 -- Imported text is untrusted: it is parsed with patterns, never executed.
 local function ParseToken(token)
-    local role, target, kind, value = token:match("^([%w_]+)@?(%a*)=([km]):(.+)$")
+    local role, target, rank, kind, value = token:match("^([%w_]+)@?(%a*)#?(%d*)=([km]):(.+)$")
     if not role or not ns.ROLE_SET[role] then
         return nil
     end
-    local entry = { role = role }
+    local entry = { role = role, rank = tonumber(rank) }
+    if entry.rank and (entry.rank < 1 or entry.rank > 99) then
+        return nil
+    end
     if target ~= "" then
         if not TARGETS[target] then
             return nil

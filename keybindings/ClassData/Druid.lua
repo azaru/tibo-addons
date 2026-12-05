@@ -109,14 +109,14 @@ RoleBindClassData.DRUID = {
         panic           = {
             -- Only in combat: both have cooldowns that a stray press wastes.
             { spell = "FRENZIED_REGENERATION", form = BEAR, first = "ENRAGE", cond = "combat" },
-            { spell = "REGROWTH", target = "player", cancelform = true },
+            { spell = "REGROWTH", mouseover = "help", cancelform = true },
         },
         -- Feral Charge rides along with Bash (interrupt); with chaining off it
         -- is the bear's mobility key.
         mobility        = { { spell = "FERAL_CHARGE", form = BEAR, solo = true }, { spell = "DASH", form = CAT }, "TRAVEL_FORM" },
         -- Not on these two: an accidental press must not drop bear form.
         cc_long         = { { spell = "ENTANGLING_ROOTS", mouseover = "harm" } },
-        defensive_minor = { { spell = "REJUVENATION", target = "player" } },
+        defensive_minor = { { spell = "REJUVENATION", mouseover = "help" } },
         builder         = { { spell = "CLAW", form = CAT }, { spell = "MAUL", form = BEAR }, "WRATH" },
         -- Maul is queued on the next swing and skips the global cooldown, so
         -- it rides along with the other bear strikes.
@@ -126,7 +126,7 @@ RoleBindClassData.DRUID = {
             { spell = "PRIMAL_BITE", form = BEAR, first = "MAUL" },
             "STARFIRE",
         },
-        maintain_buff   = { { spell = "MARK_OF_THE_WILD", target = "player", cancelform = true } },
+        maintain_buff   = { { spell = "MARK_OF_THE_WILD", mouseover = "help", cancelform = true } },
         dot             = {
             { spell = "RAKE", form = CAT },
             { spell = "LACERATE", form = BEAR, first = "MAUL" },
@@ -141,10 +141,14 @@ RoleBindClassData.DRUID = {
         aoe             = { { spell = "SWIPE", form = BEAR }, "HURRICANE" },
         -- Balance never uses the bear forms.
         utility         = { { spell = "MOONKIN_FORM", spec = 1 }, "DIRE_BEAR_FORM", "BEAR_FORM" },
-        self_heal_ooc   = { { spell = "HEALING_TOUCH", target = "player", cancelform = true } },
+        self_heal_ooc   = { { spell = "HEALING_TOUCH", mouseover = "help", cancelform = true } },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = {
             { spell = "SHRED", form = CAT, attack = true },
             { spell = "DEMORALIZING_ROAR", form = BEAR },
@@ -161,7 +165,7 @@ RoleBindClassData.DRUID = {
             { spell = "CHALLENGING_ROAR", form = BEAR },
             { spell = "INNERVATE", cancelform = true, mouseover = "help" },
         },
-        extra_5         = { { spell = "REMOVE_CURSE", cancelform = true, mouseover = "help" }, "ABOLISH_POISON" },
-        extra_6         = { "HIBERNATE", "SOOTHE_ANIMAL" },
+        extra_7         = { { spell = "REMOVE_CURSE", cancelform = true, mouseover = "help" }, "ABOLISH_POISON" },
+        extra_8         = { "HIBERNATE", "SOOTHE_ANIMAL" },
     },
 }

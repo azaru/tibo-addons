@@ -4,7 +4,7 @@
 local _, ns = ...
 local L = ns.L
 local UI = ns.UI
-local GAP, NOT_BINDABLE, UNIT = UI.GAP, UI.NOT_BINDABLE, UI.UNIT
+local GAP, NOT_BINDABLE, SIDE_W, UNIT = UI.GAP, UI.NOT_BINDABLE, UI.SIDE_W, UI.UNIT
 local keyPool = UI.keyPool
 local Calibration, CreateDiagramButton, FlatButton = UI.Calibration, UI.CreateDiagramButton, UI.FlatButton
 
@@ -63,11 +63,11 @@ local function LayoutKeyboard(parent)
             local button = keyPool[count]
             if not button then
                 button = CreateDiagramButton(parent, width, UNIT - GAP)
-                button.label:SetPoint("TOPLEFT", 3, -3)
-                button.tag:SetPoint("TOPRIGHT", -3, -3)
-                button.icon:SetSize(26, 26)
-                button.icon:SetPoint("BOTTOMRIGHT", -3, 3)
-                button.role:SetPoint("BOTTOMRIGHT", -8, 4)
+                button.label:SetPoint("TOPLEFT", 4, -3)
+                button.tag:SetPoint("BOTTOMLEFT", 4, 6)
+                button.icon:SetSize(30, 30)
+                button.icon:SetPoint("BOTTOMRIGHT", -3, 6) -- above the front of the keycap
+                button.role:SetPoint("CENTER", 0, -3)
                 keyPool[count] = button
             end
             button.keyDef = keyDef
@@ -86,18 +86,21 @@ local function LayoutKeyboard(parent)
 end
 UI.LayoutKeyboard = LayoutKeyboard
 
-local function NextKeyboard(page)
-    local ids = {}
-    for id in pairs(ns.KEYBOARDS) do
-        ids[#ids + 1] = id
+-- The keyboards, by name, for the list of the tab.
+local function KeyboardItems()
+    local items = {}
+    for id, keyboard in pairs(ns.KEYBOARDS) do
+        items[#items + 1] = { id, L[keyboard.name], id == RoleBindDB.keyboard }
     end
-    table.sort(ids)
-    for index, id in ipairs(ids) do
-        if id == RoleBindDB.keyboard then
-            ns.SetKeyboard(ids[index % #ids + 1])
-            break
-        end
+    table.sort(items, function(a, b) return a[1] < b[1] end)
+    return items
+end
+
+local function PickKeyboard(page, id)
+    if id == RoleBindDB.keyboard then
+        return
     end
+    ns.SetKeyboard(id)
     if UI.calibrating then
         StopCalibration()
     end
@@ -109,13 +112,13 @@ end
 
 local function CreateKeyboardPage(page)
     LayoutKeyboard(page)
-    UI.keyboardButton = FlatButton(page, 220, "", function()
-        NextKeyboard(page)
+    UI.keyboardButton = UI.Dropdown(page, SIDE_W, KeyboardItems, function(id)
+        PickKeyboard(page, id)
     end)
     UI.keyboardButton:SetPoint("TOPRIGHT", UI.bindBar, "TOPRIGHT", 0, 0)
     -- Only while calibrating, which is started from the General tab.
-    UI.calibrateButton = FlatButton(page, 180, L["Finish calibration"], StopCalibration)
-    UI.calibrateButton:SetPoint("RIGHT", UI.keyboardButton, "LEFT", -8, 0)
-    UI.SetState(UI.calibrateButton, "active")
+    -- At the foot of the key panel, which is empty meanwhile.
+    UI.calibrateButton = FlatButton(UI.inspector, SIDE_W - 24, L["Finish calibration"], StopCalibration, "primary")
+    UI.calibrateButton:SetPoint("BOTTOMLEFT", 12, 12)
 end
 UI.CreateKeyboardPage = CreateKeyboardPage

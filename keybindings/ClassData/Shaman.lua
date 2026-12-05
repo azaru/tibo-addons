@@ -79,7 +79,7 @@ RoleBindClassData.SHAMAN = {
         -- Shocks and heals are refused in Ghost Wolf: leave it first.
         cc_quick        = { { spell = "FROST_SHOCK", cancelform = true } },
         defensive_major = { { spell = "GROUNDING_TOTEM", stopcasting = true } },
-        panic           = { { spell = "LESSER_HEALING_WAVE", target = "player", cancelform = true } },
+        panic           = { { spell = "LESSER_HEALING_WAVE", mouseover = "help", cancelform = true } },
         mobility        = { "GHOST_WOLF" },
         cc_long         = { { spell = "EARTHBIND_TOTEM", stopcasting = true } },
         defensive_minor = { "STONECLAW_TOTEM" },
@@ -96,20 +96,24 @@ RoleBindClassData.SHAMAN = {
             { spell = "ELEMENTAL_MASTERY", cond = "harm,nodead" },
         },
         utility         = { { spell = "PURGE", mouseover = "harm" } },
-        self_heal_ooc   = { { spell = "HEALING_WAVE", target = "player", cancelform = true } },
+        self_heal_ooc   = { { spell = "HEALING_WAVE", mouseover = "help", cancelform = true } },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
         -- Enhancement's priorities imbue with Rockbiter, never Windfury.
-        extra_1         = { { spell = "ROCKBITER_WEAPON", spec = 2 }, "WINDFURY_WEAPON", "ROCKBITER_WEAPON" },
-        extra_2         = { "WATER_SHIELD" },
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
+        extra_7         = { { spell = "ROCKBITER_WEAPON", spec = 2 }, "WINDFURY_WEAPON", "ROCKBITER_WEAPON" },
+        extra_4         = { "WATER_SHIELD" },
         extra_3         = { "WINDFURY_TOTEM", "STRENGTH_OF_EARTH_TOTEM" },
         -- Enhancement casts Lightning Bolt between strikes, and Stormstrike
         -- takes its builder. Totemic Call is on the Shift layer (extra_15).
-        extra_4         = { { spell = "LIGHTNING_BOLT", spec = 2 }, { spell = "CURE_POISON", mouseover = "help" }, { spell = "CURE_DISEASE", mouseover = "help" } },
-        extra_5         = { "TREMOR_TOTEM" },
+        extra_1         = { { spell = "LIGHTNING_BOLT", spec = 2 }, { spell = "CURE_POISON", mouseover = "help" }, { spell = "CURE_DISEASE", mouseover = "help" } },
+        extra_6         = { "TREMOR_TOTEM" },
         -- Elemental and Enhancement drop Mana Spring, never Healing Stream.
-        extra_6         = {
+        extra_5         = {
             { spell = "MANA_SPRING_TOTEM", spec = 1 },
             { spell = "MANA_SPRING_TOTEM", spec = 2 },
             "HEALING_STREAM_TOTEM",
@@ -118,10 +122,10 @@ RoleBindClassData.SHAMAN = {
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
-        extra_7         = { "STRENGTH_OF_EARTH_TOTEM" },
-        extra_8         = { "FIRE_NOVA" },
+        extra_9         = { "STRENGTH_OF_EARTH_TOTEM" },
+        extra_2         = { "FIRE_NOVA" },
         -- The second imbue, over the first one's key.
-        extra_9         = { "FLAMETONGUE_WEAPON", "FROSTBRAND_WEAPON" },
+        extra_8         = { "FLAMETONGUE_WEAPON", "FROSTBRAND_WEAPON" },
         extra_12        = { "MANA_TIDE_TOTEM" },
         extra_15        = { "TOTEMIC_CALL", "TOTEMIC_RECALL" },
     },

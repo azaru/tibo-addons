@@ -121,6 +121,10 @@ RoleBindClassData.WARRIOR = {
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { { spell = "SUNDER_ARMOR", attack = true } },
         extra_2         = {
             { spell = "OVERPOWER", form = "BATTLE_STANCE", attack = true },
@@ -139,10 +143,10 @@ RoleBindClassData.WARRIOR = {
         -- priorities so each spell they ask for has a key): the area or
         -- upkeep version of the key underneath, the stance cooldowns under
         -- Death Wish, and the three stances.
-        extra_7         = { { spell = "CLEAVE", attack = true } },
-        extra_8         = { "SWEEPING_STRIKES" },
-        extra_9         = { "DEMORALIZING_SHOUT" },
-        extra_10        = { "THUNDER_CLAP" },
+        extra_9         = { { spell = "CLEAVE", attack = true } },
+        extra_10        = { "SWEEPING_STRIKES" },
+        extra_8         = { "DEMORALIZING_SHOUT" },
+        extra_7         = { "THUNDER_CLAP" },
         extra_11        = {
             { spell = "RECKLESSNESS", form = "BERSERKER_STANCE", cond = "harm,nodead" },
             { spell = "RETALIATION", form = "BATTLE_STANCE", cond = "harm,nodead" },

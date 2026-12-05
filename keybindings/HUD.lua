@@ -21,6 +21,7 @@ local modifier = ""           -- modifier layer the overlay is showing
 local waiting = false         -- the binds shown are not applied yet (combat)
 local inCombat = false        -- kept by PLAYER_REGEN_DISABLED / PLAYER_REGEN_ENABLED
 local byKey = {}              -- WoW key name -> its icon, for the press flash
+local byBase = {}             -- key name without modifiers -> its icon (an empty key pressed)
 local flashing = {}           -- icons whose border is fading out
 local title
 -- "META-" is the Command key of a Mac client. IsMetaKeyDown is documented
@@ -34,6 +35,39 @@ ns.HUD_MODIFIERS = MODIFIER_KEYS
 -- Seen in game (/rolebind check, 2026-11-26): these commands answer
 -- GetBindingKey and have BINDING_NAME_ texts.
 local MOVEMENT = { "MOVEFORWARD", "MOVEBACKWARD", "STRAFELEFT", "STRAFERIGHT", "TURNLEFT", "TURNRIGHT" }
+-- The arrow drawn on each one's cell.
+local ARROWS = { MOVEFORWARD = "up", MOVEBACKWARD = "down", STRAFELEFT = "left", STRAFERIGHT = "right",
+    TURNLEFT = "left", TURNRIGHT = "right" }
+
+-- A small grey arrowhead on a movement key's cell: five bars that widen
+-- step by step, so no texture file is needed. `direction` nil hides it.
+local function SetArrow(icon, direction)
+    if not direction then
+        for _, bar in ipairs(icon.arrow or {}) do
+            bar:Hide()
+        end
+        return
+    end
+    icon.arrow = icon.arrow or {}
+    for step = 0, 4 do
+        local bar = icon.arrow[step + 1]
+        if not bar then
+            bar = icon:CreateTexture(nil, "OVERLAY")
+            bar:SetColorTexture(0.6, 0.6, 0.6, 0.8)
+            icon.arrow[step + 1] = bar
+        end
+        local long, across = 2 + 4 * step, 4 - 2 * step -- the tip is the short bar
+        bar:ClearAllPoints()
+        if direction == "up" or direction == "down" then
+            bar:SetSize(long, 2)
+            bar:SetPoint("CENTER", 0, direction == "up" and across or -across)
+        else
+            bar:SetSize(2, long)
+            bar:SetPoint("CENTER", direction == "left" and -across or across, 0)
+        end
+        bar:Show()
+    end
+end
 
 -- WoW key name -> { x = offset in key units, row = keyboard row }.
 local function KeyPositions()
@@ -67,6 +101,11 @@ local function Icon(index)
     if not icon then
         icon = CreateFrame("Frame", nil, hud)
         icon:SetSize(ICON, ICON)
+        -- A soft shadow under the cell, so it stands off the game world.
+        icon.shadow = icon:CreateTexture(nil, "BACKGROUND")
+        icon.shadow:SetPoint("TOPLEFT", -2, 1)
+        icon.shadow:SetPoint("BOTTOMRIGHT", 2, -3)
+        icon.shadow:SetColorTexture(0, 0, 0, 0.35)
         icon.bg = icon:CreateTexture(nil, "BACKGROUND")
         -- One pixel larger than the icon: reads as a dark border.
         icon.bg:SetPoint("TOPLEFT", -1, 1)
@@ -100,6 +139,10 @@ local function Icon(index)
         icon.label = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         icon.label:SetPoint("TOPLEFT", 1, -1)
         icon.labelFont = icon.label:GetFont() -- its size and outline: StyleIcon
+        -- A lower rank than the highest: its number, bottom right.
+        icon.rankText = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        icon.rankText:SetPoint("BOTTOMRIGHT", -1, 1)
+        icon.rankText:SetTextColor(0.941, 0.780, 0.369)
         -- Gold border, 2px, shown for a moment when the key is pressed.
         icon.flash = {}
         for side = 1, 4 do
@@ -108,6 +151,10 @@ local function Icon(index)
             edge:SetAlpha(0)
             icon.flash[side] = edge
         end
+        -- And a wash of the same colour over the icon, fading with it.
+        icon.flashFill = top:CreateTexture(nil, "ARTWORK")
+        icon.flashFill:SetAllPoints()
+        icon.flashFill:SetAlpha(0)
         local topEdge, bottomEdge, leftEdge, rightEdge = unpack(icon.flash)
         topEdge:SetPoint("TOPLEFT")
         topEdge:SetPoint("TOPRIGHT")
@@ -167,11 +214,14 @@ local function StyleIcon(icon)
     icon.ring:ClearAllPoints()
     icon.ring:SetPoint("TOPLEFT", -math.max(out, 2), math.max(out, 2))
     icon.ring:SetPoint("BOTTOMRIGHT", math.max(out, 2), -math.max(out, 2))
-    icon.glowBox:SetSize(ICON + 2 * out, ICON + 2 * out)
+    -- Sized on the cell itself: modifier cells are half a key high.
+    local width, height = icon:GetSize()
+    icon.glowBox:SetSize(width + 2 * out, height + 2 * out)
     icon.hintShown = false -- a mark in place is redrawn at the new size
     for _, edge in ipairs(icon.flash) do
         edge:SetColorTexture(ns.HUDColor("flash"))
     end
+    icon.flashFill:SetColorTexture(ns.HUDColor("flash"))
     -- An outline, as the game's own hotkey texts have: readable on any icon.
     if icon.labelFont then
         icon.label:SetFont(icon.labelFont, RoleBindDB.hudLabelSize or 10, "OUTLINE")
@@ -195,7 +245,7 @@ local function HeldModifier()
         { IsMetaKeyDown, "META-" } }) do
         if check[1] and check[1]() then
             if held ~= "" then
-                return ""
+                return "SEVERAL-" -- no bind has two modifiers: every key is empty
             end
             held = check[2]
         end
@@ -222,8 +272,8 @@ end
 -- it reads as a place and not as a hole.
 local function SetEmpty(icon, empty)
     if empty then
-        icon.bg:SetColorTexture(0.55, 0.57, 0.63, 1)
-        icon.tex:SetColorTexture(0.059, 0.063, 0.078, 1)
+        icon.bg:SetColorTexture(0.42, 0.44, 0.52, 1)
+        icon.tex:SetColorTexture(0.043, 0.047, 0.063, 1)
         icon.tex:SetDesaturated(false)
         icon.tex:SetVertexColor(1, 1, 1)
         icon:SetAlpha(0.6)
@@ -243,22 +293,23 @@ local function ClauseOptions(action)
     return table.concat(parts, "; ")
 end
 
--- Points the icon at the bind of the held modifier layer, or of the layer a
--- recommendation sits on (`forceMod`, ApplyHint). A key without a bind on
--- that layer is drawn empty, at the player's request: the overlay shows
+-- Points the icon at the bind of the held modifier layer. A key without a
+-- bind on that layer is drawn empty, at the player's request: the overlay shows
 -- what RoleBind put on that exact combination. Which modifier a key takes
 -- is shown by the modifier's own cell (LightModifiers).
--- TODO: whether the game falls back to the unmodified binding when a
--- modified key has none of its own is not confirmed in Forever; if it does,
--- an empty cell here can still cast the plain spell.
+-- The game would fall back to the plain key's bind there; Apply.lua binds
+-- those combinations to nothing, so the empty cell is true.
 local function SelectLayer(icon)
-    local shown = icon.forceMod or modifier
-    local row = icon.layers[shown]
+    local shown = modifier
+    -- With "Empty keys" left to the game, a key with nothing on the held
+    -- layer casts its plain spell (the game's fallback): show that.
+    local row = icon.layers[shown] or (RoleBindDB.keepEmptyKeys and icon.layers[""]) or nil
     local action = row and row.action
     if row == icon.row then
         return
     end
     icon.row, icon.action, icon.spell, icon.options = row, action, nil, nil
+    icon.rankText:SetText(action and action.rank and ("R" .. action.rank) or "")
     if action and action.clauses then
         icon.options = ClauseOptions(action)
     end
@@ -296,17 +347,32 @@ local function OutOfRange(name)
     return ok and out
 end
 
+-- The same for an item (a trinket with a range).
+-- TODO: C_Item.IsItemInRange is not checked on Forever; without it, or if it
+-- answers nil (an item with no range), the icon is never tinted.
+local function CheckItemRange(id)
+    return C_Item.IsItemInRange(id, "target") == false
+end
+
+local function ItemOutOfRange(id)
+    if not (C_Item and C_Item.IsItemInRange) then
+        return false
+    end
+    local ok, out = pcall(CheckItemRange, id)
+    return ok and out
+end
+
 -- Blue when only the mana, rage or energy is missing (the colour the game's
 -- action bars use), grey and darker when it cannot be cast for another
 -- reason. Both win over red: an icon that cannot be cast is not also tinted
 -- for range.
-local function SetLook(icon, ready, spell, noPower)
+local function SetLook(icon, ready, spell, noPower, item)
     icon.tex:SetDesaturated(not ready and not noPower)
     if noPower then
         icon.tex:SetVertexColor(0.5, 0.5, 1)
     elseif not ready then
         icon.tex:SetVertexColor(0.6, 0.6, 0.6) -- grey alone still looks lit
-    elseif not RoleBindDB.hudNoRange and OutOfRange(spell) then
+    elseif not RoleBindDB.hudNoRange and (OutOfRange(spell) or item and ItemOutOfRange(item)) then
         icon.tex:SetVertexColor(1, 0.3, 0.3)
     else
         icon.tex:SetVertexColor(1, 1, 1)
@@ -320,9 +386,17 @@ local function UpdateState(icon)
     end
     if action.kind == "item" then
         icon.tex:SetTexture(C_Item.GetItemIconByID(action.id) or UNKNOWN_ICON)
-        SetLook(icon, true) -- the pooled icon may have been grey or red
+        if icon.item ~= action.id then
+            icon.item, icon.spell = action.id, nil
+            icon.dirty = true -- its cooldown must be read
+        end
+        -- Grey when it cannot be used now: not carried, not equipped, or a
+        -- trinket the game refuses. Its cooldown is the sweep (UpdateCooldown).
+        local usable = not C_Item.IsUsableItem or C_Item.IsUsableItem(action.id)
+        SetLook(icon, usable and not waiting, nil, nil, action.id)
         return
     end
+    icon.item = nil
     if action.kind == "macro" then
         -- The spell the macro would cast now, e.g. Riposte once it lights up.
         local name = ns.MacroSpell(action.text)
@@ -340,17 +414,29 @@ local function UpdateState(icon)
         return
     end
     local clause, applies = CurrentClause(icon)
-    icon.tex:SetTexture(C_Spell.GetSpellTexture(clause.id) or UNKNOWN_ICON)
     -- By name: the ID is rank 1 and the character may have a higher rank.
-    if icon.spell ~= clause.name then
-        icon.spell = clause.name
+    local name = clause.name
+    local texture = C_Spell.GetSpellTexture(clause.id)
+    if clause.sequence and #clause.sequence > 0 and QueryCastSequence then
+        -- A sequence past its first spell: show the one the next press casts.
+        -- TODO: QueryCastSequence is the Classic interface function, not
+        -- checked against a Forever page; without it the first spell stays.
+        local index, _, spell = QueryCastSequence(ns.SpellText(clause))
+        if index and index > 1 and spell then
+            name = spell:gsub("^!", "")
+            texture = C_Spell.GetSpellTexture(name)
+        end
+    end
+    icon.tex:SetTexture(texture or UNKNOWN_ICON)
+    if icon.spell ~= name then
+        icon.spell = name
         icon.dirty = true
     end
     -- The second result is `insufficientPower` in Blizzard's API
     -- documentation for 1.60.1, not marked as a secret value
     -- (docs/research-phase8.md, part 7).
-    local usable, noPower = C_Spell.IsSpellUsable(clause.name)
-    SetLook(icon, applies and usable and not waiting, clause.name, applies and noPower and not waiting)
+    local usable, noPower = C_Spell.IsSpellUsable(name)
+    SetLook(icon, applies and usable and not waiting, name, applies and noPower and not waiting)
 end
 
 -- Seen in game: in combat the start time and duration are secret values and
@@ -368,6 +454,19 @@ end
 
 local function UpdateCooldown(icon)
     icon.dirty = nil
+    -- An item (a trinket, a potion): C_Item.GetItemCooldown answers start,
+    -- duration, enabled and rate. Its values are plain in combat according to
+    -- Hekili Forever's own API table (Game/API/Facade.lua, "plain [W PR13]"),
+    -- whose overlay reads it the same way (UI/Styles/Classic.lua).
+    if icon.cooldown and icon.item then
+        local start, duration, _, rate = C_Item.GetItemCooldown(icon.item)
+        if start and duration and duration > 0 then
+            icon.cooldown:SetCooldown(start, duration, rate)
+        else
+            icon.cooldown:SetCooldown(0, 0)
+        end
+        return
+    end
     if not (icon.cooldown and icon.spell) then
         return
     end
@@ -423,8 +522,8 @@ local listening = false
 local hinted = {} -- icons wearing the plain ring, for the pulse
 
 -- 2 when the bind of `row` casts `name` as its spell right now, 1 when it
--- only casts it before its own spell (Judgement before Holy Strike), nil
--- otherwise.
+-- only casts it before its own spell (Judgement before Holy Strike) or on a
+-- later press of its sequence, nil otherwise.
 local function RowLevel(row, name)
     local action = row and row.action
     if not action then
@@ -447,13 +546,18 @@ local function RowLevel(row, name)
             return 1
         end
     end
+    for _, later in ipairs(clause.sequence or {}) do
+        if later == name then
+            return 1
+        end
+    end
 end
 
 -- How well the icon's key answers a recommendation of `name`, and on which
 -- modifier layer: the layer being held counts double, so a key that needs
 -- another modifier is only marked when no key casts the spell as it is.
 local function HintLevel(icon, name)
-    local natural = icon.layers[modifier]
+    local natural = icon.layers[modifier] or (RoleBindDB.keepEmptyKeys and icon.layers[""]) or nil
     local level = RowLevel(natural, name)
     if level then
         return level + 2
@@ -553,15 +657,15 @@ local function LightModifiers()
         if cell.modKey then
             local held = modifier == cell.modKey
             for _, icon in ipairs(active) do
-                if icon.hintColor and icon.wantMod == cell.modKey then
-                    cell.hintColor = icon.hintColor
+                if icon.modHint and icon.wantMod == cell.modKey then
+                    cell.hintColor = icon.modHint
                 end
             end
             if held or cell.hintColor then
                 cell.tex:SetColorTexture(0.941, 0.780, 0.369, held and 0.9 or 0.35)
                 cell:SetAlpha(1)
             else
-                cell.tex:SetColorTexture(0.059, 0.063, 0.078, 1)
+                cell.tex:SetColorTexture(0.043, 0.047, 0.063, 1)
                 cell:SetAlpha(0.6)
             end
         end
@@ -569,10 +673,13 @@ local function LightModifiers()
 end
 
 -- Marks the keys of each display's recommended spell: those that cast it as
--- their own spell, or failing that those that cast it first.
+-- their own spell, or failing that those that cast it first. A key that
+-- casts it on another modifier layer is not marked, at the player's request
+-- (it would look castable as it is): only that modifier's cell is, and the
+-- key gets its mark once the modifier is held.
 local function ApplyHint()
     for _, icon in ipairs(active) do
-        icon.hintColor, icon.wantMod = nil, nil
+        icon.hintColor, icon.wantMod, icon.modHint = nil, nil, nil
     end
     for _, hint in ipairs(HINTS) do
         local name = hintNames[hint[1]]
@@ -586,19 +693,13 @@ local function ApplyHint()
         if best > 0 then
             for _, icon in ipairs(active) do
                 if icon.hintLevel == best then
-                    icon.hintColor = hint
-                    icon.wantMod = icon.hintMod -- nil on the layer being held
+                    if icon.hintMod then
+                        icon.wantMod, icon.modHint = icon.hintMod, hint
+                    else
+                        icon.hintColor = hint -- on the layer being held
+                    end
                 end
             end
-        end
-    end
-    -- A key recommended with another modifier shows that bind and its strip.
-    for _, icon in ipairs(active) do
-        if icon.forceMod ~= icon.wantMod then
-            icon.forceMod = icon.wantMod
-            SelectLayer(icon)
-            UpdateState(icon)
-            UpdateCooldown(icon)
         end
     end
     LightModifiers()
@@ -618,6 +719,22 @@ function ns.CycleHintStyle()
     if hud then
         ApplyHint()
     end
+end
+
+-- One of STYLES, picked from the list of the Visuals tab.
+function ns.SetHintStyle(style)
+    RoleBindDB.hintStyle = style
+    if hud then
+        ApplyHint()
+    end
+end
+
+ns.HINT_STYLES = STYLES
+
+-- Marks a cell of the Visuals tab's sample (a frame with `ring` and
+-- `glowBox`) in the style in use; no colour takes the mark away.
+function ns.SampleHint(cell, r, g, b)
+    ShowHint(cell, r and { "sample", r, g, b } or nil, HintStyle())
 end
 
 -- The style in use, for the General tab.
@@ -643,6 +760,7 @@ local function OnRecommendation(display, payload)
     local id = payload and payload[1] and payload[1].actionID
     -- By name: Hekili's ID may be another rank than the one bound here.
     local name = type(id) == "number" and id > 0 and ns.SpellName(id) or nil
+    ns.RecordHint(display, name)
     if name ~= hintNames[display] then
         hintNames[display] = name
         if hud and hud:IsShown() then
@@ -695,7 +813,7 @@ function ns.TellHekiliSpec(index)
         return
     end
     local ok, spec = pcall(Hekili.SetSpecChoice, Hekili, (name:lower():gsub(" ", "_")))
-    print((ok and spec and ns.L["RoleBind: Hekili Forever now uses %s too."]
+    ns.Say((ok and spec and ns.L["RoleBind: Hekili Forever now uses %s too."]
         or ns.L["RoleBind: Hekili Forever has nothing for %s and was left as it was."]):format(ns.SpecName(index)))
 end
 
@@ -785,6 +903,7 @@ local function CreateHUD()
             for _, edge in ipairs(icon.flash) do
                 edge:SetAlpha(alpha)
             end
+            icon.flashFill:SetAlpha(alpha * 0.3)
             if alpha == 0 then
                 table.remove(flashing, index)
             end
@@ -807,10 +926,11 @@ local function CreateHUD()
                 end
             end
         else
-            ForEach(UpdateCooldown)
+            ForEach(UpdateCooldown) -- SPELL_UPDATE_COOLDOWN, BAG_UPDATE_COOLDOWN
         end
     end)
     pcall(hud.RegisterEvent, hud, "SPELL_UPDATE_COOLDOWN")
+    pcall(hud.RegisterEvent, hud, "BAG_UPDATE_COOLDOWN") -- items and trinkets
     pcall(hud.RegisterEvent, hud, "MODIFIER_STATE_CHANGED")
     pcall(hud.RegisterEvent, hud, "PLAYER_TARGET_CHANGED")
     hud:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -861,7 +981,7 @@ function ns.UpdateHUD(rows, notApplied)
     for _, icon in ipairs(active) do
         icon:Hide()
     end
-    active, byKey = {}, {}
+    active, byKey, byBase = {}, {}, {}
     if not (RoleBindCharDB.enabled and RoleBindCharDB.hud.shown) then
         hud:Hide()
         return
@@ -912,13 +1032,30 @@ function ns.UpdateHUD(rows, notApplied)
                 local position = keys[key]
                 local id = "k:" .. key
                 if position and not byId[id] then
-                    local cell = { x = position.x, line = position.row, label = position.label, layers = {}, ghost = true }
+                    local cell = { x = position.x, line = position.row, label = position.label, layers = {}, ghost = true,
+                        arrow = ARROWS[command] }
                     byId[id] = cell
                     cells[#cells + 1] = cell
                     minX = math.min(minX or position.x, position.x)
                     maxX = math.max(maxX or position.x, position.x)
                     minRow = math.min(minRow or position.row, position.row)
                 end
+            end
+        end
+    end
+
+    -- The mouse buttons RoleBind takes without a role (the ones the mouse
+    -- software maps to a key, Apply.lua): empty cells, so the overlay shows
+    -- every button it controls.
+    if not RoleBindDB.hudHideEmpty and not RoleBindDB.keepEmptyKeys then
+        for _, def in ipairs((ns.MICE[RoleBindDB.mouse] or {}).buttons or {}) do
+            local id = "m:" .. def.id
+            if def.ghub and def.key and def.hud and not byId[id] then
+                local cell = { mouse = true, col = def.hud[1], line = def.hud[2], label = def.tag, layers = {}, ghost = true,
+                    base = def.key }
+                byId[id] = cell
+                cells[#cells + 1] = cell
+                maxCol = math.max(maxCol or 0, def.hud[1])
             end
         end
     end
@@ -971,20 +1108,30 @@ function ns.UpdateHUD(rows, notApplied)
         icon:SetPoint("TOPLEFT", hud, "TOPLEFT", x, -(HEADER + y))
         icon.label:SetText(cell.label or "")
         StyleIcon(icon)
+        -- A modifier cell has only its name, in the middle; a key wears it
+        -- on the corner of its icon.
+        icon.label:ClearAllPoints()
         if cell.modKey then
-            icon.label:Show() -- its name is all a modifier cell has
+            icon.label:SetPoint("CENTER")
+            icon.label:Show()
+        else
+            icon.label:SetPoint("TOPLEFT", 1, -1)
         end
         icon.layers = cell.layers
         icon.ghost = cell.ghost
+        if cell.base then
+            byBase[cell.base] = icon
+        end
+        SetArrow(icon, cell.arrow)
         icon.modKey = cell.modKey
         for _, row in pairs(cell.layers) do
             if row.key then
                 byKey[row.key] = icon
+                byBase[ns.BaseKey(row.key)] = icon
             end
         end
         icon.tex:SetVertexColor(1, 1, 1)
         icon.row = false -- never equal to a plan row: forces SelectLayer
-        icon.forceMod = nil
         icon.action, icon.spell, icon.options = nil, nil, nil
         width = math.max(width, x + ICON)
         height = math.max(height, y + tall)
@@ -1001,7 +1148,7 @@ end
 
 -- Called when a RoleBind key is pressed: flashes the border of its icon.
 function ns.FlashKey(key)
-    local icon = byKey[key]
+    local icon = byKey[key] or byBase[key]
     if not icon or RoleBindDB.hudNoFlash then
         return
     end
@@ -1012,6 +1159,7 @@ function ns.FlashKey(key)
     for _, edge in ipairs(icon.flash) do
         edge:SetAlpha(1)
     end
+    icon.flashFill:SetAlpha(0.3)
 end
 
 -- One line describing the overlay, for /rolebind debug.
@@ -1020,11 +1168,11 @@ function ns.HUDStatus()
         return "not created"
     end
     local point, _, relPoint, x, y = hud:GetPoint()
-    -- Modifiers of the binds shown because of a recommendation, and the
-    -- modifier cells marked for it.
+    -- Modifiers a recommended spell needs, and the modifier cells marked
+    -- for it.
     local modified, lit = {}, {}
     for _, icon in ipairs(active) do
-        modified[#modified + 1] = icon.forceMod
+        modified[#modified + 1] = icon.modHint and icon.wantMod or nil
         lit[#lit + 1] = icon.modKey and icon.hintColor and icon.modKey or nil
     end
     return ("shown=%s visible=%s icons=%d at %s/%s %.0f,%.0f size %.0fx%.0f mods=%s lit=%s"):format(
@@ -1101,6 +1249,9 @@ function ns.ToggleHUD()
     RoleBindCharDB.hud.shown = not RoleBindCharDB.hud.shown
     -- Plan() touches no binding, so this is safe in combat.
     ns.UpdateHUD(ns.Plan(), waiting)
+    if RoleBindDB.keysFollowHUD then
+        ns.RequestApply() -- the keys go with the overlay; waits for combat to end
+    end
     if ns.RefreshUI then
         ns.RefreshUI() -- the General tab shows this setting
     end

@@ -21,7 +21,13 @@ local function IsKnown(id) return KNOWN == "all" or known[id] or false end
 
 local all, order = {}, 0
 local LAYER = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3, OVERLAY = 4 }
-local CHAR = 6.2 -- estimated width of one character, in pixels
+local CHAR = 6.2 -- estimated width of one character of the small font, in pixels
+-- The sizes of the game fonts the addon uses; a FontString may change its
+-- own with SetFont.
+local FONT_SIZE = { GameFontNormalLarge = 15, GameFontNormal = 12 }
+local function FontSize(w) return w._size or FONT_SIZE[w._font] or 10.5 end
+-- Estimated width of `text` in the font of the FontString `w`.
+local function TextWidth(w, text) return #text * CHAR * FontSize(w) / 10.5 end
 
 local function Clean(text)
     return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
@@ -35,10 +41,15 @@ local function Widget(kind, parent, layer)
     local m = {}
     function m.SetText(s, t) s._text = tostring(t) end
     function m.GetText(s) return s._text end
-    function m.GetStringWidth(s) return #Clean(s._text) * CHAR end
+    function m.GetStringWidth(s) return TextWidth(s, Clean(s._text)) end
+    function m.GetFont(s) return "font", FONT_SIZE[s._font] or 10, "" end
+    function m.SetFont(s, _, size, flags) s._size, s._outline = size, flags == "OUTLINE" end
+    function m.SetJustifyH(s, v) s._justify = v end
+    function m.GetHeight(s) return s._h end
     function m.SetWidth(s, v) s._w = v end
     function m.SetHeight(s, v) s._h = v end
     function m.GetWidth(s) return s._w end
+    function m.GetSize(s) return s._w, s._h end
     function m.SetSize(s, a, b) s._w, s._h = a, b end
     function m.Show(s) s._shown = true end
     function m.Hide(s) s._shown = false end
@@ -65,6 +76,7 @@ local function Widget(kind, parent, layer)
     function m.SetTexture(s, t) s._tex, s._c = t, nil end
     function m.SetVertexColor(s, r, g, b) s._vc = { r, g, b } end
     function m.SetDesaturated(s, v) s._grey = v end
+    function m.SetCooldown(s, start, duration) s._cd = { start, duration } end
     function m.SetAlpha(s, v) s._alpha = v end
     -- A slider: the thumb sits where the value is.
     function m.SetMinMaxValues(s, low, high) s._low, s._high = low, high end
@@ -97,8 +109,9 @@ GetLocale = function() return LOCALE end
 UnitClass = function() return CLASS, CLASS end
 InCombatLockdown = function() return false end
 GetTime = function() return 0 end
+time = os.time
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
-UnitLevel = function() return 30 end
+UnitLevel = function() return 60 end
 C_Timer = { After = function(_, fn) fn() end }
 C_Spell = {
     GetSpellInfo = function(x)
@@ -107,6 +120,8 @@ C_Spell = {
         return id and IsKnown(id) and { name = x } or nil
     end,
     GetSpellTexture = function(id) return id end,
+    -- The highest rank's subtext, by spell name (SPELL_RANKS: tests).
+    GetSpellSubtext = function(x) return SPELL_RANKS and SPELL_RANKS[x] end,
     GetSpellLevelLearned = function(id) return id == 24275 and 44 or 0 end,
     IsSpellUsable = function() return true end,
     GetSpellCooldown = function() return nil end,
@@ -116,14 +131,19 @@ C_Item = {
     GetItemIconByID = function() return 1 end,
     GetItemNameByID = function(id) return "Item " .. id end,
     GetItemInfoInstant = function() return 1, "", "", "", 1, 2, 7 end,
+    -- Tests set ITEM_COOLDOWNS[id] = { start, duration } and ITEM_UNUSABLE[id].
+    GetItemCooldown = function(id) local cd = ITEM_COOLDOWNS[id] return cd and cd[1] or 0, cd and cd[2] or 0, 1, 1 end,
+    IsUsableItem = function(id) return not ITEM_UNUSABLE[id], false end,
 }
+ITEM_COOLDOWNS, ITEM_UNUSABLE = {}, {}
 GetInventoryItemID = function() return 5 end
 GetNumShapeshiftForms = function() return 0 end
 GetShapeshiftFormInfo = function() end
 SecureCmdOptionParse = function(options) return options:match("(%d+)%s*$") end
 ClearOverrideBindings = function() end
 SetOverrideBindingSpell = function() end
-SetOverrideBindingClick = function() end
+CLICKS = {} -- key -> button name, for the tests
+SetOverrideBindingClick = function(_, _, key, name) CLICKS[key] = name end
 OVERRIDES = {} -- key -> command, for the tests
 SetOverrideBinding = function(_, _, key, command) OVERRIDES[key] = command end
 GetCVarBool = function() return false end
@@ -158,14 +178,14 @@ local Rect
 local function Size(w)
     local width, height = w._w, w._h
     if w._kind == "FontString" then
-        local natural = #Clean(w._text) * CHAR
+        local natural = TextWidth(w, Clean(w._text))
         local lines = 1
         for _ in w._text:gmatch("\n") do lines = lines + 1 end
         if width and not w._nowrap and natural > width then
             lines = lines + math.ceil(natural / width) - 1
         end
         width = width or natural
-        height = height or (w._font == "GameFontNormalLarge" and 16 or 12) * lines
+        height = height or (w._text == "" and 0 or math.floor(FontSize(w) * 1.15 + 0.5) * lines)
     end
     return width or 0, height or 0
 end
@@ -256,7 +276,7 @@ local function Render(file, root, zoom)
             if w._tex then
                 -- A stand-in for the icon: a hue per spell, grey when
                 -- desaturated, multiplied by the vertex colour.
-                local hue = ((tonumber(w._tex) or 0) * 47) % 360
+                local hue = ((tonumber(w._tex) or 40 / 47) * 47) % 360
                 local tint = w._vc or { 1, 1, 1 }
                 out[#out + 1] = ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="hsl(%d,%d%%,55%%)" fill-opacity="%.2f"/>')
                     :format(x, y, rw, rh, hue, w._grey and 0 or 55, Alpha(w))
@@ -269,30 +289,45 @@ local function Render(file, root, zoom)
                     :format(x, y, rw, rh, Hex(w._c), w._c[4] * Alpha(w))
             end
         elseif w._text ~= "" then
-            local fontSize = w._font == "GameFontNormalLarge" and 15 or (w._font == "GameFontNormal" and 12 or 10.5)
+            local fontSize = FontSize(w)
+            local char = CHAR * fontSize / 10.5
+            local step = math.floor(fontSize * 1.15 + 0.5)
             local color = w._tc and Hex(w._tc) or "#ffffff"
-            local maxChars = (w._w and not w._nowrap) and math.max(1, math.floor(w._w / CHAR)) or 1e9
+            local maxChars = (w._w and not w._nowrap) and math.max(1, math.floor(w._w / char)) or 1e9
             local lines = {}
-            for paragraph in (Clean(w._text) .. "\n"):gmatch("(.-)\n") do
-                local line = ""
+            for paragraph in (w._text .. "\n"):gmatch("(.-)\n") do
+                local line, length = "", 0
                 for word in paragraph:gmatch("%S+") do
-                    if #line + #word + 1 > maxChars and line ~= "" then
+                    local size = #Clean(word)
+                    if length + size + 1 > maxChars and line ~= "" then
                         lines[#lines + 1] = line
-                        line = word
+                        line, length = word, size
                     else
                         line = (line == "" and word) or (line .. " " .. word)
+                        length = length + size + 1
                     end
                 end
                 lines[#lines + 1] = line
             end
-            local centered = #w._points > 0 and w._points[1].point == "CENTER"
+            -- Where the text sits in its box: the anchors alone for a box
+            -- without a width, the justification otherwise.
+            local first = #w._points > 0 and w._points[1].point or ""
+            local align = w._justify or (first == "CENTER" and "CENTER") or (first:find("RIGHT") and not w._w and "RIGHT") or "LEFT"
+            if w._justify == nil and #w._points == 2 then align = "LEFT" end
+            local tx = align == "CENTER" and (x + rw / 2) or align == "RIGHT" and (x + rw) or x
+            local anchor = align == "CENTER" and ' text-anchor="middle"' or align == "RIGHT" and ' text-anchor="end"' or ""
+            local weight = (w._font == "GameFontNormal" or w._font == "GameFontNormalLarge") and ' font-weight="600"' or ""
+            local outline = w._outline and ' stroke="#000" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"' or ""
             for index, line in ipairs(lines) do
-                if w._nowrap and w._w and #line * CHAR > w._w then
-                    line = line:sub(1, math.floor(w._w / CHAR) - 1) .. "…"
+                if w._nowrap and w._w and #Clean(line) * char > w._w then
+                    line = Clean(line):sub(1, math.max(1, math.floor(w._w / char) - 1)) .. "…"
                 end
-                out[#out + 1] = ('<text x="%.1f" y="%.1f" font-family="Helvetica" font-size="%.1f" fill="%s"%s>%s</text>'):format(
-                    centered and (x + rw / 2) or x, y + fontSize * 0.85 + (index - 1) * 12, fontSize, color,
-                    centered and ' text-anchor="middle"' or "", (line:gsub("&", "&amp;"):gsub("<", "&lt;")))
+                -- Colour codes become spans of their own colour.
+                local body = line:gsub("&", "&amp;"):gsub("<", "&lt;")
+                body = body:gsub("|c%x%x(%x%x%x%x%x%x)(.-)|r", '<tspan fill="#%1">%2</tspan>')
+                body = Clean(body)
+                out[#out + 1] = ('<text x="%.1f" y="%.1f" font-family="Helvetica Neue, Helvetica, Arial" font-size="%.1f" fill="%s" fill-opacity="%.2f"%s%s%s>%s</text>'):format(
+                    tx, y + fontSize * 0.85 + (index - 1) * step, fontSize, color, Alpha(w), anchor, weight, outline, body)
             end
         end
     end

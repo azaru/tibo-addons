@@ -102,7 +102,7 @@ RoleBindClassData.PALADIN = {
         panic           = { { spell = "LAY_ON_HANDS", stopcasting = true, mouseover = "help", cond = "combat" } },
         mobility        = { { spell = "BLESSING_OF_FREEDOM", mouseover = "help" } },
         cc_long         = { { spell = "REPENTANCE", mouseover = "harm" } },
-        defensive_minor = { { spell = "FLASH_OF_LIGHT", target = "player" } },
+        defensive_minor = { { spell = "FLASH_OF_LIGHT", mouseover = "help" } },
         -- In Forever Judgement skips the global cooldown and keeps the seal
         -- (guides), so it rides along with every strike.
         builder         = { { spell = "HOLY_STRIKE", first = { "JUDGEMENT", "SWIFT_JUDGEMENT" } } },
@@ -121,20 +121,23 @@ RoleBindClassData.PALADIN = {
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { "HOLY_SHOCK" },
         -- Hammer of Wrath moved to the finisher; the tank's threat buff takes
         -- the slot for the Protection tree, and it stays empty for the others.
-        extra_2         = { { spell = "RIGHTEOUS_FURY", spec = 2 } },
+        extra_7         = { { spell = "RIGHTEOUS_FURY", spec = 2 } },
         extra_3         = { { spell = "BLESSING_OF_PROTECTION", mouseover = "help" } },
         extra_4         = { { spell = "BLESSING_OF_KINGS", mouseover = "help" }, { spell = "BLESSING_OF_MIGHT", mouseover = "help" } },
-        extra_5         = { { spell = "HOLY_SHIELD", gear = "shield" }, "HOLY_WRATH" },
+        extra_2         = { { spell = "HOLY_SHIELD", gear = "shield" }, { spell = "HAMMER_OF_WRATH", solo = true }, "HOLY_WRATH" },
         extra_6         = { "DIVINE_FAVOR", "SEAL_OF_WISDOM" },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
-        extra_7         = { { spell = "HAMMER_OF_WRATH", solo = true } },
-        extra_10        = { "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
+        extra_12        = { "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
         extra_13        = { "RETRIBUTION_AURA" },
-        extra_14        = { { spell = "TEMPLARS_BULWARK", cond = "combat" } },
+        extra_5         = { { spell = "TEMPLARS_BULWARK", cond = "combat" } },
     },
 }

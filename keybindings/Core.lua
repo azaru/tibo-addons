@@ -8,6 +8,15 @@ local function Print(msg)
     print(PREFIX .. msg)
 end
 
+-- What nobody asked for (a notice, the confirmation of a click) only goes to
+-- the chat with the "Chat messages" setting on. Replies to a /rolebind
+-- command, refusals and internal errors always do.
+function ns.Say(text)
+    if RoleBindDB.chat then
+        print(text)
+    end
+end
+
 local core = CreateFrame("Frame")
 local pending = false      -- an apply is waiting for combat to end
 local scheduled = false    -- an apply is waiting for the debounce timer
@@ -26,9 +35,13 @@ local quietUntil = 0       -- no notice while the world is still settling
 local SPELL_EVENTS = {
     SPELLS_CHANGED = true, LEARNED_SPELL_IN_SKILL_LINE = true, UPDATE_SHAPESHIFT_FORMS = true,
     PLAYER_TALENT_UPDATE = true, ACTIVE_TALENT_GROUP_CHANGED = true, CHARACTER_POINTS_CHANGED = true,
+    TRAIT_CONFIG_UPDATED = true,
 }
+-- Forever fires TRAIT_CONFIG_UPDATED for a spent talent point, not the other
+-- two (Hekili's Forever build, Engine/Sim/Events.lua, "probe session W").
 local TALENT_EVENTS = {
     PLAYER_TALENT_UPDATE = true, ACTIVE_TALENT_GROUP_CHANGED = true, CHARACTER_POINTS_CHANGED = true,
+    TRAIT_CONFIG_UPDATED = true,
 }
 
 -- Internal errors go to the chat, once each: without this they are silent
@@ -85,9 +98,11 @@ local function NoticeChanges(rows, announce, talent)
     end
     lastRoles = now
     for _, line in ipairs(lines) do
-        Print(line)
+        ns.Say(PREFIX .. line)
     end
 end
+
+local COMBAT_NOTICE = "in combat: binds will be applied when combat ends."
 
 local function WarnEmpty(rows)
     local empty = {}
@@ -100,7 +115,7 @@ local function WarnEmpty(rows)
     if text ~= lastWarning then
         lastWarning = text
         if text ~= "" then
-            Print("roles without a bind: " .. text .. ". Type /rolebind list for details.")
+            ns.Say(PREFIX .. "roles without a bind: " .. text .. ". Type /rolebind list for details.")
         end
     end
 end
@@ -110,7 +125,7 @@ end
 -- nothing works yet (for example after a /reload in the middle of a fight).
 local function WaitForCombat()
     if not pending then
-        Print("in combat: binds will be applied when combat ends.")
+        ns.Say(PREFIX .. COMBAT_NOTICE)
     end
     pending = true
     if not everApplied then
@@ -198,8 +213,8 @@ end
 -- Replaces the saved template with the default one.
 function ns.ResetTemplate()
     ns.SetAccountTemplate(ns.DefaultTemplate()) -- keeps a backup for undo
-    print(ns.L["RoleBind: key template reset to the default."] .. " "
-        .. ns.L["You can undo this in the Share tab (Restore previous layout)."])
+    ns.Say(ns.L["RoleBind: key template reset to the default."] .. " "
+        .. ns.L["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."])
     RequestApply()
 end
 
@@ -249,6 +264,24 @@ local function InitDB()
             old.mod = "CTRL-"
         end
     end
+    -- Once: the zoom became two roles on Shift + wheel. They are added where
+    -- the wheel is in use and those two keys are free, the other way round
+    -- when the player's own game keybinds there zoom that way.
+    if not RoleBindDB.zoomRoles then
+        RoleBindDB.zoomRoles = true
+        local wheel, taken = false, false
+        for _, entry in ipairs(RoleBindDB.template) do
+            local onWheel = entry.mouse == "WHEEL_UP" or entry.mouse == "WHEEL_DOWN"
+            wheel = wheel or onWheel
+            taken = taken or (onWheel and entry.mod == "SHIFT-") or entry.role == "zoom_in" or entry.role == "zoom_out"
+        end
+        if wheel and not taken then
+            local ok, own = pcall(GetBindingAction, "SHIFT-MOUSEWHEELUP")
+            local swapped = ok and own == "CAMERAZOOMOUT"
+            table.insert(RoleBindDB.template, { role = swapped and "zoom_out" or "zoom_in", mouse = "WHEEL_UP", mod = "SHIFT-" })
+            table.insert(RoleBindDB.template, { role = swapped and "zoom_in" or "zoom_out", mouse = "WHEEL_DOWN", mod = "SHIFT-" })
+        end
+    end
     -- Once: a template saved before the free slots existed gets them on
     -- their default keys, when those keys are still free. Only once, so a
     -- slot the player removes later stays removed.
@@ -288,6 +321,14 @@ local function InitDB()
         end
     end
 
+    -- Once: the default layout gave the two buttons by the left click to the
+    -- emergency defensive and free slot 2, and renumbered the free slots
+    -- after them; a saved layout follows where it still had the old places.
+    if not RoleBindDB.layout3 then
+        RoleBindDB.layout3 = true
+        ns.FollowDefaultMoves()
+    end
+
     RoleBindCharDB = RoleBindCharDB or {}
     RoleBindCharDB.overrides = RoleBindCharDB.overrides or {}
     RoleBindCharDB.macros = RoleBindCharDB.macros or {}
@@ -298,7 +339,70 @@ local function InitDB()
     end
 end
 
+-- Dual talent (level 40): the tree chosen by hand and what each role casts
+-- are kept apart for each talent set; the keys, the free keys ("extra_")
+-- and the overlay are shared. Forever has Retail's
+-- C_SpecializationInfo.GetActiveSpecGroup (read in ForeverLevelingBiS and in
+-- LibDualSpec's Forever branch; not yet seen in game with two sets).
+function ns.TalentSet()
+    local ok, set = pcall(function()
+        return C_SpecializationInfo.GetActiveSpecGroup()
+    end)
+    return ok and type(set) == "number" and set or nil
+end
+
+local PER_SET = { "overrides", "macros" }
+
+-- Takes the active set's part out of the character's settings.
+local function TakeSetPart(db)
+    local part = { spec = db.spec }
+    for _, field in ipairs(PER_SET) do
+        part[field] = {}
+        for role, value in pairs(db[field]) do
+            if not role:find("^extra_") then
+                part[field][role] = value
+                db[field][role] = nil
+            end
+        end
+    end
+    db.spec = nil
+    return part
+end
+
+-- On a change of talent set, stores the old set's part and puts the new
+-- one's in place (a set seen for the first time starts with none). True
+-- when the set changed.
+function ns.SyncTalentSet()
+    local db, set = RoleBindCharDB, ns.TalentSet()
+    if not set or set == db.talentSet then
+        return false
+    end
+    if db.talentSet then
+        db.talentSets = db.talentSets or {}
+        db.talentSets[db.talentSet] = TakeSetPart(db)
+        local part = db.talentSets[set] or {}
+        db.talentSets[set] = nil
+        db.spec = part.spec
+        for _, field in ipairs(PER_SET) do
+            for role, value in pairs(part[field] or {}) do
+                db[field][role] = value
+            end
+        end
+        if db.spec then
+            ns.TellHekiliSpec(db.spec)
+        end
+    end
+    db.talentSet = set
+    return true
+end
+
 core:SetScript("OnEvent", function(_, event, arg1)
+    if event ~= "ADDON_LOADED" and RoleBindCharDB then
+        local ok, message = pcall(ns.SyncTalentSet)
+        if not ok then
+            ns.ReportError("talent set", message)
+        end
+    end
     if event == "ADDON_LOADED" then
         if arg1 == ADDON then
             InitDB()
@@ -350,6 +454,7 @@ for _, event in ipairs({
     "ACTIVE_TALENT_GROUP_CHANGED",
     "CHARACTER_POINTS_CHANGED",
     "PLAYER_TALENT_UPDATE",
+    "TRAIT_CONFIG_UPDATED",
     "SPELLS_CHANGED",
     "LEARNED_SPELL_IN_SKILL_LINE",
     "UPDATE_SHAPESHIFT_FORMS",
@@ -437,9 +542,13 @@ SlashCmdList.ROLEBIND = function(msg)
             ns.ShowWelcome()
         end
     elseif cmd == "apply" then
+        -- The reply to the command; WaitForCombat says it itself when it may.
+        local said = RoleBindDB.chat and not pending
         RequestApply()
         if not InCombatLockdown() then
             Print("applying binds.")
+        elseif not said then
+            Print(COMBAT_NOTICE)
         end
     elseif cmd == "on" or cmd == "off" then
         RoleBindCharDB.enabled = (cmd == "on")
@@ -466,9 +575,12 @@ SlashCmdList.ROLEBIND = function(msg)
         Print("overlay order: " .. (ns.SwapHUD() and "mouse, keyboard" or "keyboard, mouse") .. ".")
     elseif cmd == "hud" then
         Print("overlay " .. (ns.ToggleHUD() and "shown" or "hidden") .. ".")
+    elseif cmd == "record" then
+        Print("recording of Hekili's recommendations and your casts " .. (ns.ToggleRecord() and "on" or "off (erased)")
+            .. " for this character.")
     elseif cmd == "ghub" or cmd == "setup" then
         ExternalSetup()
     else
-        Print("/rolebind opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, check, debug")
+        Print("/rolebind opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, check, debug, record")
     end
 end

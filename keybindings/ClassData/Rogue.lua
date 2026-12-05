@@ -20,6 +20,9 @@
 --   (docs/research-phase6.md):
 --     first       = key or list: spells tried on their own /cast line
 --                   before this one (reactive or off the global cooldown)
+--     sequence    = key or list: spells cast by the next presses, after
+--                   this one (/castsequence); `reset` = seconds without a
+--                   press that start it over
 --     stopcasting = true: "/stopcasting" first (interrupts, emergencies)
 --     stopattack  = true: "/stopattack" first (control that breaks on damage)
 --     cancelform  = true: "/cancelform" first (caster spells from a form)
@@ -106,6 +109,8 @@ RoleBindClassData.ROGUE = {
         PREPARATION = { id = 14185, talent = true },
         EXPOSE_ARMOR = { id = 8647 },
         DISTRACT = { id = 1725 },
+        -- TODO: 921 is the Classic ID, not checked against a Forever page.
+        PICK_POCKET = { id = 921 },
     },
     roles = {
         interrupt       = { { spell = "KICK", mouseover = "harm" } },
@@ -129,7 +134,8 @@ RoleBindClassData.ROGUE = {
         builder         = { "MUTILATE", "HEMORRHAGE", { spell = "SINISTER_STRIKE", first = "RIPOSTE" }, "BACKSTAB" },
         finisher        = { "EVISCERATE" },
         maintain_buff   = { "SLICE_AND_DICE" },
-        dot             = { { spell = "GARROTE", stealth = true }, "RUPTURE", "GARROTE" },
+        -- Garrote is on Ghostly Strike's key (extra_2), at the player's request.
+        dot             = { "RUPTURE" },
         -- Out of stealth the opener key enters stealth. In stealth: Ambush
         -- with a dagger (the stun key already has Cheap Shot), else Cheap Shot.
         -- TODO: the dagger requirement is the Classic one, not read from a
@@ -145,21 +151,51 @@ RoleBindClassData.ROGUE = {
             { spell = "ADRENALINE_RUSH", cond = "harm,nodead" },
             { spell = "COLD_BLOOD", cond = "harm,nodead" },
         },
-        -- Sap only works from stealth; out of it the key casts Expose Armor.
-        utility         = { { spell = "SAP", stealth = true, mouseover = "harm" }, "EXPOSE_ARMOR" },
+        -- Sap only works from stealth. Out of combat the key enters Stealth
+        -- first, so a press before stealth registers cannot spend combo
+        -- points; in combat it casts Expose Armor.
+        utility         = {
+            { spell = "SAP", stealth = true, mouseover = "harm" },
+            { spell = "STEALTH", cond = "nocombat,nostealth" },
+            "EXPOSE_ARMOR",
+        },
         -- self_heal_ooc: bandage item, set per character in the Roles tab
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
+        -- Free slots, by the key the default layout gives each (2026-11-28):
+        -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
+        -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
+        -- 14 V, 15 X. Older comments below may name a slot by its old number.
         extra_1         = { { spell = "SHANK", attack = true } },
-        extra_2         = { { spell = "GHOSTLY_STRIKE", attack = true }, { spell = "RIPOSTE", attack = true } },
+        -- Ghostly Strike's landing lets the next Garrote go without Stealth
+        -- (7 s, one charge; Hekili_Rogue, aura 1329326), which no macro
+        -- condition can see, and a Garrote refused for lack of Stealth blocks
+        -- the casts after it (seen in game). So out of stealth the key is a
+        -- sequence: Ghostly Strike, then Garrote on the next press, starting
+        -- over after the aura's 7 s without a press.
+        -- TODO: a Ghostly Strike that does not land leaves the key on a
+        -- Garrote the game refuses until 7 s pass without a press.
+        -- In stealth the key casts Garrote, with or without the talent.
+        extra_2         = {
+            { spell = "GARROTE", stealth = true },
+            { spell = "GHOSTLY_STRIKE", attack = true, sequence = "GARROTE", reset = 7 },
+            { spell = "RIPOSTE", attack = true },
+        },
         extra_3         = { { spell = "DEATH_MARK", attack = true } },
-        extra_4         = { { spell = "PREMEDITATION", stealth = true }, { spell = "PREPARATION", cond = "combat" } },
-        extra_5         = { "DISTRACT" },
+        -- Premeditation alone: Hekili Forever asks for it out of stealth too
+        -- (it gives the spell no Stealth requirement; not checked in game),
+        -- and a key shared with Preparation spent that one instead.
+        extra_4         = { "PREMEDITATION" },
+        -- Pick Pocket only works from stealth; out of it the key casts
+        -- Preparation, guarded like the other long cooldowns. Not on the last
+        -- plain free slot (extra_8): that is where a rogue's racial lives.
+        extra_6         = { { spell = "PICK_POCKET", stealth = true }, { spell = "PREPARATION", cond = "combat" } },
+        extra_7         = { "DISTRACT" },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
-        extra_7         = { { spell = "RIPOSTE", solo = true, attack = true } },
-        extra_11        = { { spell = "COLD_BLOOD", cond = "harm,nodead" } },
+        extra_9         = { { spell = "RIPOSTE", solo = true, attack = true } },
+        extra_5         = { { spell = "COLD_BLOOD", cond = "harm,nodead" } },
     },
 }

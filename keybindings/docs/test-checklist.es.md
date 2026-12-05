@@ -17,7 +17,7 @@ Binds
 - [ ] Rueda arriba/abajo y clic de rueda lanzan su rol.
 - [ ] F7–F12 (desde G HUB) lanzan su rol; F7 (detrás de la rueda) y F12 no tienen rol hasta que se lo pongas.
 - [ ] Paladín: clic de rueda lanza Flash of Light sobre ti con un enemigo seleccionado.
-- [ ] `Shift+rueda` arriba y abajo acerca y aleja la cámara mientras la rueda tenga roles; con "Dejar la rueda para el zoom" la rueda sola vuelve a hacerlo.
+- [ ] `Shift+rueda` arriba y abajo acerca y aleja la cámara (roles "Zoom +" y "Zoom -", con icono de catalejo en el visor al mantener Shift; anota si el icono sale en blanco). Tras actualizar, el sentido es el de tus atajos propios si los tenías; con "Dejar la rueda para el zoom" la rueda sola vuelve a hacerlo.
 - [ ] Con una plantilla guardada de antes, el corte al foco pasa solo de `Shift+rueda arriba` a `Ctrl+rueda arriba`.
 - [ ] `Ctrl+rueda arriba` lanza el interrupt sobre el foco (`/focus` antes). Si `/focus` no existe en Forever, anótalo.
 - [ ] Raciales: en un personaje cuya clase no tenga hechizo para el rol de su racial (p. ej. orco pícaro sin Adrenaline Rush: Blood Fury en CD ofensivo), el rol muestra la racial y la tecla la lanza. Si la clase ya lo tiene, gana el de la clase.
@@ -36,6 +36,13 @@ Ventana
 - [ ] `/rolebind` abre la ventana sin errores; Esc y la X la cierran; se puede mover arrastrando.
 - [ ] Con el cliente en español los textos salen en español; con otro idioma, en inglés.
 - [ ] El fondo es opaco, los bordes de un píxel se ven nítidos y ningún texto se sale de su caja (anota lo que se corte).
+- [ ] Aspecto nuevo (solo comprobado fuera del juego): la ventana abre sin error de Lua; la cabecera lleva el icono de la llave y la línea dorada, la sombra queda fuera de la ventana y no la oscurece; los textos con tamaño propio (título, nombre de tecla en el panel) se ven.
+- [ ] Listas desplegables (teclado, ratón, objetivo, rango, árbol de talentos, equipo, aviso de tecla): se abren sobre la ventana, eligen al primer clic, y se cierran al pulsar fuera, al cambiar de pestaña y con Esc.
+- [ ] Interruptores de General y Aspecto: cambian al primer clic; al pasar el ratón por una fila salen el tooltip y la ayuda en el panel del pie. En Aspecto, la muestra del visor cambia al mover separación, opacidad y tamaño del nombre y al cambiar un color; en Compartir, la lista de roles y teclas coincide con el teclado.
+- [ ] Teclas: el nombre se lee sobre el icono (contorno), el borde y el frente llevan el color del grupo del rol, la tecla elegida se ve dorada y la que está bajo el ratón se aclara. Las fichas sin tecla en la capa salen en gris.
+- [ ] Cabecera: el interruptor "Teclas" enciende y apaga las teclas del personaje igual que el de General; la ventana aparece con un fundido corto y nunca se queda invisible. La bienvenida elige teclado y ratón en listas.
+- [ ] Roles: un clic en la cabecera de un grupo lo abre y cierra el anterior; "Elegir qué lanza..." abre el grupo del rol.
+- [ ] Visor: sombra bajo cada casilla, nombre de los modificadores centrado, y el destello al pulsar tiñe un momento el icono.
 - [ ] Las cinco pestañas cambian de página, la activa queda subrayada y ninguna deja restos de otra.
 - [ ] Teclado: cada tecla asignada muestra el icono; borde verde, rojo con `!` o gris según el estado.
 - [ ] Pulsar una tecla la deja con borde dorado y el panel de la derecha muestra su rol, hechizo y descripción.
@@ -45,7 +52,15 @@ Ventana
 - [ ] Roles: cada fila enseña a la derecha la tecla o el botón del rol.
 - [ ] Arrastrar un rol sobre una tecla la asigna.
 - [ ] "Quitar" y el clic derecho quitan la asignación y la tecla recupera su bind original.
-- [ ] "Objetivo" pasa por normal, yo y foco; con foco, el bind lanza sobre el foco y la tecla muestra `@`.
+- [ ] "Objetivo" pasa por normal, yo, foco y bajo el cursor; con foco, el bind lanza sobre el foco y la tecla muestra `@`.
+- [ ] Cazador de nivel bajo: el visor no enseña aspectos que aún no has aprendido; `/rolebind check` dice `known above your level: none`.
+- [ ] Pícaro orco o trol: la racial está en una tecla que ningún hechizo de pícaro ocupa, y al aprender Adrenaline Rush no cambia de sitio.
+- [ ] Doble especialización (nivel 40): `/rolebind check` dice "talent set 1 of 2"; tras cambiar de especialización dice "2 of 2" y "saved 2".
+- [ ] Con un árbol elegido a mano y un hechizo elegido en un rol, al cambiar a la otra especialización el árbol vuelve a automático y el rol a su hechizo de clase; al volver, reaparecen los dos. Las teclas y los huecos libres no cambian.
+- [ ] Paladín: en la tecla de Consagración, "Rango" pasa por el más alto, 1, 2... y vuelve; con rango 2 la tecla lanza el rango 2 (mira el coste de maná) y el visor muestra `R2`.
+- [ ] Con el cliente en español, la macro usa "Rango" (el texto que da el juego) y funciona.
+- [ ] Con un rango elegido, al subir de nivel y aprender un rango nuevo la tecla sigue en el rango elegido.
+- [ ] Con "bajo el cursor", la tecla lanza sobre la unidad (o el marco de grupo) bajo el ratón y sin nadie debajo no hace nada.
 - [ ] Capa Shift: asignar un rol a una tecla y a un botón del ratón, y comprobar `Shift+tecla` y `Shift+botón`.
 - [ ] El botón "Teclado: …" cambia el dibujo entre las tres distribuciones, las teclas con rol siguen marcadas, el visor no se descoloca y la elección se conserva tras `/reload`.
 - [ ] General → "Calibración de teclas" abre la pestaña Teclado en modo calibración, con el texto de ayuda y el botón "Terminar calibración". Pulsar `Ñ` en el esquema y luego la tecla física; la tecla deja de estar oscura y se puede asignar. Anota qué nombre le da WoW (`/dump RoleBindDB.calibration`).
@@ -86,7 +101,9 @@ Actitudes y formas (guerrero y druida)
 
 Sigilo (pícaro y druida)
 - [ ] Pícaro: la tecla `Q` entra en sigilo y, ya en sigilo, lanza Cheap Shot (Ambush si llevas daga).
-- [ ] Pícaro: la tecla `2` lanza Garrote en sigilo y Rupture fuera; la rueda abajo, Cheap Shot en sigilo y Kidney Shot fuera.
+- [ ] Pícaro: la tecla `2` lanza Rupture; la rueda abajo, Cheap Shot en sigilo y Kidney Shot fuera.
+- [ ] Pícaro: la `G` lanza Premeditation (comprobar si Forever la deja lanzar fuera de sigilo); la `V` lanza Pick Pocket en sigilo y Preparation solo en combate y fuera de sigilo.
+- [ ] Pícaro, tecla de Ghostly Strike (Libre 2): en sigilo lanza Garrote; fuera, Ghostly Strike sin aviso de sigilo, y pulsada otra vez antes de 7 s, Garrote sin sigilo; pasados 7 s sin pulsarla vuelve a Ghostly Strike. Sin el talento, Garrote en sigilo y Riposte fuera.
 - [ ] Druida: la tecla `Q` pasa a felino, luego acecha y, acechando, lanza Ravage. La rueda abajo lanza Pounce solo acechando.
 - [ ] Tras Vanish la condición de sigilo también se cumple (o anota que no).
 
@@ -107,7 +124,7 @@ Visor en pantalla
 - [ ] `/rolebind hud` y "Visor en pantalla" (pestaña Aspecto) lo ocultan y lo muestran; `/rolebind off` también lo oculta.
 
 Combate
-- [ ] `/reload` en combate: sale el aviso en el chat, el visor aparece en gris con "waiting for combat to end" y, al salir de combate, las teclas funcionan y el visor vuelve al color. Anota si las teclas funcionaban ya antes de salir de combate.
+- [ ] `/reload` en combate: sale el aviso en el chat (solo con "Mensajes en el chat" visible), el visor aparece en gris con "waiting for combat to end" y, al salir de combate, las teclas funcionan y el visor vuelve al color. Anota si las teclas funcionaban ya antes de salir de combate.
 - [ ] Con la ventana abierta, entrar en combate muestra el aviso rojo en la cabecera y salir lo quita.
 
 Huecos libres
@@ -115,7 +132,7 @@ Huecos libres
 - [ ] Con una plantilla guardada de antes, los huecos aparecen solos y, si no la habías cambiado a mano, builder y finisher se intercambian en el pulgar y Libre 1 pasa a la `F` (utility al `4`).
 - [ ] Sacerdote, mago y brujo: con un enemigo seleccionado y varita equipada, la tecla `Z` dispara la varita y, machacándola, no la corta; sin enemigo seleccionado lanza lo que tenía antes ese hueco (Fortitude, Arcane Intellect, Create Healthstone). Anota si el icono del visor es el de la varita y si sale en gris sin varita.
 - [ ] Racial recolocada: en un personaje cuya clase ya llena el rol de su racial (p. ej. paladín no-muerto con Lay on Hands), la racial aparece en la primera tecla vacía según el criterio del [manual](manual.es.md) (en ese paladín, la rueda arriba lanza Will of the Forsaken) y esa tecla deja de salir en rojo.
-- [ ] Pícaro: la tecla `F` lanza Shank; el `4` lanza Sap en sigilo y Expose Armor fuera, y el icono del visor cambia. Las de los huecos cuya habilidad no tengas siguen haciendo lo del juego.
+- [ ] Pícaro: la tecla `F` lanza Shank; el `4` lanza Sap en sigilo, entra en sigilo fuera de combate y lanza Expose Armor en combate, y el icono del visor cambia. Las de los huecos cuya habilidad no tengas siguen haciendo lo del juego.
 - [ ] Arrastrar un hechizo del libro a un hueco libre lo cambia y la tecla lo lanza.
 - [ ] Paladín: el rol Montura muestra el Warhorse o el Charger sin arrastrar nada.
 
@@ -161,11 +178,11 @@ Bienvenida
 - [ ] Cerrar, "Abrir ajustes" y Esc lo cierran y no vuelve a salir tras `/reload`. `/rolebind welcome` lo reabre.
 
 Teclas por personaje y deshacer
-- [ ] "Editando: este personaje": cambia una tecla; aparece la barra azul, el bind funciona, y otro personaje de la cuenta sigue con la tecla de la cuenta.
+- [ ] "Cambios para: Este personaje": cambia una tecla; aparece la barra azul, el bind funciona, y otro personaje de la cuenta sigue con la tecla de la cuenta.
 - [ ] El panel de la derecha dice "Cambiada en este personaje. Cuenta: …" y "Usar la tecla de la cuenta" la devuelve.
 - [ ] "Descartar diferencias (n)" pide segundo clic y las quita todas.
 - [ ] Con una diferencia en una tecla, editar esa tecla en "todos los personajes" enseña el aviso y no cambia este personaje.
-- [ ] Compartir: tras importar o restablecer, "Restaurar plantilla anterior" vuelve atrás, y pulsado otra vez, adelante. Se conserva tras `/reload`.
+- [ ] Compartir: tras importar o restablecer, "Deshacer último cambio de teclas" vuelve atrás, y pulsado otra vez, adelante. Se conserva tras `/reload`.
 - [ ] Exportar con diferencias de personaje e importar esa línea en otro personaje da las mismas teclas.
 - [ ] "En el juego: …" aparece al seleccionar una tecla que tenga atajo propio (rueda arriba: zoom) y el nombre sale en el idioma del cliente. Anota si sale el nombre interno en mayúsculas (p. ej. `CAMERAZOOMIN`).
 
@@ -180,9 +197,15 @@ Teclas por personaje y deshacer
 - [ ] General, "Hechizos encadenados: Apagado": en el paladín la tecla del generador lanza solo Holy Strike, el remate es Judgement, la `1` Swift Judgement y `Shift+T` Hammer of Wrath. Al volver a encender, todo como antes.
 - [ ] Con una plantilla guardada de antes, los huecos Libre 7 a 15 aparecen solos en sus teclas de Shift si estaban libres.
 - [ ] General → "Segunda capa" en `Cmd`: los huecos Libre 7 a 15 y la montura pasan a Cmd+tecla y lanzan su hechizo (el prefijo `META-` solo tiene una fuente). Comprobar una a una Cmd+`C`, `V`, `X`, `Z`, `T`, `R`, `F`, `1`, `2`, `4`: macOS puede quedarse alguna (copiar, pegar, deshacer). Volver a `Shift` las devuelve. `/rolebind check` lista `IsMetaKeyDown` e `IsMacClient`. Al mantener Cmd el visor cambia de capa (`MODIFIER_STATE_CHANGED` salta con Cmd). Mirar si el cliente de Mac tiene una opción que convierta Cmd en Ctrl: con ella activa `META-` no llegaría nunca.
+- [ ] General → "Teclas vacías: Dejadas al juego": Shift+`M4` vuelve a lanzar el Generador y el visor lo enseña al mantener Shift; una tecla con rol sin hechizo recupera su atajo del juego. "Teclas con el visor: Encendido": ocultar el visor (clic derecho en el minimapa) devuelve todas las teclas al juego y enseñarlo las recupera; en combate el cambio espera al final.
+- [ ] `/rolebind welcome`: caben las cinco notas (visor, segunda capa, solo lo que se ve, atajos tapados, programa del ratón).
+- [ ] `/rolebind welcome`: las tres notas (visor, segunda capa, programa del ratón) caben sin pisar el bloque de la rueda ni los botones de abajo. La pestaña Roles lista los roles en el orden de la paleta.
+- [ ] Abalorio en una tecla: tras usarlo, su casilla del visor enseña el barrido de reutilización, también en combate; sin equipar (o si el juego no deja usarlo) sale en gris. Anota si en combate el barrido no aparece o sale un error de RoleBind.
+- [ ] Arrastrar a una tecla: un abalorio equipado soltado sobre la `5` del dibujo hace que la `5` lo use (visor con su icono); un hechizo del libro sobre una tecla sin rol (`H`) le da un hueco libre solo en este personaje; con el objeto en el cursor, un clic sobre la tecla hace lo mismo. "Elegir qué lanza..." abre Roles con el rol seleccionado.
+- [ ] Reparto nuevo: tras actualizar, Defensa mayor está en el G11, Libre 2 en el G10, Poción en el G9, y los huecos libres en `T`, `G`, `5`, `V`, `X`, `Z` y la capa (Cmd o Shift) como dice el manual; una tecla que hubieras cambiado a mano no se mueve. Pulsar una tecla vacía (o un G sin rol) hace destellar su casilla en el visor.
 - [ ] Teclado/Ratón: los huecos libres de la paleta llevan icono y su tooltip dice "Ahora lanza"; esquina dorada en las teclas con rol en otra capa; recuento en los botones de capa; "Deshacer" quita la última tecla asignada y al pulsarlo otra vez la devuelve.
-- [ ] Visor: al mantener Ctrl o Alt las teclas sin nada en esa capa salen vacías. Pulsar Alt+una tecla con hechizo y anotar si lo lanza igualmente (el juego puede usar la tecla sin modificador cuando la combinación no tiene nada).
-- [ ] Visor: hay casillas pequeñas `Shift`, `Ctrl`, `Alt` y, en Mac, `Cmd` en una columna a la izquierda de las letras, aunque ninguna tecla las use. Al mantener Cmd su casilla se enciende (`IsMetaKeyDown`). Al mantener Shift su casilla se enciende en dorado y las teclas pasan a su capa. Cuando Hekili pide un hechizo que solo está en Shift (por ejemplo Sweeping Strikes), el aviso rodea la casilla `Shift` y la tecla, que cambia a ese icono sin tocar Shift; al pulsar Shift+tecla se lanza. En Aspecto, cada botón de "Teclas modificadoras" quita o pone su casilla; con la de Shift oculta la tecla sigue cambiando de icono.
+- [ ] Visor: al mantener Ctrl o Alt las teclas sin nada en esa capa salen vacías, y pulsar Shift+`M4`, Alt+`E` o Ctrl+`R` (sin nada asignado) no lanza nada. Una combinación con atajo tuyo del juego (p. ej. Shift+`1`, página de barra) tampoco hace nada y aparece en General → "Atajos del juego tapados". Una tecla cuyo rol no tiene hechizo (casilla vacía) tampoco hace nada, ni su atajo del juego. Ctrl+Shift+tecla no hace nada. Al apagar RoleBind todo vuelve. Anota si aplicar las teclas se nota lento (son unas 600 asignaciones).
+- [ ] Visor: hay casillas pequeñas `Shift`, `Ctrl`, `Alt` y, en Mac, `Cmd` en una columna a la izquierda de las letras, aunque ninguna tecla las use. Al mantener Cmd su casilla se enciende (`IsMetaKeyDown`). Al mantener Shift su casilla se enciende en dorado y las teclas pasan a su capa. Cuando Hekili pide un hechizo que solo está en Shift (por ejemplo Sweeping Strikes), el aviso rodea solo la casilla `Shift` y la tecla sigue con su icono normal sin marca; al mantener Shift la tecla enseña el hechizo con el aviso y Shift+tecla lo lanza. En Aspecto, cada botón de "Teclas modificadoras" quita o pone su casilla; con la de Shift oculta no hay aviso hasta mantener Shift.
 - [ ] Mago: en Arcano o Fuego la `5` (Libre 2) lanza Arcane Missiles y en Escarcha, Ice Lance; en Escarcha la `T` lanza Cone of Cold.
 - [ ] Sacerdote de Sombras: la `1` lanza Inner Focus.
 - [ ] Chamán: en Mejora la `F` (Libre 1) pone Rockbiter Weapon; en Elemental o Mejora la `Z` (Libre 6) pone Mana Spring Totem.
@@ -191,7 +214,7 @@ Teclas por personaje y deshacer
 - [ ] Gastar un punto de talento que cambie de rama actualiza las teclas sin `/reload`.
 
 Avisos
-- [ ] Al aprender en el instructor un hechizo que ocupa un rol con tecla sale una línea "… ahora lanza …". No sale nada al entrar, tras `/reload`, al cambiar de arma ni al invocar una mascota.
+- [ ] Con General → "Mensajes en el chat" en Visible, al aprender en el instructor un hechizo que ocupa un rol con tecla sale una línea "… ahora lanza …"; en Oculto (por defecto) no sale nada. No sale nada al entrar, tras `/reload`, al cambiar de arma ni al invocar una mascota.
 
 Visor: opciones
 - [ ] "Tamaño del visor" y "Opacidad del visor" cambian al momento y el visor no salta de sitio más allá de crecer desde su ancla.
@@ -220,16 +243,16 @@ Hekili Forever
 - [ ] Paladín: cuando Hekili pide Judgement, anota qué teclas se rodean (la que lo lanza solo, o las que lo llevan delante).
 - [ ] Si Hekili pide un hechizo de rango alto, el anillo sale igual (se empareja por nombre).
 - [ ] En Apagado no sale ningún anillo. Sin errores en combate.
-- [ ] Paladín, pestaña Roles: al poner el árbol en Protección sale en el chat "Hekili Forever usa ahora también Protección" y `/hekili spec` marca protection como actual. Con Sagrado dice que no tiene nada y Hekili no cambia.
+- [ ] Paladín, pestaña Roles: al poner el árbol en Protección sale en el chat (con "Mensajes en el chat" visible) "Hekili Forever usa ahora también Protección" y `/hekili spec` marca protection como actual. Con Sagrado dice que no tiene nada y Hekili no cambia.
 
 Atajos tapados, teclados y mascota
-- [ ] Compartir → "Atajos del juego tapados por RoleBind" lista las teclas de RoleBind que tenían un atajo tuyo (barra de acción 1 a 5, rueda con el zoom…), con el nombre del atajo en el idioma del juego. Anota si sale el nombre interno (p. ej. `ACTIONBUTTON1`) en vez del traducido.
+- [ ] General → "Atajos del juego tapados por RoleBind" lista las teclas de RoleBind que tenían un atajo tuyo (barra de acción 1 a 5, rueda con el zoom…), con el nombre del atajo en el idioma del juego. Anota si sale el nombre interno (p. ej. `ACTIONBUTTON1`) en vez del traducido.
 - [ ] Teclado → la distribución francesa (AZERTY) y la alemana (QWERTZ) se dibujan con las letras en su sitio. Con uno de esos teclados, comprueba que al pulsar una letra se ilumina en el visor la tecla dibujada con esa letra. En AZERTY, "Calibrar teclas" sobre la fila de números: anota qué nombre captura el juego para cada una.
 - [ ] Con la plantilla por defecto sin tocar, cambiar el teclado a francés (AZERTY) mueve Apertura a `A` y Libre 6 y Montura a `W`; al volver a un teclado QWERTY regresan a `Q` y `Z`. Con una plantilla ya modificada, cambiar de teclado no mueve nada.
 - [ ] Ratón G502 X: el botón de abajo detrás de la rueda aparece en G HUB como G9 (anota el nombre si es otro) y, con F7 asignada, funciona.
 - [ ] Cazador o brujo: la pestaña Roles tiene "Mascota ataca" y "Mascota vuelve", y Teclado y Ratón una fila "Mascota". Asignados a una tecla, la mascota ataca a tu objetivo y vuelve a seguirte. Anota si el icono del visor es el de la barra de mascota o una interrogación. En otra clase esos roles no aparecen.
 - [ ] Sacerdote en Forma de las Sombras: Pánico, Autocura y Libre 5 (Renew) salen de la forma y curan. Anota si `/cancelform` no quita la forma.
-- [ ] En una clase que no sea mago ni paladín, la pestaña Roles tiene el botón "Árbol de talentos" con sus tres árboles y nada tapa la lista ni se sale de la ventana (guerrero: dos botones; cazador y brujo: 27 filas). Al elegir un árbol, el chat confirma el paso a Hekili y `/hekili spec` lo marca; anota si "automático" detecta el tuyo.
+- [ ] En una clase que no sea mago ni paladín, la pestaña Roles tiene el botón "Árbol de talentos" con sus tres árboles y nada tapa la lista ni se sale de la ventana (guerrero: dos botones; cazador y brujo: 27 filas). Al elegir un árbol, el chat confirma el paso a Hekili (con "Mensajes en el chat" visible) y `/hekili spec` lo marca; anota si "automático" detecta el tuyo.
 - [ ] Guerrero sin Sweeping Strikes: Libre 5 lanza Thunder Clap. Cazador sin Strider Kick: Libre 2 lanza Raptor Strike.
 
 Comprobación y atajo propio

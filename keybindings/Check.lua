@@ -38,7 +38,7 @@ end
 
 local APIS = {
     "C_Spell.GetSpellLevelLearned", "C_Spell.IsSpellInRange", "C_Spell.IsSpellUsable",
-    "C_Spell.GetSpellCooldownDuration", "C_SpellBook.IsSpellKnown", "C_SpellBook.FindSpellBookSlotForSpell",
+    "C_Spell.GetSpellCooldownDuration", "C_Item.GetItemCooldown", "C_Item.IsUsableItem", "C_Spell.GetSpellSubtext", "C_SpellBook.IsSpellKnown", "C_SpellBook.FindSpellBookSlotForSpell",
     "GetNumSpecializations", "C_SpecializationInfo.GetSpecializationInfo", "GetTalentTabInfo",
     "GetBindingAction", "GetBindingKey", "IsShiftKeyDown", "IsMetaKeyDown", "IsMacClient", "SecureCmdOptionParse", "issecretvalue",
     "Settings.RegisterCanvasLayoutCategory", "AddonCompartmentFrame", "EventRegistry", "C_KeyBindings",
@@ -106,6 +106,8 @@ local function Report()
     end
     Add("Hekili tree", Try(function() return Hekili.State.spec.key end))
     Add("tree detected", tostring(ns.DetectSpec()) .. " | forced " .. tostring(RoleBindCharDB.spec))
+    Add("talent set", Try(function() return C_SpecializationInfo.GetActiveSpecGroup() end)
+        .. " of " .. Try(GetNumSpecGroups) .. " | saved " .. tostring(RoleBindCharDB.talentSet))
     for _, kind in ipairs(data.gear or {}) do
         Add("gear " .. kind, tostring(ns.DetectGear(kind)) .. " | forced " .. tostring(RoleBindCharDB.gear[kind]))
     end
@@ -138,6 +140,16 @@ local function Report()
         end
     end
     Add("plan", bound .. " keys with a spell, " .. empty .. " without, " .. covered .. " over a game keybind")
+    -- What the keys without a spell do right now, overrides included: a key
+    -- RoleBind bound to nothing answers "CLICK RoleBindIdle<n>:LeftButton".
+    Add("empty keys", ns.idleStatus or "not applied yet")
+    local shown = 0
+    for _, row in ipairs(rows) do
+        if row.key and not row.action and shown < 4 then
+            shown = shown + 1
+            Add("now on " .. row.key, Try(GetBindingAction, row.key, true))
+        end
+    end
     if sample then
         Add("IsSpellUsable(" .. sample .. ")", Try(C_Spell.IsSpellUsable, sample))
         if C_Spell.IsSpellInRange then
@@ -149,6 +161,23 @@ local function Report()
             end))
         end
     end
+    -- Spells taken as known that the game says come at a higher level.
+    local early, mine = {}, UnitLevel("player")
+    for key, spell in pairs(data.spells or {}) do
+        local level = C_Spell.GetSpellLevelLearned and C_Spell.GetSpellLevelLearned(spell.id)
+        if type(level) == "number" and mine and level > mine then
+            if ns.IsKnown(spell.id) then
+                early[#early + 1] = key .. " (" .. level .. ")"
+            end
+            -- Which check takes a spell of a higher level as known.
+            local sources = ns.KnownSources(spell.id)
+            if sources:find("true", 1, true) or sources:find("book %d") or sources:find("name %d") then
+                Add("above level " .. key, sources)
+            end
+        end
+    end
+    table.sort(early)
+    Add("known above your level", #early > 0 and table.concat(early, ", ") or "none")
     local shown = 0
     for key, spell in pairs(data.spells or {}) do
         if shown < 4 and not spell.talent and not ns.IsKnown(spell.id) and C_Spell.GetSpellLevelLearned then
@@ -173,11 +202,9 @@ local function Create()
     frame:EnableMouse(true)
     tinsert(UISpecialFrames, "RoleBindCheckFrame") -- Esc closes it
     UI.Skin(frame, UI.C_WINDOW, UI.C_EDGE_STRONG)
-    local title = UI.Text(frame, "GameFontNormalLarge", UI.C_GOLD)
-    title:SetPoint("TOPLEFT", 16, -12)
-    title:SetText(L["RoleBind check"])
+    UI.Header(frame, L["RoleBind check"])
     local hint = UI.Text(frame, "GameFontHighlightSmall", UI.C_MUTED)
-    hint:SetPoint("TOPLEFT", 16, -36)
+    hint:SetPoint("TOPLEFT", 16, -(UI.HEADER + 10))
     hint:SetText(L["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."])
     local close = UI.FlatButton(frame, 100, L["Close"], function() frame:Hide() end)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
@@ -186,7 +213,7 @@ local function Create()
     frame.box:SetMultiLine(true)
     frame.box:SetAutoFocus(false)
     frame.box:SetFontObject("GameFontHighlightSmall")
-    frame.box:SetPoint("TOPLEFT", 16, -58)
+    frame.box:SetPoint("TOPLEFT", 16, -(UI.HEADER + 32))
     frame.box:SetWidth(608)
     frame.box:SetScript("OnEscapePressed", frame.box.ClearFocus)
     -- A focused edit box swallows every key: never keep it into a fight.

@@ -46,6 +46,8 @@ ns.LOCALES.esES = {
     ["role.extra_13"] = "Libre 13",
     ["role.extra_14"] = "Libre 14",
     ["role.extra_15"] = "Libre 15",
+    ["role.zoom_in"] = "Zoom +",
+    ["role.zoom_out"] = "Zoom -",
 
     ["desc.interrupt"] = "Corta el lanzamiento del enemigo.",
     ["desc.stun_main"] = "Tu aturdimiento principal.",
@@ -81,6 +83,10 @@ ns.LOCALES.esES = {
     ["desc.extra_13"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
     ["desc.extra_14"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
     ["desc.extra_15"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
+    ["desc.zoom_in"] = "Acerca la cámara.",
+    ["desc.zoom_out"] = "Aleja la cámara.",
+    ["Zoom in"] = "Acercar cámara",
+    ["Zoom out"] = "Alejar cámara",
 
     ["gear.dagger"] = "Daga en la mano principal",
     ["gear.shield"] = "Escudo equipado",
@@ -93,6 +99,7 @@ ns.LOCALES.esES = {
     ["target.default"] = "normal",
     ["target.player"] = "yo",
     ["target.focus"] = "foco",
+    ["target.mouseover"] = "bajo el cursor",
 
     -- Tabs and shared controls
     ["Keyboard"] = "Teclado",
@@ -117,11 +124,11 @@ ns.LOCALES.esES = {
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Qué grupo se dibuja a la izquierda. El ratón primero va mejor para zurdos.",
     ["Second layer"] = "Segunda capa",
-    ["The modifier of the second set of keys (free slots 7 to 15 and the mount). Changing it moves those keys to the new one."] =
-        "El modificador del segundo juego de teclas (huecos libres 7 a 15 y la montura). Al cambiarlo, esas teclas pasan al nuevo.",
+    ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one."] =
+        "El modificador del segundo juego de teclas (huecos libres 9 a 15 y la montura). Al cambiarlo, esas teclas pasan al nuevo.",
     ["Modifier keys"] = "Teclas modificadoras",
-    ["Which modifiers get a small cell on the overlay. A cell lights up while you hold the key and when the recommended spell needs it."] =
-        "Qué modificadores tienen una casilla pequeña en el visor. La casilla se enciende mientras mantienes la tecla y cuando el hechizo recomendado la necesita.",
+    ["Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it."] =
+        "Qué modificadores tienen casilla en el visor. Se enciende al mantenerlo y cuando el hechizo recomendado lo pide.",
     ["Movement keys"] = "Teclas de movimiento",
     ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
         "Dibuja tus teclas de movimiento en el visor como casillas vacías y tenues, para ver dónde descansa la mano.",
@@ -137,8 +144,8 @@ ns.LOCALES.esES = {
     ["Left-click opens this window; right-click shows or hides the overlay."] =
         "Clic izquierdo abre esta ventana; clic derecho muestra u oculta el visor.",
     ["Key template"] = "Plantilla de teclas",
-    ["Puts every role back on its default key, for all characters. Your own layout is lost."] =
-        "Devuelve cada rol a su tecla por defecto, en todos los personajes. Se pierde tu distribución.",
+    ["Puts every role back on its default key, for all characters. Undo brings your layout back."] =
+        "Devuelve cada rol a su tecla por defecto, en todos los personajes. Deshacer recupera tu distribución.",
     ["On"] = "Encendido",
     ["Off"] = "Apagado",
     ["Shown"] = "Visible",
@@ -159,11 +166,29 @@ ns.LOCALES.esES = {
     ["Right-click: overlay on or off"] = "Clic derecho: mostrar u ocultar el visor",
     ["Drag: move around the minimap"] = "Arrastrar: mover alrededor del minimapa",
     ["Role on another layer"] = "Con rol en otra capa",
+    ["An overlay on screen shows what each key casts. Drag its \"RoleBind\" label to move it."] =
+        "Un visor en pantalla enseña qué lanza cada tecla. Arrastra su etiqueta \"RoleBind\" para moverlo.",
+    ["Holding %s gives a second set of keys. The General tab can move it to another modifier."] =
+        "Manteniendo %s hay un segundo juego de teclas. La pestaña General lo cambia a otro modificador.",
+    ["A key RoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."] =
+        "Una tecla que RoleBind usa hace solo lo que enseña el visor: nada mientras su rol no tenga hechizo en este personaje, y nada con un modificador en el que no tenga hechizo.",
+    ["Your own game keybinds on those keys do nothing while RoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."] =
+        "Tus atajos del juego en esas teclas no hacen nada mientras RoleBind está encendido. La pestaña General los lista, y \"Teclas vacías\" ahí te los devuelve.",
+    ["Empty keys"] = "Teclas vacías",
+    ["Where the overlay shows a used key empty, it does nothing. Left to the game, your own keybind or the key's plain spell runs there."] =
+        "Donde el visor enseña vacía una tecla usada, no hace nada. Dejadas al juego, ahí actúa tu atajo o el hechizo de la tecla sola.",
+    ["Left to the game"] = "Dejadas al juego",
+    ["Do nothing"] = "No hacen nada",
+    ["Keys with the overlay"] = "Teclas con el visor",
+    ["On, hiding the overlay also turns RoleBind's keys off on that character, and showing it turns them on again."] =
+        "Encendido, ocultar el visor apaga también las teclas de RoleBind en ese personaje, y enseñarlo las vuelve a encender.",
+    ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
+        "Este ratón necesita que asignes antes algunos botones en su programa: la pestaña Ratón dice cuáles.",
     ["Undo"] = "Deshacer",
     ["Also on: %s"] = "También en: %s",
     ["Now casts: %s"] = "Ahora lanza: %s",
     ["RoleBind: the second layer is now on %s."] = "RoleBind: la segunda capa está ahora en %s.",
-    ["Layer:"] = "Capa:",
+    ["Modifier:"] = "Modificador:",
     ["Rotation"] = "Rotación",
     ["Reaction"] = "Reacción",
     ["Defense and utility"] = "Defensa y utilidad",
@@ -174,9 +199,20 @@ ns.LOCALES.esES = {
     ["%s is not assigned on this layer. Select a key, then choose it."] =
         "%s no está asignado en esta capa. Selecciona una tecla y luego elígelo.",
     ["Select a key or a mouse button."] = "Selecciona una tecla o un botón del ratón.",
-    ["Select a key, then choose its role below. With none selected, a role shows where it is."] =
-        "Selecciona una tecla y elige su rol abajo. Sin ninguna seleccionada, un rol enseña dónde está.",
-    ["None"] = "Ninguna",
+    ["Select a key and choose its role below, or drag a spell or an item onto a key."] =
+        "Selecciona una tecla y elige su rol abajo, o arrastra a una tecla un hechizo o un objeto.",
+    ["That key cannot be used: pick another one."] =
+        "Esa tecla no se puede usar: elige otra.",
+    ["Done: %s now casts it, on this character only. Change it again in the Roles tab."] =
+        "Hecho: %s lanza eso ahora, solo en este personaje. Se cambia otra vez en la pestaña Roles.",
+    ["No free slot is left for this key. Empty one in the Roles tab, or give the key a role first."] =
+        "No queda ningún hueco libre para esta tecla. Vacía uno en la pestaña Roles, o dale antes un rol a la tecla.",
+    ["To make this key cast something else, drag onto it a spell from your spellbook, an item from your bags or one you have equipped (a trinket)."] =
+        "Para que esta tecla lance otra cosa, arrastra hasta ella un hechizo del libro, un objeto de la bolsa o uno que lleves equipado (un abalorio).",
+    ["Choose what it casts..."] = "Elegir qué lanza...",
+    ["No modifier"] = "Sin modificador",
+    ["Rank: %s"] = "Rango: %s",
+    ["highest (%d)"] = "el más alto (%d)",
     ["Target: %s"] = "Objetivo: %s",
     ["Calibrate keys"] = "Calibrar teclas",
     ["Keyboard: %s"] = "Teclado: %s",
@@ -192,7 +228,7 @@ ns.LOCALES.esES = {
     -- Legend and tooltips
     ["Assigned"] = "Asignada",
     ["Role without a spell"] = "Rol sin hechizo",
-    ["Free"] = "Libre",
+    ["Unassigned"] = "Sin asignar",
     ["Key name unknown (calibrate it)"] = "Tecla sin nombre conocido (calíbrala)",
     ["Unused button"] = "Botón sin uso",
     ["Needs %s assigned in the mouse software"] = "Hay que asignarle %s en el software del ratón",
@@ -242,6 +278,9 @@ ns.LOCALES.esES = {
     ["Chained spells"] = "Hechizos encadenados",
     ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
         "Una tecla puede lanzar antes del suyo un hechizo que va fuera del cooldown global (Judgement antes de Holy Strike). Apagado, cada uno tiene su tecla.",
+    ["Chat messages"] = "Mensajes en el chat",
+    ["RoleBind's own notices in the chat: a key that casts another spell, roles without a key, confirmations. Errors always show."] =
+        "Los avisos de RoleBind en el chat: una tecla que lanza otro hechizo, roles sin tecla, confirmaciones. Los errores salen siempre.",
     ["Upcoming spells"] = "Próximos hechizos",
     ["The Roles tab says which spell takes a role over next and at what level."] =
         "La pestaña Roles dice qué hechizo ocupará un rol y a qué nivel.",
@@ -251,26 +290,26 @@ ns.LOCALES.esES = {
         "Por defecto en la clase (gana el primero que conozcas; gris = no lo conoces):",
     ["in stealth"] = "en sigilo",
     ["This class has no default for this role."] = "Esta clase no tiene valor por defecto para este rol.",
-    ["Use another spell (click one):"] = "Usar otro hechizo (pulsa uno):",
+    ["Use another spell on this character (click one):"] = "Usar otro hechizo en este personaje (pulsa uno):",
     ["Or drop a spell or an item here."] =
         "O suelta aquí un hechizo u objeto.",
     ["Back to class default"] = "Volver al valor de la clase",
     ["Your macro"] = "Tu macro",
     ["Save macro"] = "Guardar macro",
-    ["Macro for this key (yours):"] = "Macro de esta tecla (tuya):",
-    ["Macro for this key (written by RoleBind; edit it to make it yours):"] =
-        "Macro de esta tecla (escrita por RoleBind; edítala para hacerla tuya):",
+    ["Macro for this role, this character only (yours):"] = "Macro de este rol, solo este personaje (tuya):",
+    ["Macro for this role, this character only (written by RoleBind; edit it to make it yours):"] =
+        "Macro de este rol, solo este personaje (escrita por RoleBind; edítala para hacerla tuya):",
     ["Your macro replaces everything RoleBind writes for this role. Up to 255 characters."] =
         "Tu macro sustituye todo lo que RoleBind escribe para este rol. Hasta 255 caracteres.",
     ["* = your own choice for this character"] = "* = elección tuya para este personaje",
 
     -- Share tab
-    ["Export writes the whole template as one line: copy it with Ctrl+C (Cmd+C on macOS)."] =
-        "Exportar escribe toda la plantilla en una línea: cópiala con Ctrl+C (Cmd+C en macOS).",
-    ["To import, paste a line here and press Import. It replaces the whole template."] =
-        "Para importar, pega una línea aquí y pulsa Importar. Sustituye toda la plantilla.",
-    ["Only the template travels: calibration and character choices do not."] =
-        "Solo viaja la plantilla: la calibración y las elecciones del personaje no.",
+    ["1. Press Export and copy the text with Ctrl+C (Cmd+C on macOS)."] =
+        "1. Pulsa Exportar y copia el texto con Ctrl+C (Cmd+C en macOS).",
+    ["2. Whoever receives it pastes it here and presses Import. It replaces their whole key layout."] =
+        "2. Quien lo reciba lo pega aquí y pulsa Importar. Sustituye toda su distribución de teclas.",
+    ["What travels: which role is on each key. What does not: chosen spells, macros, calibration and the overlay look."] =
+        "Qué viaja: qué rol hay en cada tecla. Qué no: hechizos elegidos, macros, calibración y aspecto del visor.",
     ["Export"] = "Exportar",
     ["Import"] = "Importar",
     ["RoleBind: imported %d entries."] = "RoleBind: %d entradas importadas.",
@@ -300,27 +339,28 @@ ns.LOCALES.esES = {
     ["Only in combat"] = "Solo en combate",
     ["Hides the overlay until a fight starts, and again when it ends."] =
         "Oculta el visor hasta que empieza un combate y lo vuelve a ocultar al terminar.",
-    ["Editing: all characters"] = "Editando: todos los personajes",
-    ["Editing: this character"] = "Editando: este personaje",
+    ["Changes for:"] = "Cambios para:",
+    ["All characters"] = "Todos los personajes",
+    ["This character"] = "Este personaje",
     ["Discard differences (%d)"] = "Descartar diferencias (%d)",
     ["Changed on this character"] = "Cambiada en este personaje",
     ["Changed on this character. Account: %s."] = "Cambiada en este personaje. Cuenta: %s.",
     ["nothing"] = "nada",
     ["Use the account key"] = "Usar la tecla de la cuenta",
-    ["In the game: %s"] = "En el juego: %s",
+    ["In the game: %s (covered while RoleBind uses this key)"] = "En el juego: %s (tapado mientras RoleBind use esta tecla)",
     ["This character keeps its own key here; the change applies to the others."] =
         "Este personaje conserva su propia tecla aquí; el cambio se aplica a los demás.",
-    ["Restore previous layout"] = "Restaurar plantilla anterior",
+    ["Undo last key change"] = "Deshacer último cambio de teclas",
     ["RoleBind: previous layout restored. Press the button again to go back."] =
         "RoleBind: plantilla anterior restaurada. Vuelve a pulsar el botón para deshacerlo.",
-    ["You can undo this in the Share tab (Restore previous layout)."] =
-        "Puedes deshacerlo en la pestaña Compartir (Restaurar plantilla anterior).",
+    ["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."] =
+        "Se puede deshacer con Deshacer, en las pestañas Teclado, Ratón y Compartir.",
     ["This character still has its own key changes on top of it (%d)."] =
         "Este personaje aún tiene cambios propios de teclas encima (%d).",
     ["Export includes this character's own key changes. Import replaces the account layout only."] =
         "Exportar incluye los cambios de teclas propios de este personaje. Importar solo sustituye la plantilla de la cuenta.",
-    ["Import, reset to default and discarding differences can be undone with Restore previous layout."] =
-        "Importar, restablecer la plantilla y descartar diferencias se pueden deshacer con Restaurar plantilla anterior.",
+    ["An import can be undone with the button on the right, Undo last key change."] =
+        "Una importación se deshace con el botón de la derecha, Deshacer último cambio de teclas.",
     ["RoleBind: this character's key differences were discarded."] =
         "RoleBind: se han descartado las diferencias de teclas de este personaje.",
     ["RoleBind: key template reset to the default."] = "RoleBind: plantilla de teclas restablecida a la predeterminada.",
@@ -425,4 +465,8 @@ ns.LOCALES.esES = {
         "Color del destello",
     ["Click: choose a colour. Right-click: the default colour."] =
         "Clic: elegir un color. Clic derecho: el color por defecto.",
+    -- Titles of the General tab's cards and the help panel of the settings tabs.
+    ["Keys (whole account)"] = "Teclas (toda la cuenta)",
+    ["Addon (whole account)"] = "Addon (toda la cuenta)",
+    ["Point at a setting to read what it does."] = "Pasa el ratón por un ajuste para leer qué hace.",
 }
