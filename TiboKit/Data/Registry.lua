@@ -64,9 +64,10 @@ local function State(p, need)
 end
 
 -- Whether provider `p` (a registered one, or any table with key and Api)
--- serves `need` now.
+-- serves `need` now. (Cheap: callers ask it per item.)
 function Registry.Ok(p, need)
-    return State(p, need) == "ok"
+    local api = p.Api()
+    return api ~= nil and (not p.Has or p.Has(api, need or {})) and true or false
 end
 
 -- Provider `p`'s addon's version as its TOC gives it (also for an addon

@@ -1159,3 +1159,62 @@ dump.route
   L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
 scan kept true
 == Auctionator callers ForeverGearRoute
+== cache keys: session 2
+scan 60001|4.2.1|2.0.3|1.16.0|true|true|true
+sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.12.0|60001|light
+== addons: Forever Leveling BiS and Dungeon Journal only
+bis ok 1.12.0 false has=true
+questie absent nil true has=false
+journal ok 2.0.3 false has=true
+skillup disabled 1.16.0 true has=false
+auctionator absent nil true has=false
+== run: BiS and Dungeon Journal only, auction house on
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until nil | {level=19,owned=true,type="owned",where="bags"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"}
+L52 HEAD/1 1105 30 <- 2001 5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default none
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems "missing"
+dump.dungeonJournal true
+dump.skillUp false
+dump.sources {crafted=0,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 7
+dump.judged 7
+dump.wearable 5
+dump.loading 0
+dump.setAside 0
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: absent nil
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: disabled 1.16.0
+  Auctionator: absent nil
+dump.vendorKinds {}
+dump.vendorSample
+dump.setAsideSample
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Worn Cap (2001) 5.0 | dungeon L52 Emperor | until nil
+== cache keys: BiS and Dungeon Journal only
+scan 60001|?|2.0.3|1.16.0|false|true|false
+sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.12.0|60001|light

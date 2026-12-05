@@ -349,4 +349,34 @@ for caller in pairs(Fake.callers) do callers[#callers + 1] = caller end
 table.sort(callers)
 P("== Auctionator callers", table.concat(callers, ", "))
 
+---------------------------------------------------------------- a working run with some addons absent
+
+-- The keys the saved caches are kept under: a change to them makes every
+-- player's caches start over.
+local function Keys(db, title)
+    P("== cache keys: " .. title)
+    local cache = db.cache or {}
+    P("scan", cache.scan and cache.scan.key)
+    local names = {}
+    for name in pairs(cache.scores or {}) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local lines = {}
+        for key in pairs(cache.scores[name]) do lines[#lines + 1] = key end
+        table.sort(lines, function(a, b) return tostring(a) < tostring(b) end)
+        for _, key in ipairs(lines) do P("sig", name, key, cache.scores[name][key].sig) end
+    end
+end
+Keys(saved, "session 2")
+
+Fake.Unload()
+Auctionator, SkillUpForever = nil, nil
+ItemDB, QuestDB, NpcDB, LibQuestieDB = nil, nil, nil, nil
+Fake.addons.QuestieDB, Fake.addons.Auctionator = nil, nil
+ns = Load(nil)
+ns.db.auction = true
+Addons(ns, "Forever Leveling BiS and Dungeon Journal only")
+Run(ns, "run: BiS and Dungeon Journal only, auction house on")
+Keys(ns.db, "BiS and Dungeon Journal only")
+
 io.write(table.concat(out, "\n"), "\n")

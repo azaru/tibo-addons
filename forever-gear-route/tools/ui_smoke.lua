@@ -3,7 +3,8 @@
 -- opens the window and its settings, runs the slash commands and fires every
 -- script of every frame. Exits non-zero if anything raised an error.
 -- Usage (from forever-gear-route/, needs LuaJIT or Lua 5.1):
---   luajit tools/ui_smoke.lua
+--   luajit tools/ui_smoke.lua        (every addon it reads there)
+--   luajit tools/ui_smoke.lua few    (only Forever Leveling BiS and QuestieDB)
 -- License: GPL-3.0-or-later.
 
 local function Read(path)
@@ -16,11 +17,17 @@ end
 -- The mock is the part of the preview tool before it loads TiboKit and RoleBind.
 local preview = Read("../keybindings/tools/preview.lua")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
+local few = arg and arg[1] == "few"
 arg = { [0] = arg and arg[0], ".", "enUS", "WARRIOR" } -- (the mock reads its locale and class from arg)
 assert(loadstring(preview:sub(1, cut), "=mock"))()
 
 local Fake = dofile("tools/fakes.lua")
-Fake.All()
+if few then
+    Fake.Questie()
+    Fake.BiS()
+else
+    Fake.All()
+end
 
 -- Every frame made, and the events each registers.
 local frames = {}
@@ -172,4 +179,4 @@ FireAll("vetoed list")
 Pump()
 Check("the end")
 
-io.write(("ui_smoke: ok, %d frames, %d scripts fired\n"):format(#frames, fired))
+io.write(("ui_smoke%s: ok, %d frames, %d scripts fired\n"):format(few and " few" or "", #frames, fired))
