@@ -15,8 +15,25 @@ end
 -- The widget mock: Widget(kind, parent, layer) and the list of every widget made.
 local preview = Read("../keybindings/tools/preview.lua")
 local cut = assert(preview:find("\n-- Stand-in for the game API", 1, true), "mock marker not found")
-local Widget, all = assert(loadstring(preview:sub(1, cut) .. "\nreturn Widget, all", "=mock"))()
-S.Widget, S.all = Widget, all
+local Base, all = assert(loadstring(preview:sub(1, cut) .. "\nreturn Widget, all", "=mock"))()
+S.all = all
+-- S.extras: methods that take the mock's place (ui_smoke.lua adds its own), on every widget, textures and font
+-- strings included.
+local Widget
+S.extras = {
+  CreateTexture = function(s, _, layer) return Widget("Texture", s, layer) end,
+  CreateFontString = function(s, _, layer, font)
+    local f = Widget("FontString", s, layer)
+    f._font = font
+    return f
+  end,
+}
+function Widget(kind, parent, layer)
+  local w = Base(kind, parent, layer)
+  local mock = getmetatable(w).__index
+  return setmetatable(w, { __index = function(t, k) return S.extras[k] or mock(t, k) end })
+end
+S.Widget = Widget
 
 -- Frames remember the events they register, so an event goes only to them.
 UIParent = Widget("Frame")
