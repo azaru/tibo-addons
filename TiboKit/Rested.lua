@@ -149,10 +149,11 @@ end
 -- The window -----------------------------------------------------------------
 
 local WIDTH, HEADER, ROW, MAX_ROWS = 760, 52, 18, 14
+local PAD = 34 -- above and below the list, with 2px to spare so no scroll bar shows when every line fits
 local frame
 
 local function CreateWindow()
-    frame = Kit.Window("TiboKitRestedFrame", WIDTH, HEADER + 32 + ROW)
+    frame = Kit.Window("TiboKitRestedFrame", WIDTH, HEADER + PAD + ROW)
     frame:Hide()
     Kit.Header(frame, "Rested XP", "Interface\\Icons\\Spell_Nature_Sleep", HEADER)
     local close = FlatButton(frame, 26, "X", function() frame:Hide() end, "danger")
@@ -186,7 +187,7 @@ function Kit.ShowRested()
     for index = #lines + 1, #frame.lines do
         frame.lines[index]:Hide()
     end
-    frame:SetHeight(HEADER + 32 + math.max(1, math.min(MAX_ROWS, #lines)) * ROW)
+    frame:SetHeight(HEADER + PAD + math.max(1, math.min(MAX_ROWS, #lines)) * ROW)
     frame.list:Fit(#lines * ROW)
     frame:Show()
 end
