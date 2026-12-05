@@ -1,0 +1,228 @@
+-- TiboKit rested XP: every character's on the account, recorded while each
+-- plays, and /tibo rested, a window with a line per character on this realm
+-- and faction.
+-- License: GPL-3.0-or-later.
+local Kit = TiboKit
+local Text, FlatButton = Kit.Text, Kit.FlatButton
+
+-- Account-wide, in TiboKitDB (the kit's SavedVariables):
+--   characters["realm-faction"][name] = { class = "MAGE", rested = ... }
+--   wellRested = the Well Rested rank, 1 to 5 (nil: none)
+-- rested is { xp, bar (the level's XP), level, resting, at (time()) }, or
+-- { max = true } at the top level. It's saved while you play (at logout the
+-- game no longer says: no XP bar), so other characters' can be worked out.
+-- Characters on another realm or faction are kept but not listed.
+local db, myName
+
+local function Characters()
+    local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
+    db.characters[key] = db.characters[key] or {}
+    return db.characters[key]
+end
+
+-- ONE-TIME IMPORT FROM PROFIT -------------------------------------------------
+-- Profit kept rested XP before the kit did, in ProfitDB.characters (same
+-- buckets, same `class` and `rested`) and ProfitDB.wellRested. Copies, once,
+-- the characters the kit doesn't know yet and the rank, so no alt's reading
+-- is lost. ProfitDB is only read. Delete this function and its call once
+-- every account has run it.
+local function ImportFromProfit()
+    local profit = type(ProfitDB) == "table" and ProfitDB or nil
+    if db.importedProfit or not (profit and type(profit.characters) == "table") then
+        return
+    end
+    for key, roster in pairs(profit.characters) do
+        if type(key) == "string" and type(roster) == "table" then
+            local mine = db.characters[key] or {}
+            for name, entry in pairs(roster) do
+                if type(name) == "string" and type(entry) == "table" and not mine[name] then
+                    local r, copy = entry.rested, nil
+                    if type(r) == "table" then
+                        copy = { xp = r.xp, bar = r.bar, level = r.level, resting = r.resting, at = r.at, max = r.max }
+                    end
+                    mine[name] = { class = type(entry.class) == "string" and entry.class or nil, rested = copy }
+                end
+            end
+            if next(mine) then
+                db.characters[key] = mine
+            end
+        end
+    end
+    local rank = profit.wellRested
+    if db.wellRested == nil and type(rank) == "number" and rank >= 1 and rank <= 5 and rank % 1 == 0 then
+        db.wellRested = rank
+    end
+    db.importedProfit = true
+end
+-- END OF THE IMPORT FROM PROFIT -----------------------------------------------
+
+-- It caps at a level and a half and grows 5% of a level per 8 hours resting
+-- (an inn or a city), a quarter of that elsewhere. The Legacy perk Well
+-- Rested adds 4% to both per rank (up to 5); the game doesn't tell addons
+-- the rank, so it's set by hand, once for every character.
+local RESTED_CAP, RESTED_PER_HOUR, WELL_RESTED, WELL_RESTED_RANKS = 1.5, 0.05 / 8, 0.04, 5
+local function ScanRested()
+    local me = db and myName and Characters()[myName]
+    if not (me and GetXPExhaustion and UnitXPMax and IsResting) then
+        return
+    end
+    if UnitClass then
+        me.class = select(2, UnitClass("player")) or me.class -- for its color in the list
+    end
+    local bar = UnitXPMax("player")
+    if not bar or bar <= 0 then
+        return -- not loaded yet, or logging out: keep the last reading
+    end
+    if GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() then
+        me.rested = { max = true }
+        return
+    end
+    me.rested = { xp = GetXPExhaustion() or 0, bar = bar, level = UnitLevel("player"),
+        resting = IsResting() and true or false, at = time() }
+end
+
+-- Sets the Well Rested rank (0 to 5) for every character; false when it
+-- isn't one, or before login.
+function Kit.SetWellRested(rank)
+    if not (db and rank and rank >= 0 and rank <= WELL_RESTED_RANKS and rank % 1 == 0) then
+        return false
+    end
+    db.wellRested = rank > 0 and rank or nil
+    return true
+end
+
+-- A line per character on this realm and faction, in color: its name in its
+-- class color, a bar of how full its rested XP is now (others' worked out
+-- since they logged out), and the days until it's full. Empty before login.
+local GREY, GREEN, YELLOW, ORANGE, WHITE = "ffa0a0a0", "ff40c040", "ffffd100", "ffff8040", "ffffffff"
+local function Paint(color, text) return "|c" .. color .. text .. "|r" end
+local function Bar(share) -- ten marks, the full ones green
+    local full = math.floor(share * 10 + 0.5)
+    return Paint(GREY, "[") .. Paint(GREEN, string.rep("||", full)) .. Paint(GREY, string.rep("||", 10 - full) .. "]")
+end
+function Kit.RestedLines()
+    if not (db and myName) then
+        return {}
+    end
+    ScanRested()
+    local names, lines = {}, {}
+    if (db.wellRested or 0) > 0 then
+        lines[1] = Paint(GREY, "With Well Rested rank " .. db.wellRested .. " (set with /tibo rested <0-5>)")
+    end
+    local characters = Characters()
+    for name in pairs(characters) do
+        names[#names + 1] = name
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local entry, line = characters[name], nil
+        local r, well = entry.rested, db.wellRested or 0
+        if not r or not r.max and not (r.bar and r.bar > 0) then
+            line = Paint(GREY, "no data yet: log in on it once")
+        elseif r.max then
+            line = Paint(GREY, "top level, no rested XP")
+        else
+            local bonus = 1 + well * WELL_RESTED
+            local cap, rate = r.bar * RESTED_CAP * bonus, r.bar * RESTED_PER_HOUR * bonus
+            local xp = math.min(cap, r.xp + (time() - r.at) / 3600 * rate * (r.resting and 1 or 0.25))
+            local days, share = (cap - xp) / rate / 24, xp / cap
+            local where = name == myName and (r.resting and "resting" or "not resting")
+                or (r.resting and "logged out resting" or "logged out away from an inn")
+            line = string.format("%s %s %s %s ", Paint(GREY, "level " .. r.level), Bar(share),
+                Paint(share >= 1 and GREEN or share >= 0.5 and YELLOW or WHITE, string.format("%.0f%%", share * 100)),
+                Paint(GREY, string.format("(%.1f levels, %d / %d)", xp / r.bar, math.floor(xp), math.floor(cap))))
+            if xp >= cap then
+                line = line .. Paint(GREEN, "full")
+            elseif r.resting then
+                line = line .. string.format("full in %s %s", Paint(WHITE, string.format("%.1f days", days)), Paint(GREEN, where))
+            else
+                line = line .. string.format("full in %s %s%s", Paint(WHITE, string.format("%.1f days", days * 4)),
+                    Paint(ORANGE, where), Paint(GREY, string.format(" (%.1f in an inn)", days)))
+            end
+        end
+        local color = entry.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.class]
+        lines[#lines + 1] = (color and color.colorStr and Paint(color.colorStr, name) or name) .. ": " .. line
+    end
+    return lines
+end
+
+-- The window -----------------------------------------------------------------
+
+local WIDTH, HEADER, ROW, MAX_ROWS = 760, 52, 18, 14
+local PAD = 34 -- above and below the list, with 2px to spare so no scroll bar shows when every line fits
+local frame
+
+local function CreateWindow()
+    frame = Kit.Window("TiboKitRestedFrame", WIDTH, HEADER + PAD + ROW)
+    frame:Hide()
+    Kit.Header(frame, "Rested XP", "Interface\\Icons\\Spell_Nature_Sleep", HEADER)
+    local close = FlatButton(frame, 26, "X", function() frame:Hide() end, "danger")
+    close:SetPoint("TOPRIGHT", -14, -14)
+    frame.list = Kit.Scroll(frame, ROW * 3)
+    frame.list:SetPoint("TOPLEFT", 20, -(HEADER + 16))
+    frame.list:SetPoint("BOTTOMRIGHT", -30, 16)
+    frame.list.content:SetWidth(WIDTH - 50)
+    frame.lines = {}
+end
+
+-- Opens the window (or refreshes it when open) with Kit.RestedLines().
+function Kit.ShowRested()
+    if not frame then
+        CreateWindow()
+    end
+    local lines = Kit.RestedLines()
+    for index, text in ipairs(lines) do
+        local line = frame.lines[index]
+        if not line then
+            line = Text(frame.list.content)
+            line:SetPoint("TOPLEFT", 0, -(index - 1) * ROW)
+            line:SetWidth(WIDTH - 50)
+            line:SetJustifyH("LEFT")
+            line:SetWordWrap(false)
+            frame.lines[index] = line
+        end
+        line:SetText(text)
+        line:Show()
+    end
+    for index = #lines + 1, #frame.lines do
+        frame.lines[index]:Hide()
+    end
+    frame:SetHeight(HEADER + PAD + math.max(1, math.min(MAX_ROWS, #lines)) * ROW)
+    frame.list:Fit(#lines * ROW)
+    frame:Show()
+end
+
+Kit.AddCommand("rested", "[0-5]", "every character's rested XP and when it's full; a number sets your Well Rested rank (Legacy)",
+    function(rest)
+        if rest ~= "" and not Kit.SetWellRested(tonumber(rest)) then
+            print("TiboKit: /tibo rested <0-5> sets your Well Rested rank (the Legacy perk) for every character")
+            return
+        end
+        Kit.ShowRested()
+    end)
+
+-- Recording ------------------------------------------------------------------
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_LOGOUT")
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING", "UPDATE_EXHAUSTION", "PLAYER_XP_UPDATE",
+    "PLAYER_LEVEL_UP" }) do
+    pcall(events.RegisterEvent, events, event) -- not every client has every event
+end
+events:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_LOGIN" then
+        -- Every addon's SavedVariables are loaded by now.
+        TiboKitDB = type(TiboKitDB) == "table" and TiboKitDB or {}
+        db = TiboKitDB
+        db.characters = db.characters or {}
+        ImportFromProfit() -- first: it only adds characters the kit doesn't know
+        myName = GetUnitName and GetUnitName("player") or UnitName("player")
+        local characters = Characters()
+        characters[myName] = characters[myName] or {}
+        ScanRested()
+    elseif event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_UPDATE_RESTING"
+        or event == "UPDATE_EXHAUSTION" or event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP" then
+        ScanRested()
+    end
+end)
