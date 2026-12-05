@@ -2,18 +2,18 @@
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
+local Kit = TiboKit
 local UI = ns.UI
-local AREA_W, C_EDGE, C_EDGE_STRONG, C_EMPTY = UI.AREA_W, UI.C_EDGE, UI.C_EDGE_STRONG, UI.C_EMPTY
-local C_GOLD, C_HEADER, C_MUTED, C_WINDOW, HEADER = UI.C_GOLD, UI.C_HEADER, UI.C_MUTED, UI.C_WINDOW, UI.HEADER
+local AREA_W, C_GOLD, C_MUTED, HEADER = UI.AREA_W, UI.C_GOLD, UI.C_MUTED, UI.HEADER
 local HEIGHT, UNIT, WIDTH = UI.HEIGHT, UI.UNIT, UI.WIDTH
-local C_TEXT, FOOTER = UI.C_TEXT, UI.FOOTER
+local FOOTER = UI.FOOTER
 local chips, detail, layerButtons, pages = UI.chips, UI.detail, UI.layerButtons, UI.pages
 local settingRows, tabButtons = UI.settingRows, UI.tabButtons
-local Color, CreateBindBar, CreateGeneralPage = UI.Color, UI.CreateBindBar, UI.CreateGeneralPage
+local CreateBindBar, CreateGeneralPage = UI.CreateBindBar, UI.CreateGeneralPage
 local CreateInspector, CreateKeyboardPage = UI.CreateInspector, UI.CreateKeyboardPage
 local CreateMousePage, CreateRolesPage = UI.CreateMousePage, UI.CreateRolesPage
 local CreateSharePage, FindEntry, FlatButton = UI.CreateSharePage, UI.FindEntry, UI.FlatButton
-local SetState, Skin, SlotOf = UI.SetState, UI.Skin, UI.SlotOf
+local SetState, SlotOf = UI.SetState, UI.SlotOf
 local StopCalibration, Text, UpdateDiagramButton = UI.StopCalibration, UI.Text, UI.UpdateDiagramButton
 local UpdateInspector, UpdateMouse, UpdateRolesPage = UI.UpdateInspector, UI.UpdateMouse, UI.UpdateRolesPage
 
@@ -121,89 +121,25 @@ end
 
 UI.Refresh = Refresh
 
--- A tab of the header: gold with a line under it when it is the one shown,
--- white under the mouse, grey otherwise.
-function UI.PaintTab(button, hover)
-    local color = button.on and C_GOLD or hover and C_TEXT or C_MUTED
-    button.text:SetTextColor(color[1], color[2], color[3])
-    SetShown(button.underline, button.on)
-end
+UI.PaintTab = Kit.PaintTab
 
--- The header of a window: a bar a little lighter at the top, the key icon
--- and a gold title. Shared with the welcome panel and the check box.
+-- The header of a window: TiboKit's, with the key icon of the minimap
+-- button. Shared with the welcome panel and the check box.
 function UI.Header(frame, text)
-    UI.Shadow(frame, 6)
-    local header = frame:CreateTexture(nil, "BORDER")
-    Color(header, C_HEADER)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(HEADER - 1)
-    UI.Fade(frame, "ARTWORK", 1, 24, UI.C_WHITE, 0.05, 0, 1)
-    local accent = frame:CreateTexture(nil, "OVERLAY")
-    Color(accent, C_GOLD, 0.9)
-    accent:SetPoint("TOPLEFT", 1, -1)
-    accent:SetPoint("TOPRIGHT", -1, -1)
-    accent:SetHeight(1)
-    local rule = frame:CreateTexture(nil, "ARTWORK")
-    Color(rule, C_EDGE)
-    rule:SetPoint("TOPLEFT", 1, -HEADER)
-    rule:SetPoint("TOPRIGHT", -1, -HEADER)
-    rule:SetHeight(1)
-
-    -- The same key icon as the minimap button, in a thin gold frame.
-    local rim = frame:CreateTexture(nil, "ARTWORK")
-    Color(rim, C_GOLD, 0.55)
-    rim:SetSize(28, 28)
-    rim:SetPoint("TOPLEFT", 18, -12)
-    local icon = frame:CreateTexture(nil, "OVERLAY")
-    icon:SetTexture("Interface\\Icons\\INV_Misc_Key_03")
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    icon:SetPoint("TOPLEFT", rim, "TOPLEFT", 1, -1)
-    icon:SetPoint("BOTTOMRIGHT", rim, "BOTTOMRIGHT", -1, 1)
-
-    local title = Text(frame, "GameFontNormalLarge", C_GOLD, 17)
-    title:SetPoint("LEFT", rim, "RIGHT", 10, 0)
-    title:SetText(text)
-    return title
+    return Kit.Header(frame, text, "Interface\\Icons\\INV_Misc_Key_03", HEADER)
 end
 
 local function CreateUI()
-    local frame = CreateFrame("Frame", "RoleBindFrame", UIParent)
+    -- Movable, closed by Esc, fades in; the spellbook and bags can sit on
+    -- top, to drag spells and items into the Roles tab.
+    local frame = Kit.Window("RoleBindFrame", WIDTH, HEIGHT)
     UI.frame = frame
-    frame:SetSize(WIDTH, HEIGHT)
-    frame:SetPoint("CENTER")
-    -- Not DIALOG: the spellbook and bags must be able to sit on top, to drag
-    -- spells and items into the Roles tab.
-    -- SetToplevel is in Blizzard's frame API documentation for 1.60.1.
-    frame:SetFrameStrata("MEDIUM")
-    frame:SetToplevel(true)
-    frame:EnableMouse(true)
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    -- The window fades in when it opens.
-    local function FadeIn(self, delta)
-        local alpha = math.min(1, (self.fade or 0) + delta / 0.12)
-        self.fade = alpha
-        self:SetAlpha(alpha)
-        if alpha >= 1 then
-            self:SetScript("OnUpdate", nil)
-        end
-    end
-    frame:SetScript("OnShow", function(self)
-        self.fade = 0
-        self:SetAlpha(0)
-        self:SetScript("OnUpdate", FadeIn)
-    end)
     frame:SetScript("OnHide", function()
         UI.CloseMenu()
         if UI.calibrating then
             StopCalibration()
         end
     end)
-    tinsert(UISpecialFrames, "RoleBindFrame") -- Esc closes it
-    Skin(frame, C_WINDOW, C_EDGE_STRONG)
 
     -- Header bar: icon, title, tabs, close.
     local title = UI.Header(frame, "RoleBind")
@@ -224,6 +160,7 @@ local function CreateUI()
     power.tipTitle = L["Keybinds"]
     power.tipText = L["RoleBind's keys work on this character. Off gives every key back to your own bindings."]
     power.tipAnchor = "ANCHOR_BOTTOMLEFT"
+    power.onTip = UI.ShowHelp
     local powerState = Text(frame, "GameFontHighlightSmall", C_MUTED)
     powerState:SetPoint("RIGHT", power, "LEFT", -8, 0)
     local powerLabel = Text(frame, "GameFontHighlightSmall", C_MUTED)
@@ -239,21 +176,7 @@ local function CreateUI()
 
     local x = 46 + 10 + (title:GetStringWidth() or 80) + 28
     for index, name in ipairs(TABS) do
-        local button = CreateFrame("Button", nil, frame)
-        button.text = Text(button, "GameFontNormal", C_MUTED)
-        button.text:SetPoint("CENTER", 0, -1)
-        button.text:SetText(L[name])
-        local width = (button.text:GetStringWidth() or 60) + 26
-        button:SetSize(width, HEADER - 2)
-        button:SetPoint("TOPLEFT", x, -2)
-        button.underline = button:CreateTexture(nil, "OVERLAY")
-        Color(button.underline, C_GOLD)
-        button.underline:SetPoint("BOTTOMLEFT", 4, -1)
-        button.underline:SetPoint("BOTTOMRIGHT", -4, -1)
-        button.underline:SetHeight(2)
-        button:SetScript("OnClick", function() SelectTab(name) end)
-        button:SetScript("OnEnter", function(self) UI.PaintTab(self, true) end)
-        button:SetScript("OnLeave", function(self) UI.PaintTab(self, false) end)
+        local button, width = Kit.Tab(frame, L[name], x, HEADER, function() SelectTab(name) end)
         button.tabId = name
         tabButtons[index] = button
         x = x + width + 2
@@ -268,28 +191,7 @@ local function CreateUI()
 
     -- Status bar: what to do next, or the help of the control under the
     -- mouse (UI.SetStatus); on its right, the combat notice.
-    local footer = frame:CreateTexture(nil, "BORDER")
-    Color(footer, C_HEADER)
-    footer:SetPoint("BOTTOMLEFT", 1, 1)
-    footer:SetPoint("BOTTOMRIGHT", -1, 1)
-    footer:SetHeight(FOOTER - 1)
-    local footRule = frame:CreateTexture(nil, "ARTWORK")
-    Color(footRule, C_EDGE)
-    footRule:SetPoint("BOTTOMLEFT", 1, FOOTER)
-    footRule:SetPoint("BOTTOMRIGHT", -1, FOOTER)
-    footRule:SetHeight(1)
-    local dot = frame:CreateTexture(nil, "ARTWORK")
-    UI.statusDot = dot
-    Color(dot, C_GOLD)
-    dot:SetSize(4, 4)
-    dot:SetPoint("BOTTOMLEFT", 20, 12)
-    UI.combatNotice = Text(frame, "GameFontHighlightSmall", C_EMPTY)
-    UI.combatNotice:SetPoint("BOTTOMRIGHT", -20, 9)
-    UI.hintText = Text(frame, "GameFontHighlightSmall", C_MUTED)
-    UI.hintText:SetPoint("BOTTOMLEFT", 32, 9)
-    UI.hintText:SetWidth(WIDTH - 64)
-    UI.hintText:SetJustifyH("LEFT")
-    UI.hintText:SetWordWrap(false)
+    UI.statusDot, UI.hintText, UI.combatNotice = Kit.StatusBar(frame, FOOTER)
 
     CreateBindBar(frame)
     CreateInspector(frame)

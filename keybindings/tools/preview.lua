@@ -160,6 +160,12 @@ GetBindingAction = function(key) return OWN_KEYS[key] or "" end
 SlashCmdList = {}
 print = function() end
 
+-- TiboKit first, as the game loads a dependency: its own addon table, from
+-- the folder next to this one.
+local kitNs = {}
+for line in io.lines("../TiboKit/TiboKit.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kitNs) end
+end
 local ns = {}
 for line in io.lines("RoleBind.toc") do
     if line:match("%.lua$") then assert(loadfile(line))("RoleBind", ns) end

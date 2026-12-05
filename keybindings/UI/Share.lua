@@ -4,7 +4,7 @@ local _, ns = ...
 local L = ns.L
 local UI = ns.UI
 local C_MUTED, WIDTH = UI.C_MUTED, UI.WIDTH
-local FlatButton, SetState, Skin, Text = UI.FlatButton, UI.SetState, UI.Skin, UI.Text
+local FlatButton, SetState, Text = UI.FlatButton, UI.SetState, UI.Text
 
 -- Share tab ------------------------------------------------------------------
 
@@ -27,25 +27,9 @@ local function CreateSharePage(page)
     end
 
     -- A plain edit box in the window's own skin, like the macro box.
-    UI.shareBox = CreateFrame("EditBox", nil, card)
-    UI.shareBox:SetSize(WIDTH - 40 - 28, 26)
+    UI.shareBox = TiboKit.EditBox(card, WIDTH - 40 - 28, 26)
     UI.shareBox:SetPoint("TOPLEFT", 14, -(y + 10))
-    Skin(UI.shareBox, UI.C_WINDOW, UI.C_EDGE_STRONG)
-    UI.shareBox:SetFontObject(GameFontHighlightSmall)
     UI.shareBox:SetTextInsets(8, 8, 0, 0)
-    UI.shareBox:SetAutoFocus(false)
-    UI.shareBox:SetScript("OnEscapePressed", UI.shareBox.ClearFocus)
-    -- A focused edit box swallows every key: never keep it into a fight.
-    UI.shareBox:RegisterEvent("PLAYER_REGEN_DISABLED")
-    UI.shareBox:SetScript("OnEvent", UI.shareBox.ClearFocus)
-    UI.shareBox:SetScript("OnEditFocusGained", function(self)
-        if InCombatLockdown() then
-            self:ClearFocus()
-        else
-            UI.SetSkin(self, UI.C_WINDOW, UI.C_GOLD)
-        end
-    end)
-    UI.shareBox:SetScript("OnEditFocusLost", function(self) UI.SetSkin(self, UI.C_WINDOW, UI.C_EDGE_STRONG) end)
 
     local export = FlatButton(card, 120, L["Export"], function()
         UI.shareBox:SetText(ns.ExportTemplate())

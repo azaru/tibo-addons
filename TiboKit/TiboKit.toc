@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: TiboKit
+## Notes: The shared look and widgets of the Tibo addons.
+## Version: 0.1.0
+## X-License: GPL-3.0-or-later
+
+Theme.lua
+Widgets.lua
+Window.lua

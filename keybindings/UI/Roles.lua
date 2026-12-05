@@ -361,27 +361,11 @@ local function CreateRolesPage(page)
     -- The macro behind the role: the generated one, or the player's own.
     detail.macroLabel = Text(card, "GameFontHighlightSmall", C_MUTED)
     detail.macroLabel:SetPoint("TOPLEFT", detail.drop, "BOTTOMLEFT", 0, -14)
-    detail.macro = CreateFrame("EditBox", nil, card)
-    detail.macro:SetSize(width, 78)
+    detail.macro = TiboKit.EditBox(card, width, 78)
     detail.macro:SetPoint("TOPLEFT", detail.macroLabel, "BOTTOMLEFT", 0, -6)
-    Skin(detail.macro, C_WINDOW, C_EDGE_STRONG)
     detail.macro:SetMultiLine(true)
-    detail.macro:SetAutoFocus(false)
     detail.macro:SetMaxLetters(255) -- the game's limit for a macro
-    detail.macro:SetFontObject(GameFontHighlightSmall)
     detail.macro:SetTextInsets(8, 8, 8, 8)
-    detail.macro:SetScript("OnEscapePressed", detail.macro.ClearFocus)
-    -- A focused edit box swallows every key: never keep it into a fight.
-    detail.macro:RegisterEvent("PLAYER_REGEN_DISABLED")
-    detail.macro:SetScript("OnEvent", detail.macro.ClearFocus)
-    detail.macro:SetScript("OnEditFocusGained", function(self)
-        if InCombatLockdown() then
-            self:ClearFocus()
-        else
-            SetSkin(self, C_WINDOW, C_GOLD)
-        end
-    end)
-    detail.macro:SetScript("OnEditFocusLost", function(self) SetSkin(self, C_WINDOW, C_EDGE_STRONG) end)
 
     detail.save = FlatButton(card, 160, L["Save macro"], function()
         detail.macro:ClearFocus()
