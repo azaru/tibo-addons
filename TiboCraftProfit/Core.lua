@@ -15,33 +15,33 @@ local addonName, ns = ...
 --   s Enchanting skill needed (the client's: 1 in Forever, where any Enchanting disenchants anything),
 --   r {itemID, chance %, min, max, ...} results (from tools/disenchant.py), i {itemID, ...} items in
 --   the client data that disenchant this way; ns.NoDisenchant {itemID, ...} gear that can't be
--- ProfitDB (see Record.lua) adds trainer skills and merchant items seen since the data was built.
+-- TiboCraftProfitDB (see Record.lua) adds trainer skills and merchant items seen since the data was built.
 
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
 
--- What Profit reads from other addons: prices, gear scores and profession routes through TiboKit's data adapters
+-- What TiboCraftProfit reads from other addons: prices, gear scores and profession routes through TiboKit's data adapters
 -- (TiboKit.Data), the rest through its own (Adapters/*.lua).
 local Data = TiboKit.Data
 local Prices, Scores, Crafting = Data.Prices, Data.Scores, Data.Crafting
 local Market, PaceSource, Ledger = ns.Adapters.Market, ns.Adapters.Pace, ns.Adapters.Ledger
 
 -- What a vendor pays for one of an item: the game's own price once it has the item's data (server hotfixes change it
--- before Profit's data), else the last one it gave (ProfitDB.liveSell, kept while it differs from the data), else
+-- before TiboCraftProfit's data), else the last one it gave (TiboCraftProfitDB.liveSell, kept while it differs from the data), else
 -- the data's. 0: vendors don't buy it. Read only for cached items, so pricing a list asks the server for nothing.
 local sellRead = {}
 function ns.SellValue(itemID)
   local item = ns.Items[itemID]
   local cached = C_Item and C_Item.IsItemDataCachedByID
-  if not sellRead[itemID] and cached and cached(itemID) and ProfitDB then
+  if not sellRead[itemID] and cached and cached(itemID) and TiboCraftProfitDB then
     local getInfo = C_Item.GetItemInfo or GetItemInfo
     local ok, price = pcall(function() return select(11, getInfo(itemID)) end)
     if ok and type(price) == "number" then
       sellRead[itemID] = true
-      ProfitDB.liveSell = ProfitDB.liveSell or {}
-      ProfitDB.liveSell[itemID] = (not item or price ~= item.v) and price or nil
+      TiboCraftProfitDB.liveSell = TiboCraftProfitDB.liveSell or {}
+      TiboCraftProfitDB.liveSell[itemID] = (not item or price ~= item.v) and price or nil
     end
   end
-  local live = ProfitDB and ProfitDB.liveSell and ProfitDB.liveSell[itemID]
+  local live = TiboCraftProfitDB and TiboCraftProfitDB.liveSell and TiboCraftProfitDB.liveSell[itemID]
   return live or item and item.v or 0
 end
 
@@ -142,10 +142,10 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
--- Other addons Profit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your trades),
+-- Other addons TiboCraftProfit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your trades),
 -- "crafting" (trainers, pattern sources, profession routes) and "scores" (gear scores). Each is optional: without it,
--- or switched off in Options (ProfitDB.off[key], key: its addon's folder name), Profit leaves out what it adds. The
--- price addon isn't one: Profit needs its prices.
+-- or switched off in Options (TiboCraftProfitDB.off[key], key: its addon's folder name), TiboCraftProfit leaves out what it adds. The
+-- price addon isn't one: TiboCraftProfit needs its prices.
 local function Addon(provider) return provider and provider.key, provider and provider.name end
 local scoresKey, scoresName = Addon(Data.Registry.Pick("scores"))
 local craftingKey, craftingName = Addon(Data.Registry.Pick("crafting"))
@@ -157,7 +157,7 @@ ns.Integrations = {
     features = "Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow tab's purchases and sales",
     installed = function() return Data.Registry.Ok(Ledger.provider) end },
   { use = "crafting", key = craftingKey, name = craftingName,
-    features = "Trainer levels and fees Profit hasn't recorded, where classic patterns come from, and /prof path",
+    features = "Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp path",
     installed = function() return Crafting.Ok() and Crafting.Supports("RecipeRequirement") end },
   { use = "scores", key = scoresKey, name = scoresName, features = "The Upgrades tab",
     installed = function() return Scores.Ok({ minVersion = 2 }) end },
@@ -165,7 +165,7 @@ ns.Integrations = {
 local integrations = {}
 for _, integration in ipairs(ns.Integrations) do integrations[integration.use] = integration end
 function ns.Installed(use) return integrations[use].installed() and true or false end
-function ns.SwitchedOff(use) return ProfitDB and ProfitDB.off and ProfitDB.off[integrations[use].key] == true end
+function ns.SwitchedOff(use) return TiboCraftProfitDB and TiboCraftProfitDB.off and TiboCraftProfitDB.off[integrations[use].key] == true end
 function ns.Uses(use) return ns.Installed(use) and not ns.SwitchedOff(use) end
 
 -- An item's sales row (Adapters/Pace.lua, optional), kept a minute: the list asks for it several times per recipe on
@@ -189,12 +189,12 @@ function ns.Pace(itemID, yours)
   return { listed = listed, perDay = perDay, yours = yours, days = perDay > 0 and (listed + yours) / perDay or math.huge }
 end
 
--- What an item usually goes for, from the sales addon: its median over 7 days, or 30 with ProfitDB.usual30 (set in
+-- What an item usually goes for, from the sales addon: its median over 7 days, or 30 with TiboCraftProfitDB.usual30 (set in
 -- Options), else the other. Also its price row and the days the median is over; nil without one.
 function ns.UsualPrice(itemID)
   local p = PaceRow(itemID)
   if not p then return nil end
-  local order = ProfitDB.usual30 and { 30, 7 } or { 7, 30 }
+  local order = TiboCraftProfitDB.usual30 and { 30, 7 } or { 7, 30 }
   for _, days in ipairs(order) do
     local usual = p["median" .. days .. "d"]
     if usual and usual > 0 then return usual, p, days end
@@ -203,11 +203,11 @@ end
 -- How far over the usual price, in percent, an auction price counts as inflated ("^" in the list, red in recipe
 -- details, Sell: Safe counts the vendor, and Best batch counts no more than it: UsualCap), set in Options.
 ns.DEFAULT_HIGH_PRICE = 50
-local function HighPrice() return 1 + (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) / 100 end
+local function HighPrice() return 1 + (TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) / 100 end
 
 -- The days of stock where the Stock column's colors end: { fast, steady, slow }, set in Options.
 ns.DEFAULT_PACE_DAYS = { 1, 3, 14 }
-function ns.PaceDays() return ProfitDB.paceDays or ns.DEFAULT_PACE_DAYS end
+function ns.PaceDays() return TiboCraftProfitDB.paceDays or ns.DEFAULT_PACE_DAYS end
 -- 1 fast, 2 steady, 3 slow, 4 barely sells.
 ns.PaceNames = { "sells fast", "sells steadily", "sells slowly", "barely sells" }
 ns.PaceColors = { "|cff40c040", "|cffffffff", "|cffffd100", "|cff808080" }
@@ -216,14 +216,14 @@ function ns.PaceTier(days)
   return 4
 end
 
--- The sales addon's price Sell: Safe counts at most (ProfitDB.safePrice, set in Options): "usual" (ns.UsualPrice, the
+-- The sales addon's price Sell: Safe counts at most (TiboCraftProfitDB.safePrice, set in Options): "usual" (ns.UsualPrice, the
 -- default), "lower" (the lower of the 7 and 30 day medians) or "low" (the lowest in 30 days). The third field is
 -- how recipe details name it.
 ns.SafePrices = { { "usual", "Usual price", "its usual price" },
   { "lower", "Lower of 7 and 30 days", "the lower of its 7 and 30 day medians" },
   { "low", "Lowest in 30 days", "its lowest price in 30 days" } }
 function ns.SafePriceMode()
-  local mode = ProfitDB and ProfitDB.safePrice
+  local mode = TiboCraftProfitDB and TiboCraftProfitDB.safePrice
   for _, m in ipairs(ns.SafePrices) do if m[1] == mode then return mode, m end end
   return "usual", ns.SafePrices[1]
 end
@@ -371,7 +371,7 @@ end
 
 -- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
 local function PatternScan()
-  return ProfitDB and ProfitDB.patternScan and ProfitDB.patternScan[(GetRealmName() or "") .. "-" ..
+  return TiboCraftProfitDB and TiboCraftProfitDB.patternScan and TiboCraftProfitDB.patternScan[(GetRealmName() or "") .. "-" ..
     (UnitFactionGroup("player") or "")]
 end
 
@@ -396,7 +396,7 @@ local function Ago(seconds)
 end
 
 local function Recorded(section, key)
-  return ProfitDB and ProfitDB[section] and ProfitDB[section][key]
+  return TiboCraftProfitDB and TiboCraftProfitDB[section] and TiboCraftProfitDB[section][key]
 end
 
 -- "unlimited", "limited" or nil.
@@ -406,10 +406,10 @@ function ns.VendorSupply(itemID)
   if (item and item.vl) or seen then return "limited" end
 end
 
--- Bartering, a Legacy perk: vendors' gold prices 5% lower per rank (2 at most). Set in Options (ProfitDB.bartering),
+-- Bartering, a Legacy perk: vendors' gold prices 5% lower per rank (2 at most). Set in Options (TiboCraftProfitDB.bartering),
 -- so its worth can be seen before taking it.
 ns.BARTERING_RANKS = 2
-function ns.BarteringRanks() return ProfitDB and ProfitDB.bartering or 0 end
+function ns.BarteringRanks() return TiboCraftProfitDB and TiboCraftProfitDB.bartering or 0 end
 -- What a vendor charges for something listed at `copper`, with Bartering.
 local function VendorCost(copper)
   return copper and math.floor(copper * (1 - 0.05 * ns.BarteringRanks()) + 0.5)
@@ -427,9 +427,9 @@ end
 ns.BuyPrice = BuyPrice
 
 -- How materials the character can make are handled (the Craft setting in Options), saved as
--- ProfitDB.craftMode: "buy" (always bought, "Fastest"), "cheapest" (made when that costs less, the default) or
+-- TiboCraftProfitDB.craftMode: "buy" (always bought, "Fastest"), "cheapest" (made when that costs less, the default) or
 -- "goldh" (made when that gives more gold per hour of crafting, see ns.Evaluate and ns.Batch).
--- ProfitDB.craftMaterials = false, from an earlier checkbox, counts as "buy".
+-- TiboCraftProfitDB.craftMaterials = false, from an earlier checkbox, counts as "buy".
 -- With Gold to earn (ns.SetEarning), "goldh" counts as "cheapest": its batches buy what's quicker while that pays
 -- more per hour, so the profit leaps when a bigger batch turns to making a material, and the fewest crafts that
 -- reach the gold to earn could make twice that. Making what's cheaper reaches it in step.
@@ -437,9 +437,9 @@ local CRAFT_MODES = { buy = true, cheapest = true, goldh = true }
 local earning = false
 function ns.SetEarning(on) earning = on and true or false end
 function ns.CraftSetting() -- the Craft setting itself, as Options shows it
-  local mode = ProfitDB and ProfitDB.craftMode
+  local mode = TiboCraftProfitDB and TiboCraftProfitDB.craftMode
   if CRAFT_MODES[mode] then return mode end
-  if ProfitDB and ProfitDB.craftMaterials == false then return "buy" end
+  if TiboCraftProfitDB and TiboCraftProfitDB.craftMaterials == false then return "buy" end
   return "cheapest"
 end
 function ns.CraftMode()
@@ -453,8 +453,8 @@ function ns.CraftMaterials() return ns.CraftMode() ~= "buy" end
 ns.CraftModes = { { "cheapest", "Cheapest" }, { "goldh", "Best gold/h" }, { "buy", "Fastest" } }
 
 -- Whether the window shows disenchanting: the Disenchant tab, Disenchant from AH and the details'
--- disenchant lines. ProfitDB.showDisenchant = false (Options) hides them; tooltips have their own setting.
-function ns.ShowDisenchant() return not (ProfitDB and ProfitDB.showDisenchant == false) end
+-- disenchant lines. TiboCraftProfitDB.showDisenchant = false (Options) hides them; tooltips have their own setting.
+function ns.ShowDisenchant() return not (TiboCraftProfitDB and TiboCraftProfitDB.showDisenchant == false) end
 
 -- Item ID -> spell IDs of the recipes that make it.
 local MadeBy = {}
@@ -489,9 +489,9 @@ ns.CastSeconds = CastSeconds
 -- Returns price, "vendor" | "auction" | "crafted", and for "crafted" the recipe's spell ID.
 -- `visiting` holds the items being priced further up, so recipe loops (essence conversions) end.
 -- Master Chef, a Legacy perk: a cooking craft has a 10% chance per rank (5 at most) to make an extra result, counted
--- as one more item. Set in Options (ProfitDB.masterChef), so its worth can be seen before taking it.
+-- as one more item. Set in Options (TiboCraftProfitDB.masterChef), so its worth can be seen before taking it.
 ns.MASTER_CHEF_RANKS = 5
-function ns.MasterChefRanks() return ProfitDB and ProfitDB.masterChef or 0 end
+function ns.MasterChefRanks() return TiboCraftProfitDB and TiboCraftProfitDB.masterChef or 0 end
 
 -- The items a craft of a recipe makes on average.
 function ns.Yield(recipe)
@@ -554,7 +554,7 @@ end
 
 -- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,
 -- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept for the session, except while
--- SkillUp is still loading. It fills what Profit's data and trainer visits don't have.
+-- SkillUp is still loading. It fills what TiboCraftProfit's data and trainer visits don't have.
 local skillUpTrainers = {}
 local function SkillUpTrainer(spellID)
   if not ns.Uses("crafting") then return nil end
@@ -851,7 +851,7 @@ end
 
 -- Market depth: every auction of each material, kept from the auction addon's full scans (Market.OnFullScan) and
 -- from item searches (the addon itself saves only the lowest price), so a batch's materials cost what buying
--- that many would. ProfitDB.market["realm-faction"] = { time, items = { [itemID] = rungs } }, where
+-- that many would. TiboCraftProfitDB.market["realm-faction"] = { time, items = { [itemID] = rungs } }, where
 -- rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. Without full
 -- scans prices are the lowest ones.
 local materials, market = {}, nil
@@ -894,8 +894,8 @@ end
 
 local function SaveMarket(items)
   market = { time = time(), items = items }
-  ProfitDB.market = ProfitDB.market or {}
-  ProfitDB.market[MarketKey()] = market
+  TiboCraftProfitDB.market = TiboCraftProfitDB.market or {}
+  TiboCraftProfitDB.market[MarketKey()] = market
 end
 
 -- Options: how many materials have auctions kept for this realm and faction, and forgetting them.
@@ -906,14 +906,14 @@ function ns.MarketCount()
 end
 function ns.ForgetMarket()
   market = nil
-  if ProfitDB.market then ProfitDB.market[MarketKey()] = nil end
+  if TiboCraftProfitDB.market then TiboCraftProfitDB.market[MarketKey()] = nil end
   ns.Refresh()
 end
 
 -- A full scan sees every auction, so it replaces what was kept. Only the full scan that reads every
 -- auction fires this (Market.OnFullScan); the fast one sees only each item's lowest price and total.
 -- Which patterns (recipe items) were on the auction house in the auction addon's latest full scan, of either
--- kind, per realm and faction: ProfitDB.patternScan[MarketKey()] = { time, items = { [itemID] = true } }.
+-- kind, per realm and faction: TiboCraftProfitDB.patternScan[MarketKey()] = { time, items = { [itemID] = true } }.
 -- Entries are auctions (auctionInfo/replicateInfo, item ID at 17) or browse results (itemKey).
 local patternItems
 local function SavePatternScan(entries)
@@ -931,8 +931,8 @@ local function SavePatternScan(entries)
       if patternItems[itemID] then present[itemID] = true end
     end
   end
-  ProfitDB.patternScan = ProfitDB.patternScan or {}
-  ProfitDB.patternScan[MarketKey()] = { time = time(), items = present }
+  TiboCraftProfitDB.patternScan = TiboCraftProfitDB.patternScan or {}
+  TiboCraftProfitDB.patternScan[MarketKey()] = { time = time(), items = present }
 end
 
 local function OnFullScan(rawFullScan)
@@ -1028,7 +1028,7 @@ end
 
 -- Searches the auction materials of these recipes, and of the recipes making their materials when
 -- materials may be made, skipping unlimited vendor items and items with no auction price
--- (Profit only uses auctions next to that price, see Ladder).
+-- (TiboCraftProfit only uses auctions next to that price, see Ladder).
 function ns.ScanMaterials(spellIDs)
   local items, seen = {}, {}
   local function Add(spellID)
@@ -1050,12 +1050,12 @@ function ns.ScanMaterials(spellIDs)
 end
 
 function ns.WatchMarket()
-  market = ProfitDB.market and ProfitDB.market[MarketKey()]
+  market = TiboCraftProfitDB.market and TiboCraftProfitDB.market[MarketKey()]
   -- Errors here must not break the auction addon's own handling of the scan.
   local function Safely(handler)
     return function(data)
       local ok, err = pcall(handler, data)
-      if not ok then print("|cffffd100Profit:|r couldn't read the auction house results: " .. tostring(err)) end
+      if not ok then print("|cffffd100TiboCraftProfit:|r couldn't read the auction house results: " .. tostring(err)) end
     end
   end
   Market.OnFullScan(Safely(OnFullScan))
@@ -1142,8 +1142,8 @@ end
 -- unknown), plus SwitchSeconds() per recipe; with `lambda` > 0 (copper per second) the time counts
 -- as cost when choosing, as in ReagentPrice. Auction buys cost AuctionCost after `used` (item ID ->
 -- count already bought for the batch), which the chosen plan's buys are added to.
--- Picking a recipe and starting its queue; queued casts follow each other. ProfitDB.switchSeconds (Options).
-local function SwitchSeconds() return ProfitDB and ProfitDB.switchSeconds or 5 end
+-- Picking a recipe and starting its queue; queued casts follow each other. TiboCraftProfitDB.switchSeconds (Options).
+local function SwitchSeconds() return TiboCraftProfitDB and TiboCraftProfitDB.switchSeconds or 5 end
 local function Plan(itemID, count, visiting, lambda, used)
   local price, source = BuyPrice(itemID)
   if source == "auction" and price then price = AuctionCost(itemID, used[itemID] or 0, count) / count end
@@ -1278,7 +1278,7 @@ function ns.ShortLines(short)
   return lines
 end
 
--- Replaces the auction addon's shopping list "Profit: <recipe>" (Market.MakeList) with the auction house materials
+-- Replaces the auction addon's shopping list "TiboCraftProfit: <recipe>" (Market.MakeList) with the auction house materials
 -- for `crafts` crafts (see ns.Batch; `revenue` as there), and says in chat what to buy from vendors. The crafted item
 -- goes last with no quantity: searching the list then refreshes its price too, since the addon
 -- saves what its searches find. With `disenchant` (the Disenchant tab), so does what it disenchants into.
@@ -1295,7 +1295,7 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
   local batch = ns.Batch(spellID, crafts)
   local auction, vendor = batch.auction, batch.vendor
   local recipe = ns.Recipes[spellID]
-  local name = "Profit: " .. recipe.n
+  local name = "TiboCraftProfit: " .. recipe.n
   local function Names(list)
     local parts = {}
     for _, m in ipairs(list) do table.insert(parts, m.count .. "x " .. ns.ItemName(m.itemID)) end
@@ -1332,19 +1332,19 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
   end
   if #terms > 0 then Market.MakeList(name, terms) end
   if #auction > 0 then
-    print(string.format("|cffffd100Profit:|r %s list \"%s\" for %d craft%s: %s", Market.name, name, crafts,
+    print(string.format("|cffffd100TiboCraftProfit:|r %s list \"%s\" for %d craft%s: %s", Market.name, name, crafts,
       crafts == 1 and "" or "s", Names(auction)))
   else
-    print(string.format("|cffffd100Profit:|r %s needs nothing from the auction house.", recipe.n))
+    print(string.format("|cffffd100TiboCraftProfit:|r %s needs nothing from the auction house.", recipe.n))
   end
   if recipe.m then
-    print(string.format("|cffffd100Profit:|r The list also searches %s%s, to refresh %s.", ns.ItemName(recipe.m[1]),
+    print(string.format("|cffffd100TiboCraftProfit:|r The list also searches %s%s, to refresh %s.", ns.ItemName(recipe.m[1]),
       #gives > 0 and " and what it disenchants into (" .. table.concat(gives, ", ") .. ")" or "",
       #gives > 0 and "their prices" or "its price"))
   end
-  if #vendor > 0 then print("|cffffd100Profit:|r From vendors: " .. Names(vendor)) end
-  if #have > 0 then print("|cffffd100Profit:|r You already have: " .. table.concat(have, ", ")) end
-  for _, line in ipairs(ns.ShortLines(batch.short)) do print("|cffffd100Profit:|r " .. line) end
+  if #vendor > 0 then print("|cffffd100TiboCraftProfit:|r From vendors: " .. Names(vendor)) end
+  if #have > 0 then print("|cffffd100TiboCraftProfit:|r You already have: " .. table.concat(have, ", ")) end
+  for _, line in ipairs(ns.ShortLines(batch.short)) do print("|cffffd100TiboCraftProfit:|r " .. line) end
 end
 
 -- Skill color of a recipe at this character's current skill: "red" (can't learn yet), "orange",
@@ -1405,7 +1405,7 @@ local function LearnableNow(spellID)
 end
 
 -- Recipes to rank, each with its evaluation. Filters:
---   "mine"  (default, for /prof top) this character's professions: known recipes plus ones learnable now,
+--   "mine"  (default, for /tcp top) this character's professions: known recipes plus ones learnable now,
 --           including ones whose learn level hasn't been recorded (learnable = nil)
 --   "known" known recipes only
 --   "available" known recipes plus ones you can learn now, in the character's professions: taught by
@@ -1551,14 +1551,14 @@ end
 local MAX_ROWS = 8
 -- How much dearer one more craft can get at once before Best batch stops buying, in percent (set in Options).
 ns.DEFAULT_JUMP_PCT = 10
-function ns.JumpPct() return ProfitDB.jumpPct or ns.DEFAULT_JUMP_PCT end
+function ns.JumpPct() return TiboCraftProfitDB.jumpPct or ns.DEFAULT_JUMP_PCT end
 -- The least margin, in percent of its cost, the next craft must still make (Options); it must also keep a share of
 -- the first craft's (KeepMarginPct), so buying stops well before the last craft barely pays.
 ns.DEFAULT_MIN_MARGIN = 10
-function ns.MinMarginPct() return ProfitDB.minMarginPct or ns.DEFAULT_MIN_MARGIN end
+function ns.MinMarginPct() return TiboCraftProfitDB.minMarginPct or ns.DEFAULT_MIN_MARGIN end
 -- The share of the first craft's margin, in percent, the next craft must keep (Options).
 ns.DEFAULT_KEEP_MARGIN = 50
-function ns.KeepMarginPct() return ProfitDB.keepMarginPct or ns.DEFAULT_KEEP_MARGIN end
+function ns.KeepMarginPct() return TiboCraftProfitDB.keepMarginPct or ns.DEFAULT_KEEP_MARGIN end
 -- The character's gold, in copper; nil where the game can't say.
 function ns.Money()
   local ok, money = pcall(GetMoney)
@@ -1968,6 +1968,7 @@ end
 -- For a local patch to SkillUp Forever (tools/skillup_patch.lua), which counts a craft's disenchant value in its
 -- routes: what disenchanting one item gives, only if this character's Enchanting skill can disenchant it, every
 -- material has a price and disenchanting isn't hidden in Options. The patch sets ProfitSkillUpPatched.
+-- ProfitAPI and ProfitSkillUpPatched keep their names from before TiboCraftProfit: patched SkillUp installs use them.
 ProfitAPI = {
   DisenchantValue = function(itemID)
     local bracket, loading = FindBracket(itemID)
@@ -2030,7 +2031,7 @@ end
 -- "<itemID>:<suffix>" in a character's gains, the suffix being its bonus ID, each priced at its own
 -- (Prices.VariantPrice). The bonus ID is what the price addon keys a suffix's price by and what BiS scores it with;
 -- the words aren't one to one ("of Intellect" is two suffixes), so they're only shown (Prices.SuffixLabel). Gains an
--- older Profit kept by the words ("2578:of the Bear") are skipped (KeyItem), until that character's next scan.
+-- older TiboCraftProfit kept by the words ("2578:of the Bear") are skipped (KeyItem), until that character's next scan.
 -- The price addon's suffix prices, read whole (Prices.Variants) and kept a minute: { [itemID] = { { suffix, price,
 -- age }, ... } } for those seen in the last three weeks, and whether it has suffix prices at all. An item in it is
 -- priced per suffix; its plain price is for any suffix.
@@ -2489,7 +2490,7 @@ local function AuctionWhere(itemID)
   return "auction " .. FormatMoney(price) .. (#notes > 0 and " (" .. table.concat(notes, "; ") .. ")" or "")
 end
 
--- The parts of a recipe's details the player can hide in Options (ProfitDB.hideDetails): { key, label, parts }, a
+-- The parts of a recipe's details the player can hide in Options (TiboCraftProfitDB.hideDetails): { key, label, parts }, a
 -- section's parts going with it. The name and skill lines always show.
 ns.DetailParts = {
   { "confidence", "Confidence" },
@@ -2504,7 +2505,7 @@ ns.DetailParts = {
   { "disenchant", "Disenchant" },
   { "learn", "Learn" },
 }
-function ns.DetailShown(key) return not (ProfitDB and ProfitDB.hideDetails and ProfitDB.hideDetails[key]) end
+function ns.DetailShown(key) return not (TiboCraftProfitDB and TiboCraftProfitDB.hideDetails and TiboCraftProfitDB.hideDetails[key]) end
 
 function ns.BreakdownLines(spellID, sellTo, crafts)
   crafts = crafts or 1
@@ -2885,9 +2886,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     elseif stop == "pace" then
       Note("Stops at %d: what sells in %s days%s, at AHledger's pace.", steps.best, ns.PaceDays()[2], paceItem)
     elseif stop == "max" then
-      Note("Stops at %d, the most crafts Profit works out.", steps.best)
+      Note("Stops at %d, the most crafts TiboCraftProfit works out.", steps.best)
     elseif why == "thin" or why == "high" then
-      Note("No best size: one craft makes %d%%, under the least %d%% set in /prof config.", math.floor(steps.firstMargin * 100 + 0.5),
+      Note("No best size: one craft makes %d%%, under the least %d%% set in /tcp config.", math.floor(steps.firstMargin * 100 + 0.5),
         ns.MinMarginPct())
     elseif why == "gold" then
       Note("Your gold (%s) doesn't pay for one craft.", FormatMoney(ns.Money() or 0))
@@ -3018,7 +3019,7 @@ local function ProfessionName(text)
   return false
 end
 
--- Alternatives read through another addon (TiboKit.Data's surfaces, Profit's Adapters/*.lua): { name, check, game
+-- Alternatives read through another addon (TiboKit.Data's surfaces, TiboCraftProfit's Adapters/*.lua): { name, check, game
 -- function, ... }, check() -> true, or false and what's missing.
 local STATES = { old = "too old a version", disabled = "installed, not loaded", absent = "not installed" }
 local function Via(name, check, ...) return { name, check = check, ... } end
@@ -3033,7 +3034,7 @@ local function Serves(surface, need, has) -- the surface's provider serves `need
 end
 local function CraftingHas(name) return function() return Crafting.Supports(name), "no " .. name end end
 local function MarketHas(capability) return function() return Market.Has(capability) end end
-local function Loaded(provider) -- one of Profit's adapters' addons
+local function Loaded(provider) -- one of TiboCraftProfit's adapters' addons
   return function()
     if Data.Registry.Ok(provider) then return true end
     return false, STATES[Data.Registry.Status(provider).state]
@@ -3042,7 +3043,7 @@ end
 local pricesName = select(2, Addon(Data.Registry.Pick("prices"))) or "?"
 local function PriceDatabase() return Prices.ItemIds() ~= nil, "its price database can't be read" end
 
--- /prof debug: which game API each feature uses on this client. Each feature lists alternatives
+-- /tcp debug: which game API each feature uses on this client. Each feature lists alternatives
 -- in the order the code tries them, as { name, function, ... } (or Via's); the first whose functions all
 -- exist is in use. Keep in step with the code when adding or changing an API call.
 local API_FEATURES = {
@@ -3075,7 +3076,7 @@ local API_FEATURES = {
     { "bag click (old API)", "UseContainerItem", "GetContainerItemID", "SpellIsTargeting", "GetNumLootItems",
       "GetLootSlotLink", "GetLootSlotInfo" } },
   { "Disenchant deals (item list)", Via(pricesName .. " price database", PriceDatabase),
-    Via("Profit's item data", Serves(Prices)) },
+    Via("TiboCraftProfit's item data", Serves(Prices)) },
   { "Disenchant deals (load items)", { "C_Item", "C_Item.RequestLoadItemDataByID" }, optional = true },
   { "Disenchant (skip non-gear)", { "C_Item", "C_Item.GetItemInfoInstant" }, { "GetItemInfoInstant", "GetItemInfoInstant" },
     optional = true },
@@ -3092,7 +3093,7 @@ local API_FEATURES = {
     optional = true, integration = "crafting" },
   { "Where patterns come from", Via(craftingName, Serves(Crafting, nil, CraftingHas("RecipeSources"))),
     optional = true, integration = "crafting" },
-  { "Leveling path (/prof path)", Via(craftingName, Serves(Crafting, nil, CraftingHas("Professions"))),
+  { "Leveling path (/tcp path)", Via(craftingName, Serves(Crafting, nil, CraftingHas("Professions"))),
     optional = true, integration = "crafting" },
   { "Patterns in quick scans", Via(Market.name .. " scan event", MarketHas("quickScan")), optional = true },
   { "Vendor prices from the game", { "C_Item", "C_Item.IsItemDataCachedByID", "C_Item.GetItemInfo" },
@@ -3139,11 +3140,11 @@ local function DebugText()
   local addonVersion = metadata and metadata(addonName, "Version")
   -- The packager fills in the version from the release tag; a copy from git still has the placeholder.
   if addonVersion and addonVersion:find("^@") then addonVersion = "dev" end
-  add("Profit %s: client %s.%s, interface %s, data build %s", addonVersion or "?", version, build,
+  add("TiboCraftProfit %s: client %s.%s, interface %s, data build %s", addonVersion or "?", version, build,
     tostring(interface), ns.DataBuild or "?")
   local function Count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
-  add("From the game instead of the data: %d vendor prices, %d recipes' materials", Count(ProfitDB.liveSell),
-    Count(ProfitDB.liveRecipes))
+  add("From the game instead of the data: %d vendor prices, %d recipes' materials", Count(TiboCraftProfitDB.liveSell),
+    Count(TiboCraftProfitDB.liveRecipes))
   for _, feature in ipairs(API_FEATURES) do
     local using, missing = nil, {}
     for a = 2, #feature do
@@ -3168,12 +3169,12 @@ local function DebugText()
     end
   end
   local professions, known = {}, 0
-  for name, skill in pairs(ProfitCharDB.skills) do table.insert(professions, name .. " " .. skill) end
-  for _, recipes in pairs(ProfitCharDB.known) do for _ in pairs(recipes) do known = known + 1 end end
+  for name, skill in pairs(TiboCraftProfitCharDB.skills) do table.insert(professions, name .. " " .. skill) end
+  for _, recipes in pairs(TiboCraftProfitCharDB.known) do for _ in pairs(recipes) do known = known + 1 end end
   local trainer, merchant, disenchants = 0, 0, 0
-  for _ in pairs(ProfitDB.trainer) do trainer = trainer + 1 end
-  for _ in pairs(ProfitDB.merchant) do merchant = merchant + 1 end
-  for _, d in pairs(ProfitDB.disenchant) do disenchants = disenchants + d.n end
+  for _ in pairs(TiboCraftProfitDB.trainer) do trainer = trainer + 1 end
+  for _ in pairs(TiboCraftProfitDB.merchant) do merchant = merchant + 1 end
+  for _, d in pairs(TiboCraftProfitDB.disenchant) do disenchants = disenchants + d.n end
   table.sort(professions)
   add("  Character: %s; %d known recipes", #professions > 0 and table.concat(professions, ", ")
     or "no professions detected", known)
@@ -3185,26 +3186,26 @@ local function DebugText()
   return table.concat(lines, "\n")
 end
 
-SLASH_PROFIT1 = "/profit"
-SLASH_PROFIT2 = "/prof"
-SlashCmdList.PROFIT = function(msg)
+SLASH_TIBOCRAFTPROFIT1 = "/tibocraftprofit"
+SLASH_TIBOCRAFTPROFIT2 = "/tcp"
+SlashCmdList.TIBOCRAFTPROFIT = function(msg)
   msg = strtrim(msg or "")
   local cmd, rest = msg:match("^(%S*)%s*(.-)$")
   if cmd == "" then
     if ns.ToggleWindow then ns.ToggleWindow() end
   elseif cmd == "help" then
-    print("/prof - open the Profit window")
-    print("/prof config - Profit's options")
-    print("/prof top [count] [profession] - most profitable known or learnable crafts")
-    print("/prof <recipe name> - cost and profit breakdown for one recipe")
-    print("/prof path - level Enchanting and your other profession together, from SkillUp Forever's routes")
-    print("/prof tooltip - show or hide craft costs and disenchant values in item tooltips")
-    print("/prof minimap - show or hide the minimap button")
-    print("/prof changelog - what's new in each update")
+    print("/tcp - open the TiboCraftProfit window")
+    print("/tcp config - TiboCraftProfit's options")
+    print("/tcp top [count] [profession] - most profitable known or learnable crafts")
+    print("/tcp <recipe name> - cost and profit breakdown for one recipe")
+    print("/tcp path - level Enchanting and your other profession together, from SkillUp Forever's routes")
+    print("/tcp tooltip - show or hide craft costs and disenchant values in item tooltips")
+    print("/tcp minimap - show or hide the minimap button")
+    print("/tcp changelog - what's new in each update")
     print("For bug reports and sharing data:")
-    print("/prof export - copy what you've recorded (trainers, merchants and disenchants) to share")
-    print("/prof debug - details to include in a bug report")
-    print("/prof testdisenchant - show the \"didn't expect\" popup after your next disenchant")
+    print("/tcp export - copy what you've recorded (trainers, merchants and disenchants) to share")
+    print("/tcp debug - details to include in a bug report")
+    print("/tcp testdisenchant - show the \"didn't expect\" popup after your next disenchant")
   elseif cmd == "top" then
     local count, profession = rest:match("^(%d*)%s*(.-)$")
     local name = ProfessionName(profession)
@@ -3220,7 +3221,7 @@ SlashCmdList.PROFIT = function(msg)
     if ns.TestNextDisenchant then ns.TestNextDisenchant() end
   elseif cmd == "debug" then
     if ns.ShowText then
-      ns.ShowText("Profit: debug info", "Press Ctrl+C (Cmd+C on Mac) to copy, then paste it into your bug report " ..
+      ns.ShowText("TiboCraftProfit: debug info", "Press Ctrl+C (Cmd+C on Mac) to copy, then paste it into your bug report " ..
         "at github.com/ExcEssIv3/profit/issues.", DebugText())
     else
       print(DebugText())
@@ -3231,7 +3232,7 @@ SlashCmdList.PROFIT = function(msg)
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then
     if ns.ToggleTooltip then ns.ToggleTooltip() end
-  elseif cmd == "rested" then -- moved to TiboKit (/tibo rested); kept for the habit
+  elseif cmd == "rested" then -- rested XP is TiboKit's: runs /tibo rested
     TiboKit.RunCommand("rested " .. rest)
   else
     local spellID = FindRecipe(msg)
@@ -3261,14 +3262,14 @@ frame:SetScript("OnEvent", function(_, event, itemID)
   Prices.OnChanged(addonName, function() ns.Refresh() end)
   ns.WatchMarket()
   -- A game newer than the data: say so once per build. Vendor prices and your recipes' materials come from the game
-  -- (ns.SellValue, Known.lua); the rest may be out of date until Profit's data is regenerated.
+  -- (ns.SellValue, Known.lua); the rest may be out of date until TiboCraftProfit's data is regenerated.
   local _, build = GetBuildInfo()
   local dataBuild = tonumber(ns.DataBuild and ns.DataBuild:match("(%d+)$"))
-  if tonumber(build) and dataBuild and tonumber(build) > dataBuild and ProfitDB.buildWarned ~= build then
-    ProfitDB.buildWarned = build
-    print(string.format("|cffffd100Profit:|r its data is from client build %d, and your game is %s. It takes vendor " ..
+  if tonumber(build) and dataBuild and tonumber(build) > dataBuild and TiboCraftProfitDB.buildWarned ~= build then
+    TiboCraftProfitDB.buildWarned = build
+    print(string.format("|cffffd100TiboCraftProfit:|r its data is from client build %d, and your game is %s. It takes vendor " ..
       "prices and your recipes' materials from the game; skill levels and other recipes may be out of date until " ..
-      "Profit is updated.", dataBuild, build))
+      "TiboCraftProfit is updated.", dataBuild, build))
   end
   -- Upgrades: score this character's after login, and again when BiS says its gear, level or spec changed.
   ns.ScanUpgrades()

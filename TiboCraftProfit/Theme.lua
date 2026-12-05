@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
--- Profit's windows are drawn with TiboKit, the shared look of the Tibo addons: its palette, window, header and
--- controls. This file keeps what is Profit's own: the header's height, the window every Profit window starts from,
+-- TiboCraftProfit's windows are drawn with TiboKit, the shared look of the Tibo addons: its palette, window, header and
+-- controls. This file keeps what is TiboCraftProfit's own: the header's height, the window every TiboCraftProfit window starts from,
 -- and the dropdown the window and Options share.
 local Kit = TiboKit
 ns.BAND_HEIGHT = 52 -- the kit's header: room for its icon

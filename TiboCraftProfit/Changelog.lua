@@ -1,24 +1,26 @@
 local addonName, ns = ...
 
 -- "What's new" popup, shown once after an update. Add an entry at the top for each release.
--- ProfitDB.changelogSeen is the newest version the player has been shown; a fresh install
+-- TiboCraftProfitDB.changelogSeen is the newest version the player has been shown; a fresh install
 -- skips the popup and just records it.
 
 ns.Changelog = {
   { "0.3.5", {
+    "Profit is now called TiboCraftProfit. Its commands are /tcp and /tibocraftprofit; /prof and /profit no " ..
+      "longer work. The Auctionator shopping lists it makes are now named \"TiboCraftProfit: <recipe>\".",
     "Upgrades: random suffixes that share a name (such as the two \"of Intellect\") are now " ..
       "scored and priced each on its own, instead of one standing in for both. A character's upgrades are " ..
       "scored again when it next logs in.",
     "Rested XP moved to TiboKit: /tibo rested shows every character's rested XP as /prof rested did, " ..
-      "with what Profit had recorded and your Well Rested rank. /prof rested still opens it.",
+      "with what Profit had recorded and your Well Rested rank. /tcp rested still opens it.",
     "The minimap button is now drawn by TiboKit, like the other Tibo addons' buttons, and keeps its place. " ..
-      "Profit no longer uses LibDBIcon, so minimap button collectors no longer gather it.",
+      "TiboCraftProfit no longer uses LibDBIcon, so minimap button collectors no longer gather it.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
       "cheapest recipe you know, or the cheapest of any (marked \"not known\") if you know none. " ..
       "Hold Shift for the reagents and the profit from selling it on the auction house. " ..
-      "/prof tooltip turns this off along with disenchant values.",
+      "/tcp tooltip turns this off along with disenchant values.",
   } },
   { "0.3.3", {
     "Where to learn recipes: recipe details now say where a recipe or its pattern drops, which vendor " ..
@@ -48,29 +50,29 @@ ns.Changelog = {
   { "0.3.0", {
     "Disenchanting! Item tooltips show the estimated disenchant value of weapons and armor, based on " ..
       "Auctionator prices for the materials. Hold Shift to see each material with its chance and price. " ..
-      "Turn it off with /prof tooltip.",
+      "Turn it off with /tcp tooltip.",
     "Enchanters get a \"Disenchant from AH\" choice in the filter: gear on the auction house worth more " ..
       "disenchanted than it costs, from your last Auctionator scan, leaving out items above your " ..
       "Enchanting skill. Click an item with the auction house open to search for it.",
     "New Disenchant column: the profit from crafting an item to disenchant instead of selling it.",
     "Recipe details list what crafted gear disenchants into, and say when disenchanting beats selling.",
-    "Profit records what your disenchants give. If one gives something Profit didn't expect, it asks " ..
-      "you to share your /prof export so the data can be fixed. /prof testdisenchant shows that popup " ..
+    "TiboCraftProfit records what your disenchants give. If one gives something it didn't expect, it asks " ..
+      "you to share your /tcp export so the data can be fixed. /tcp testdisenchant shows that popup " ..
       "after your next disenchant, to try it.",
     "The Profit column fits its numbers, leaving more room for recipe names, and its header no longer " ..
       "runs into the next one.",
-    "/prof debug opens a window you can copy from, and includes the addon version.",
+    "/tcp debug opens a window you can copy from, and includes the addon version.",
     "More vendor items recorded, including several fish and patterns. Data updated for client build 70245.",
   } },
   { "0.2.3", {
     "New \"Known + trainable\" filter: recipes you know plus ones a trainer teaches at your skill, " ..
       "leaving out recipes only learned from patterns.",
-    "This window: what's new in each update. Reopen it with /prof changelog.",
+    "This window: what's new in each update. Reopen it with /tcp changelog.",
     "Trainer skill levels for 32 Blacksmithing and 12 Mining recipes.",
     "A few more vendor items (Thunder Ale, Rhapsody Malt and some patterns) are priced at the vendor.",
   } },
   { "0.2.2", {
-    "/prof debug shows which game features Profit can use on your client; include it in bug reports.",
+    "/tcp debug shows which game features TiboCraftProfit can use on your client; include it in bug reports.",
     "Recipe and item data updated for client build 70170.",
   } },
   { "0.2.1", {
@@ -97,7 +99,7 @@ local function Text(entries)
 end
 
 local function Create()
-  local f = ns.Window("ProfitChangelogWindow", 420, 300 + ns.BAND_HEIGHT - 26, "Profit: what's new", "DIALOG")
+  local f = ns.Window("TiboCraftProfitChangelogWindow", 420, 300 + ns.BAND_HEIGHT - 26, "TiboCraftProfit: what's new", "DIALOG")
   local scroll = TiboKit.Scroll(f, 60)
   scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
   scroll:SetPoint("BOTTOMRIGHT", -24, 44)
@@ -121,17 +123,17 @@ function ns.ShowChangelog(entries)
   window.text:SetText(Text(entries or ns.Changelog))
   window.scroll:Fit(window.text:GetStringHeight() + 4)
   window:Show()
-  ProfitDB.changelogSeen = ns.Changelog[1][1]
+  TiboCraftProfitDB.changelogSeen = ns.Changelog[1][1]
 end
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function()
-  local seen = ProfitDB.changelogSeen
+  local seen = TiboCraftProfitDB.changelogSeen
   if ns.FreshInstall then
-    ProfitDB.changelogSeen = ns.Changelog[1][1]
+    TiboCraftProfitDB.changelogSeen = ns.Changelog[1][1]
     C_Timer.After(3, function()
-      print("Profit: type /prof or click the coin on the minimap. The window says how to start.")
+      print("TiboCraftProfit: type /tcp or click the coin on the minimap. The window says how to start.")
     end)
     return
   end

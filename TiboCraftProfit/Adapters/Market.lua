@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- What Profit does with the auction addon beyond its prices (which come from TiboKit.Data.Prices): the auction
+-- What TiboCraftProfit does with the auction addon beyond its prices (which come from TiboKit.Data.Prices): the auction
 -- duration it posts for, its scans' auctions, searching an item through its queue, shopping lists and its own search.
 -- Auctionator today; swapping it means rewriting this file. None of it is part of Auctionator's API but the shopping
 -- lists and searches (Auctionator.API.v1), so each is used only while what it needs is there (Market.Has).
@@ -12,7 +12,7 @@ Market.provider = { key = "Auctionator", name = "Auctionator",
   Api = function() return type(Auctionator) == "table" and Auctionator or nil end }
 Market.name = Market.provider.name
 
--- Each capability, and what it needs (paths from the global table; /prof debug names the missing ones):
+-- Each capability, and what it needs (paths from the global table; /tcp debug names the missing ones):
 --   duration      the auction duration set in the addon (Market.PostHours)
 --   fullScan      every auction of a full scan (Market.OnFullScan)
 --   quickScan     the browse results of a quick scan (Market.OnQuickScan)

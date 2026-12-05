@@ -1,15 +1,15 @@
 local addonName, ns = ...
 
 -- Minimap button: TiboKit's (Kit.MinimapButton). Click opens the window, right-click the options, drag moves it.
--- ProfitDB.minimap keeps the shape the minimap library Profit used before gave it: { minimapPos = degrees
+-- TiboCraftProfitDB.minimap keeps the shape the minimap library TiboCraftProfit used before gave it: { minimapPos = degrees
 -- counter-clockwise from the right, as the kit's angle, hide = bool, lock = bool (no dragging) }.
 
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 local button
 
 local function Settings()
-  local settings = ProfitDB.minimap or {}
-  ProfitDB.minimap = settings
+  local settings = TiboCraftProfitDB.minimap or {}
+  TiboCraftProfitDB.minimap = settings
   -- Older versions drew their own button and saved its position as "angle".
   if settings.angle then
     settings.minimapPos, settings.angle = settings.angle % 360, nil
@@ -18,7 +18,7 @@ local function Settings()
   return settings
 end
 
--- What the kit's button reads and writes, kept in ProfitDB.minimap: shown is not hide, angle is minimapPos.
+-- What the kit's button reads and writes, kept in TiboCraftProfitDB.minimap: shown is not hide, angle is minimapPos.
 local state = setmetatable({}, {
   __index = function(_, key)
     if key == "shown" then return not Settings().hide end
@@ -35,16 +35,16 @@ local function OnClick(mouseButton)
 end
 
 local function Tooltip(tooltip)
-  tooltip:AddLine("Profit")
+  tooltip:AddLine("TiboCraftProfit")
   tooltip:AddLine("Click to open. Right-click for options. Drag to move.", 1, 1, 1)
-  tooltip:AddLine("/prof minimap to hide this button.", 0.6, 0.6, 0.6)
+  tooltip:AddLine("/tcp minimap to hide this button.", 0.6, 0.6, 0.6)
 end
 
 -- Shows or hides the button as the setting says (made the first time it's shown).
 local function Update()
   if not Minimap then return end
   if state.shown and not button then
-    button = TiboKit.MinimapButton("ProfitMinimapButton", ICON, state, OnClick, Tooltip)
+    button = TiboKit.MinimapButton("TiboCraftProfitMinimapButton", ICON, state, OnClick, Tooltip)
   end
   if button then button.Refresh() end
 end
@@ -60,7 +60,7 @@ function ns.ToggleMinimapButton(quiet)
   settings.hide = not settings.hide
   Update()
   if quiet then return end
-  print("Profit: minimap button " .. (settings.hide and "hidden; /prof minimap to show it again" or "shown"))
+  print("TiboCraftProfit: minimap button " .. (settings.hide and "hidden; /tcp minimap to show it again" or "shown"))
 end
 
 local frame = CreateFrame("Frame")

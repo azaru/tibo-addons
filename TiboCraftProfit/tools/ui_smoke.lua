@@ -1,6 +1,6 @@
--- Development tool, not part of the addon: loads TiboKit and then Profit as the game does (.toc order) against the
+-- Development tool, not part of the addon: loads TiboKit and then TiboCraftProfit as the game does (.toc order) against the
 -- widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover, click, drag,
--- scroll and text handler of every widget shown. Exits non-zero on any error. From profit/, with LuaJIT:
+-- scroll and text handler of every widget shown. Exits non-zero on any error. From TiboCraftProfit/, with LuaJIT:
 --   luajit tools/ui_smoke.lua
 -- The mock takes any method name, so it is stricter than the game where a leftover from the game's templates would
 -- go unnoticed: text and enabling go through the kit on its buttons, checks only on check buttons, and no widget may
@@ -134,13 +134,13 @@ Minimap._w = 140
 Minimap.GetCenter = function() return 1200, 650 end
 GetCursorPosition = function() return 1150, 600 end
 
--- Load, as the game does: the kit, then Profit and its saved data, then the login. ------------------------------
+-- Load, as the game does: the kit, then TiboCraftProfit and its saved data, then the login. ------------------------------
 local kit, ns = {}, {}
 S.ns = ns
 assert(Run("loading TiboKit", S.Load, "../TiboKit/", "TiboKit.toc", "TiboKit", kit))
-assert(Run("loading Profit", S.Load, "", "Profit.toc", "Profit", ns))
+assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCraftProfit", ns))
 S.Setup(ns)
-assert(Run("login", S.Login, "Profit"))
+assert(Run("login", S.Login, "TiboCraftProfit"))
 
 -- Runs every handler of every widget shown under `roots` (all of them when nil), clicks last; a window a click
 -- closes is shown again, so the clicks after it still find their widgets.
@@ -205,11 +205,11 @@ end
 
 -- The windows -------------------------------------------------------------------------------------------------
 -- The changelog, shown after the login (an update since 0.0.1).
-Exercise("changelog", { ProfitChangelogWindow })
+Exercise("changelog", { TiboCraftProfitChangelogWindow })
 
 -- The main window, each tab, and the Disenchant from AH list.
-Run("open /prof", SlashCmdList.PROFIT, "")
-local main = ProfitWindow
+Run("open /tcp", SlashCmdList.TIBOCRAFTPROFIT, "")
+local main = TiboCraftProfitWindow
 for _, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do
   main:Show()
   Run("tab " .. tab, function() Button(main, tab)._scripts.OnClick(Button(main, tab), "LeftButton") end)
@@ -226,31 +226,31 @@ Run("filter Disenchant from AH", ns.ControlSet, "filter", 6)
 Exercise("main window, Disenchant from AH", { main })
 Run("fold the filters", function() Button(main, "Filters")._scripts.OnClick(Button(main, "Filters"), "LeftButton") end)
 Exercise("main window, filters folded", { main })
-Run("scale", function() ProfitDB.scale = 120 ns.ApplyScale() end)
+Run("scale", function() TiboCraftProfitDB.scale = 120 ns.ApplyScale() end)
 Run("timers", S.Drain)
 
 -- Options, each page.
-Run("open /prof config", SlashCmdList.PROFIT, "config")
-local options = ProfitOptionsPanel
+Run("open /tcp config", SlashCmdList.TIBOCRAFTPROFIT, "config")
+local options = TiboCraftProfitOptionsPanel
 for _, page in ipairs({ "General", "Columns & details", "Filters" }) do
   options:Show()
   Run("page " .. page, function() Button(options, page)._scripts.OnClick(Button(options, page), "LeftButton") end)
   Exercise("options, " .. page, { options })
 end
-Run("forget saved auctions", function() StaticPopupDialogs.PROFIT_FORGET_MARKET.OnAccept() end)
+Run("forget saved auctions", function() StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET.OnAccept() end)
 
--- /prof path, the debug and export text window, the changelog again, and /prof rested (TiboKit's window).
-Run("open /prof path", SlashCmdList.PROFIT, "path")
-Exercise("path", { ProfitPathWindow })
+-- /tcp path, the debug and export text window, the changelog again, and /tcp rested (TiboKit's window).
+Run("open /tcp path", SlashCmdList.TIBOCRAFTPROFIT, "path")
+Exercise("path", { TiboCraftProfitPathWindow })
 for _, command in ipairs({ "debug", "export", "changelog", "rested 2" }) do
-  Run("open /prof " .. command, SlashCmdList.PROFIT, command)
+  Run("open /tcp " .. command, SlashCmdList.TIBOCRAFTPROFIT, command)
 end
-Exercise("text window", { ProfitTextWindow })
+Exercise("text window", { TiboCraftProfitTextWindow })
 -- The minimap button: its handlers; a drag saves its place as LibDBIcon did (degrees, 225 down and left), not while
--- locked; /prof minimap hides it and shows it again.
-Exercise("minimap button", { ProfitMinimapButton })
+-- locked; /tcp minimap hides it and shows it again.
+Exercise("minimap button", { TiboCraftProfitMinimapButton })
 Run("minimap button drag", function()
-  local button, settings = ProfitMinimapButton, ProfitDB.minimap
+  local button, settings = TiboCraftProfitMinimapButton, TiboCraftProfitDB.minimap
   local function Drag()
     button._scripts.OnDragStart(button)
     button._scripts.OnUpdate(button, 0.1)
@@ -263,12 +263,12 @@ Run("minimap button drag", function()
   Drag()
   assert(settings.minimapPos == 10, "dragged while locked")
   settings.lock = nil
-  SlashCmdList.PROFIT("minimap")
-  assert(settings.hide and not button._shown, "/prof minimap didn't hide it")
-  SlashCmdList.PROFIT("minimap")
-  assert(not settings.hide and button._shown, "/prof minimap didn't show it again")
+  SlashCmdList.TIBOCRAFTPROFIT("minimap")
+  assert(settings.hide and not button._shown, "/tcp minimap didn't hide it")
+  SlashCmdList.TIBOCRAFTPROFIT("minimap")
+  assert(not settings.hide and button._shown, "/tcp minimap didn't show it again")
 end)
-Exercise("changelog again", { ProfitChangelogWindow })
+Exercise("changelog again", { TiboCraftProfitChangelogWindow })
 -- Whatever else is shown.
 Exercise("everything shown", nil)
 Run("timers", S.Drain)

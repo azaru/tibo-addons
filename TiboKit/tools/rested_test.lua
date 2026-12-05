@@ -1,10 +1,11 @@
 -- Offline test of TiboKit's rested XP (Rested.lua) and /tibo (Commands.lua),
 -- not part of the addon. Loads the kit against TiboRoleBind's game mock (the top
--- of keybindings/tools/preview.lua, up to where it loads the addons), then
--- fakes two characters logging in after one another and a ProfitDB from
--- before the kit, and checks that /tibo rested shows the lines Profit's
--- /prof rested made from the same data (Profit's ns.RestedLines, compared
--- live until rested XP left Profit; its lines are kept below as they were).
+-- of TiboRoleBind/tools/preview.lua, up to where it loads the addons), then
+-- fakes two characters logging in after one another and a TiboCraftProfitDB from
+-- before the kit, and checks that /tibo rested shows the lines
+-- TiboCraftProfit's rested command made from the same data (its
+-- ns.RestedLines, compared live until rested XP left TiboCraftProfit; its
+-- lines are kept below as they were).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/rested_test.lua
 -- License: GPL-3.0-or-later.
@@ -20,7 +21,7 @@ local function Read(path)
 end
 
 -- The mock: everything in preview.lua before it loads TiboKit and TiboRoleBind.
-local preview = assert(Read("../keybindings/tools/preview.lua"), "run from the TiboKit folder")
+local preview = assert(Read("../TiboRoleBind/tools/preview.lua"), "run from the TiboKit folder")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
 arg = { [0] = "preview" } -- (the mock reads its options from `arg`; defaults)
 assert(loadstring(preview:sub(1, cut), "=mock"))()
@@ -110,10 +111,10 @@ local function Fire(frames, event, arg1)
     end
 end
 
--- Profit's data from before the kit: Alta (an old reading), Charlie away
+-- TiboCraftProfit's data from before the kit: Alta (an old reading), Charlie away
 -- from an inn, Echo resting long enough to be full, Delta never read, Bravo
 -- at the top level, and Hordie on the other faction.
-ProfitDB = { wellRested = 2, characters = {
+TiboCraftProfitDB = { wellRested = 2, characters = {
     ["Forever-Alliance"] = {
         Alta = { class = "MAGE", skills = {}, known = {}, rested = { xp = 100, bar = 5000, level = 18, resting = true,
             at = NOW - 5 * DAY } },
@@ -142,21 +143,21 @@ Check(#TiboKit.RestedLines() == 0, "no lines before login")
 
 -- First login, Alta: the import, then her reading.
 player = { name = "Alta", class = "MAGE", level = 20, bar = 7400, xp = 2600, resting = true }
-local before = Serialize(ProfitDB)
+local before = Serialize(TiboCraftProfitDB)
 Fire(kitFrames, "PLAYER_LOGIN")
-Check(Serialize(ProfitDB) == before, "the import leaves ProfitDB as it was")
+Check(Serialize(TiboCraftProfitDB) == before, "the import leaves TiboCraftProfitDB as it was")
 local kitDB = TiboKitDB
-Check(kitDB.importedProfit == true, "the import is marked done")
+Check(kitDB.importedTiboCraftProfit == true, "the import is marked done")
 Check(kitDB.wellRested == 2, "the Well Rested rank is imported")
 local alliance, horde = kitDB.characters["Forever-Alliance"], kitDB.characters["Forever-Horde"]
 Check(alliance.Charlie and alliance.Charlie.rested.xp == 1200, "Charlie is imported")
-Check(alliance.Charlie and alliance.Charlie.rested ~= ProfitDB.characters["Forever-Alliance"].Charlie.rested,
+Check(alliance.Charlie and alliance.Charlie.rested ~= TiboCraftProfitDB.characters["Forever-Alliance"].Charlie.rested,
     "copied, not shared")
 Check(alliance.Charlie and alliance.Charlie.items == nil, "only class and rested are imported")
 Check(alliance.Delta and alliance.Delta.rested == nil and alliance.Delta.class == "PRIEST", "Delta is imported, unread")
 Check(horde and horde.Hordie and horde.Hordie.rested.bar == 9000, "the other faction's character is imported")
 Check(alliance.Alta.rested.xp == 2600 and alliance.Alta.rested.at == NOW and alliance.Alta.rested.level == 20,
-    "Alta's own reading replaces Profit's old one")
+    "Alta's own reading replaces TiboCraftProfit's old one")
 
 -- Her XP moves while she plays: each recording event takes a new reading.
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
@@ -170,7 +171,7 @@ NOW = NOW + HOUR
 player.xp = 2900
 Fire(kitFrames, "UPDATE_EXHAUSTION")
 
--- What Profit's ns.RestedLines made from the same data, at each check (the
+-- What TiboCraftProfit's ns.RestedLines made from the same data, at each check (the
 -- command that sets the rank written as /tibo's): the lines the kit's must be.
 local EXPECTED = {
     ["Alta playing, resting, Well Rested 2"] = {
@@ -217,7 +218,7 @@ local EXPECTED = {
     },
 }
 
--- What the window shows, against what Profit printed for the same data.
+-- What the window shows, against what TiboCraftProfit printed for the same data.
 local function WindowLines()
     local lines = {}
     for _, line in ipairs(TiboKitRestedFrame.lines) do
@@ -240,10 +241,10 @@ local function Compare(label)
         io.write("  ", Plain(line), "\n")
     end
     local theirs = assert(EXPECTED[label], label)
-    Check(#mine == #theirs, label .. ": " .. #mine .. " lines, Profit " .. #theirs)
+    Check(#mine == #theirs, label .. ": " .. #mine .. " lines, TiboCraftProfit " .. #theirs)
     for index = 1, math.max(#mine, #theirs) do
         Check(mine[index] == theirs[index], label .. ", line " .. index .. ":\n  kit:    " .. tostring(mine[index]) ..
-            "\n  Profit: " .. tostring(theirs[index]))
+            "\n  TiboCraftProfit: " .. tostring(theirs[index]))
         compared = compared + 1
     end
 end
@@ -294,6 +295,6 @@ count = #printed
 SlashCmdList.TIBO("nope")
 Check(printed[count + 1] == "TiboKit: no command \"nope\"", "an unknown command is named")
 
-io.write("compared " .. compared .. " lines with Profit's ns.RestedLines (as it was)\n")
+io.write("compared " .. compared .. " lines with TiboCraftProfit's ns.RestedLines (as it was)\n")
 io.write(failures == 0 and "all rested checks passed\n" or (failures .. " check(s) failed\n"))
 os.exit(failures == 0 and 0 or 1)

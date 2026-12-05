@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- Records what the client data can't tell us, into ProfitDB (account-wide):
+-- Records what the client data can't tell us, into TiboCraftProfitDB (account-wide):
 --   trainer[spellID]  = { skill, prof, cost, seen, build }  skill needed to learn a trainer recipe
 --   merchant[itemID]  = { price, qty, limited, seen, build } items merchants sell for gold
 --   disenchant[itemID] = { q quality, il item level, c item class, n times disenchanted, seen, build,
@@ -80,7 +80,7 @@ local function ScanTrainer()
         local prof = (skillName and ns.ProfessionNames[skillName]) and skillName or profession
         local itemID = GetTrainerServiceItemLink and ItemIDFromLink(GetTrainerServiceItemLink(i))
         for _, spellID in ipairs(prof and MatchRecipes(prof, name, itemID) or {}) do
-          ProfitDB.trainer[spellID] = {
+          TiboCraftProfitDB.trainer[spellID] = {
             skill = skillLevel or 1, prof = prof, cost = GetTrainerServiceCost and GetTrainerServiceCost(i) or nil,
             seen = now, build = build,
           }
@@ -112,7 +112,7 @@ local function ScanMerchant()
     local price, qty, numAvailable, extendedCost = MerchantItem(i)
     -- Skip items bought with currency or other items, and ones not loaded yet.
     if itemID and price and price > 0 and not extendedCost then
-      ProfitDB.merchant[itemID] = {
+      TiboCraftProfitDB.merchant[itemID] = {
         price = price / math.max(qty or 1, 1), qty = qty,
         limited = (numAvailable or -1) >= 0 or nil, seen = now, build = build,
       }
@@ -148,27 +148,27 @@ local function LootSourceItem()
   return guid and guid:match("^Item%-") and C_Item.GetItemIDByGUID(guid) or nil
 end
 
-StaticPopupDialogs.PROFIT_DISENCHANT_FOUND = {
+StaticPopupDialogs.TIBOCRAFTPROFIT_DISENCHANT_FOUND = {
   text = "%s", button1 = "Copy export", button2 = "Close",
   OnAccept = function() ns.ShowExport() end,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 
--- /prof testdisenchant: treat every result of the next disenchant as unexpected, to try the popup.
+-- /tcp testdisenchant: treat every result of the next disenchant as unexpected, to try the popup.
 -- The disenchant is still recorded; the test doesn't stop real surprises from popping up later.
 local testNextDisenchant = false
 function ns.TestNextDisenchant()
   testNextDisenchant = true
-  print("Profit: your next disenchant will show the \"didn't expect\" popup as a test.")
+  print("TiboCraftProfit: your next disenchant will show the \"didn't expect\" popup as a test.")
 end
 
 -- The flow ledger's events: crafts and disenchants, which no other addon logs. What was bought and sold comes
 -- from the ledger addon's log (Adapters/Ledger.lua) when the ledger is read, so nothing else is kept here.
 local function Flow()
-  ProfitDB.flow = ProfitDB.flow or {}
+  TiboCraftProfitDB.flow = TiboCraftProfitDB.flow or {}
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
-  ProfitDB.flow[key] = ProfitDB.flow[key] or { since = time() }
-  return ProfitDB.flow[key]
+  TiboCraftProfitDB.flow[key] = TiboCraftProfitDB.flow[key] or { since = time() }
+  return TiboCraftProfitDB.flow[key]
 end
 
 local function RecordCraft(spellID)
@@ -193,8 +193,8 @@ local function RecordDisenchant(itemID)
   local test = testNextDisenchant
   testNextDisenchant = false
   local _, link, quality, level, _, _, _, _, _, _, _, class = GetItemInfo(itemID)
-  local rec = ProfitDB.disenchant[itemID] or { r = {} }
-  ProfitDB.disenchant[itemID] = rec
+  local rec = TiboCraftProfitDB.disenchant[itemID] or { r = {} }
+  TiboCraftProfitDB.disenchant[itemID] = rec
   rec.q, rec.il, rec.c = quality, level, class
   rec.n, rec.seen, rec.build = (rec.n or 0) + 1, time(), Build()
 
@@ -223,7 +223,7 @@ local function RecordDisenchant(itemID)
   end
   table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave })
   if #surprises > 0 then
-    StaticPopup_Show("PROFIT_DISENCHANT_FOUND", string.format("%sProfit: disenchanting %s gave %s, which " ..
+    StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format("%sProfit: disenchanting %s gave %s, which " ..
       "Profit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues with your " ..
       "/prof export so we can add it.", test and "(Test) " or "", link or ns.ItemName(itemID), table.concat(surprises, ", "),
       outcomes and "" or " (it didn't know this item could be disenchanted)"))
@@ -245,14 +245,14 @@ end
 --   d,itemID,quality,itemLevel,class,times,build,seen,mat:n:total:min:max|...  disenchant results
 function ns.ExportString()
   local parts = { "PROF1" }
-  for spellID, t in pairs(ProfitDB.trainer) do
+  for spellID, t in pairs(TiboCraftProfitDB.trainer) do
     table.insert(parts, string.format("t,%d,%d,%d,%d", spellID, t.skill, t.build or 0, t.seen or 0))
   end
-  for itemID, m in pairs(ProfitDB.merchant) do
+  for itemID, m in pairs(TiboCraftProfitDB.merchant) do
     table.insert(parts, string.format("m,%d,%s,%d,%d,%d,%d", itemID, tostring(m.price), m.qty or 1,
       m.limited and 1 or 0, m.build or 0, m.seen or 0))
   end
-  for itemID, d in pairs(ProfitDB.disenchant) do
+  for itemID, d in pairs(TiboCraftProfitDB.disenchant) do
     local mats = {}
     for matID, m in pairs(d.r) do
       table.insert(mats, string.format("%d:%d:%d:%d:%d", matID, m.n, m.total, m.min, m.max))
@@ -276,12 +276,12 @@ frame:RegisterEvent("LOOT_OPENED")
 frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
   if event == "ADDON_LOADED" then
     if arg1 ~= addonName then return end
-    ns.FreshInstall = ProfitDB == nil -- no saved data yet; see Changelog.lua
-    ProfitDB = ProfitDB or {}
-    ProfitDB.version = 1
-    ProfitDB.trainer = ProfitDB.trainer or {}
-    ProfitDB.merchant = ProfitDB.merchant or {}
-    ProfitDB.disenchant = ProfitDB.disenchant or {}
+    ns.FreshInstall = TiboCraftProfitDB == nil -- no saved data yet; see Changelog.lua
+    TiboCraftProfitDB = TiboCraftProfitDB or {}
+    TiboCraftProfitDB.version = 1
+    TiboCraftProfitDB.trainer = TiboCraftProfitDB.trainer or {}
+    TiboCraftProfitDB.merchant = TiboCraftProfitDB.merchant or {}
+    TiboCraftProfitDB.disenchant = TiboCraftProfitDB.disenchant or {}
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     if arg1 == "player" and arg3 == DISENCHANT then
       local clicked = clickedItem and GetTime() - clickedItem.time < 10 and clickedItem.itemID

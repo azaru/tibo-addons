@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 -- Item tooltips: the expected disenchant value of gear that can be disenchanted and the cost of
 -- crafting items a recipe makes. With Shift held, what it disenchants into, the craft's reagents and
--- its profit. Turned off with /prof tooltip (ProfitDB.tooltip = false).
+-- its profit. Turned off with /tcp tooltip (TiboCraftProfitDB.tooltip = false).
 
 local GOLD, WHITE, GREY = TiboKit.C_GOLD, TiboKit.C_TEXT, TiboKit.C_MUTED
 
@@ -41,7 +41,7 @@ local function AddCraft(tooltip, itemID, shift)
 end
 
 local function AddLines(tooltip, itemID)
-  if not itemID or (ProfitDB and ProfitDB.tooltip == false) then return end
+  if not itemID or (TiboCraftProfitDB and TiboCraftProfitDB.tooltip == false) then return end
   local shift = IsShiftKeyDown()
   AddDisenchant(tooltip, itemID, shift)
   AddCraft(tooltip, itemID, shift)
@@ -65,8 +65,8 @@ end
 
 -- quiet: from the Options checkbox, which shows the setting itself.
 function ns.ToggleTooltip(quiet)
-  ProfitDB.tooltip = ProfitDB.tooltip == false
+  TiboCraftProfitDB.tooltip = TiboCraftProfitDB.tooltip == false
   if quiet then return end
-  print("Profit: disenchant values and craft costs in item tooltips " ..
-    (ProfitDB.tooltip and "on" or "off; /prof tooltip to turn it back on"))
+  print("TiboCraftProfit: disenchant values and craft costs in item tooltips " ..
+    (TiboCraftProfitDB.tooltip and "on" or "off; /tcp tooltip to turn it back on"))
 end

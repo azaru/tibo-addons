@@ -20,15 +20,15 @@ local function Characters()
     return db.characters[key]
 end
 
--- ONE-TIME IMPORT FROM PROFIT -------------------------------------------------
--- Profit kept rested XP before the kit did, in ProfitDB.characters (same
--- buckets, same `class` and `rested`) and ProfitDB.wellRested. Copies, once,
--- the characters the kit doesn't know yet and the rank, so no alt's reading
--- is lost. ProfitDB is only read. Delete this function and its call once
--- every account has run it.
-local function ImportFromProfit()
-    local profit = type(ProfitDB) == "table" and ProfitDB or nil
-    if db.importedProfit or not (profit and type(profit.characters) == "table") then
+-- ONE-TIME IMPORT FROM TIBOCRAFTPROFIT ----------------------------------------
+-- TiboCraftProfit kept rested XP before the kit did, in
+-- TiboCraftProfitDB.characters (same buckets, same `class` and `rested`) and
+-- TiboCraftProfitDB.wellRested. Copies, once, the characters the kit doesn't
+-- know yet and the rank, so no alt's reading is lost. TiboCraftProfitDB is
+-- only read. Delete this function and its call once every account has run it.
+local function ImportFromTiboCraftProfit()
+    local profit = type(TiboCraftProfitDB) == "table" and TiboCraftProfitDB or nil
+    if db.importedTiboCraftProfit or not (profit and type(profit.characters) == "table") then
         return
     end
     for key, roster in pairs(profit.characters) do
@@ -52,9 +52,9 @@ local function ImportFromProfit()
     if db.wellRested == nil and type(rank) == "number" and rank >= 1 and rank <= 5 and rank % 1 == 0 then
         db.wellRested = rank
     end
-    db.importedProfit = true
+    db.importedTiboCraftProfit = true
 end
--- END OF THE IMPORT FROM PROFIT -----------------------------------------------
+-- END OF THE IMPORT FROM TIBOCRAFTPROFIT --------------------------------------
 
 -- It caps at a level and a half and grows 5% of a level per 8 hours resting
 -- (an inn or a city), a quarter of that elsewhere. The Legacy perk Well
@@ -216,7 +216,7 @@ events:SetScript("OnEvent", function(_, event)
         TiboKitDB = type(TiboKitDB) == "table" and TiboKitDB or {}
         db = TiboKitDB
         db.characters = db.characters or {}
-        ImportFromProfit() -- first: it only adds characters the kit doesn't know
+        ImportFromTiboCraftProfit() -- first: it only adds characters the kit doesn't know
         myName = GetUnitName and GetUnitName("player") or UnitName("player")
         local characters = Characters()
         characters[myName] = characters[myName] or {}

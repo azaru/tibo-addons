@@ -15,7 +15,7 @@ local function Read(path)
 end
 
 -- The mock is the part of the preview tool before it loads TiboKit and TiboRoleBind.
-local preview = Read("../keybindings/tools/preview.lua")
+local preview = Read("../TiboRoleBind/tools/preview.lua")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
 local few = arg and arg[1] == "few"
 arg = { [0] = arg and arg[0], ".", "enUS", "WARRIOR" } -- (the mock reads its locale and class from arg)
