@@ -163,7 +163,7 @@ local function CreateGeneralPage(page)
                 local command = UI.GameCommand({ key = key })
                 if command then
                     local base, mods = ns.BaseKey(key)
-                    lines[#lines + 1] = "|cfff6c657" .. UI.ShortKey({ key = mods .. (tags[base] or base) }) .. "|r  " .. command
+                    lines[#lines + 1] = UI.Hex(UI.C_GOLD) .. UI.ShortKey({ key = mods .. (tags[base] or base) }) .. "|r  " .. command
                 end
             end
         end

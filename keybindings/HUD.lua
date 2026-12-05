@@ -4,6 +4,8 @@
 -- is set (left-handed mouse).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
+local Kit = TiboKit
+local C_GOLD, C_WINDOW = Kit.C_GOLD, Kit.C_WINDOW
 
 local ICON = 36
 local HEADER = 14
@@ -142,12 +144,12 @@ local function Icon(index)
         -- A lower rank than the highest: its number, bottom right.
         icon.rankText = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         icon.rankText:SetPoint("BOTTOMRIGHT", -1, 1)
-        icon.rankText:SetTextColor(0.941, 0.780, 0.369)
+        icon.rankText:SetTextColor(unpack(C_GOLD))
         -- Gold border, 2px, shown for a moment when the key is pressed.
         icon.flash = {}
         for side = 1, 4 do
             local edge = top:CreateTexture(nil, "OVERLAY")
-            edge:SetColorTexture(0.941, 0.780, 0.369, 1)
+            Kit.Color(edge, C_GOLD)
             edge:SetAlpha(0)
             icon.flash[side] = edge
         end
@@ -199,7 +201,7 @@ local DEFAULT_COLORS = {
     Primary = { 0.30, 0.85, 1 },
     Defensives = { 0.35, 1, 0.45 },
     Interrupts = { 1, 0.40, 0.20 },
-    flash = { 0.941, 0.780, 0.369 },
+    flash = C_GOLD,
 }
 
 function ns.HUDColor(name)
@@ -274,7 +276,7 @@ end
 local function SetEmpty(icon, empty)
     if empty then
         icon.bg:SetColorTexture(0.42, 0.44, 0.52, 1)
-        icon.tex:SetColorTexture(0.043, 0.047, 0.063, 1)
+        Kit.Color(icon.tex, C_WINDOW)
         icon.tex:SetDesaturated(false)
         icon.tex:SetVertexColor(1, 1, 1)
         icon:SetAlpha(0.6)
@@ -634,10 +636,10 @@ local function LightModifiers()
                 end
             end
             if held or cell.hintColor then
-                cell.tex:SetColorTexture(0.941, 0.780, 0.369, held and 0.9 or 0.35)
+                Kit.Color(cell.tex, C_GOLD, held and 0.9 or 0.35)
                 cell:SetAlpha(1)
             else
-                cell.tex:SetColorTexture(0.043, 0.047, 0.063, 1)
+                Kit.Color(cell.tex, C_WINDOW)
                 cell:SetAlpha(0.6)
             end
         end

@@ -3,6 +3,7 @@
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
+local C_GOLD = TiboKit.C_GOLD
 
 -- The standard round look. The texture IDs, sizes and offsets are the ones
 -- LibDBIcon-1.0 uses in other addons that run on Forever:
@@ -68,7 +69,7 @@ local function Create()
     button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("RoleBind", 0.941, 0.780, 0.369)
+        GameTooltip:AddLine("RoleBind", unpack(C_GOLD))
         GameTooltip:AddLine(L["Left-click: settings"], 1, 1, 1)
         GameTooltip:AddLine(L["Right-click: overlay on or off"], 1, 1, 1)
         GameTooltip:AddLine(L["Drag: move around the minimap"], 1, 1, 1)

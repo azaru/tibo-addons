@@ -7,3 +7,4 @@
 Theme.lua
 Widgets.lua
 Window.lua
+Hex.lua

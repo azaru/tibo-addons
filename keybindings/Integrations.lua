@@ -157,7 +157,7 @@ local function AddBroker()
             end
         end,
         OnTooltipShow = function(tooltip)
-            tooltip:AddLine("RoleBind", 0.941, 0.780, 0.369)
+            tooltip:AddLine("RoleBind", unpack(TiboKit.C_GOLD))
             tooltip:AddLine(L["Left-click: settings"], 1, 1, 1)
             tooltip:AddLine(L["Right-click: overlay on or off"], 1, 1, 1)
         end,
