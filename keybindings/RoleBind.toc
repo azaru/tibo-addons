@@ -32,6 +32,8 @@ Devices/Keyboard/FR_AZERTY.lua
 Devices/Keyboard/DE_QWERTZ.lua
 Devices/Mouse/G502X.lua
 Devices/Mouse/Generic5.lua
+Adapters/Hekili.lua
+Recommendations.lua
 Template.lua
 Apply.lua
 HUD.lua

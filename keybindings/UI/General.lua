@@ -93,11 +93,11 @@ local function CreateGeneralPage(page)
     local right = UI.SettingsCard(page, half + 12, 0, half, "Addon (whole account)", {
         { "Hekili Forever", "The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon.",
             function()
-                local state = ns.HekiliState()
+                local state = ns.HelperState()
                 return state == "missing" and L["Not installed"] or state == "on" and L["On"] or L["Off"], state == "on",
                     state == "missing"
             end,
-            function() ns.ToggleHekili() end },
+            function() ns.ToggleHelper() end },
         { "Upcoming spells", "The Roles tab says which spell takes a role over next and at what level.",
             function() return RoleBindDB.hideNext and L["Hidden"] or L["Shown"], not RoleBindDB.hideNext end,
             function() RoleBindDB.hideNext = not RoleBindDB.hideNext or nil end },

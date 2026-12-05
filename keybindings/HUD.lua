@@ -192,8 +192,9 @@ function ns.ToggleHUDMod(mod)
     ns.UpdateHUD(ns.Plan(), waiting)
 end
 
--- Colours the player can change in the Visuals tab: the three Hekili marks
--- and the press flash. RoleBindDB.hudColors holds the changed ones.
+-- Colours the player can change in the Visuals tab: the marks of the three
+-- recommendation displays (ns.Recommender.DISPLAYS) and the press flash.
+-- RoleBindDB.hudColors holds the changed ones.
 local DEFAULT_COLORS = {
     Primary = { 0.30, 0.85, 1 },
     Defensives = { 0.35, 1, 0.45 },
@@ -501,24 +502,16 @@ local function UpdateDirtyCooldown(icon)
     end
 end
 
--- Hekili Forever ---------------------------------------------------------------
--- Seen in its code (v0.11.0, Integrations/Recommendations.lua):
--- Hekili:RegisterRecommendationListener(fn) calls fn(display, payload) after
--- every update of a display; payload[1].actionID is the spell ID of the first
--- recommendation, nil when there is none. Interrupts and defensives come in
--- displays of their own unless the player merged them into Primary there.
--- Read in its code.
+-- Recommendations ----------------------------------------------------------------
 -- Source and ring colour; a later one wins when a key matches several. The
--- first three are Hekili's displays; other addons add theirs through the
--- public API (ns.SetHint).
-local HINTS = {
-    { "Primary", ns.HUDColor("Primary") },
-    { "Defensives", ns.HUDColor("Defensives") },
-    { "Interrupts", ns.HUDColor("Interrupts") },
-}
-local HEKILI_HINTS = #HINTS
+-- first ones are the rotation helper's displays (Recommendations.lua); other
+-- addons add theirs through the public API (ns.SetHint).
+local HINTS = {}
+for index, display in ipairs(ns.Recommender.DISPLAYS) do
+    HINTS[index] = { display, ns.HUDColor(display) }
+end
+local HELPER_HINTS = #HINTS
 local hintNames = {} -- source -> name of the spell it recommends first
-local listening = false
 local hinted = {} -- icons wearing the plain ring, for the pulse
 
 -- 2 when the bind of `row` casts `name` as its spell right now, 1 when it
@@ -742,25 +735,9 @@ function ns.HintStyle()
     return HintStyle()
 end
 
-local lastTree -- the tree Hekili reported at the last look
-
-local function OnRecommendation(display, payload)
-    if display ~= "Primary" and display ~= "Defensives" and display ~= "Interrupts" then
-        return
-    end
-    -- Hekili settles its tree a moment after login and when talents change:
-    -- the keys that depend on the tree follow it.
-    local tree = ns.DetectSpec()
-    if tree ~= lastTree then
-        lastTree = tree
-        if not RoleBindCharDB.spec then
-            ns.RequestApply()
-        end
-    end
-    local id = payload and payload[1] and payload[1].actionID
-    -- By name: Hekili's ID may be another rank than the one bound here.
-    local name = type(id) == "number" and id > 0 and ns.SpellName(id) or nil
-    ns.RecordHint(display, name)
+-- The spell a display of the rotation helper recommends first (nil: none),
+-- from Recommendations.lua.
+function ns.ShowRecommendation(display, name)
     if name ~= hintNames[display] then
         hintNames[display] = name
         if hud and hud:IsShown() then
@@ -773,7 +750,7 @@ end
 -- the spell whose key gets the ring (nil takes it away), in its own colour.
 function ns.SetHint(source, name, r, g, b)
     local hint
-    for index = HEKILI_HINTS + 1, #HINTS do
+    for index = HELPER_HINTS + 1, #HINTS do
         if HINTS[index][1] == source then
             hint = HINTS[index]
         end
@@ -791,64 +768,12 @@ function ns.SetHint(source, name, r, g, b)
     end
 end
 
--- "on", "off" or "missing" (Hekili Forever is not loaded).
-function ns.HekiliState()
-    if not (Hekili and Hekili.RegisterRecommendationListener) then
-        return "missing"
-    end
-    return RoleBindDB.noHekili and "off" or "on"
-end
-
--- Passes a tree picked by hand to Hekili, as `/hekili spec <key>` would: its
--- keys are the lowercase English tree names with "_" for spaces (seen in
--- the nine Hekili_<Class> v0.11.0), the same names as the class table's
--- `specs`.
--- Hekili keeps the choice in its own settings for this character.
--- Hekili:SetSpecChoice was read in its code.
-function ns.TellHekiliSpec(index)
-    local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
-    local name = data and data.specs and data.specs[index]
-    if not name or ns.HekiliState() ~= "on" or not Hekili.SetSpecChoice then
-        return
-    end
-    local ok, spec = pcall(Hekili.SetSpecChoice, Hekili, (name:lower():gsub(" ", "_")))
-    ns.Say((ok and spec and ns.L["RoleBind: Hekili Forever now uses %s too."]
-        or ns.L["RoleBind: Hekili Forever has nothing for %s and was left as it was."]):format(ns.SpecName(index)))
-end
-
--- Starts or stops listening to match the setting. Safe to call at any time.
-local function SyncHekili()
-    local want = ns.HekiliState() == "on"
-    if want and not listening then
-        local ok, registered = pcall(Hekili.RegisterRecommendationListener, Hekili, OnRecommendation)
-        listening = ok and registered == true
-    elseif listening and not want then
-        if Hekili and Hekili.UnregisterRecommendationListener then
-            pcall(Hekili.UnregisterRecommendationListener, Hekili, OnRecommendation)
-        end
-        listening = false
-        for index = 1, HEKILI_HINTS do
-            hintNames[HINTS[index][1]] = nil
-        end
-    end
-end
-
-function ns.ToggleHekili()
-    RoleBindDB.noHekili = not RoleBindDB.noHekili or nil
-    SyncHekili()
-    if hud then
-        ApplyHint()
-    end
-end
-
 -- Layer, icon and usability of every icon, then the cooldowns that changed.
 local function Tick()
     modifier = HeldModifier()
     ForEach(SelectLayer)
     ForEach(UpdateState)
     ForEach(UpdateDirtyCooldown)
-    SyncHekili() -- cheap; also picks Hekili up when it loads after RoleBind
     ApplyHint()
 end
 
@@ -860,7 +785,7 @@ local function CreateHUD()
     hud:SetClampedToScreen(true)
     local saved = RoleBindCharDB.hud
     inCombat = InCombatLockdown()
-    for index = 1, HEKILI_HINTS do -- the saved colours, now that they are loaded
+    for index = 1, HELPER_HINTS do -- the saved colours, now that they are loaded
         local hint = HINTS[index]
         hint[2], hint[3], hint[4] = ns.HUDColor(hint[1])
     end

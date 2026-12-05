@@ -273,7 +273,8 @@ local function CreateRolesPage(page)
         controls = controls + 1
     end
 
-    -- The talent tree: detected, or forced by hand (which also tells Hekili).
+    -- The talent tree: detected, or forced by hand (which also tells the
+    -- rotation helper).
     if data and data.specs then
         specButton = UI.Dropdown(listFoot, LIST_W, function()
             local items = { { 0, L["automatic"], RoleBindCharDB.spec == nil } }
@@ -284,7 +285,7 @@ local function CreateRolesPage(page)
         end, function(value)
             RoleBindCharDB.spec = value ~= 0 and value or nil
             if RoleBindCharDB.spec then
-                ns.TellHekiliSpec(RoleBindCharDB.spec) -- "automatic" leaves Hekili alone
+                ns.TellHelperSpec(RoleBindCharDB.spec) -- "automatic" leaves the helper alone
             end
             ns.RequestApply()
             UI.Refresh()

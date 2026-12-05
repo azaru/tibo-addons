@@ -21,7 +21,7 @@ local function Add(at, kind, fields)
     end
 end
 
--- Called by the HUD's Hekili listener with the spell a display recommends first.
+-- Called by the recommendation listener (Recommendations.lua) with the spell a display recommends first.
 function ns.RecordHint(display, name)
     name = name or ""
     if shown[display] ~= name then
