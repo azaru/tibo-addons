@@ -2,10 +2,10 @@
 
 Usage: python tools/import_recorded.py [FILE ...]
 
-Each FILE is either a SavedVariables Profit.lua (or Professions.lua, from before the addon was
-renamed), or a text file holding strings from `/prof export` (one per line, as players send
+Each FILE is either a SavedVariables TiboCraftProfit.lua (or Professions.lua, from when the addon
+was named Professions), or a text file holding strings from `/tcp export` (one per line, as players send
 them). "-" reads export strings from stdin.
-With no arguments, reads every account's Profit.lua under the live client's WTF folder.
+With no arguments, reads every account's TiboCraftProfit.lua under the live client's WTF folder.
 Newer observations replace older ones; changed trainer skill levels are reported. Disenchant
 results are counts, so the larger sample of each item is kept, and results tools/disenchant.py
 doesn't predict are reported. Rerun tools/build_recipes.py afterwards to ship the result.
@@ -86,12 +86,12 @@ def parse_saved_variables(text):
 
 
 def parse_export(text):
-    """Parse `/prof export` strings (see ns.ExportString in Record.lua) into ProfitDB shape."""
+    """Parse `/tcp export` strings (see ns.ExportString in Record.lua) into TiboCraftProfitDB shape."""
     db = {"trainer": {}, "merchant": {}, "disenchant": {}}
     for line in text.split():
         records = line.split(";")
         if records[0] != "PROF1":
-            raise ValueError(f"not a /prof export string: {line[:30]!r}")
+            raise ValueError(f"not a /tcp export string: {line[:30]!r}")
         for rec in records[1:]:
             f = rec.split(",")
             if f[0] == "t":
@@ -117,7 +117,7 @@ def read_db(path):
     if text.lstrip().startswith("PROF1"):
         return parse_export(text)
     saved = parse_saved_variables(text)
-    return saved.get("ProfitDB") or saved.get("ProfessionsDB") or {}  # addon was "Professions" before
+    return saved.get("TiboCraftProfitDB") or saved.get("ProfessionsDB") or {}  # addon was "Professions" before
 
 
 def expected_disenchant(obs):
@@ -164,9 +164,9 @@ def merge(recorded, db, source):
 
 
 def main():
-    paths = [Path(p) for p in sys.argv[1:]] or sorted(WTF.glob("*/SavedVariables/Profit.lua"))
+    paths = [Path(p) for p in sys.argv[1:]] or sorted(WTF.glob("*/SavedVariables/TiboCraftProfit.lua"))
     if not paths:
-        raise SystemExit(f"no Profit.lua found under {WTF}; pass the path explicitly")
+        raise SystemExit(f"no TiboCraftProfit.lua found under {WTF}; pass the path explicitly")
     recorded = json.loads(RECORDED.read_text(encoding="utf-8")) if RECORDED.exists() else {}
     for section in ("trainer", "merchant", "disenchant"):
         recorded.setdefault(section, {})

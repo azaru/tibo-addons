@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- Tracks this character's professions, into ProfitCharDB (per character):
+-- Tracks this character's professions, into TiboCraftProfitCharDB (per character):
 --   skills[profession] = current skill level
 --   known[profession] = { [spellID] = true, ... }  added to each time that profession's window opens
 -- Only ever added to: Classic's window filters (e.g. "Have Materials") hide recipes you know.
@@ -20,17 +20,17 @@ end
 
 local function Store(profession, spellIDs)
   if not (profession and ns.ProfessionNames[profession]) then return end
-  local known = ProfitCharDB.known[profession] or {}
+  local known = TiboCraftProfitCharDB.known[profession] or {}
   for _, spellID in ipairs(spellIDs) do
     if ns.Recipes[spellID] then known[spellID] = true end
   end
-  ProfitCharDB.known[profession] = known
+  TiboCraftProfitCharDB.known[profession] = known
   ns.Refresh()
 end
 
 local function StoreSkill(profession, rank)
-  if profession and rank and ns.ProfessionNames[profession] and ProfitCharDB.skills[profession] ~= rank then
-    ProfitCharDB.skills[profession] = rank
+  if profession and rank and ns.ProfessionNames[profession] and TiboCraftProfitCharDB.skills[profession] ~= rank then
+    TiboCraftProfitCharDB.skills[profession] = rank
     ns.Refresh()
   end
 end
@@ -54,16 +54,16 @@ local function ScanSkills()
     return
   end
   if complete then
-    for name in pairs(ProfitCharDB.skills) do
-      if not found[name] then ProfitCharDB.skills[name] = nil end
+    for name in pairs(TiboCraftProfitCharDB.skills) do
+      if not found[name] then TiboCraftProfitCharDB.skills[name] = nil end
     end
   end
   for name, rank in pairs(found) do StoreSkill(name, rank) end
   ns.Refresh()
 end
 
--- The game's own materials for a recipe you know, which server hotfixes change before Profit's data does: kept
--- account-wide in ProfitDB.liveRecipes[spellID] = { r = { itemID, count, ... }, n = items made } while they differ
+-- The game's own materials for a recipe you know, which server hotfixes change before TiboCraftProfit's data does: kept
+-- account-wide in TiboCraftProfitDB.liveRecipes[spellID] = { r = { itemID, count, ... }, n = items made } while they differ
 -- from the data, and used in its place (recipe.r, recipe.m); recipe.dataR and recipe.dataN keep the data's.
 local materialIDs -- Materials(): rebuilt when the game's materials change a recipe
 local function UseLive(spellID, live)
@@ -110,9 +110,9 @@ local function CheckLive(spellID)
   local dataR, dataN = recipe.dataR or recipe.r, recipe.dataN or recipe.m and recipe.m[2]
   local live = { r = not SameReagents(r, dataR) and r or nil, n = recipe.m and n and n ~= dataN and n or nil }
   if not (live.r or live.n) then live = nil end
-  ProfitDB.liveRecipes = ProfitDB.liveRecipes or {}
-  local before = ProfitDB.liveRecipes[spellID]
-  ProfitDB.liveRecipes[spellID] = live
+  TiboCraftProfitDB.liveRecipes = TiboCraftProfitDB.liveRecipes or {}
+  local before = TiboCraftProfitDB.liveRecipes[spellID]
+  TiboCraftProfitDB.liveRecipes[spellID] = live
   UseLive(spellID, live)
   return (before ~= nil) ~= (live ~= nil) or before and live and not (SameReagents(before.r or dataR, live.r or dataR)
     and before.n == live.n)
@@ -203,20 +203,20 @@ function ns.OpenRecipe(spellID)
     return true
   end
   if SelectInClassicWindow(spellID) then return true end
-  print("Profit: open your " .. ns.Recipes[spellID].p .. " window first, then click the recipe again.")
+  print("TiboCraftProfit: open your " .. ns.Recipes[spellID].p .. " window first, then click the recipe again.")
   return false
 end
 
 -- Current skill level, or nil if this character doesn't have the profession (or we haven't read it).
 function ns.SkillLevel(profession)
-  return ProfitCharDB and ProfitCharDB.skills[profession]
+  return TiboCraftProfitCharDB and TiboCraftProfitCharDB.skills[profession]
 end
 
--- The character's professions whose window Profit hasn't read yet, sorted: their recipes aren't known until then.
+-- The character's professions whose window TiboCraftProfit hasn't read yet, sorted: their recipes aren't known until then.
 function ns.UnreadProfessions()
   local list = {}
-  for name in pairs(ProfitCharDB and ProfitCharDB.skills or {}) do
-    if not ProfitCharDB.known[name] then table.insert(list, name) end
+  for name in pairs(TiboCraftProfitCharDB and TiboCraftProfitCharDB.skills or {}) do
+    if not TiboCraftProfitCharDB.known[name] then table.insert(list, name) end
   end
   table.sort(list)
   return list
@@ -226,21 +226,21 @@ end
 function ns.IsKnown(spellID)
   if IsPlayerSpell and IsPlayerSpell(spellID) then return true end
   local recipe = ns.Recipes[spellID]
-  local known = ProfitCharDB and ProfitCharDB.known[recipe.p]
+  local known = TiboCraftProfitCharDB and TiboCraftProfitCharDB.known[recipe.p]
   if known then return known[spellID] == true end
   return nil
 end
 
 -- Every character's professions and materials, account-wide, so the window can show what your other characters
--- craft and hold: ProfitDB.characters["realm-faction"][name] = { skills, known, items }. skills and known are
--- ProfitCharDB's own tables (linked at login); items[itemID] = { bags, bank } counts each material, the bank as of
+-- craft and hold: TiboCraftProfitDB.characters["realm-faction"][name] = { skills, known, items }. skills and known are
+-- TiboCraftProfitCharDB's own tables (linked at login); items[itemID] = { bags, bank } counts each material, the bank as of
 -- the last bank visit. Characters on another realm or faction aren't listed: they can't trade or mail. Entries can
--- also have class and rested, from when Profit kept rested XP: TiboKit's /tibo rested imports them, so they stay.
+-- also have class and rested, from when TiboCraftProfit kept rested XP: TiboKit's /tibo rested imports them, so they stay.
 local function Characters()
-  ProfitDB.characters = ProfitDB.characters or {}
+  TiboCraftProfitDB.characters = TiboCraftProfitDB.characters or {}
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
-  ProfitDB.characters[key] = ProfitDB.characters[key] or {}
-  return ProfitDB.characters[key]
+  TiboCraftProfitDB.characters[key] = TiboCraftProfitDB.characters[key] or {}
+  return TiboCraftProfitDB.characters[key]
 end
 local myName
 local function Me() return Characters()[myName] end
@@ -248,13 +248,13 @@ local function Me() return Characters()[myName] end
 -- Your other characters on this realm and faction: { [name] = entry }.
 function ns.OtherCharacters()
   local others = {}
-  if not (ProfitDB and myName) then return others end
+  if not (TiboCraftProfitDB and myName) then return others end
   for name, entry in pairs(Characters()) do if name ~= myName then others[name] = entry end end
   return others
 end
 
 -- Every character on this realm and faction, this one included: { [name] = entry }; and this one's name.
-function ns.AllCharacters() return ProfitDB and myName and Characters() or {} end
+function ns.AllCharacters() return TiboCraftProfitDB and myName and Characters() or {} end
 function ns.MyName() return myName end
 
 -- The other character who knows a recipe this one doesn't, and their skill in its profession; nil if none
@@ -314,32 +314,32 @@ local function ScanItems(bank)
 end
 
 -- How many of an item you hold: the total, and { [name] = count } by character (this one live from its bags).
--- Options can leave out the bags, the banks or the other characters (ProfitDB.countBags, countBank, countAlts: false).
+-- Options can leave out the bags, the banks or the other characters (TiboCraftProfitDB.countBags, countBank, countAlts: false).
 function ns.Owned(itemID)
   local total, by = 0, {}
   local function Add(name, count)
     if count > 0 then total, by[name] = total + count, (by[name] or 0) + count end
   end
-  local bags, bank = ProfitDB.countBags ~= false, ProfitDB.countBank ~= false
+  local bags, bank = TiboCraftProfitDB.countBags ~= false, TiboCraftProfitDB.countBank ~= false
   local me = myName and Me()
   if me then
     Add(myName, bags and Count(itemID) or 0)
     Add(myName, bank and me.items and me.items[itemID] and me.items[itemID][2] or 0)
   end
-  for name, entry in pairs(ProfitDB.countAlts ~= false and ns.OtherCharacters() or {}) do
+  for name, entry in pairs(TiboCraftProfitDB.countAlts ~= false and ns.OtherCharacters() or {}) do
     local counts = entry.items and entry.items[itemID]
     if counts then Add(name, (bags and counts[1] or 0) + (bank and counts[2] or 0)) end
   end
   return total, by
 end
 
--- Favorite recipes, per character: ProfitCharDB.favorites[spellID] = true.
+-- Favorite recipes, per character: TiboCraftProfitCharDB.favorites[spellID] = true.
 function ns.IsFavorite(spellID)
-  return ProfitCharDB and ProfitCharDB.favorites and ProfitCharDB.favorites[spellID] or false
+  return TiboCraftProfitCharDB and TiboCraftProfitCharDB.favorites and TiboCraftProfitCharDB.favorites[spellID] or false
 end
 
 function ns.ToggleFavorite(spellID)
-  ProfitCharDB.favorites[spellID] = not ns.IsFavorite(spellID) or nil
+  TiboCraftProfitCharDB.favorites[spellID] = not ns.IsFavorite(spellID) or nil
   ns.Refresh()
 end
 
@@ -355,18 +355,18 @@ end
 frame:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= addonName then return end
-    ProfitCharDB = ProfitCharDB or {}
-    ProfitCharDB.known = ProfitCharDB.known or {}
-    ProfitCharDB.skills = ProfitCharDB.skills or {}
-    ProfitCharDB.favorites = ProfitCharDB.favorites or {}
-    for spellID, live in pairs(ProfitDB.liveRecipes or {}) do
+    TiboCraftProfitCharDB = TiboCraftProfitCharDB or {}
+    TiboCraftProfitCharDB.known = TiboCraftProfitCharDB.known or {}
+    TiboCraftProfitCharDB.skills = TiboCraftProfitCharDB.skills or {}
+    TiboCraftProfitCharDB.favorites = TiboCraftProfitCharDB.favorites or {}
+    for spellID, live in pairs(TiboCraftProfitDB.liveRecipes or {}) do
       if ns.Recipes[spellID] then UseLive(spellID, live) end
     end
   elseif event == "PLAYER_LOGIN" then
     myName = GetUnitName and GetUnitName("player") or UnitName("player")
     local me = Characters()[myName] or {}
     Characters()[myName] = me
-    me.skills, me.known = ProfitCharDB.skills, ProfitCharDB.known
+    me.skills, me.known = TiboCraftProfitCharDB.skills, TiboCraftProfitCharDB.known
     ScanSkills()
     ScanItems()
   elseif event == "PLAYER_LOGOUT" then

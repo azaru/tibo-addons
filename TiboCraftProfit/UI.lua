@@ -1,10 +1,10 @@
 local addonName, ns = ...
 
--- Global names (frames, slash commands) are prefixed "Profit". Avoid "Professions...": Blizzard's
--- own profession window is the global ProfessionsFrame.
+-- Global names (frames, slash commands) are prefixed "TiboCraftProfit" (ProfitAPI keeps its old name, see Core.lua).
+-- Avoid "Professions...": Blizzard's own profession window is the global ProfessionsFrame.
 
--- The Profit window (/prof): a sortable, filterable list of recipes with a detail pane,
--- and the export window (/prof export). Drawn with TiboKit's window, header and controls.
+-- The TiboCraftProfit window (/tcp): a sortable, filterable list of recipes with a detail pane,
+-- and the export window (/tcp export). Drawn with TiboKit's window, header and controls.
 local Kit = TiboKit
 local Market = ns.Adapters.Market -- the auction addon's shopping lists and search
 local MUTED = string.format("|cff%02x%02x%02x", math.floor(Kit.C_MUTED[1] * 255 + 0.5),
@@ -24,7 +24,7 @@ local FILTERS = {
 }
 local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
--- Safe needs the sales addon's sales and usual prices (ns.Evaluate), so it's listed only while Profit uses one
+-- Safe needs the sales addon's sales and usual prices (ns.Evaluate), so it's listed only while TiboCraftProfit uses one
 -- (ns.Uses("pace")).
 -- The Disenchant tab sells by disenchanting instead (SellFor).
 local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" },
@@ -106,13 +106,13 @@ local COLUMNS = {
     text = function(e) return RevenueText(e) end,
     tip = function()
       return "What the crafted items sell for, after the auction house's cut. Red v: a vendor pays more. Red ^: " ..
-        "over " .. (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually sells for (with " ..
+        "over " .. (TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually sells for (with " ..
         "AHledger). (vendor): counted as sold to a vendor. (DE): disenchanted, and its materials sold."
     end },
 }
 local LIST_WIDTH = 0
 for _, c in ipairs(COLUMNS) do LIST_WIDTH = LIST_WIDTH + c[3] end
--- The Crafts tab's columns the player can hide in Options (ProfitDB.hideColumns), all but the recipe's name:
+-- The Crafts tab's columns the player can hide in Options (TiboCraftProfitDB.hideColumns), all but the recipe's name:
 -- { key, label }.
 local COLUMN_LABELS = { favorite = "Favorite star", confidence = "Conf (how sure the profit is)", margin = "% (margin)",
   seconds = "Time", gives = "Gives (Disenchant from AH)", enchanting = "Enchanting (Disenchant tab)", yellow = "Skill", cost = "Cost" }
@@ -120,12 +120,12 @@ ns.WindowColumns = {}
 for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
 end
-function ns.ColumnShown(key) return not (ProfitDB and ProfitDB.hideColumns and ProfitDB.hideColumns[key]) end
--- Whether one of the window's controls (CONTROLS, below) shows: ProfitDB.hideControls[key], true to hide it, false to
+function ns.ColumnShown(key) return not (TiboCraftProfitDB and TiboCraftProfitDB.hideColumns and TiboCraftProfitDB.hideColumns[key]) end
+-- Whether one of the window's controls (CONTROLS, below) shows: TiboCraftProfitDB.hideControls[key], true to hide it, false to
 -- show it; when unset, every one shows but those that start hidden (Options' Filters page adds them).
 local STARTS_HIDDEN = { craftMode = true }
 function ns.ControlShown(key)
-  local hidden = ProfitDB and ProfitDB.hideControls and ProfitDB.hideControls[key]
+  local hidden = TiboCraftProfitDB and TiboCraftProfitDB.hideControls and TiboCraftProfitDB.hideControls[key]
   if hidden == nil then return not STARTS_HIDDEN[key] end
   return not hidden
 end
@@ -184,7 +184,7 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
   confident = false, -- and only recipes whose Confidence is CONFIDENT or more
   deSure = false } -- Disenchant: only crafts that disenchant into one material (ns.DisenchantSure)
--- Kept per character in ProfitCharDB.window, so the window opens as it was left; the filter by its key.
+-- Kept per character in TiboCraftProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
   "tab", "sorts", "upChar", "upSlot", "upMaxGold", "upBest", "upAvailable", "upCheapest", "upAnyArmor", "profitable",
   "skillUps", "confident", "deSure" }
@@ -192,10 +192,10 @@ local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
   for _, key in ipairs(SAVED) do saved[key] = state[key] end
-  ProfitCharDB.window = saved
+  TiboCraftProfitCharDB.window = saved
 end
 local function LoadState()
-  local saved = ProfitCharDB.window
+  local saved = TiboCraftProfitCharDB.window
   if not saved then return end
   for _, key in ipairs(SAVED) do if saved[key] ~= nil then state[key] = saved[key] end end
   -- "trainable" and "mine" (Known + learnable) were merged into "available".
@@ -420,7 +420,7 @@ local function ProfessionLabel()
 end
 
 -- The window's controls, shared by the window and Options' Filters page, which sets them too and hides them
--- (ProfitDB.hideControls; a hidden one keeps its choice, but the search empties). By tab, each:
+-- (TiboCraftProfitDB.hideControls; a hidden one keeps its choice, but the search empties). By tab, each:
 -- { key, label, kind ("dropdown", "check", "box": a number, "batch": a dropdown and a box, or "none"), choices()
 -- as CreateDropdown's, get(), set(value) (state only: Apply redraws), text() for a dropdown's or box's label,
 -- reset: it narrows the list, so the window's Reset sets it back to what it starts as (default) }.
@@ -516,11 +516,11 @@ local CONTROLS = {
       tip = "What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
         "Safe (with AHledger): the auction house only when they sell fast, at no more than their usual price; else " ..
         "the vendor." },
-    -- How the materials you can make are handled: Profit's Craft setting, the same on every character.
+    -- How the materials you can make are handled: TiboCraftProfit's Craft setting, the same on every character.
     { key = "craftMode", label = "Craft materials", kind = "dropdown", choices = function() return ns.CraftModes end,
       get = ns.CraftSetting, text = function() return Label(ns.CraftModes, ns.CraftSetting()) end,
       set = function(value)
-        ProfitDB.craftMode, ProfitDB.craftMaterials = value, nil
+        TiboCraftProfitDB.craftMode, TiboCraftProfitDB.craftMaterials = value, nil
         ns.ClearCraftsCache()
       end,
       tip = "Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
@@ -533,7 +533,7 @@ local CONTROLS = {
       tip = "How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn some " ..
         "gold, or Best batch: where to stop buying, the first of: one more craft costing 10% more than the one " ..
         "before (a price jump), the next craft making under half the first craft's margin or 10% (all set in " ..
-        "/prof config), your gold, the listed materials, and on the auction house what sells in the Stock's steady " ..
+        "/tcp config), your gold, the listed materials, and on the auction house what sells in the Stock's steady " ..
         "days (with AHledger). A recipe's details say which, and where its materials get dearer." },
     { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },
     { key = "scan", label = "Scan materials button", kind = "none" },
@@ -614,21 +614,21 @@ local function SkillText(e)
 end
 
 -- What a new player still has to do, each nil once done: a first price scan (no material has a price), and
--- opening the profession windows Profit hasn't read. The status line says the one the list is empty or unpriced
+-- opening the profession windows TiboCraftProfit hasn't read. The status line says the one the list is empty or unpriced
 -- for; the details say both until a recipe is selected.
 local function ScanHint()
-  return not ns.HasPrices() and "Open the auction house and run an Auctionator scan: Profit takes every price from it."
+  return not ns.HasPrices() and "Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."
     or nil
 end
 local function ProfessionHint()
-  if not next(ProfitCharDB.skills) then
-    return ns.EnglishClient and "Open one of your profession windows, so Profit knows your recipes, or choose All " ..
+  if not next(TiboCraftProfitCharDB.skills) then
+    return ns.EnglishClient and "Open one of your profession windows, so TiboCraftProfit knows your recipes, or choose All " ..
       "recipes in Filter."
-      or "Profit reads professions only on an English client for now. All recipes (in Filter) still lists every recipe."
+      or "TiboCraftProfit reads professions only on an English client for now. All recipes (in Filter) still lists every recipe."
   end
   local unread = ns.UnreadProfessions()
   for i, name in ipairs(unread) do if name == "Mining" then unread[i] = "Mining (Smelting)" end end -- its spell's name
-  return #unread > 0 and ("Open your " .. table.concat(unread, ", ") .. " window once, so Profit knows your recipes.")
+  return #unread > 0 and ("Open your " .. table.concat(unread, ", ") .. " window once, so TiboCraftProfit knows your recipes.")
     or nil
 end
 local function StartText()
@@ -709,9 +709,9 @@ local function ShowDetail(key)
     "What each sale really made, first in, first out. What you buy goes into your stock at its price; a craft " ..
     "passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest " ..
     "first. Your characters share one stock, so mailing between them changes nothing.\n\n" ..
-    "Profit records your crafts and disenchants (on every character it's loaded on); purchases and sales come " ..
+    "TiboCraftProfit records your crafts and disenchants (on every character it's loaded on); purchases and sales come " ..
     "from Journalator, when you open the mail. Nothing from before recording began is counted.\n\n" ..
-    "~: part of the cost is an estimate, for materials Profit didn't see bought: they count at their price when " ..
+    "~: part of the cost is an estimate, for materials TiboCraftProfit didn't see bought: they count at their price when " ..
     "you crafted. ?: sold without having been bought or made since. Left: not sold yet.\n\n" ..
     "Not counted: deposits of auctions that didn't sell, and what leaves without a sale (traded, mailed away, " ..
     "used or destroyed), which stays in Left." or DisenchantMode() and
@@ -950,11 +950,11 @@ function Update()
     window.batchDropdown, window.crafts, window.bestDropdown, window.profitable, window.skillUps, window.confident,
     window.deSure, window.cheapest, window.anyArmor, window.reset }
   Flow(window.filterBar, bar)
-  -- The bar is folded by the band's Filters button (ProfitDB.foldFilters), and gone on a tab with nothing in it;
+  -- The bar is folded by the band's Filters button (TiboCraftProfitDB.foldFilters), and gone on a tab with nothing in it;
   -- the list starts under it, the window as tall as that takes.
   local any = false
   for _, c in ipairs(bar) do any = any or c:IsShown() end
-  local open = any and not ProfitDB.foldFilters
+  local open = any and not TiboCraftProfitDB.foldFilters
   window.filterBar:SetShown(open)
   window.filtersButton:SetShown(any)
   Kit.SetLabel(window.filtersButton, changed > 0 and string.format("Filters (%d)", changed) or "Filters")
@@ -1139,7 +1139,7 @@ function Update()
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
-  -- which ones Profit has.
+  -- which ones TiboCraftProfit has.
   if filter[1] == "characters" and not items then
     local names = {}
     for name in pairs(ns.OtherCharacters()) do table.insert(names, name:match("^(%S+)") or name) end
@@ -1168,7 +1168,7 @@ function ns.ControlSetBox(key, text) EnsureState() if CONTROL[key].setBox(text) 
 
 local function CreateWindow()
   EnsureState()
-  local f = ns.Window("ProfitWindow", LIST_WIDTH + 330, WindowHeight(true), "Profit", "HIGH")
+  local f = ns.Window("TiboCraftProfitWindow", LIST_WIDTH + 330, WindowHeight(true), "TiboCraftProfit", "HIGH")
   -- Held by its top, which stays where it is when the filter bar folds: in the middle of the screen at first, and
   -- after a drag by its top left corner again (the game picks the nearest one).
   f:ClearAllPoints()
@@ -1202,10 +1202,10 @@ local function CreateWindow()
   local options = Kit.FlatButton(f, 40, "", function() ns.OpenOptions() end)
   Kit.SetLabel(options, "Options")
   options:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
-  Tip(options, "Options", "Profit's options: how materials you can make are handled, time per recipe, disenchanting, " ..
-    "the minimap button. Also /prof config.")
+  Tip(options, "Options", "TiboCraftProfit's options: how materials you can make are handled, time per recipe, disenchanting, " ..
+    "the minimap button. Also /tcp config.")
   f.filtersButton = Kit.FlatButton(f, 40, "", function()
-    ProfitDB.foldFilters = not ProfitDB.foldFilters or nil
+    TiboCraftProfitDB.foldFilters = not TiboCraftProfitDB.foldFilters or nil
     Update()
   end)
   Kit.SetLabel(f.filtersButton, "Filters")
@@ -1443,12 +1443,12 @@ local function CreateWindow()
     crafts:Commit()
     local count = SelectedCrafts()
     if not count then return end
-    -- Prices may have changed since the details were drawn (Profit hears of some changes late, or not at
+    -- Prices may have changed since the details were drawn (TiboCraftProfit hears of some changes late, or not at
     -- all, like the sales addon's), and buying or making a material can be a close call: redraw them from the
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
     local ok, err = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
-    if not ok then print("|cffffd100Profit:|r couldn't create the shopping list: " .. tostring(err)) end
+    if not ok then print("|cffffd100TiboCraftProfit:|r couldn't create the shopping list: " .. tostring(err)) end
   end)
   shopping:SetHeight(22)
   shopping:SetPoint("LEFT", favorite, "RIGHT", 4, 0)
@@ -1539,8 +1539,8 @@ local function CreateWindow()
   ShowDetail(nil)
 end
 
--- How big the window is drawn: ProfitDB.scale, 70 to 150 (%).
-function ns.WindowScale() return math.max(70, math.min(150, ProfitDB.scale or 100)) / 100 end
+-- How big the window is drawn: TiboCraftProfitDB.scale, 70 to 150 (%).
+function ns.WindowScale() return math.max(70, math.min(150, TiboCraftProfitDB.scale or 100)) / 100 end
 function ns.ApplyScale()
   if not window then return end
   local old, left, top = window:GetScale(), window:GetLeft(), window:GetTop()
@@ -1569,11 +1569,11 @@ function ns.Refresh()
   end)
 end
 
--- A window of selected text for the player to copy with Ctrl+C: the export string, /prof debug.
+-- A window of selected text for the player to copy with Ctrl+C: the export string, /tcp debug.
 local textWindow
 function ns.ShowText(titleText, helpText, text)
   if not textWindow then
-    local f = ns.Window("ProfitTextWindow", 520, 320 + ns.BAND_HEIGHT - 26, "", "DIALOG")
+    local f = ns.Window("TiboCraftProfitTextWindow", 520, 320 + ns.BAND_HEIGHT - 26, "", "DIALOG")
     f.help = Kit.Text(f, "GameFontNormalSmall", Kit.C_MUTED)
     f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
     f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
@@ -1614,7 +1614,7 @@ function ns.ShowText(titleText, helpText, text)
 end
 
 function ns.ShowExport()
-  ns.ShowText("Profit: share your recordings", "Press Ctrl+C (Cmd+C on Mac) to copy, then post it as an issue " ..
+  ns.ShowText("TiboCraftProfit: share your recordings", "Press Ctrl+C (Cmd+C on Mac) to copy, then post it as an issue " ..
     "at github.com/ExcEssIv3/profit/issues. It contains only trainer skill levels, merchant items and " ..
     "disenchant results you've seen.", ns.ExportString())
 end

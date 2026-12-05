@@ -1,4 +1,4 @@
--- Development tool, not part of the addon: a stand-in for the game and for the addons Profit reads, with small
+-- Development tool, not part of the addon: a stand-in for the game and for the addons TiboCraftProfit reads, with small
 -- made-up data that is the same on every run, for tools/golden.lua and tools/ui_smoke.lua (run those from TiboCraftProfit/).
 -- The widget mock is TiboRoleBind's (TiboRoleBind/tools/preview.lua, the part before its game API).
 local S = {}
@@ -243,7 +243,7 @@ Auctionator = {
   Utilities = { SuffixBonusIDs = { [1101] = 1, [1102] = 2, [1103] = 3 },
     SuffixLabels = { "of the Bear", "of Stamina", "of Stamina" } },
 }
--- Sends an Auctionator event to Profit's listeners.
+-- Sends an Auctionator event to TiboCraftProfit's listeners.
 function S.Bus(event, ...)
   for _, entry in ipairs(S.bus) do
     if entry.event == event then entry.listener:ReceiveEvent(event, ...) end
@@ -372,7 +372,7 @@ function S.Setup(ns)
   local enchanting = First("Enchanting", 10, 110)
   local smithing = First("Blacksmithing", 12, 150)
   S.tailoring, S.enchanting, S.smithing = tailoring, enchanting, smithing
-  ProfitCharDB = { known = { Tailoring = Set(tailoring), Enchanting = Set(enchanting) }, skills = {},
+  TiboCraftProfitCharDB = { known = { Tailoring = Set(tailoring), Enchanting = Set(enchanting) }, skills = {},
     favorites = { [tailoring[2]] = true, [tailoring[5]] = true, [smithing[1]] = true } }
   local altGains = {}
   local gearIDs = S.Keys(Gear(), function(itemID) return ns.Items[itemID] ~= nil end)
@@ -380,7 +380,7 @@ function S.Setup(ns)
     local itemID = gearIDs[i * 7]
     altGains[itemID] = { (itemID % 11) / 2 + 0.5, itemID % 3 == 0 and false or (itemID % 40), itemID % 5 == 0 or nil }
   end
-  ProfitDB = {
+  TiboCraftProfitDB = {
     changelogSeen = "0.0.1",
     characters = { ["Testrealm-Alliance"] = { ["Altone"] = {
       skills = { Blacksmithing = 150, Tailoring = 60 }, known = { Blacksmithing = Set(smithing) },
@@ -407,10 +407,10 @@ function S.Setup(ns)
     local price = math.floor((Price(s[1]) or 1000) * (s[2] + 2) / 2)
     db["gr:" .. s[1] .. ":" .. s[2]] = { m = price, h = { [tostring(s[3])] = price }, a = { [tostring(s[3])] = 1 } }
   end
-  -- A gain an older Profit saved under a suffix's label, which it keys by bonus ID now.
+  -- A gain an older TiboCraftProfit saved under a suffix's label, which it keys by bonus ID now.
   altGains[gearIDs[40] .. ":of the Bear"] = { 3, false }
   -- The flow ledger: crafts of the first known Tailoring recipes, bought materials, sales and a disenchant.
-  local log = ProfitDB.flow["Testrealm-Alliance"]
+  local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
   local t = NOW - 9 * 86400
   for k = 1, 4 do
     local spellID = tailoring[k]

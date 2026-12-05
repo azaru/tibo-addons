@@ -3178,7 +3178,7 @@ scan progress: -
 ## lines
   Linen Cloth|cffa0a0a0, not bought or made since|r
   Sold 5 for 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
-  No cost known: Profit didn't see these bought or made since it began recording.
+  No cost known: TiboCraftProfit didn't see these bought or made since it began recording.
 # ns.Path
 title: Tailoring 125 to 150, Enchanting 110 to 135
   Tailoring 125-130 5x Brown Linen Vest
@@ -3253,25 +3253,25 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
   |cffa0a0a0Stops at 30: the next craft costs 24% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
 flow source: "Journalator", upgrades: false
 # Shopping lists
-## Profit: Brown Linen Vest, 3 crafts
+## TiboCraftProfit: Brown Linen Vest, 3 crafts
   Bolt of Linen Cloth;3
   Brown Linen Vest;
-  printed: |cffffd100Profit:|r Auctionator list "Profit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
-  printed: |cffffd100Profit:|r The list also searches Brown Linen Vest, to refresh its price.
-  printed: |cffffd100Profit:|r You already have: 3x Coarse Thread (Tester 3)
-## Profit: Linen Boots, 2 crafts, disenchant
+  printed: |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
+  printed: |cffffd100TiboCraftProfit:|r The list also searches Brown Linen Vest, to refresh its price.
+  printed: |cffffd100TiboCraftProfit:|r You already have: 3x Coarse Thread (Tester 3)
+## TiboCraftProfit: Linen Boots, 2 crafts, disenchant
   Bolt of Linen Cloth;6
   Light Leather;2
   Linen Boots;
   Strange Dust;
   Lesser Magic Essence;
-  printed: |cffffd100Profit:|r Auctionator list "Profit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
-  printed: |cffffd100Profit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
-  printed: |cffffd100Profit:|r You already have: 2x Coarse Thread (Tester 3)
-## Profit: Enchant Chest - Inferior Stamina, 4 crafts
+  printed: |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
+  printed: |cffffd100TiboCraftProfit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
+  printed: |cffffd100TiboCraftProfit:|r You already have: 2x Coarse Thread (Tester 3)
+## TiboCraftProfit: Enchant Chest - Inferior Stamina, 4 crafts
   Strange Dust;1
-  printed: |cffffd100Profit:|r Auctionator list "Profit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
-  printed: |cffffd100Profit:|r You already have: 3x Strange Dust (Tester 3)
+  printed: |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
+  printed: |cffffd100TiboCraftProfit:|r You already have: 3x Strange Dust (Tester 3)
 # Item searches (material scan)
 can scan, auction house closed: false
 can scan, auction house open: true
@@ -3332,11 +3332,11 @@ searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
   |cffa0a0a0Stops at 4: the next craft costs 32% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
 can scan, auction house closed again: false
 # Printed after loading
-  |cffffd100Profit:|r Auctionator list "Profit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
-  |cffffd100Profit:|r The list also searches Brown Linen Vest, to refresh its price.
-  |cffffd100Profit:|r You already have: 3x Coarse Thread (Tester 3)
-  |cffffd100Profit:|r Auctionator list "Profit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
-  |cffffd100Profit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
-  |cffffd100Profit:|r You already have: 2x Coarse Thread (Tester 3)
-  |cffffd100Profit:|r Auctionator list "Profit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
-  |cffffd100Profit:|r You already have: 3x Strange Dust (Tester 3)
+  |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
+  |cffffd100TiboCraftProfit:|r The list also searches Brown Linen Vest, to refresh its price.
+  |cffffd100TiboCraftProfit:|r You already have: 3x Coarse Thread (Tester 3)
+  |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
+  |cffffd100TiboCraftProfit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
+  |cffffd100TiboCraftProfit:|r You already have: 2x Coarse Thread (Tester 3)
+  |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
+  |cffffd100TiboCraftProfit:|r You already have: 3x Strange Dust (Tester 3)

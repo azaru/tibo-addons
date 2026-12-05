@@ -1,9 +1,9 @@
--- Development tool, not part of the addon: prints what Profit's logic makes of fixed, made-up prices and saved data
+-- Development tool, not part of the addon: prints what TiboCraftProfit's logic makes of fixed, made-up prices and saved data
 -- (tools/stubs.lua), so a change that should keep the logic as it is can be checked against tools/golden.txt.
 -- From TiboCraftProfit/, with LuaJIT:
 --   luajit tools/golden.lua | diff - tools/golden.txt
 -- Only the data and logic files are loaded (no windows): TiboKit's data adapters (TiboKit/Data, which read the
--- stand-ins of the other addons), then Profit's Data/*.lua, Adapters/*.lua, Core, Path, Record, Known and Flow.
+-- stand-ins of the other addons), then TiboCraftProfit's Data/*.lua, Adapters/*.lua, Core, Path, Record, Known and Flow.
 local S = dofile("tools/stubs.lua")
 TiboKit = {}
 for line in io.lines("../TiboKit/TiboKit.toc") do
@@ -11,12 +11,12 @@ for line in io.lines("../TiboKit/TiboKit.toc") do
 end
 local ns = {}
 S.ns = ns
-S.Load("", "Profit.toc", "Profit", ns, { ["Data/Items.lua"] = true, ["Data/Recipes.lua"] = true,
+S.Load("", "TiboCraftProfit.toc", "TiboCraftProfit", ns, { ["Data/Items.lua"] = true, ["Data/Recipes.lua"] = true,
   ["Data/Disenchant.lua"] = true, ["Adapters/Market.lua"] = true, ["Adapters/Pace.lua"] = true,
   ["Adapters/Ledger.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true, ["Record.lua"] = true,
   ["Known.lua"] = true, ["Flow.lua"] = true })
 S.Setup(ns)
-S.Login("Profit")
+S.Login("TiboCraftProfit")
 -- An Auctionator full scan with several auctions of the known recipes' first materials, for batches priced from
 -- the market's depth.
 do
@@ -199,19 +199,19 @@ else
 end
 
 Line("# Without the optional addons (switched off in Options)")
-ProfitDB.off = { AHledger = true, Journalator = true, SkillUpForever = true, ForeverLevelingBiS = true }
+TiboCraftProfitDB.off = { AHledger = true, Journalator = true, SkillUpForever = true, ForeverLevelingBiS = true }
 ns.IntegrationChanged()
 Rows("known, Sell: AH, 3 crafts", ns.Rank("known", nil, "", "auction", 3))
 Lines(S.tailoring[1] .. " default", ns.BreakdownLines(S.tailoring[1]))
 Line("flow source: " .. V(ns.Flow().source) .. ", upgrades: " .. V(ns.UpgradesAvailable()))
-ProfitDB.off = nil
+TiboCraftProfitDB.off = nil
 ns.IntegrationChanged()
 
 Line("# Shopping lists")
 for _, list in ipairs({ { S.tailoring[1], 3 }, { S.tailoring[2], 2, true }, { S.enchanting[2], 4 } }) do
   local from = #S.printed + 1
   ns.CreateShoppingList(list[1], list[2], list[3])
-  local name = "Profit: " .. ns.Recipes[list[1]].n
+  local name = "TiboCraftProfit: " .. ns.Recipes[list[1]].n
   Lines(string.format("%s, %d crafts%s", name, list[2], list[3] and ", disenchant" or ""), S.lists[name])
   for i = from, #S.printed do Line("  printed: " .. S.printed[i]) end
 end

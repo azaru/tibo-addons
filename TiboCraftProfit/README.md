@@ -1,34 +1,34 @@
-# Profit
+# TiboCraftProfit
 
 A WoW Forever addon that ranks profession crafts by profit, using Auctionator's prices for the
 materials and the crafted items.
 
-**Requires** Auctionator and TiboKit (the Tibo addons' shared look, `TiboKit/` in this repository). **Optional:** each one adds features and can be switched off in `/prof config`.
+**Requires** Auctionator and TiboKit (the Tibo addons' shared look, `TiboKit/` in this repository). **Optional:** each one adds features and can be switched off in `/tcp config`.
 
 | Addon | Adds |
 |---|---|
 | [AHledger](https://ahledger.com) | Selling pace (Stock), usual prices, Sell: Safe, how long to post |
 | Journalator | Your last sale and return of each craft, what you paid for each material, the Flow tab's purchases and sales |
-| SkillUp Forever | Trainer levels and fees, pattern sources, `/prof path` |
+| SkillUp Forever | Trainer levels and fees, pattern sources, `/tcp path` |
 | Forever Leveling BiS | The Upgrades tab |
 
 ## Install (development)
 
-Link the repo into the AddOns folder. The link must be named `Profit` to match `Profit.toc`:
+Link the repo into the AddOns folder. The link must be named `TiboCraftProfit` to match `TiboCraftProfit.toc`:
 
 ```sh
-ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Profit"
+ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboCraftProfit"
 ```
 
 ## Usage
 
-Run an Auctionator scan, then `/prof` (or click the minimap button). Settings are in the options window: the
-window's **Options** button, a right-click on the minimap button, or Options > AddOns > Profit. Besides what's
+Run an Auctionator scan, then `/tcp` (or click the minimap button). Settings are in the options window: the
+window's **Options** button, a right-click on the minimap button, or Options > AddOns > TiboCraftProfit. Besides what's
 named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
 days), your Master Chef and Bartering ranks and the window's size, and forget the saved auctions. The slash commands are in
 [COMMANDS.md](COMMANDS.md).
 
-Until Auctionator has scanned and Profit has read your professions (open each one's window once), the window says
+Until Auctionator has scanned and TiboCraftProfit has read your professions (open each one's window once), the window says
 which step is missing. Point at a column's title or a dropdown for what it means.
 
 ### The window
@@ -55,7 +55,7 @@ which step is missing. Point at a column's title or a dropdown for what it means
     - with AHledger, what sells in the Stock's steady days.
 
     With AHledger, a sale price over the usual one by more than the "inflated price" setting counts at that much:
-    it may not hold for a whole batch. The percentages are set in `/prof config`, and the details say which limit
+    it may not hold for a whole batch. The percentages are set in `/tcp config`, and the details say which limit
     stopped it.
 - **Checkboxes:**
   - **Profitable only** hides recipes that make no profit or can't make their batch.
@@ -99,7 +99,7 @@ recipe for its details; if you know it, it also opens in your profession window.
 - **Disenchant:** what it gives, and whether that beats selling it.
 - **Learn:** the trainer, vendor, drop or quest, with what training costs and how many crafts pay it back.
 
-**Shopping list** fills Auctionator's "Profit: \<recipe\>" list with the batch's auction materials, less what you
+**Shopping list** fills Auctionator's "TiboCraftProfit: \<recipe\>" list with the batch's auction materials, less what you
 hold. The options say what counts: bags, the bank (as of each character's last visit) and your other characters.
 Costs and profit never count it.
 
@@ -111,7 +111,7 @@ Costs and profit never count it.
 
 ### Auction depth
 
-Profit keeps every auction it sees of each material and prices a batch cheapest first, so one cheap listing doesn't
+TiboCraftProfit keeps every auction it sees of each material and prices a batch cheapest first, so one cheap listing doesn't
 set the price of the whole batch. It sees them:
 
 - in Auctionator's full scan, with "Use alternate slower scan mode" on;
@@ -147,11 +147,11 @@ A red **!** means fewer were listed than the batch needs.
   the whole chain.
   - Each row is an item and where it came from (bought, crafted, or disenchanting what), with how many you sold,
     for how much after the cut, what they cost, the profit, its share of the cost, and how many are left.
-  - Profit records your crafts and disenchants, on every character it's loaded on. Purchases and sales (auction
+  - TiboCraftProfit records your crafts and disenchants, on every character it's loaded on. Purchases and sales (auction
     house and vendors) come from Journalator's logs, when you open the mail. Nothing from before recording began
     is counted.
   - Your characters on the realm share one stock, so mailing between them changes nothing.
-  - **~**: part of the cost is an estimate. Materials Profit didn't see bought (farmed, or held from before) count
+  - **~**: part of the cost is an estimate. Materials TiboCraftProfit didn't see bought (farmed, or held from before) count
     at their price when you crafted. **?**: sold without having been bought or made since, so no cost is known.
   - Not counted: deposits of auctions that didn't sell, Cooking's extra items, and what leaves without a sale
     (traded, mailed away, used or destroyed), which stays in Left.
@@ -176,7 +176,7 @@ python3 tools/build_recipes.py --build 1.60.1.70124    # a given build
 Tables are cached in `tools/.cache/<build>/`; `--refresh` downloads them again.
 
 - **Hotfixes:** `tools/hotfixes.py` holds server hotfixes the tables don't have yet. The build says when an
-  entry can go. In game, Profit also prefers the game's own vendor prices and recipe materials over the data's.
+  entry can go. In game, TiboCraftProfit also prefers the game's own vendor prices and recipe materials over the data's.
 - **Where recipes are learned:** taken from [Zockify](https://www.zockify.com/forever/) (`tools/zockify.py`;
   `--no-zockify` leaves it out). It only replaces guessed sources; in-game recordings win.
 - **Disenchanting:** results are server loot, not client data, so `tools/disenchant.py` keeps them by hand.
@@ -191,21 +191,21 @@ Tables are cached in `tools/.cache/<build>/`; `--refresh` downloads them again.
 
 ## Recording
 
-Profit records into `ProfitDB` when these windows open:
+TiboCraftProfit records into `TiboCraftProfitDB` when these windows open:
 
 - **Trainers:** the skill needed for each recipe.
 - **Merchants:** what they sell, and whether stock is limited.
 - **Disenchants:** what each item gave. A result the data didn't predict shows a popup asking for an export.
-  `/prof testdisenchant` tries the popup out.
+  `/tcp testdisenchant` tries the popup out.
 
 To ship recordings, log out (so WoW writes the saved variables), then:
 
 ```sh
-python3 tools/import_recorded.py   # merges SavedVariables/Profit.lua into export/recorded.json
+python3 tools/import_recorded.py   # merges SavedVariables/TiboCraftProfit.lua into export/recorded.json
 python3 tools/build_recipes.py
 ```
 
-Strings from other players' `/prof export` go in a text file, one per line:
+Strings from other players' `/tcp export` go in a text file, one per line:
 `python3 tools/import_recorded.py strings.txt`. Commit `export/recorded.json` with the regenerated data.
 
 ## SkillUp Forever patches (local)
@@ -217,7 +217,7 @@ update:
 - `/surank`;
 - the route's average cost in its header.
 
-`/prof debug` says whether they're applied. Don't publish the patched SkillUp.
+`/tcp debug` says whether they're applied. Don't publish the patched SkillUp.
 
 ```sh
 python3 tools/patch_skillup.py

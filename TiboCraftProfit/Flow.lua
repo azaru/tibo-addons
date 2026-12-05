@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 -- The flow ledger: what each sale really made, first in, first out. Purchases and sales come from a ledger addon's
--- logs (ns.FlowSources), crafts and disenchants from Record.lua's events (ProfitDB.flow), all since recording began.
+-- logs (ns.FlowSources), crafts and disenchants from Record.lua's events (TiboCraftProfitDB.flow), all since recording began.
 -- Each item has a queue of lots { n left, c unit cost, est (part of the cost is an estimate), from }: a purchase
 -- adds one, a craft takes its materials' oldest lots and adds one of what it made at their cost, a disenchant does
 -- the same with what it gave, and a sale takes the oldest and leaves the rest of its money as profit. Lots are the
@@ -9,7 +9,7 @@ local addonName, ns = ...
 -- Not counted: deposits lost on auctions that didn't sell, Cooking's extra items, and what leaves without a sale
 -- (traded, mailed away, used or destroyed), which stays in stock. A sale counts when its mail is opened.
 
--- Ledger addons Profit can read, the first one in use (ns.Uses(use)) wins: two would count everything twice. key:
+-- Ledger addons TiboCraftProfit can read, the first one in use (ns.Uses(use)) wins: two would count everything twice. key:
 -- the addon's. read(since) -> { { t time, buy (else a sale), id itemID or nil, name, n count, money copper paid or
 -- received after the auction house's cut } }.
 local Ledger = ns.Adapters.Ledger
@@ -78,7 +78,7 @@ end
 local flow, flowTime, flowStamp
 function ns.Flow()
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
-  local log = ProfitDB.flow and ProfitDB.flow[key]
+  local log = TiboCraftProfitDB.flow and TiboCraftProfitDB.flow[key]
   if not log then return nil end
   local last = log[#log]
   local stamp = #log .. ":" .. (last and last.t or 0)
@@ -223,7 +223,7 @@ function ns.FlowLines(row)
       table.insert(lines, string.format("%s: %s%s", row.profit < 0 and "Loss" or "Profit", money(row.profit),
         row.margin and string.format(", %d%% of what they cost", math.floor(row.margin * 100 + 0.5)) or ""))
     else
-      table.insert(lines, "No cost known: Profit didn't see these bought or made since it began recording.")
+      table.insert(lines, "No cost known: TiboCraftProfit didn't see these bought or made since it began recording.")
     end
   end
   if row.stock > 0 then

@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- /prof path: level Enchanting and a crafting profession together. Profit plans no route of its own: it takes
+-- /tcp path: level Enchanting and a crafting profession together. TiboCraftProfit plans no route of its own: it takes
 -- SkillUp Forever's two routes (public API, Professions, minor 6: each route's crafts with their counts and skill
 -- ranges, priced live by SkillUp) and crosses them. The crafter's items are disenchanted once Enchanting is high
 -- enough, and what they give goes into Enchanting's crafts before anything is bought. SkillUp is read through
@@ -35,7 +35,7 @@ end
 
 local function Count(n) return math.floor(n + 0.5) end
 
--- A route step's recipe name: SkillUp's, else Profit's (SkillUp's is nil until the game has the spell's name).
+-- A route step's recipe name: SkillUp's, else TiboCraftProfit's (SkillUp's is nil until the game has the spell's name).
 local function Name(spellID, name)
   return name or ns.Recipes[spellID] and ns.Recipes[spellID].n or ("recipe " .. tostring(spellID))
 end
@@ -132,7 +132,7 @@ local function Cross(ench, craft)
   local left = List(stock)
   if left ~= "" then table.insert(notes, "Left over from disenchanting: ~" .. left .. " (sell or keep)") end
   if #E >= ROUTE_RECIPES or #C >= ROUTE_RECIPES then
-    table.insert(notes, string.format("SkillUp Forever gives the first %d recipes of a route: type /prof path again " ..
+    table.insert(notes, string.format("SkillUp Forever gives the first %d recipes of a route: type /tcp path again " ..
       "once you're past these.", ROUTE_RECIPES))
   end
   return steps, notes, cEnd, eEnd
@@ -141,12 +141,12 @@ end
 -- The path, { title, steps, notes } (see Cross), or nil and why not.
 function ns.Path()
   if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then
-    return nil, "Profit: /prof path needs SkillUp Forever, which plans each profession's route."
+    return nil, "TiboCraftProfit: /tcp path needs SkillUp Forever, which plans each profession's route."
   end
   local ok, list, reason = pcall(Crafting.Professions, { recipes = ROUTE_RECIPES })
   if not ok or type(list) ~= "table" then
-    return nil, reason == "loading" and "Profit: SkillUp Forever is still loading, try again in a moment."
-      or "Profit: SkillUp Forever didn't give its routes."
+    return nil, reason == "loading" and "TiboCraftProfit: SkillUp Forever is still loading, try again in a moment."
+      or "TiboCraftProfit: SkillUp Forever didn't give its routes."
   end
   local ench, craft
   for _, entry in ipairs(list) do
@@ -157,7 +157,7 @@ function ns.Path()
     end
   end
   if not (ench and craft) then
-    return nil, "Profit: /prof path is for a character with Enchanting and a profession that crafts gear."
+    return nil, "TiboCraftProfit: /tcp path is for a character with Enchanting and a profession that crafts gear."
   end
   local steps, notes, cEnd, eEnd = Cross(ench, craft)
   return { title = string.format("%s %d to %d, Enchanting %d to %d", craft.name, craft.rank, cEnd, ench.rank, eEnd),
@@ -172,13 +172,13 @@ function ns.ShowPath()
   local path, why = ns.Path()
   if not path then print(why) return end
   if not window then
-    local f = ns.Window("ProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 26, "", "DIALOG")
+    local f = ns.Window("TiboCraftProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 26, "", "DIALOG")
     f.help = TiboKit.Text(f, "GameFontNormalSmall", TiboKit.C_MUTED)
     f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
     f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
     f.help:SetJustifyH("LEFT")
-    f.help:SetText("SkillUp Forever's routes to the targets on its route page, crossed by Profit with today's " ..
-      "prices each time you type /prof path. Not counting what you hold.")
+    f.help:SetText("SkillUp Forever's routes to the targets on its route page, crossed by TiboCraftProfit with today's " ..
+      "prices each time you type /tcp path. Not counting what you hold.")
     f.scroll = TiboKit.Scroll(f, 60)
     f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 36))
     f.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
@@ -235,6 +235,6 @@ function ns.ShowPath()
     for _, key in ipairs({ "profession", "range", "text" }) do window.rows[extra][key]:Hide() end
   end
   window.scroll:Fit(y)
-  window.title:SetText("Profit: " .. path.title)
+  window.title:SetText("TiboCraftProfit: " .. path.title)
   window:Show()
 end

@@ -1,16 +1,16 @@
 local addonName, ns = ...
 
--- Profit's options window, opened with /prof config, the window's Options button and a right-click on the
+-- TiboCraftProfit's options window, opened with /tcp config, the window's Options button and a right-click on the
 -- minimap button. It's a window of its own because opening the game's options closes the auction house,
--- profession windows, bags and the Profit window; Options > AddOns > Profit only links to it.
+-- profession windows, bags and the TiboCraftProfit window; Options > AddOns > TiboCraftProfit only links to it.
 -- Each control reads its setting when shown.
 
 local Kit = TiboKit
 local panel
 local refreshers = {}
 
-StaticPopupDialogs.PROFIT_FORGET_MARKET = {
-  text = "Forget the auctions Profit has seen on this realm? Batches are priced from Auctionator's lowest " ..
+StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET = {
+  text = "Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from Auctionator's lowest " ..
     "prices until a full scan, a search or Scan materials sees them again.",
   button1 = YES, button2 = NO,
   OnAccept = function()
@@ -23,11 +23,11 @@ StaticPopupDialogs.PROFIT_FORGET_MARKET = {
 -- A page in the game's options that opens the window, where the client has one.
 local function RegisterLink()
   local page = CreateFrame("Frame")
-  page.name = "Profit"
+  page.name = "TiboCraftProfit"
   local text = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   text:SetPoint("TOPLEFT", 16, -16)
-  text:SetText("Profit's options open in a window of their own, so your other windows stay open.")
-  local button = Kit.FlatButton(page, 160, "Open Profit options", function()
+  text:SetText("TiboCraftProfit's options open in a window of their own, so your other windows stay open.")
+  local button = Kit.FlatButton(page, 160, "Open TiboCraftProfit options", function()
     for _, f in ipairs({ SettingsPanel, InterfaceOptionsFrame }) do
       if f and f:IsShown() then HideUIPanel(f) end
     end
@@ -36,7 +36,7 @@ local function RegisterLink()
   button:SetHeight(22)
   button:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
   if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-    Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(page, "Profit"))
+    Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(page, "TiboCraftProfit"))
   elseif InterfaceOptions_AddCategory then
     InterfaceOptions_AddCategory(page)
   end
@@ -49,7 +49,7 @@ local COLORS = { GameFontNormalLarge = Kit.C_GOLD, GameFontNormal = Kit.C_GOLD, 
 local function Create()
   -- The pages sit under the header, which is DOWN pixels taller than the title band they were laid out under.
   local DOWN = ns.BAND_HEIGHT - 26
-  local window = ns.Window("ProfitOptionsPanel", 850, 796 + DOWN, "Profit: options", "DIALOG")
+  local window = ns.Window("TiboCraftProfitOptionsPanel", 850, 796 + DOWN, "TiboCraftProfit: options", "DIALOG")
   window:SetClampedToScreen(true)
   -- Three pages, switched by the tabs in the header: General (p), Columns & details (layout) and Filters.
   local function Page()
@@ -82,13 +82,13 @@ local function Create()
     y = y - math.max(least or 44, 22 + help + 12)
   end
 
-  local title = Text(p, "GameFontNormalLarge", "Profit", 16)
+  local title = Text(p, "GameFontNormalLarge", "TiboCraftProfit", 16)
   local metadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
   local version = metadata and metadata(addonName, "Version")
   if version and version:find("^@") then version = "dev" end -- a copy from git, not a release
   local versionText = Kit.Text(p, "GameFontDisableSmall", Kit.C_MUTED)
   versionText:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
-  versionText:SetText((version or "") .. "    /prof config")
+  versionText:SetText((version or "") .. "    /tcp config")
   y = y - 34
 
   local function Section(text, scope)
@@ -134,10 +134,10 @@ local function Create()
   Text(p, "GameFontHighlight", "Seconds to switch recipe", 44)
   Help("Added to a batch's time for each recipe it uses (the crafted item and the materials you make), " ..
     "for Time and Gold/h.")
-  NumberBox(300, 46, 3, function() return ProfitDB.switchSeconds or 5 end, function(value)
+  NumberBox(300, 46, 3, function() return TiboCraftProfitDB.switchSeconds or 5 end, function(value)
     value = math.max(0, math.min(120, math.floor(value)))
-    if value ~= (ProfitDB.switchSeconds or 5) then
-      ProfitDB.switchSeconds = value
+    if value ~= (TiboCraftProfitDB.switchSeconds or 5) then
+      TiboCraftProfitDB.switchSeconds = value
       ns.Refresh()
     end
   end)
@@ -149,7 +149,7 @@ local function Create()
   NumberBox(300, 46, 3, ns.JumpPct, function(value)
     value = math.max(1, math.min(500, math.floor(value)))
     if value ~= ns.JumpPct() then
-      ProfitDB.jumpPct = value ~= ns.DEFAULT_JUMP_PCT and value or nil
+      TiboCraftProfitDB.jumpPct = value ~= ns.DEFAULT_JUMP_PCT and value or nil
       ns.Refresh()
     end
   end)
@@ -160,7 +160,7 @@ local function Create()
   NumberBox(300, 46, 3, ns.MinMarginPct, function(value)
     value = math.max(0, math.min(500, math.floor(value)))
     if value ~= ns.MinMarginPct() then
-      ProfitDB.minMarginPct = value ~= ns.DEFAULT_MIN_MARGIN and value or nil
+      TiboCraftProfitDB.minMarginPct = value ~= ns.DEFAULT_MIN_MARGIN and value or nil
       ns.Refresh()
     end
   end)
@@ -172,16 +172,16 @@ local function Create()
   NumberBox(300, 46, 3, ns.KeepMarginPct, function(value)
     value = math.max(0, math.min(100, math.floor(value)))
     if value ~= ns.KeepMarginPct() then
-      ProfitDB.keepMarginPct = value ~= ns.DEFAULT_KEEP_MARGIN and value or nil
+      TiboCraftProfitDB.keepMarginPct = value ~= ns.DEFAULT_KEEP_MARGIN and value or nil
       ns.Refresh()
     end
   end)
   Step()
 
   local saved = Text(p, "GameFontHighlight", "", 44)
-  Help("Every auction Profit has seen of each material, to price batches cheapest first. Forget them if " ..
+  Help("Every auction TiboCraftProfit has seen of each material, to price batches cheapest first. Forget them if " ..
     "they look out of date.")
-  local forget = Kit.FlatButton(p, 170, "Forget saved auctions", function() StaticPopup_Show("PROFIT_FORGET_MARKET") end)
+  local forget = Kit.FlatButton(p, 170, "Forget saved auctions", function() StaticPopup_Show("TIBOCRAFTPROFIT_FORGET_MARKET") end)
   forget:SetHeight(22)
   forget:SetPoint("TOPLEFT", 300, y + 4)
   table.insert(refreshers, function()
@@ -206,7 +206,7 @@ local function Create()
         -- Keep them in order: the limits after this one at least as high, the ones before at most.
         for j = i + 1, 3 do days[j] = math.max(days[j], days[i]) end
         for j = 1, i - 1 do days[j] = math.min(days[j], days[i]) end
-        ProfitDB.paceDays = days
+        TiboCraftProfitDB.paceDays = days
         ns.Refresh()
       end
       PaceText()
@@ -217,17 +217,17 @@ local function Create()
   Step(60)
 
   Check("Usual price over 30 days", "AHledger's median over 30 days instead of 7: steadier, but slower to follow " ..
-    "a real change in price.", function() return ProfitDB.usual30 == true end, function(on)
-      ProfitDB.usual30 = on or nil
+    "a real change in price.", function() return TiboCraftProfitDB.usual30 == true end, function(on)
+      TiboCraftProfitDB.usual30 = on or nil
       ns.Refresh()
     end)
   Text(p, "GameFontHighlight", "Inflated price, % above usual", 44)
   Help("An auction price this far above AHledger's usual one gets a red ^, Sell: Safe counts the vendor, and " ..
     "Best batch counts the sale at no more than it.")
-  NumberBox(300, 46, 4, function() return ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE end, function(value)
+  NumberBox(300, 46, 4, function() return TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE end, function(value)
     value = math.max(1, math.min(1000, math.floor(value)))
-    if value ~= (ProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) then
-      ProfitDB.highPricePct = value
+    if value ~= (TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) then
+      TiboCraftProfitDB.highPricePct = value
       ns.Refresh()
     end
   end)
@@ -240,7 +240,7 @@ local function Create()
   local safe
   safe = ns.CreateDropdown(p, 190, function() return ns.SafePrices end,
     ns.SafePriceMode, function(value)
-      ProfitDB.safePrice = value ~= "usual" and value or nil
+      TiboCraftProfitDB.safePrice = value ~= "usual" and value or nil
       safe:Refresh(SafeLabel())
       ns.Refresh()
     end)
@@ -258,7 +258,7 @@ local function Create()
     for rank = 1, ns.MASTER_CHEF_RANKS do table.insert(choices, { rank, rank .. (rank == 1 and " rank" or " ranks") }) end
     return choices
   end, ns.MasterChefRanks, function(value)
-    ProfitDB.masterChef = value > 0 and value or nil
+    TiboCraftProfitDB.masterChef = value > 0 and value or nil
     chef:Refresh(ChefLabel())
     ns.Refresh()
   end)
@@ -276,7 +276,7 @@ local function Create()
     for rank = 1, ns.BARTERING_RANKS do table.insert(choices, { rank, rank .. (rank == 1 and " rank" or " ranks") }) end
     return choices
   end, ns.BarteringRanks, function(value)
-    ProfitDB.bartering = value > 0 and value or nil
+    TiboCraftProfitDB.bartering = value > 0 and value or nil
     barter:Refresh(BarterLabel())
     ns.Refresh()
   end)
@@ -289,8 +289,8 @@ local function Create()
   local top = y
   for i, held in ipairs({ { "countBags", "In bags" }, { "countBank", "In the bank" }, { "countAlts", "On other characters" } }) do
     y, col = top, (i - 1) * 190
-    Check(held[2], nil, function() return ProfitDB[held[1]] ~= false end, function(on)
-      if on then ProfitDB[held[1]] = nil else ProfitDB[held[1]] = false end
+    Check(held[2], nil, function() return TiboCraftProfitDB[held[1]] ~= false end, function(on)
+      if on then TiboCraftProfitDB[held[1]] = nil else TiboCraftProfitDB[held[1]] = false end
       ns.Refresh()
     end)
   end
@@ -299,8 +299,8 @@ local function Create()
 
   Section("Tooltips", "all characters")
   Check("Craft cost and disenchant value in item tooltips", "Hold Shift for each disenchant material with its chance and price.",
-    function() return ProfitDB.tooltip ~= false end, function(on)
-      if on ~= (ProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
+    function() return TiboCraftProfitDB.tooltip ~= false end, function(on)
+      if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
     end)
   y = y - 12
 
@@ -309,10 +309,10 @@ local function Create()
     if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
   end)
   Text(p, "GameFontHighlight", "Window size, %", 44)
-  Help("How big Profit's window is drawn, from 70 to 150. On all your characters.")
-  NumberBox(300, 46, 3, function() return ProfitDB.scale or 100 end, function(value)
+  Help("How big TiboCraftProfit's window is drawn, from 70 to 150. On all your characters.")
+  NumberBox(300, 46, 3, function() return TiboCraftProfitDB.scale or 100 end, function(value)
     value = math.max(70, math.min(150, math.floor(value)))
-    ProfitDB.scale = value ~= 100 and value or nil
+    TiboCraftProfitDB.scale = value ~= 100 and value or nil
     ns.ApplyScale()
   end)
   Step()
@@ -322,7 +322,7 @@ local function Create()
   local bottom = y
   y, col = -66, 600
   Section("Other addons", "all characters")
-  Text(p, "GameFontDisableSmall", "All optional: without one, Profit leaves out what it adds.", 16):SetWidth(220)
+  Text(p, "GameFontDisableSmall", "All optional: without one, TiboCraftProfit leaves out what it adds.", 16):SetWidth(220)
   y = y - 30
   for _, integration in ipairs(ns.Integrations) do
     local use = integration.use
@@ -330,8 +330,8 @@ local function Create()
       if not ns.Installed(use) then return nil end
       return not ns.SwitchedOff(use)
     end, function(on)
-      ProfitDB.off = ProfitDB.off or {}
-      ProfitDB.off[integration.key] = not on or nil
+      TiboCraftProfitDB.off = TiboCraftProfitDB.off or {}
+      TiboCraftProfitDB.off[integration.key] = not on or nil
       ns.IntegrationChanged()
     end)
     table.insert(refreshers, function()
@@ -342,15 +342,15 @@ local function Create()
 
   local x = 18
   for _, b in ipairs({ { "What's new", "changelog" }, { "Export recordings", "export" }, { "Debug info", "debug" } }) do
-    local button = Kit.FlatButton(p, 140, b[1], function() SlashCmdList.PROFIT(b[2]) end)
+    local button = Kit.FlatButton(p, 140, b[1], function() SlashCmdList.TIBOCRAFTPROFIT(b[2]) end)
     button:SetHeight(22)
     button:SetPoint("TOPLEFT", x, y)
     x = x + 146
   end
   window:SetHeight(math.max(window:GetHeight(), 40 + DOWN - y)) -- room for the rows, however tall their help made them
 
-  -- Columns & details: which columns the Crafts tab shows (ns.WindowColumns, ProfitDB.hideColumns) and which parts
-  -- of a recipe's details (ns.DetailParts, ProfitDB.hideDetails), all shown at first. A part of a section that's
+  -- Columns & details: which columns the Crafts tab shows (ns.WindowColumns, TiboCraftProfitDB.hideColumns) and which parts
+  -- of a recipe's details (ns.DetailParts, TiboCraftProfitDB.hideDetails), all shown at first. A part of a section that's
   -- off is greyed out: it goes with its section.
   local layout = Page()
   layout:Hide()
@@ -374,8 +374,8 @@ local function Create()
     table.insert(refreshers, function() c:SetOn(shown(), parentShown and not parentShown()) end)
   end
   local function Set(field, key, on)
-    ProfitDB[field] = ProfitDB[field] or {}
-    ProfitDB[field][key] = not on or nil
+    TiboCraftProfitDB[field] = TiboCraftProfitDB[field] or {}
+    TiboCraftProfitDB[field][key] = not on or nil
   end
 
   local LEFT, RIGHT, TOP, STEP = 18, 430, -40, 26
@@ -389,7 +389,7 @@ local function Create()
   -- Disenchanting as a whole, under the columns: also Disenchant from AH and the details' Disenchant.
   top = top - 12
   Toggle(LEFT, top, "Disenchanting: the Disenchant tab, Disenchant from AH\nand the details' section", ns.ShowDisenchant,
-    function(on) if on then ProfitDB.showDisenchant = nil else ProfitDB.showDisenchant = false end end)
+    function(on) if on then TiboCraftProfitDB.showDisenchant = nil else TiboCraftProfitDB.showDisenchant = false end end)
   Heading("Recipe details", "The name and skill lines always show.", RIGHT, TOP)
   top = TOP - 40
   for _, d in ipairs(ns.DetailParts) do
@@ -404,7 +404,7 @@ local function Create()
     end
   end
   local showAll = Kit.FlatButton(layout, 140, "Show everything", function()
-    ProfitDB.hideColumns, ProfitDB.hideDetails = nil, nil
+    TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.hideDetails = nil, nil
     for _, refresh in ipairs(refreshers) do refresh() end
     ns.Refresh()
   end)
@@ -412,7 +412,7 @@ local function Create()
   showAll:SetPoint("BOTTOMLEFT", LEFT, 16)
 
   -- Filters: each of the window's controls (ns.WindowControls) with its choice, set here too, and whether the window
-  -- shows it (ProfitDB.hideControls). A hidden one keeps its choice; a hidden search empties.
+  -- shows it (TiboCraftProfitDB.hideControls). A hidden one keeps its choice; a hidden search empties.
   local filters = Page()
   filters:Hide()
   local ROW = 34
@@ -423,8 +423,8 @@ local function Create()
     for _, c in ipairs(group[2]) do
       local key = c.key
       Toggle(x, rowTop, c.label, function() return ns.ControlShown(key) end, function(on)
-        ProfitDB.hideControls = ProfitDB.hideControls or {}
-        ProfitDB.hideControls[key] = not on -- false, not nil: some start hidden (ns.ControlShown)
+        TiboCraftProfitDB.hideControls = TiboCraftProfitDB.hideControls or {}
+        TiboCraftProfitDB.hideControls[key] = not on -- false, not nil: some start hidden (ns.ControlShown)
       end, nil, filters)
       local wx = x + 200
       if c.kind == "dropdown" or c.kind == "batch" then
@@ -453,9 +453,9 @@ local function Create()
     end
   end
   local showControls = Kit.FlatButton(filters, 140, "Show them all", function()
-    ProfitDB.hideControls = {}
+    TiboCraftProfitDB.hideControls = {}
     for _, group in ipairs(ns.WindowControls) do
-      for _, c in ipairs(group[2]) do ProfitDB.hideControls[c.key] = false end
+      for _, c in ipairs(group[2]) do TiboCraftProfitDB.hideControls[c.key] = false end
     end
     for _, refresh in ipairs(refreshers) do refresh() end
     ns.Refresh()

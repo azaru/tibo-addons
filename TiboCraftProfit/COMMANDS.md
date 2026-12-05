@@ -1,25 +1,25 @@
-# Profit commands
+# TiboCraftProfit commands
 
 Everything but `top`, `<recipe>`, `path`, `rested`, `help` and `testdisenchant` is also in the options window
-(`/prof config`).
+(`/tcp config`). `/tibocraftprofit` is the long form of `/tcp`.
 
-| Command | Does |
+| Command| Command | Does |
 |---|---|
-| `/prof` | Open the window |
-| `/prof config` | Options (also right-click the minimap button) |
-| `/prof top [count] [profession]` | Most profitable crafts, in chat |
-| `/prof <recipe>` | One recipe's breakdown, in chat |
-| `/prof path` | Level Enchanting and another profession together, from SkillUp Forever's routes |
-| `/prof rested [0-5]` | Runs TiboKit's `/tibo rested [0-5]`: rested XP moved there |
-| `/prof tooltip` | Toggle the tooltip lines |
-| `/prof minimap` | Toggle the minimap button |
-| `/prof changelog` | What's new |
-| `/prof help` | This list, in chat |
+| `/tcp` | Open the window |
+| `/tcp config` | Options (also right-click the minimap button) |
+| `/tcp top [count] [profession]` | Most profitable crafts, in chat |
+| `/tcp <recipe>` | One recipe's breakdown, in chat |
+| `/tcp path` | Level Enchanting and another profession together, from SkillUp Forever's routes |
+| `/tcp rested [0-5]` | Runs TiboKit's `/tibo rested [0-5]`: rested XP moved there |
+| `/tcp tooltip` | Toggle the tooltip lines |
+| `/tcp minimap` | Toggle the minimap button |
+| `/tcp changelog` | What's new |
+| `/tcp help` | This list, in chat |
 
 For bug reports and sharing data:
 
 | Command | Does |
 |---|---|
-| `/prof export` | Share what you've recorded |
-| `/prof debug` | Client build and API support, for bug reports |
-| `/prof testdisenchant` | Show the "didn't expect" disenchant popup after your next disenchant |
+| `/tcp export` | Share what you've recorded |
+| `/tcp debug` | Client build and API support, for bug reports |
+| `/tcp testdisenchant` | Show the "didn't expect" disenchant popup after your next disenchant |

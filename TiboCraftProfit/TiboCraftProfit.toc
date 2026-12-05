@@ -1,13 +1,13 @@
 ## Interface: 16001
-## Title: Profit
+## Title: TiboCraftProfit
 ## Notes: Find your most profitable crafts using Auctionator prices
 ## Author: seth
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1719723
 ## X-Website: https://github.com/ExcEssIv3/profit
 ## Dependencies: Auctionator, TiboKit
-## SavedVariables: ProfitDB
-## SavedVariablesPerCharacter: ProfitCharDB
+## SavedVariables: TiboCraftProfitDB
+## SavedVariablesPerCharacter: TiboCraftProfitCharDB
 ## OptionalDeps: AHledger
 
 Data\Items.lua

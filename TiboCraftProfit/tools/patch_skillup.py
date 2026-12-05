@@ -1,4 +1,4 @@
-"""Add Profit's local patches to an installed SkillUp Forever: tools/skillup_detailsbar_patch.lua, so the thresholds
+"""Add TiboCraftProfit's local patches to an installed SkillUp Forever: tools/skillup_detailsbar_patch.lua, so the thresholds
 bar on the recipe isn't hidden by mistake;
 tools/skillup_rank_patch.lua, /surank, the route's recipes in the Cheapest skill-up order;
 tools/skillup_route_patch.lua, the route's average cost in its header;
