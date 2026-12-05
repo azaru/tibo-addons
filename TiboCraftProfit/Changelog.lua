@@ -8,8 +8,7 @@ ns.Changelog = {
   { "0.3.5", {
     "Profit is now called TiboCraftProfit. Its commands are /tcp and /tibocraftprofit; /prof and /profit no " ..
       "longer work. The Auctionator shopping lists it makes are now named \"TiboCraftProfit: <recipe>\".",
-    "Upgrades: random suffixes that share a name (such as the two \"of Intellect\") are now " ..
-      "scored and priced each on its own, instead of one standing in for both. A character's upgrades are " ..
+    "Upgrades: random suffixes are now kept by their ID instead of their name. A character's upgrades are " ..
       "scored again when it next logs in.",
     "Rested XP moved to TiboKit: /tibo rested shows every character's rested XP as /prof rested did, " ..
       "with what Profit had recorded and your Well Rested rank. /tcp rested still opens it.",

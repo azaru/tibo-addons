@@ -90,6 +90,15 @@ function Prices.SuffixLabel(suffix)
     return p.SuffixLabel(suffix)
 end
 
+-- Every bonus ID an item priced under random suffix `suffix` may really
+-- carry (a provider that keys prices by the suffix's words can't tell two
+-- suffixes with the same words apart), `suffix` first.
+function Prices.SuffixBonuses(suffix)
+    local p = Live()
+    if not (p and p.SuffixBonuses) then return { suffix } end
+    return p.SuffixBonuses(suffix)
+end
+
 -- The item string of item `itemID` with random suffix `suffix` (a bonus ID):
 -- what the game's item functions take for it.
 function Prices.ItemString(itemID, suffix)

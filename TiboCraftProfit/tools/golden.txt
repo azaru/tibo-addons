@@ -2729,7 +2729,7 @@ scan progress: -
   item:3851:Tester:auction name="Solid Iron Maul" slot="Chest" wearer="Tester" gain=0.5000 pct=4 cost=109529 perGold=0.0457 source="auction"
   item:3852:Tester:auction name="Golden Iron Destroyer" slot="Hands" wearer="Tester" gain=0.7500 pct=5.6604 cost=4180 perGold=1.7943 source="auction"
   item:3855:Tester:auction name="Massive Iron Axe" slot="Trinket" wearer="Tester" gain=1.5000 pct=9.6774 cost=168729 perGold=0.0889 source="auction"
-  item:4247:1102:Tester:auction name="Hillman's Leather Gloves of Stamina" slot="One-Hand" wearer="Tester" gain=1.9500 pct=11.4370 suffix="of Stamina" cost=41984 perGold=0.4645 source="auction"
+  item:4247:1102:Tester:auction name="Hillman's Leather Gloves of Stamina" slot="One-Hand" wearer="Tester" gain=2.0500 pct=12.0944 suffix="of Stamina" cost=41984 perGold=0.4883 source="auction"
   item:4247:1103:Tester:auction name="Hillman's Leather Gloves of Stamina" slot="One-Hand" wearer="Tester" gain=2.0500 pct=12.0944 suffix="of Stamina" cost=52480 perGold=0.3906 source="auction"
   item:4251:Altone:auction name="Hillman's Shoulders" slot="Chest" wearer="Altone" gain=3 pct=11 cost=11532 perGold=2.6015 source="auction"
   item:4310:Tester:auction name="Heavy Woolen Gloves" slot="Head" wearer="Tester" gain=0.2500 pct=1.4925 cost=270 perGold=9.2593 source="auction"
@@ -2968,7 +2968,7 @@ scan progress: -
   item:3851:Tester:craft name="Solid Iron Maul" slot="Chest" wearer="Tester" gain=0.5000 pct=4 cost=13300 perGold=0.3759 source="craft" spellID=3494 crafter="Altone" known=false skill=150 color="orange" bop=false price=109529
   item:3852:Tester:auction name="Golden Iron Destroyer" slot="Hands" wearer="Tester" gain=0.7500 pct=5.6604 cost=4180 perGold=1.7943 source="auction"
   item:3855:Tester:craft name="Massive Iron Axe" slot="Trinket" wearer="Tester" gain=1.5000 pct=9.6774 cost=27300 perGold=0.5495 source="craft" spellID=3498 crafter="Altone" known=false skill=150 color="orange" bop=false price=168729
-  item:4247:1102:Tester:auction name="Hillman's Leather Gloves of Stamina" slot="One-Hand" wearer="Tester" gain=1.9500 pct=11.4370 suffix="of Stamina" cost=41984 perGold=0.4645 source="auction"
+  item:4247:1102:Tester:auction name="Hillman's Leather Gloves of Stamina" slot="One-Hand" wearer="Tester" gain=2.0500 pct=12.0944 suffix="of Stamina" cost=41984 perGold=0.4883 source="auction"
   item:4247:1103:Tester:auction name="Hillman's Leather Gloves of Stamina" slot="One-Hand" wearer="Tester" gain=2.0500 pct=12.0944 suffix="of Stamina" cost=52480 perGold=0.3906 source="auction"
   item:4251:Altone:auction name="Hillman's Shoulders" slot="Chest" wearer="Altone" gain=3 pct=11 cost=11532 perGold=2.6015 source="auction"
   item:4309:Altone:craft name="Handstitched Linen Britches" slot="Legs" wearer="Altone" gain=4.5000 pct=29 cost=840 perGold=53.5714 source="craft" spellID=3842 crafter="Altone" known=false skill=60 color="orange" bop=false

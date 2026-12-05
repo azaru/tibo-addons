@@ -2030,7 +2030,7 @@ end
 -- Items with a random suffix ("... of the Bear") are scored once per suffix seen on the auction house today, keyed
 -- "<itemID>:<suffix>" in a character's gains, the suffix being its bonus ID, each priced at its own
 -- (Prices.VariantPrice). The bonus ID is what the price addon keys a suffix's price by and what BiS scores it with;
--- the words aren't one to one ("of Intellect" is two suffixes), so they're only shown (Prices.SuffixLabel). Gains an
+-- the words aren't one to one ("of Intellect" is two suffixes, priced as one: ScoreGear tries both). Gains an
 -- older TiboCraftProfit kept by the words ("2578:of the Bear") are skipped (KeyItem), until that character's next scan.
 -- The price addon's suffix prices, read whole (Prices.Variants) and kept a minute: { [itemID] = { { suffix, price,
 -- age }, ... } } for those seen in the last three weeks, and whether it has suffix prices at all. An item in it is
@@ -2180,8 +2180,14 @@ local function ScoreGear(key)
     scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
     return
   end
-  local item = suffix and SuffixLink(itemID, suffix) or itemID
-  local gain, lighter, loading = GearGain(item)
+  -- With a suffix whose words are two bonus IDs, the item's (the higher gain).
+  local gain, lighter, loading, item = nil, nil, false, itemID
+  for _, bonusID in ipairs(suffix and Prices.SuffixBonuses(suffix) or { false }) do
+    local link = bonusID and SuffixLink(itemID, bonusID) or itemID
+    local g, l, waiting = GearGain(link)
+    loading = loading or waiting
+    if g and (not gain or g > gain) then gain, lighter, item = g, l, link end
+  end
   if loading then return Wait() end
   if not suffix then scan.wearable[itemID] = gain ~= nil end
   scan.waiting[key], scan.scored[key] = nil, scan.key

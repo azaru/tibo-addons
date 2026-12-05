@@ -124,4 +124,17 @@ function A.SuffixLabel(suffix)
     return ok and type(label) == "string" and label or nil
 end
 
+-- Auctionator keys a suffix's price by its words, and some words are two
+-- bonus IDs ("of Intellect"): every bonus ID an item priced under `suffix`
+-- may really carry, `suffix` first.
+function A.SuffixBonuses(suffix)
+    local list = { suffix }
+    local label = A.SuffixLabel(suffix)
+    if not label then return list end
+    for bonus in pairs(Auctionator.Utilities.SuffixBonusIDs) do
+        if bonus ~= suffix and A.SuffixLabel(bonus) == label then table.insert(list, bonus) end
+    end
+    return list
+end
+
 Data.Registry.Add("prices", A)
