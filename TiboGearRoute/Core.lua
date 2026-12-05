@@ -209,7 +209,8 @@ local itemById = {}
 local itemsWhole = false -- false: an optional addon's data wasn't in yet; scan again
 
 local function Scan()
-    itemsWhole = ns.Sources.Ready()
+    -- (kept local until the scan ends: a scan cancelled halfway must not count as whole)
+    local whole = ns.Sources.Ready()
     -- (an addon installed but not loaded still has a version: whether it is there counts too)
     local has = ns.Sources.Has
     local key = table.concat({ GameBuild(), Version(ns.Catalog), Version(ns.DungeonSource),
@@ -226,7 +227,7 @@ local function Scan()
         end
     end
     local saved = Cache().scan
-    if itemsWhole and type(saved) == "table" and saved.key == key and type(saved.ids) == "table" then
+    if whole and type(saved) == "table" and saved.key == key and type(saved.ids) == "table" then
         for _, id in ipairs(saved.ids) do Add(id, true) end
     else
         local ids = ns.Catalog.Ids() or {}
@@ -236,13 +237,13 @@ local function Scan()
             Breathe()
         end
         for id in pairs(ns.Sources.ExtraIds()) do Add(id) end
-        if itemsWhole then
+        if whole then
             local ids2 = {}
             for i, item in ipairs(list) do ids2[i] = item.id end
             Cache().scan = { key = key, ids = ids2 }
         end
     end
-    items, itemById = list, {}
+    items, itemsWhole, itemById = list, whole, {}
     for _, item in ipairs(list) do itemById[item.id] = item end
 end
 
