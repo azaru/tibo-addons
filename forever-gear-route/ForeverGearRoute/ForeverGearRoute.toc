@@ -9,6 +9,8 @@
 ## AddonCompartmentFunc: ForeverGearRoute_OnAddonCompartmentClick
 
 Route.lua
+Data/QuestieDB.lua
+Data/DungeonJournal.lua
 Sources.lua
 Core.lua
 Widgets.lua

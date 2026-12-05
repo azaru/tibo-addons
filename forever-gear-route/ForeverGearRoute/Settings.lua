@@ -250,7 +250,7 @@ local function Build()
 
     Section("dungeons", "Dungeons")
     Note(W.Hex(C_EMPTY) .. "Dungeon Journal isn't installed or enabled:|r without that addon there is no dungeon loot, no dungeon quests and no list of dungeons.",
-        { needs = function() return _G.ForeverDungeonJournal_NS == nil end })
+        { needs = function() return not ns.Sources.Has("journal") end })
     Switch("dungeons", "Dungeon loot", "Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs.")
     local loot = { indent = 1, needs = On("dungeons") }
     Switch("trash", "Trash drops", "Loot of a dungeon's ordinary enemies, not its bosses: rarer and less certain still.", loot)
@@ -276,7 +276,7 @@ local function Build()
 
     Section("crafting", "Crafting")
     Note(W.Hex(C_EMPTY) .. "SkillUp Forever isn't installed or enabled:|r without that addon there is no crafted gear, and profession quests don't count.",
-        { needs = function() return not (type(SkillUpForever) == "table" and SkillUpForever.API) end })
+        { needs = function() return not ns.Sources.Has("skillup") end })
     Switch("crafting", "Crafted gear", "Gear made with professions, as SkillUp Forever lists it.")
     local craft = { indent = 1, needs = On("crafting") }
     Choice("craftBy", "Made by:", nil, {

@@ -1,11 +1,13 @@
 local NAME, ns = ...
 
--- Where items come from, read at run time from other addons' public data:
---   * QuestieDB (ItemDB, QuestDB, NpcDB globals): quest rewards and vendors;
---   * Dungeon Journal (ForeverDungeonJournal_NS): boss loot and dungeon
---     quest rewards;
---   * SkillUp Forever (SkillUpForever.API): crafted gear;
---   * Auctionator (Auctionator.API.v1): what its scans saw at the auction house.
+-- Where items come from, read at run time from other addons' public data,
+-- each through an adapter:
+--   * the item catalog, quest rewards and vendors: ns.Catalog,
+--     ns.QuestSource, ns.VendorSource (Data/QuestieDB.lua);
+--   * boss loot and dungeon quest rewards: ns.DungeonSource
+--     (Data/DungeonJournal.lua);
+--   * crafted gear: TiboKit.Data.Crafting;
+--   * what the auction house scans saw: TiboKit.Data.Prices.
 -- Each is used if it is there (Sources.Addons says which are).
 -- Nothing is copied into this addon. Which kinds count, and from what level,
 -- is the player's choice (Core.lua: ns.db).
@@ -13,35 +15,37 @@ local NAME, ns = ...
 local Sources = {}
 ns.Sources = Sources
 
+local Data = TiboKit.Data
+local Crafting, Prices = Data.Crafting, Data.Prices
+local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSource, ns.VendorSource, ns.DungeonSource
+
 ---------------------------------------------------------------- the addons it reads
 
 -- None is a hard dependency: the addon loads without them and says what is
--- missing (the window, and the settings' Addons section). Forever Leveling
--- BiS is the one it can't do without; of the other three it uses those
--- there are.
+-- missing (the window, and the settings' Addons section). The scores are the
+-- one it can't do without; of the other three it uses those there are.
+-- Each is a TiboKit.Data surface (with what this addon needs of it) or one
+-- of this addon's own adapters (its `provider`); their names, states and
+-- versions are TiboKit.Data.Registry's.
 local ADDONS = {
-    { key = "bis", name = "Forever Leveling BiS", folder = "ForeverLevelingBiS", required = true,
-        gives = "item scores, specs and stat weights", without = "there is no route at all",
-        has = function() return ForeverLevelingBiS_API ~= nil and (ForeverLevelingBiS_API.version or 1) >= 4 end,
-        old = function() return ForeverLevelingBiS_API ~= nil end },
-    { key = "questie", name = "QuestieDB", folder = "QuestieDB",
-        gives = "quest rewards and vendor gear", without = "no open-world quests and no vendors are planned",
-        has = function() return ItemDB ~= nil and QuestDB ~= nil and NpcDB ~= nil end },
-    { key = "journal", name = "Dungeon Journal", folder = "ForeverDungeonJournal",
-        gives = "dungeon loot, dungeon quests and the list of dungeons", without = "no dungeon loot is planned",
-        has = function() return type(_G.ForeverDungeonJournal_NS) == "table" end },
-    { key = "skillup", name = "SkillUp Forever", folder = "SkillUpForever",
-        gives = "crafted gear and profession quests", without = "no crafted gear is planned",
-        has = function() return type(SkillUpForever) == "table" and SkillUpForever.API ~= nil end },
+    { key = "bis", surface = Data.Scores, need = { minVersion = 4 }, required = true,
+        gives = "item scores, specs and stat weights", without = "there is no route at all" },
+    { key = "questie", provider = Catalog.provider,
+        gives = "quest rewards and vendor gear", without = "no open-world quests and no vendors are planned" },
+    { key = "journal", provider = DungeonSource.provider,
+        gives = "dungeon loot, dungeon quests and the list of dungeons", without = "no dungeon loot is planned" },
+    { key = "skillup", surface = Crafting,
+        gives = "crafted gear and profession quests", without = "no crafted gear is planned" },
     -- (only wanted while the auction house is a source or its prices show)
-    { key = "auctionator", name = "Auctionator", folder = "Auctionator",
+    { key = "auctionator", surface = Prices,
         gives = "the prices its scans saw at the auction house", without = "nothing is planned from the auction house",
-        wanted = function() return ns.db and (ns.db.auction or ns.db.auctionHint) or false end,
-        has = function()
-            local api = type(Auctionator) == "table" and Auctionator.API and Auctionator.API.v1
-            return api and api.GetAuctionPriceByItemID ~= nil and api.GetAuctionAgeByItemID ~= nil or false
-        end },
+        wanted = function() return ns.db and (ns.db.auction or ns.db.auctionHint) or false end },
 }
+
+local function Status(a)
+    if a.surface then return a.surface.Status(a.need) end
+    return Data.Registry.Status(a.provider)
+end
 
 -- An addon's state in words, after its name.
 Sources.STATE = { ok = "is enabled", old = "is too old a version: update it", disabled = "is installed but not enabled",
@@ -50,7 +54,10 @@ Sources.STATE = { ok = "is enabled", old = "is too old a version: update it", di
 -- Whether addon `key` ("bis", "questie", "journal", "skillup", "auctionator") is there to read.
 function Sources.Has(key)
     for _, a in ipairs(ADDONS) do
-        if a.key == key then return a.has() end
+        if a.key == key then
+            if a.surface then return a.surface.Ok(a.need) end
+            return Data.Registry.Ok(a.provider)
+        end
     end
     return false
 end
@@ -58,16 +65,14 @@ end
 -- The addons this one reads, each { key, name, folder, required, gives,
 -- without, state, version, missing }; state: "ok", "old" (there, but too old
 -- a version), "disabled" (installed, not loaded) or "absent"; missing: not
--- "ok" and wanted (Auctionator isn't while no setting uses it).
+-- "ok" and wanted (the price addon isn't while no setting uses it).
 function Sources.Addons()
-    local Exists = C_AddOns and C_AddOns.DoesAddOnExist
-    local Meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
     local out = {}
     for i, a in ipairs(ADDONS) do
-        local state = a.has() and "ok" or (a.old and a.old()) and "old"
-            or (Exists and Exists(a.folder)) and "disabled" or "absent"
-        out[i] = { key = a.key, name = a.name, folder = a.folder, required = a.required, gives = a.gives,
-            without = a.without, state = state, version = state ~= "absent" and Meta and Meta(a.folder, "Version") or nil,
+        local s = Status(a)
+        local state = s.state
+        out[i] = { key = a.key, name = s.name, folder = s.key, required = a.required, gives = a.gives,
+            without = a.without, state = state, version = s.version,
             missing = state ~= "ok" and (not a.wanted or a.wanted()) }
     end
     return out
@@ -76,84 +81,39 @@ end
 local band = bit.band
 local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
----------------------------------------------------------------- Dungeon Journal
+---------------------------------------------------------------- dungeons
 
--- Boss loot and dungeon quest rewards by item ID. Empty without the addon.
---   loot[id] = { { dungeon, boss, from (the dungeon's lowest level), bossLevel } }
---   quests[id] = { { quest, name, level, requires, faction ("A", "H" or nil), dungeon } }
---   questDungeon[quest ID] = its dungeon; list = { { name, from, level ("24-32") } }, lowest first
-local journal
-local function Journal()
-    if journal then return journal end
-    journal = { loot = {}, quests = {}, questDungeon = {}, list = {} }
-    local fdj = _G.ForeverDungeonJournal_NS
-    local levels = type(fdj) == "table" and type(fdj.BOSS_LEVELS) == "table" and fdj.BOSS_LEVELS or {}
-    for name, d in pairs(type(fdj) == "table" and type(fdj.DB) == "table" and fdj.DB or {}) do
-        local from = type(d) == "table" and tonumber(tostring(d.level or ""):match("^(%d+)")) or nil
-        if from then journal.list[#journal.list + 1] = { name = name, from = from, level = tostring(d.level) } end
-        for _, boss in ipairs(from and type(d.bosses) == "table" and d.bosses or {}) do
-            local bossLevel = type(levels[name]) == "table" and tonumber(levels[name][boss.name]) or nil
-            for _, loot in ipairs(type(boss.loot) == "table" and boss.loot or {}) do
-                local id = type(loot) == "table" and tonumber(loot[1])
-                if id then
-                    journal.loot[id] = journal.loot[id] or {}
-                    table.insert(journal.loot[id], { dungeon = name, boss = boss.name, from = from, bossLevel = bossLevel })
-                end
-            end
-        end
-        for _, q in ipairs(from and type(d.quests) == "table" and d.quests or {}) do
-            for _, reward in ipairs(type(q.rewardItems) == "table" and q.rewardItems or {}) do
-                local id = type(reward) == "table" and tonumber(reward[1])
-                if id and tonumber(q.id) then
-                    journal.questDungeon[tonumber(q.id)] = name
-                    journal.quests[id] = journal.quests[id] or {}
-                    table.insert(journal.quests[id], {
-                        dungeon = name,
-                        quest = tonumber(q.id), name = q.name, level = tonumber(q.level) or from,
-                        requires = tonumber(q.requires) or 0,
-                        faction = q.faction == "Alliance" and "A" or q.faction == "Horde" and "H" or nil,
-                    })
-                end
-            end
-        end
-    end
-    table.sort(journal.list, function(a, b)
-        if a.from ~= b.from then return a.from < b.from end
-        return a.name < b.name
-    end)
-    return journal
-end
+local Journal = DungeonSource.Journal
 
--- Dungeon Journal's dungeons, lowest first: { { name, from, level } }.
+-- The dungeons, lowest first: { { name, from, level } }.
 function Sources.DungeonList()
     return Journal().list
 end
 
-local TRASH = "Trash Drops" -- (Dungeon Journal's name for a dungeon's ordinary enemies)
+local TRASH = DungeonSource.TRASH -- (a dungeon's ordinary enemies, as a boss)
 
----------------------------------------------------------------- SkillUp Forever
+---------------------------------------------------------------- crafting
 
 -- Crafted items: item ID -> { { recipe, skillLine, skill } }; nil until
--- SkillUp Forever has loaded its data (without the addon: {}).
+-- the crafting addon has loaded its data (without the addon: {}).
 local crafted
 local function Crafted()
     if crafted then return crafted end
-    local api = type(SkillUpForever) == "table" and SkillUpForever.API
-    if not api then
+    if not Crafting.Ok() then
         crafted = {}
         return crafted
     end
-    local recipes, why = api.Recipes()
+    local recipes, why = Crafting.Recipes()
     if not recipes then
         if why == "none" then crafted = {} end
         return crafted
     end
     crafted = {}
     for _, recipe in ipairs(recipes) do
-        local details = api.Recipe(recipe)
+        local details = Crafting.Recipe(recipe)
         local id = details and details.output and details.output.itemID
         if id then
-            local need = api.RecipeRequirement(recipe)
+            local need = Crafting.RecipeRequirement(recipe)
             crafted[id] = crafted[id] or {}
             table.insert(crafted[id], { recipe = recipe, skillLine = details.skillLineID, skill = need and need.skill })
         end
@@ -169,29 +129,26 @@ end
 -- The player's own professions: skill line ID -> name. Empty when unknown.
 local function MyProfessions()
     local mine = {}
-    local api = type(SkillUpForever) == "table" and SkillUpForever.API
-    for _, p in ipairs(api and api.Professions({ steps = 1, recipes = 1 }) or {}) do
+    for _, p in ipairs(Crafting.Professions({ steps = 1, recipes = 1 }) or {}) do
         if p.skillLineID then mine[p.skillLineID] = p.name or true end
     end
     return mine
 end
 
 -- The first of the account's characters that knows recipe `recipe` now (its
--- key as SkillUp Forever records it, when that character opens its
+-- key as the crafting addon records it, when that character opens its
 -- profession), or nil.
 local function KnownBy(recipe)
-    local api = type(SkillUpForever) == "table" and SkillUpForever.API
-    for _, key in ipairs(api and api.Characters() or {}) do
-        if api.Knows(key, recipe) then return key end
+    for _, key in ipairs(Crafting.Characters() or {}) do
+        if Crafting.Knows(key, recipe) then return key end
     end
 end
 
 -- Notes this character's profession skills in `db.professions` (character
--- name -> { [skill line ID] = skill }), as SkillUp Forever gives them: the
+-- name -> { [skill line ID] = skill }), as the crafting addon gives them: the
 -- other characters' are whatever was noted when they last played.
 function Sources.RecordProfessions(db)
-    local api = type(SkillUpForever) == "table" and SkillUpForever.API
-    local list = api and api.Professions({ steps = 1, recipes = 1 })
+    local list = Crafting.Professions({ steps = 1, recipes = 1 })
     if not list then return end
     local skills = {}
     for _, p in ipairs(list) do
@@ -212,7 +169,7 @@ local function LearnableBy(c, db)
 end
 
 -- Whether this character's profession `skillLine` is at `value` or more (as
--- noted in db.professions; unknown without SkillUp Forever).
+-- noted in db.professions; unknown without the crafting addon).
 local function HasSkill(db, skillLine, value)
     local mine = type(db.professions) == "table" and db.professions[UnitName("player")]
     return mine and (mine[skillLine] or -1) >= (value or 0) or false
@@ -226,24 +183,11 @@ local function HasReputation(faction, value)
     return earned ~= nil and earned >= (value or 0)
 end
 
----------------------------------------------------------------- QuestieDB
+---------------------------------------------------------------- quests
 
 local function QuestDone(id)
     local Done = (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or IsQuestFlaggedCompleted
     return Done and Done(id) or false
-end
-
--- Whether a quest giver of `quest` is friendly to faction `faction` ("A" or
--- "H"); true too when its givers aren't NPCs or their side isn't known.
-local function GiverFriendly(quest, faction)
-    local starts = QuestDB.startedBy(quest)
-    local npcs = type(starts) == "table" and starts[1]
-    if type(npcs) ~= "table" or not npcs[1] then return true end
-    for _, npc in ipairs(npcs) do
-        local friendly = NpcDB.friendlyToFaction(npc)
-        if not friendly or friendly:find(faction, 1, true) then return true end
-    end
-    return false
 end
 
 local function MaskAllows(mask, bitValue)
@@ -281,13 +225,13 @@ end
 -- ("reputation" meanwhile) is only a guess.
 function Sources.VendorKind(id, faction)
     local first, kind, at
-    for _, npc in ipairs(Sources.Has("questie") and ItemDB.Exists(id) and ItemDB.vendors(id) or {}) do
-        local friendly = NpcDB.friendlyToFaction(npc)
+    for _, npc in ipairs(VendorSource.Sellers(id) or {}) do
+        local friendly = VendorSource.Friendly(npc)
         if not friendly or friendly:find(faction, 1, true) then
             first = first or npc
-            local title = NpcDB.subName and NpcDB.subName(npc) or ""
+            local title = VendorSource.Title(npc) or ""
             local found = title:find("Supply Officer", 1, true) and "battleground"
-                or (PVP_TITLE[title] or Ranked(NpcDB.name(npc) or "")) and "pvp" or nil
+                or (PVP_TITLE[title] or Ranked(VendorSource.Name(npc) or "")) and "pvp" or nil
             if found and not kind then kind, at = found, npc end
         end
     end
@@ -300,20 +244,19 @@ end
 
 ---------------------------------------------------------------- auction house
 
--- What Auctionator's scans last saw of item `id` at the auction house: its
+-- What the price addon's scans last saw of item `id` at the auction house: its
 -- lowest price (copper) and how many days ago; nil when it never saw it, or
--- not in the last three weeks (Auctionator gives no age past that). Not live:
--- it is as fresh as the player's last scan. Under a plain item ID Auctionator
+-- not in the last three weeks (no age is kept past that). Not live:
+-- it is as fresh as the player's last scan. Under a plain item ID the addon
 -- keeps the cheapest of the item's "of the ..." variants.
 function Sources.Auction(id)
     if not Sources.Has("auctionator") then return end
-    local api = Auctionator.API.v1
-    local price = api.GetAuctionPriceByItemID(NAME, id)
-    local age = price and api.GetAuctionAgeByItemID(NAME, id)
+    local price = Prices.Price(NAME, id)
+    local age = price and Prices.Age(NAME, id)
     if age then return price, age end
 end
 
--- How many days ago the newest sighting in Auctionator's data is: the day
+-- How many days ago the newest sighting in the prices is: the day
 -- of the player's last scan (Sources.AuctionIds finds it; nil before).
 local lastScan
 
@@ -332,44 +275,17 @@ local function Auctioned(id, db)
 end
 
 -- An item with a random suffix ("... of the Bear") is another item for its
--- stats, and Auctionator keeps each suffix's price apart, but not in its API:
--- by item ID, or by a link whose suffix it never saw, it answers with the
--- cheapest of any suffix. So the suffixes seen are read from its own tables
--- (Auctionator.Database.db, keys "gr:<item ID>:<label>", and
--- Auctionator.Utilities.SuffixBonusIDs, bonus ID -> label). Without those
--- tables (another version of Auctionator) there are no variants, and such
--- an item counts as its plain self.
+-- stats, and the price addon keeps each suffix's price apart, but by item ID
+-- it answers with the cheapest of any suffix. So the suffixes seen are read
+-- apart (TiboKit.Data.Prices.Variants). Without them (a price addon that
+-- doesn't keep them that way) there are no variants, and such an item counts
+-- as its plain self.
 --   variants[item ID] = { { suffix (bonus ID), price, age } }, seen in the last three weeks
 local variants = {}
 
 local function ReadVariants(tick)
-    variants = {}
-    local counts = { items = 0, variants = 0 }
-    local base = type(Auctionator) == "table" and Auctionator.Database
-    local labels = type(Auctionator) == "table" and type(Auctionator.Utilities) == "table" and Auctionator.Utilities.SuffixBonusIDs
-    if not (type(base) == "table" and type(base.db) == "table" and type(base.GetPrice) == "function"
-        and type(base.GetPriceAge) == "function" and type(labels) == "table") then
-        counts.unreadable = true
-        return counts
-    end
-    local suffixOf = {}
-    for bonus, label in pairs(labels) do suffixOf[tostring(label)] = bonus end
-    for key in pairs(base.db) do
-        tick()
-        local id, label = tostring(key):match("^gr:(%d+):(%d+)$")
-        local suffix = label and suffixOf[label]
-        local price = suffix and base:GetPrice(key)
-        local age = price and base:GetPriceAge(key)
-        if age then
-            id = tonumber(id)
-            if not variants[id] then
-                variants[id] = {}
-                counts.items = counts.items + 1
-            end
-            table.insert(variants[id], { suffix = suffix, price = price, age = age })
-            counts.variants = counts.variants + 1
-        end
-    end
+    local found, counts = Prices.Variants(tick)
+    variants = found
     return counts
 end
 
@@ -382,7 +298,7 @@ end
 -- The item string of item `id` with random suffix `suffix` (a bonus ID):
 -- what the game's item functions take for it.
 function Sources.ItemString(id, suffix)
-    return ("item:%d::::::::::::1:%d"):format(id, suffix)
+    return Prices.ItemString(id, suffix)
 end
 
 -- Of item IDs `ids`, those the auction house is a source for under `db`
@@ -455,8 +371,7 @@ end
 function Sources.Any(id)
     local j = Journal()
     if j.loot[id] or j.quests[id] or (Crafted() or {})[id] then return true end
-    if not (Sources.Has("questie") and ItemDB.Exists(id)) then return false end
-    local quests, vendors = ItemDB.questRewards(id), ItemDB.vendors(id)
+    local quests, vendors = QuestSource.Rewarding(id), VendorSource.Sellers(id)
     return (quests and quests[1] ~= nil) or (vendors and vendors[1] ~= nil) or false
 end
 
@@ -487,30 +402,26 @@ local function Raw(id, player)
         list[#list + 1] = { type = "craft", recipe = c.recipe, skillLine = c.skillLine, skill = c.skill }
     end
     local seen = {}
-    for _, quest in ipairs(Sources.Has("questie") and ItemDB.Exists(id) and ItemDB.questRewards(id) or {}) do
+    for _, quest in ipairs(QuestSource.Rewarding(id) or {}) do
         seen[quest] = true
-        local classes = QuestDB.Exists(quest) and QuestDB.requiredClasses(quest)
-        if QuestDB.Exists(quest) and MaskAllows(QuestDB.requiredRaces(quest), player.raceMask)
-            and MaskAllows(classes, player.classMask) and GiverFriendly(quest, player.faction) then
-            local skill = QuestDB.requiredSkill(quest)
-            local rep = QuestDB.requiredMinRep and QuestDB.requiredMinRep(quest)
-            list[#list + 1] = { type = "quest", quest = quest, name = QuestDB.name(quest), dungeon = j.questDungeon[quest],
-                requires = QuestDB.requiredLevel(quest) or 0, questLevel = QuestDB.questLevel(quest) or 0,
-                skill = type(skill) == "table" and (skill[1] or 0) > 0 and skill or nil,
-                rep = type(rep) == "table" and (rep[1] or 0) > 0 and rep or nil,
-                class = classes and classes ~= 0 or nil,
-                repeatable = band(QuestDB.specialFlags and QuestDB.specialFlags(quest) or 0, 1) ~= 0 or nil,
-                raid = band(QuestDB.questFlags and QuestDB.questFlags(quest) or 0, 64) ~= 0 or nil }
+        local q = QuestSource.Get(quest)
+        if q and MaskAllows(q.races, player.raceMask)
+            and MaskAllows(q.classes, player.classMask) and QuestSource.OpenTo(quest, player.faction) then
+            list[#list + 1] = { type = "quest", quest = quest, name = q.name, dungeon = j.questDungeon[quest],
+                requires = q.requires, questLevel = q.questLevel, skill = q.skill, rep = q.rep,
+                class = q.classes and q.classes ~= 0 or nil,
+                repeatable = q.repeatable or nil,
+                raid = q.raid or nil }
         end
     end
-    -- (dungeon quests QuestieDB doesn't list)
+    -- (dungeon quests the quest source doesn't list)
     for _, q in ipairs(j.quests[id] or {}) do
         if not seen[q.quest] and (not q.faction or q.faction == player.faction) then
             list[#list + 1] = { type = "quest", quest = q.quest, name = q.name, dungeon = q.dungeon,
                 requires = q.requires, questLevel = q.level }
         end
     end
-    if Crafted() then raw[id] = list end -- (not kept while SkillUp Forever's data isn't in)
+    if Crafted() then raw[id] = list end -- (not kept while the crafting addon's data isn't in)
     return list
 end
 
@@ -579,9 +490,9 @@ function Sources.Of(id, reqLevel, player, db)
         -- (an item the game hasn't loaded: its kind may still change)
         loading = unsure and not (db.vendorReputation == db.vendorOrdinary and db.vendorOrdinary == db.vendorLimited) or false
         if kind and db[VENDOR_SETTING[kind]] then
-            local zone = NpcDB.zoneID and NpcDB.zoneID(npc)
-            out[#out + 1] = { type = "vendor", level = reqLevel, name = NpcDB.name(npc), kind = kind,
-                title = NpcDB.subName and NpcDB.subName(npc) or nil,
+            local zone = VendorSource.Zone(npc)
+            out[#out + 1] = { type = "vendor", level = reqLevel, name = VendorSource.Name(npc), kind = kind,
+                title = VendorSource.Title(npc) or nil,
                 zone = zone and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(zone) or nil }
         end
     end
