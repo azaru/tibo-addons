@@ -128,6 +128,12 @@ for _, name in ipairs({ "SetSelected", "SetOn", "SetLabel", "Fit", "Commit", "Re
   X[name] = function(s) error(string.format("%s on a %s the kit didn't make with it", name, s._kind), 2) end
 end
 
+-- The minimap, for the minimap button (TiboKit's); the cursor, for dragging it, is below and left of its center.
+Minimap = CreateFrame("Frame", "Minimap")
+Minimap._w = 140
+Minimap.GetCenter = function() return 1200, 650 end
+GetCursorPosition = function() return 1150, 600 end
+
 -- Load, as the game does: the kit, then Profit and its saved data, then the login. ------------------------------
 local kit, ns = {}, {}
 S.ns = ns
@@ -240,6 +246,28 @@ for _, command in ipairs({ "debug", "export", "changelog", "rested 2" }) do
   Run("open /prof " .. command, SlashCmdList.PROFIT, command)
 end
 Exercise("text window", { ProfitTextWindow })
+-- The minimap button: its handlers; a drag saves its place as LibDBIcon did (degrees, 225 down and left), not while
+-- locked; /prof minimap hides it and shows it again.
+Exercise("minimap button", { ProfitMinimapButton })
+Run("minimap button drag", function()
+  local button, settings = ProfitMinimapButton, ProfitDB.minimap
+  local function Drag()
+    button._scripts.OnDragStart(button)
+    button._scripts.OnUpdate(button, 0.1)
+    button._scripts.OnDragStop(button)
+  end
+  settings.minimapPos = 10
+  Drag()
+  assert(math.abs(settings.minimapPos - 225) < 1e-9, "dragged to " .. tostring(settings.minimapPos))
+  settings.lock, settings.minimapPos = true, 10
+  Drag()
+  assert(settings.minimapPos == 10, "dragged while locked")
+  settings.lock = nil
+  SlashCmdList.PROFIT("minimap")
+  assert(settings.hide and not button._shown, "/prof minimap didn't hide it")
+  SlashCmdList.PROFIT("minimap")
+  assert(not settings.hide and button._shown, "/prof minimap didn't show it again")
+end)
 Exercise("changelog again", { ProfitChangelogWindow })
 -- Whatever else is shown.
 Exercise("everything shown", nil)

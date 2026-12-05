@@ -2475,7 +2475,7 @@ end
 
 -- Breakdown of one recipe as display lines, shared by chat and the window. `sellTo` as in ns.Evaluate.
 -- `crafts` (default 1) is the batch size for the gold per hour.
--- A pattern on the auction house: its price and when Auctionator last saw it, which says whether to look.
+-- A pattern on the auction house: its price and when the price addon last saw it, which says whether to look.
 local function AuctionWhere(itemID)
   local price, scan = AuctionPrice(itemID), PatternScan()
   if not price then return "never seen on the auction house by Auctionator" end
@@ -3118,7 +3118,7 @@ local API_FEATURES = {
     { "OnTooltipSetItem", "GameTooltip.HookScript", "GameTooltip.GetItem" } },
   { "Addon version", { "C_AddOns", "C_AddOns.GetAddOnMetadata" }, { "GetAddOnMetadata", "GetAddOnMetadata" },
     optional = true },
-  { "Minimap button", { "LibDBIcon", "LibDBIcon10_Profit" }, optional = true },
+  { "Minimap button", { "TiboKit's", "TiboKit.MinimapButton", "Minimap" }, optional = true },
 }
 
 local function Exists(path)

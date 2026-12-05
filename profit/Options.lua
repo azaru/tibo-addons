@@ -99,7 +99,7 @@ local function Create()
     y = y - 24
   end
   local function Check(text, help, get, set)
-    -- get() is nil when the setting isn't available (the minimap button without LibDBIcon).
+    -- get() is nil when the setting isn't available (greyed out; none is now).
     local function Refresh(c)
       local value = get()
       c:SetOn(value == true, value == nil)

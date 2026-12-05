@@ -48,8 +48,8 @@ the data pipeline and the recording workflow.
   recipe's details in the game's Professions window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
   an update. Add an entry at the top for every release, written for players.
-- `Minimap.lua`: minimap button, a LibDataBroker launcher shown by LibDBIcon. The libraries live in
-  `Libs/`, which isn't committed: the packager fetches them (`externals` in `.pkgmeta`).
+- `Minimap.lua`: minimap button, TiboKit's (`TiboKit.MinimapButton`), its place and whether it's hidden in
+  `ProfitDB.minimap` (LibDBIcon's shape, from when Profit used that library).
 - `CURSEFORGE.md`: the CurseForge project description, pasted into CurseForge by hand (not packaged).
   Update it when adding player-facing features.
 - `Options.lua`: Profit's options window (`/prof config`; pages General; Columns & details, which hides the
