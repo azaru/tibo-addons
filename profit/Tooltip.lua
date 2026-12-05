@@ -63,8 +63,10 @@ else
   end
 end
 
-function ns.ToggleTooltip()
+-- quiet: from the Options checkbox, which shows the setting itself.
+function ns.ToggleTooltip(quiet)
   ProfitDB.tooltip = ProfitDB.tooltip == false
+  if quiet then return end
   print("Profit: disenchant values and craft costs in item tooltips " ..
     (ProfitDB.tooltip and "on" or "off; /prof tooltip to turn it back on"))
 end
