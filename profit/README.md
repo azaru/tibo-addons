@@ -3,7 +3,7 @@
 A WoW Forever addon that ranks profession crafts by profit, using Auctionator's prices for the
 materials and the crafted items.
 
-**Requires** Auctionator. **Optional:** each one adds features and can be switched off in `/prof config`.
+**Requires** Auctionator and TiboKit (the Tibo addons' shared look, `TiboKit/` in this repository). **Optional:** each one adds features and can be switched off in `/prof config`.
 
 | Addon | Adds |
 |---|---|

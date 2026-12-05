@@ -88,36 +88,21 @@ local function Text(entries)
 end
 
 local function Create()
-  local f = CreateFrame("Frame", "ProfitChangelogWindow", UIParent)
-  f:SetSize(420, 300)
-  f:SetPoint("CENTER")
-  f:SetFrameStrata("DIALOG")
-  f:SetMovable(true)
-  f:EnableMouse(true)
-  f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", f.StartMoving)
-  f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  table.insert(UISpecialFrames, "ProfitChangelogWindow") -- close with Escape
-  ns.SkinWindow(f, "Profit: what's new")
-
-  local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 14, -32)
-  scroll:SetPoint("BOTTOMRIGHT", -34, 44)
-  local content = CreateFrame("Frame", nil, scroll)
-  content:SetSize(370, 1)
-  scroll:SetScrollChild(content)
-  f.text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  local f = ns.Window("ProfitChangelogWindow", 420, 300 + ns.BAND_HEIGHT - 26, "Profit: what's new", "DIALOG")
+  local scroll = TiboKit.Scroll(f, 60)
+  scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
+  scroll:SetPoint("BOTTOMRIGHT", -24, 44)
+  scroll.content:SetWidth(370)
+  f.text = TiboKit.Text(scroll.content, "GameFontHighlight")
   f.text:SetPoint("TOPLEFT")
   f.text:SetWidth(370)
   f.text:SetJustifyH("LEFT")
   f.text:SetSpacing(3)
-  f.content = content
+  f.scroll = scroll
 
-  local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  close:SetSize(100, 22)
+  local close = TiboKit.FlatButton(f, 100, "Got it", function() f:Hide() end, "primary")
+  close:SetHeight(22)
   close:SetPoint("BOTTOM", 0, 14)
-  close:SetText("Got it")
-  close:SetScript("OnClick", function() f:Hide() end)
   window = f
 end
 
@@ -125,7 +110,7 @@ end
 function ns.ShowChangelog(entries)
   if not window then Create() end
   window.text:SetText(Text(entries or ns.Changelog))
-  window.content:SetHeight(window.text:GetStringHeight() + 4)
+  window.scroll:Fit(window.text:GetStringHeight() + 4)
   window:Show()
   ProfitDB.changelogSeen = ns.Changelog[1][1]
 end
