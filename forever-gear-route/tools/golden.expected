@@ -910,11 +910,9 @@ dump.route
   L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil
   L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
 == race: Refresh(true) mid-run (status working)
-errors 1 status done same route as an undisturbed run: true
-  ERROR attempt to index a nil value
+errors 0 status done same route as an undisturbed run: true
 == race: Reset mid-run (status working)
-errors 1 status done same route as an undisturbed run: true
-  ERROR attempt to index a nil value
+errors 0 status done same route as an undisturbed run: true
 == session 2: saved scores
 status done 
 result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}

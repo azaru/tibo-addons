@@ -918,6 +918,15 @@ local function Work()
     Core.Dump()
 end
 
+-- Stops the running job where it is: what a fresh start resets is what it
+-- reads (stores, pending, items...), so it can't go on; the new one does
+-- its work again.
+local function Cancel()
+    if not job then return end
+    job, again, Core.progress = nil, false, nil
+    driver:SetScript("OnUpdate", nil)
+end
+
 -- Works the route out again (`fresh`: scores too) and shows it.
 function Core.Refresh(fresh)
     if not Ready() then
@@ -927,6 +936,7 @@ function Core.Refresh(fresh)
         return
     end
     if fresh then
+        Cancel()
         stores, pending, tries, gaveUp, arrived, asked = {}, {}, {}, {}, {}, {}
         variantScores = {}
         Cache().scores[UnitName("player")] = nil
@@ -955,6 +965,7 @@ end
 -- Forgets every cache and starts over.
 function Core.Reset()
     if not ns.db then return end
+    Cancel()
     ns.db.cache = nil
     ns.Sources.Forget()
     items, itemsWhole = nil, false
