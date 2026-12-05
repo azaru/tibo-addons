@@ -1,0 +1,257 @@
+-- Development tool, not part of the addon: loads TiboKit and then Profit as the game does (.toc order) against the
+-- widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover, click, drag,
+-- scroll and text handler of every widget shown. Exits non-zero on any error. From profit/, with LuaJIT:
+--   luajit tools/ui_smoke.lua
+-- The mock takes any method name, so it is stricter than the game where a leftover from the game's templates would
+-- go unnoticed: text and enabling go through the kit on its buttons, checks only on check buttons, and no widget may
+-- be made from a template.
+local S = dofile("tools/stubs.lua")
+local errors, fired, widgets = {}, 0, {}
+
+local function Fail(what, err)
+  table.insert(errors, what .. ": " .. tostring(err))
+end
+local function Run(what, fn, ...)
+  local ok, err = xpcall(fn, debug.traceback, ...)
+  if not ok then Fail(what, err) end
+  return ok
+end
+
+-- Widgets: what the mock leaves out, and what must not be called. ------------------------------------------------
+local function Visible(w)
+  while w and w ~= UIParent do
+    if not w._shown then return false end
+    w = w._parent
+  end
+  return true
+end
+local function Script(w, name, ...)
+  local fn = w._scripts[name]
+  if fn then return fn(w, ...) end
+end
+local function Strict(s, method, allowed)
+  if not allowed then error(string.format("%s on a %s%s", method, s._kind, s._template and (" (" .. s._template .. ")")
+    or (s.state and " (a kit button: use its text and Kit.SetState)" or "")), 3) end
+end
+local X = S.extras
+X.GetStringHeight = function(s)
+  local lines = 1
+  for _ in tostring(s._text or ""):gmatch("\n") do lines = lines + 1 end
+  return s._text == "" and 0 or 12 * lines
+end
+X.GetLineHeight = function() return 12 end
+X.GetObjectType = function(s) return s._kind end
+X.GetParent = function(s) return s._parent end
+X.IsVisible = function(s) return Visible(s) end
+X.Show = function(s)
+  if s._shown then return end
+  s._shown = true
+  if Visible(s) then Script(s, "OnShow") end
+end
+X.Hide = function(s)
+  if not s._shown then return end
+  local was = Visible(s)
+  s._shown = false
+  if was then Script(s, "OnHide") end
+end
+X.SetShown = function(s, shown) if shown then s:Show() else s:Hide() end end
+X.GetScript = function(s, name) return s._scripts[name] end
+X.HookScript = function(s, name, fn)
+  local old = s._scripts[name]
+  s._scripts[name] = old and function(...) old(...) fn(...) end or fn
+end
+X.SetText = function(s, text)
+  Strict(s, "SetText", s._kind == "FontString" or s._kind == "EditBox" or s._kind == "GameTooltip" or s._template
+    or s._fontString)
+  if s._fontString then return s._fontString:SetText(text) end
+  local changed = s._text ~= tostring(text)
+  s._text = tostring(text)
+  if s._kind == "EditBox" and changed then Script(s, "OnTextChanged", false) end
+end
+X.GetText = function(s)
+  Strict(s, "GetText", s._kind == "FontString" or s._kind == "EditBox" or s._template or s._fontString)
+  if s._fontString then return s._fontString._text end
+  return s._text
+end
+X.SetFontString = function(s, fs) s._fontString = fs end
+local function Texture(field)
+  return function(s)
+    if type(s[field]) ~= "table" then s[field] = s:CreateTexture() end
+    return s[field]
+  end
+end
+X.GetHighlightTexture, X.GetNormalTexture, X.GetThumbTexture = Texture("_highlight"), Texture("_normal"), Texture("_thumb")
+X.GetFontString = function(s) return s._fontString end
+X.SetEnabled = function(s, on)
+  Strict(s, "SetEnabled", s._template or not s.state)
+  s._disabled = not on
+end
+X.Enable = function(s) s:SetEnabled(true) end
+X.Disable = function(s) s:SetEnabled(false) end
+X.IsEnabled = function(s) return not s._disabled end
+X.SetChecked = function(s, on) Strict(s, "SetChecked", s._kind == "CheckButton") s._checked = on and true or false end
+X.GetChecked = function(s) Strict(s, "GetChecked", s._kind == "CheckButton") return s._checked end
+X.SetScale = function(s, scale) s._scale = scale end
+X.GetScale = function(s) return s._scale or 1 end
+X.GetEffectiveScale = function(s) return s._scale or 1 end
+X.GetLeft = function() return 200 end
+X.GetTop = function() return 700 end
+X.GetRight = function() return 1100 end
+X.GetBottom = function() return 100 end
+X.SetMinMaxValues = function(s, low, high) s._low, s._high = low, high end
+X.GetMinMaxValues = function(s) return s._low or 0, s._high or 0 end
+X.SetValue = function(s, value)
+  value = math.max(s._low or 0, math.min(s._high or 0, value))
+  if value == s._value then return end
+  s._value = value
+  Script(s, "OnValueChanged", value, false)
+end
+X.GetValue = function(s) return s._value or 0 end
+X.SetVerticalScroll = function(s, value) s._scroll = value end
+X.GetVerticalScroll = function(s) return s._scroll or 0 end
+X.GetVerticalScrollRange = function() return 0 end
+X.HasFocus = function(s) return s._focus or false end
+X.SetFocus = function(s)
+  if s._focus then return end
+  s._focus = true
+  Script(s, "OnEditFocusGained")
+end
+X.ClearFocus = function(s)
+  if not s._focus then return end
+  s._focus = false
+  Script(s, "OnEditFocusLost")
+end
+X.GetNumLetters = function(s) return #(s._text or "") end
+-- Methods the kit's widgets (and ns.CreateDropdown) carry themselves: one reaching the mock is called on a widget
+-- that hasn't it, such as a tab left with the old SetSelected.
+for _, name in ipairs({ "SetSelected", "SetOn", "SetLabel", "Fit", "Commit", "Refresh" }) do
+  X[name] = function(s) error(string.format("%s on a %s the kit didn't make with it", name, s._kind), 2) end
+end
+
+-- Load, as the game does: the kit, then Profit and its saved data, then the login. ------------------------------
+local kit, ns = {}, {}
+S.ns = ns
+assert(Run("loading TiboKit", S.Load, "../TiboKit/", "TiboKit.toc", "TiboKit", kit))
+assert(Run("loading Profit", S.Load, "", "Profit.toc", "Profit", ns))
+S.Setup(ns)
+assert(Run("login", S.Login, "Profit"))
+
+-- Runs every handler of every widget shown under `roots` (all of them when nil), clicks last; a window a click
+-- closes is shown again, so the clicks after it still find their widgets.
+local SCRIPTS = { { "OnEnter" }, { "OnLeave" }, { "OnMouseDown", "LeftButton" }, { "OnMouseUp", "LeftButton" },
+  { "OnValueChanged", 1, true }, { "OnMouseWheel", -1 }, { "OnMouseWheel", 1 }, { "OnTextChanged", true },
+  { "OnEditFocusGained" }, { "OnEditFocusLost" }, { "OnEnterPressed" }, { "OnEscapePressed" }, { "OnDragStart" },
+  { "OnDragStop" }, { "OnSizeChanged" } }
+local CLICKS = { { "OnClick", "LeftButton" }, { "OnClick", "RightButton" } }
+local function Inside(w, roots)
+  if not roots then return true end
+  for _, root in ipairs(roots) do
+    local v = w
+    while v do
+      if v == root then return true end
+      v = v._parent
+    end
+  end
+end
+local function Shown(w, roots) return w._frame and Visible(w) and Inside(w, roots) end
+local function Pass(phase, roots, scripts)
+  local list = {}
+  for _, w in ipairs(S.all) do if Shown(w, roots) then list[#list + 1] = w end end
+  for _, w in ipairs(list) do
+    for _, s in ipairs(scripts) do
+      if w._scripts[s[1]] and Shown(w, roots) then
+        fired, widgets[w] = fired + 1, true
+        local value = s[2]
+        if s[1] == "OnValueChanged" then value = ((w._low or 0) + (w._high or 0)) / 2 end
+        Run(string.format("%s: %s on %s %s", phase, s[1], w._kind, w._name or (w.text and w.text._text) or ""),
+          w._scripts[s[1]], w, value, s[3])
+        for _, root in ipairs(roots or {}) do
+          if not root._shown then Run(phase .. ": showing " .. (root._name or "a window") .. " again", root.Show, root) end
+        end
+      end
+    end
+  end
+end
+local function Exercise(phase, roots)
+  Pass(phase, roots, SCRIPTS)
+  Pass(phase, roots, CLICKS)
+  Pass(phase .. " (open lists)", nil, { { "OnEnter" }, { "OnLeave" } }) -- what the clicks opened, lists included
+end
+
+-- A button by its label (its own text, or a font string on it), under `root`.
+local function Button(root, label)
+  local texts = {}
+  for _, w in ipairs(S.all) do
+    if w._kind == "FontString" and w._text then
+      texts[w._parent] = texts[w._parent] or {}
+      table.insert(texts[w._parent], w._text)
+    end
+  end
+  for _, w in ipairs(S.all) do
+    if w._frame and w._scripts.OnClick and Inside(w, { root }) then
+      for _, text in ipairs(texts[w] or { w._text }) do
+        if text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") == label then return w end
+      end
+    end
+  end
+  error("no button labelled " .. label)
+end
+
+-- The windows -------------------------------------------------------------------------------------------------
+-- The changelog, shown after the login (an update since 0.0.1).
+Exercise("changelog", { ProfitChangelogWindow })
+
+-- The main window, each tab, and the Disenchant from AH list.
+Run("open /prof", SlashCmdList.PROFIT, "")
+local main = ProfitWindow
+for _, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do
+  main:Show()
+  Run("tab " .. tab, function() Button(main, tab)._scripts.OnClick(Button(main, tab), "LeftButton") end)
+  Run("timers", S.Drain)
+  Exercise("main window, " .. tab, { main })
+end
+main:Show()
+Run("tab Crafts", function() Button(main, "Crafts")._scripts.OnClick(Button(main, "Crafts"), "LeftButton") end)
+for _, mode in ipairs({ "spend", "earn", "best" }) do
+  Run("batch " .. mode, ns.ControlSet, "batch", mode)
+  Exercise("main window, batch " .. mode, { main })
+end
+Run("filter Disenchant from AH", ns.ControlSet, "filter", 6)
+Exercise("main window, Disenchant from AH", { main })
+Run("fold the filters", function() Button(main, "Filters")._scripts.OnClick(Button(main, "Filters"), "LeftButton") end)
+Exercise("main window, filters folded", { main })
+Run("scale", function() ProfitDB.scale = 120 ns.ApplyScale() end)
+Run("timers", S.Drain)
+
+-- Options, each page.
+Run("open /prof config", SlashCmdList.PROFIT, "config")
+local options = ProfitOptionsPanel
+for _, page in ipairs({ "General", "Columns & details", "Filters" }) do
+  options:Show()
+  Run("page " .. page, function() Button(options, page)._scripts.OnClick(Button(options, page), "LeftButton") end)
+  Exercise("options, " .. page, { options })
+end
+Run("forget saved auctions", function() StaticPopupDialogs.PROFIT_FORGET_MARKET.OnAccept() end)
+
+-- /prof path, the debug and export text window, the changelog again.
+Run("open /prof path", SlashCmdList.PROFIT, "path")
+Exercise("path", { ProfitPathWindow })
+for _, command in ipairs({ "debug", "export", "changelog" }) do
+  Run("open /prof " .. command, SlashCmdList.PROFIT, command)
+end
+Exercise("text window", { ProfitTextWindow })
+Exercise("changelog again", { ProfitChangelogWindow })
+-- Whatever else is shown.
+Exercise("everything shown", nil)
+Run("timers", S.Drain)
+
+-- No widget from a game template: they are what the kit replaces.
+for _, w in ipairs(S.all) do
+  if w._template then Fail("template", (w._name or w._kind) .. " is made from " .. w._template) end
+end
+
+local count = 0
+for _ in pairs(widgets) do count = count + 1 end
+for _, err in ipairs(errors) do io.write(err, "\n\n") end
+io.write(string.format("ui smoke: %d handlers run on %d widgets, %d errors\n", fired, count, #errors))
+os.exit(#errors == 0 and 0 or 1)

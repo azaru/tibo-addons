@@ -171,29 +171,18 @@ function ns.ShowPath()
   local path, why = ns.Path()
   if not path then print(why) return end
   if not window then
-    local f = CreateFrame("Frame", "ProfitPathWindow", UIParent)
-    f:SetSize(620, 460)
-    f:SetPoint("CENTER")
-    f:SetFrameStrata("DIALOG")
-    f:SetMovable(true)
-    f:EnableMouse(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    table.insert(UISpecialFrames, "ProfitPathWindow")
-    f.title = ns.SkinWindow(f, "")
-    f.help = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    f.help:SetPoint("TOPLEFT", 14, -32)
-    f.help:SetPoint("TOPRIGHT", -14, -32)
+    local f = ns.Window("ProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 26, "", "DIALOG")
+    f.help = TiboKit.Text(f, "GameFontNormalSmall", TiboKit.C_MUTED)
+    f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
+    f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
     f.help:SetJustifyH("LEFT")
     f.help:SetText("SkillUp Forever's routes to the targets on its route page, crossed by Profit with today's " ..
       "prices each time you type /prof path. Not counting what you hold.")
-    local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 14, -62)
-    scroll:SetPoint("BOTTOMRIGHT", -34, 14)
-    f.content = CreateFrame("Frame", nil, scroll)
-    f.content:SetSize(560, 1)
-    scroll:SetScrollChild(f.content)
+    f.scroll = TiboKit.Scroll(f, 60)
+    f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 36))
+    f.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
+    f.content = f.scroll.content
+    f.content:SetWidth(560)
     f.rows = {}
     window = f
   end
@@ -203,7 +192,7 @@ function ns.ShowPath()
     if not row then
       row = {}
       for _, key in ipairs({ "profession", "range", "text" }) do
-        row[key] = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        row[key] = TiboKit.Text(content, "GameFontHighlight")
         row[key]:SetJustifyH("LEFT")
         row[key]:SetJustifyV("TOP")
       end
@@ -244,7 +233,7 @@ function ns.ShowPath()
   for extra = k + 1, #window.rows do
     for _, key in ipairs({ "profession", "range", "text" }) do window.rows[extra][key]:Hide() end
   end
-  content:SetHeight(math.max(y, 1))
+  window.scroll:Fit(y)
   window.title:SetText("Profit: " .. path.title)
   window:Show()
 end

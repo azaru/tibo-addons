@@ -24,9 +24,11 @@ the data pipeline and the recording workflow.
 - `Flow.lua`: the flow ledger (`ns.Flow`, the Flow tab): what each sale really made, first in, first out, replayed
   from those events and a ledger addon's purchases and sales (`ns.FlowSources`; Journalator, through
   `ns.JournalatorLog` in Core.lua), and a row's details (`ns.FlowLines`).
-- `Theme.lua`: Profit's own look, flat fills with 1px edges in place of the game's window art: the colors
-  (`ns.Theme`), a flat texture (`ns.Fill`), a window's fill and title band (`ns.SkinWindow`), the band's tabs
-  and switches (`ns.CreateTab`) and a card inside a window (`ns.Card`, the details'). Every Profit window uses it; their buttons, boxes and dropdowns are still the game's.
+- `Theme.lua`: Profit's windows are drawn with TiboKit (`../TiboKit`, a dependency): its palette, window, header
+  and controls. This file keeps Profit's own part: the window every Profit window starts from (`ns.Window`, the
+  kit's with its header and a close button), laying the header's tabs out after the title (`ns.PlaceTabs`) and the
+  dropdown the window and Options share (`ns.CreateDropdown`). Widgets the kit lacks belong in a new kit file, not
+  here; the kit never names Profit.
 - `UI.lua`: the `/prof` window (its size from `ProfitDB.scale`; the search, Filters and Options in its title band; the filter
   bar under it, which Filters folds, `ProfitDB.foldFilters`, and whose Reset sets back the controls marked `reset`; dropdowns, sortable columns, detail pane; the "Disenchant from AH"
   filter lists items from `ns.DisenchantDeals` instead of recipes; the Upgrades tab, shown with Forever
@@ -65,12 +67,12 @@ the data pipeline and the recording workflow.
   Globals (frames, slash commands) are prefixed `Profit`. Never use `Professions...`, which
   collides with Blizzard's `ProfessionsFrame`.
 - Code must run on both Classic and modern UI APIs. Check that an API exists before calling it,
-  or `pcall` it, and keep a fallback (see `CreateDropdown` in UI.lua and the scanners in Known.lua).
+  or `pcall` it, and keep a fallback (see the scanners in Known.lua).
   When adding or changing a game API call, update `API_FEATURES` in Core.lua so `/prof debug`
   reports it.
 - Other addons (AHledger, Journalator, SkillUp Forever, Forever Leveling BiS) are optional: list each in
   `ns.Integrations` and check `ns.Uses(key)` before reading it, so Profit works without it or with it switched
-  off in Options, only with fewer features. Auctionator is the one dependency.
+  off in Options, only with fewer features. Auctionator and TiboKit (the look) are the dependencies.
 - Profession names are the English names from the recipe data (`ns.ProfessionNames`).
   Cooking, First Aid and Fishing are secondary (`ns.SecondaryProfessions`).
 - Money is in copper. Show it with `ns.FormatMoney`, which uses coin icons.
@@ -78,10 +80,16 @@ the data pipeline and the recording workflow.
 
 ## Checking changes
 
-There's no test suite and no game client here. Syntax-check with `luac -p *.lua`. To test
-logic, load `Data/*.lua` and `Core.lua` in plain `lua` with stubbed WoW globals
-(`CreateFrame`, `Auctionator`, `ProfitCharDB`, `SlashCmdList`, `strtrim`). Anything in the UI
-needs an in-game check, so say what needs checking in game.
+There's no game client here. Syntax-check with `luac -p *.lua`. From `profit/`, with LuaJIT (both use the
+stand-ins in `tools/stubs.lua` and RoleBind's widget mock, `../keybindings/tools/preview.lua`):
+
+- `luajit tools/golden.lua | diff - tools/golden.txt`: the logic's output (ranking, pricing, details, disenchant
+  deals, upgrades, flow, path) for fixed data. A change that should leave the logic alone leaves it empty; when the
+  logic changes on purpose, check the diff and write the new output to `tools/golden.txt`.
+- `luajit tools/ui_smoke.lua`: loads TiboKit and Profit, opens every window and tab and runs every widget's
+  handlers; exits non-zero on any error, or on a widget made from a game template.
+
+Neither shows how anything looks: anything in the UI needs an in-game check, so say what needs checking in game.
 
 ## Releases
 

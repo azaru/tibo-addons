@@ -12,3 +12,5 @@ Hex.lua
 Minimap.lua
 Commands.lua
 Rested.lua
+Inputs.lua
+List.lua
