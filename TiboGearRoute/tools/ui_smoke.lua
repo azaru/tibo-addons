@@ -1,5 +1,5 @@
 -- Development tool, not part of the addon: loads TiboKit and the addon
--- against the widget mock of RoleBind's preview tool and tools/fakes.lua,
+-- against the widget mock of TiboRoleBind's preview tool and tools/fakes.lua,
 -- opens the window and its settings, runs the slash commands and fires every
 -- script of every frame. Exits non-zero if anything raised an error.
 -- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
@@ -14,7 +14,7 @@ local function Read(path)
     return text
 end
 
--- The mock is the part of the preview tool before it loads TiboKit and RoleBind.
+-- The mock is the part of the preview tool before it loads TiboKit and TiboRoleBind.
 local preview = Read("../keybindings/tools/preview.lua")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
 local few = arg and arg[1] == "few"

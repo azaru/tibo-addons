@@ -1,6 +1,6 @@
 -- Development tool, not part of the addon: a stand-in for the game and for the addons Profit reads, with small
 -- made-up data that is the same on every run, for tools/golden.lua and tools/ui_smoke.lua (run those from profit/).
--- The widget mock is RoleBind's (keybindings/tools/preview.lua, the part before its game API).
+-- The widget mock is TiboRoleBind's (keybindings/tools/preview.lua, the part before its game API).
 local S = {}
 local NOW = 1764000000 -- the fixed "now": time(), date() and the data's ages are from it
 S.NOW = NOW

@@ -81,7 +81,7 @@ the data pipeline and the recording workflow.
 ## Checking changes
 
 There's no game client here. Syntax-check with `luac -p *.lua`. From `profit/`, with LuaJIT (both use the
-stand-ins in `tools/stubs.lua` and RoleBind's widget mock, `../keybindings/tools/preview.lua`):
+stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../keybindings/tools/preview.lua`):
 
 - `luajit tools/golden.lua | diff - tools/golden.txt`: the logic's output (ranking, pricing, details, disenchant
   deals, upgrades, flow, path) for fixed data. A change that should leave the logic alone leaves it empty; when the
