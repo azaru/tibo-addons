@@ -13,6 +13,8 @@ local _, ns = ...
 local Core = {}
 ns.Core = Core
 
+local Scores = TiboKit.Data.Scores
+
 -- Which sources count and how eagerly to swap; the window's Settings change them.
 Core.DEFAULTS = {
     quests = true,        -- quest rewards
@@ -51,7 +53,7 @@ Core.DEFAULTS = {
     owned = true,         -- gear the character already has counts, from...
     ownedBags = true,     -- ...the bags
     ownedBank = true,     -- ...the bank, as it was the last time it was open
-    auction = false,      -- the auction house as a source (Auctionator's scans)
+    auction = false,      -- the auction house as a source (the price addon's scans)
     auctionLastScan = false, -- ...only what the last scan saw (its day)
     auctionMaxAge = 7,    -- ...else only what was seen there in the last N days
     auctionMaxPrice = 0,  -- ...and costs at most N gold (0: any price)
@@ -171,9 +173,10 @@ end
 local MISSING_DAYS = 14
 local CANARY = 60 -- cached answers checked against fresh ones
 
-local function Version(addon)
-    local Get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    return Get and Get(addon, "Version") or "?"
+-- The version of the addon behind `source` (an adapter: ns.Catalog,
+-- ns.DungeonSource, TiboKit.Data.Crafting...), as its TOC gives it.
+local function Version(source)
+    return source.Version() or "?"
 end
 
 local function GameBuild()
@@ -209,8 +212,8 @@ local function Scan()
     itemsWhole = ns.Sources.Ready()
     -- (an addon installed but not loaded still has a version: whether it is there counts too)
     local has = ns.Sources.Has
-    local key = table.concat({ GameBuild(), Version("QuestieDB"), Version("ForeverDungeonJournal"),
-        Version("SkillUpForever"), tostring(has("questie")), tostring(has("journal")), tostring(has("skillup")) }, "|")
+    local key = table.concat({ GameBuild(), Version(ns.Catalog), Version(ns.DungeonSource),
+        Version(TiboKit.Data.Crafting), tostring(has("questie")), tostring(has("journal")), tostring(has("skillup")) }, "|")
     local list, seen = {}, {}
     local function Add(id, known)
         if seen[id] then return end
@@ -226,7 +229,7 @@ local function Scan()
     if itemsWhole and type(saved) == "table" and saved.key == key and type(saved.ids) == "table" then
         for _, id in ipairs(saved.ids) do Add(id, true) end
     else
-        local ids = ns.Sources.Has("questie") and ItemDB.GetAllIds() or {}
+        local ids = ns.Catalog.Ids() or {}
         for i, id in ipairs(ids) do
             Add(id)
             Progress("Scanning items", i, #ids)
@@ -246,12 +249,12 @@ end
 -- Adds to `items` those the auction house is a source for (ns.db) and no
 -- other addon knew a source for: on every run, since prices change with the
 -- player's scans (the scan cache never holds them). The items come from
--- QuestieDB's list of item IDs; without it only items with another source
--- are looked up. What it added stays for the session; Sources.Of filters it.
+-- the item catalog's list of item IDs; without it only items with another
+-- source are looked up. What it added stays for the session; Sources.Of filters it.
 local function ScanAuction()
     Core.auction = nil
     if not (ns.db.auction and ns.Sources.Has("auctionator")) then return end
-    local all = ns.Sources.Has("questie") and ItemDB.GetAllIds()
+    local all = ns.Catalog.Ids()
     if not all then
         all = {}
         for i, item in ipairs(items) do all[i] = item.id end
@@ -272,7 +275,7 @@ local function ScanAuction()
     end
     -- (the dump's: priced = with a price at all; passing = within the settings)
     -- (lastScanDaysAgo: the newest sighting, the day "last scan only" keeps)
-    -- (suffixes: items seen with random suffixes, and how many of those; unreadable: Auctionator's tables weren't)
+    -- (suffixes: items seen with random suffixes, and how many of those; unreadable: the price addon's tables weren't)
     Core.auction = { priced = priced, passing = #ids, added = added, sample = sample, lastScanDaysAgo = lastScan,
         suffixes = suffixes }
 end
@@ -284,30 +287,29 @@ end
 -- The route is for the line the player picked (ns.db.chars[name].specs; the
 -- main spec when none is), or with ns.db.multiSpec for several lines: a
 -- route for each by its own scores, shown as one list.
+-- The scores and spec lines are TiboKit.Data.Scores'.
 -- Nothing here depends on the character's level: a level-up keeps the scores
 -- unless it moves the spec to other stat weights (the weights are in `sig`),
 -- or changes what the BiS addon lets you wear (the saved scores' check, Canary).
 
-local FLB
 local LATER = { later = true }
 
 local function Ready()
-    FLB = ForeverLevelingBiS_API
     -- (the BiS addon for the scores, and any one of the addons with sources)
     local has = ns.Sources.Has
-    return FLB and has("bis") and (has("questie") or has("journal") or has("skillup")) and ns.db and true or false
+    return has("bis") and (has("questie") or has("journal") or has("skillup")) and ns.db and true or false
 end
 
 -- The spec lines now: { { key, number (the API's line; nil for the main
 -- spec), spec, setup, label } }, the main spec first.
 local function Lines()
     local out = {}
-    for i, l in ipairs(FLB.GetSpecLines() or {}) do
+    for i, l in ipairs(Scores.SpecLines() or {}) do
         out[i] = { key = table.concat({ l.spec, tostring(l.setup), tostring(l.weights) }, ":"),
             number = i > 1 and i or nil, spec = l.spec, setup = l.setup, label = l.label or l.spec }
     end
     if not out[1] then
-        local spec, setup = FLB.GetSpec()
+        local spec, setup = Scores.Spec()
         if spec then out[1] = { key = spec .. ":" .. tostring(setup) .. ":", spec = spec, setup = setup, label = spec } end
     end
     return out
@@ -380,12 +382,12 @@ end
 -- on worn gear (hit caps: not kept between sessions).
 local ARMOR_UPGRADE_LEVEL = 40 -- (the game's rule)
 local function LineSig(line)
-    local weights, info = FLB.GetWeights(nil, line.spec, nil, line.setup)
+    local weights, info = Scores.Weights(nil, line.spec, nil, line.setup)
     local keys = {}
     for k in pairs(weights or {}) do keys[#keys + 1] = k end
     table.sort(keys)
     for i, k in ipairs(keys) do keys[i] = ("%s=%.4f"):format(k, weights[k]) end
-    return table.concat({ line.key, table.concat(keys, ","), Version("ForeverLevelingBiS"), GameBuild(),
+    return table.concat({ line.key, table.concat(keys, ","), Version(Scores), GameBuild(),
         UnitLevel("player") >= ARMOR_UPGRADE_LEVEL and "heavy" or "light" }, "|"),
         info and info.hitCaps ~= nil, info and info.toLevel
 end
@@ -402,9 +404,9 @@ local asked = {}   -- item ID -> true: its data was asked for once, to tell its 
 -- "loading" for gear the class or the weapon setup can't use; "loading" also
 -- covers a wearable item whose gain it hasn't worked out.)
 local function Usable(id, n)
-    local gain, loading = FLB.GetGain(id, n)
+    local gain, loading = Scores.Gain(id, n)
     if gain ~= nil then return true end
-    local later, loadingLater = FLB.GetGain(id, n, LATER)
+    local later, loadingLater = Scores.Gain(id, n, LATER)
     if later ~= nil then return true end
     if loading or loadingLater then return nil end
     return false
@@ -417,13 +419,13 @@ local function Judge(item, line)
     local main, off = GroupsOf(item.loc, line.setup)
     if not main then return false end
     if Usable(id, n) == false then return false end
-    local score, loading = FLB.ScoreItem(id, main == "OFFHAND" and item.loc == "INVTYPE_WEAPONOFFHAND", n)
+    local score, loading = Scores.Score(id, main == "OFFHAND" and item.loc == "INVTYPE_WEAPONOFFHAND", n)
     if not score then
         if not loading then return false end
         return nil
     end
     -- (a score with the gain still unknown: the item has loaded and nothing rules it out)
-    return { score = score, offScore = off and FLB.ScoreItem(id, true, n) or nil }
+    return { score = score, offScore = off and Scores.Score(id, true, n) or nil }
 end
 
 -- Asks every line of `lines` that has no answer for `item` yet.
@@ -527,17 +529,16 @@ end
 local function Player()
     local _, _, raceId = UnitRace("player")
     local _, _, classId = UnitClass("player")
-    local masks = LibQuestieDB and LibQuestieDB.Enum and LibQuestieDB.Enum.raceMaskById
     return {
         faction = UnitFactionGroup("player") == "Horde" and "H" or "A",
-        raceMask = masks and masks[raceId] or 2 ^ (raceId - 1),
+        raceMask = ns.QuestSource.RaceMask(raceId) or 2 ^ (raceId - 1),
         classMask = 2 ^ (classId - 1),
     }
 end
 
 local function ReqLevel(id)
     local _, _, _, _, reqLevel = Info(id)
-    return reqLevel or (ns.Sources.Has("questie") and ItemDB.Exists(id) and ItemDB.requiredLevel(id)) or 0
+    return reqLevel or ns.Catalog.RequiredLevel(id) or 0
 end
 
 -- The level from which lighter body armor stops being planned, and the armor
@@ -564,7 +565,7 @@ local function ArmorUpgrade(level, line)
     local nowMax = 0
     for armor = finalMax, 1, -1 do
         for _, id in ipairs(low[armor] or {}) do
-            if FLB.GetGain(id, line.number) ~= nil then nowMax = armor break end
+            if Scores.Gain(id, line.number) ~= nil then nowMax = armor break end
         end
         if nowMax > 0 then break end
     end
@@ -597,7 +598,7 @@ local function VariantScore(item, suffix, line, offHand)
     -- stats come from the game, or from its own data until the game has them)
     local name, link = Info(itemString)
     link = link or ("|H%s|h[%s]|h"):format(itemString, name or "?")
-    local score, loading = FLB.ScoreItem(link, offHand, line.number)
+    local score, loading = Scores.Score(link, offHand, line.number)
     if score then kept.scores[key] = score end
     return score, loading
 end
@@ -646,7 +647,7 @@ local function Build(line, level, maxLevel, quests)
         local loading = false
         for slot = 1, 18 do
             local link = GetInventoryItemLink("player", slot)
-            if link and not wornGivenUp[link] and not FLB.ScoreItem(link) and select(2, FLB.ScoreItem(link)) then
+            if link and not wornGivenUp[link] and not Scores.Score(link) and select(2, Scores.Score(link)) then
                 loading = true
                 if try == 10 then wornGivenUp[link] = true end
             end
@@ -663,7 +664,7 @@ local function Build(line, level, maxLevel, quests)
             for i, slot in ipairs(g.slots) do
                 local link = GetInventoryItemLink("player", slot)
                 group.worn[i] = { id = GetInventoryItemID("player", slot), suffixes = Bonuses(link),
-                    score = link and FLB.ScoreItem(link, slot == 17 and setup == "dualwield", line.number) or 0 }
+                    score = link and Scores.Score(link, slot == 17 and setup == "dualwield", line.number) or 0 }
             end
             byKey[g.key] = group
             groups[#groups + 1] = group
@@ -689,7 +690,7 @@ local function Build(line, level, maxLevel, quests)
             local level = ReqLevel(id)
             for _, place in ipairs({ { main, main == "OFFHAND" and loc == "INVTYPE_WEAPONOFFHAND" }, { off, true } }) do
                 local group = place[1] and byKey[place[1]]
-                local score, loading = group and FLB.ScoreItem(o.link, place[2], line.number)
+                local score, loading = group and Scores.Score(o.link, place[2], line.number)
                 if score then
                     have[key] = true
                     Core.owned.planned = Core.owned.planned + 1
@@ -918,6 +919,15 @@ local function Work()
     Core.Dump()
 end
 
+-- Stops the running job where it is: what a fresh start resets is what it
+-- reads (stores, pending, items...), so it can't go on; the new one does
+-- its work again.
+local function Cancel()
+    if not job then return end
+    job, again, Core.progress = nil, false, nil
+    driver:SetScript("OnUpdate", nil)
+end
+
 -- Works the route out again (`fresh`: scores too) and shows it.
 function Core.Refresh(fresh)
     if not Ready() then
@@ -927,6 +937,7 @@ function Core.Refresh(fresh)
         return
     end
     if fresh then
+        Cancel()
         stores, pending, tries, gaveUp, arrived, asked = {}, {}, {}, {}, {}, {}
         variantScores = {}
         Cache().scores[UnitName("player")] = nil
@@ -955,6 +966,7 @@ end
 -- Forgets every cache and starts over.
 function Core.Reset()
     if not ns.db then return end
+    Cancel()
     ns.db.cache = nil
     ns.Sources.Forget()
     items, itemsWhole = nil, false
@@ -964,14 +976,13 @@ end
 ---------------------------------------------------------------- settings and the dump
 
 local function ItemName(id)
-    return id and (Info(id) or (ItemDB and ItemDB.Exists(id) and ItemDB.name(id)) or ("item " .. id)) or "-"
+    return id and (Info(id) or ns.Catalog.Name(id) or ("item " .. id)) or "-"
 end
 
 -- Writes what the last run saw to ns.db.debug: the game saves it to
 -- WTF/Account/<account>/SavedVariables/ForeverGearRoute.lua on /reload or logout.
 function Core.Dump()
     if not ns.db then return end
-    local api = ForeverLevelingBiS_API
     local wearable, judged = 0, 0
     local store = lastLines[1] and stores[lastLines[1].key]
     for _, s in pairs(store and store.items or {}) do
@@ -998,7 +1009,7 @@ function Core.Dump()
         local id = ids[i]
         local _, _, _, loc = Instant(id)
         local cached = C_Item and C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(id)
-        local score, loading = api.ScoreItem(id)
+        local score, loading = Scores.Score(id)
         sample[#sample + 1] = ("%d %s %s cached=%s score=%s/%s tries=%s"):format(id, ItemName(id),
             tostring(loc), tostring(cached), tostring(score), tostring(loading), tostring(tries[id]))
     end
@@ -1019,10 +1030,11 @@ function Core.Dump()
             vendorKinds[kind] = (vendorKinds[kind] or 0) + 1
             if vendorKinds[kind] <= 8 then
                 vendorSample[#vendorSample + 1] = ("%s: %d %s | %s <%s>"):format(kind, item.id, ItemName(item.id),
-                    tostring(NpcDB.name(npc)), tostring(NpcDB.subName and NpcDB.subName(npc)))
+                    tostring(ns.VendorSource.Name(npc)), tostring(ns.VendorSource.Title(npc)))
             end
         end
     end
+    local catalog = ns.Catalog.Ids()
     ns.db.debug = {
         vetoed = vetoed,
         multiSpec = ns.db.multiSpec,
@@ -1040,10 +1052,10 @@ function Core.Dump()
         lastCommand = ns.db.lastCommand,
         error = Core.error,
         timing = Core.timing,
-        bisApi = api and api.version or "missing",
-        questieItems = ns.Sources.Has("questie") and #ItemDB.GetAllIds() or "missing",
-        dungeonJournal = _G.ForeverDungeonJournal_NS ~= nil,
-        skillUp = type(SkillUpForever) == "table" and SkillUpForever.API ~= nil,
+        bisApi = Scores.ApiVersion() or "missing",
+        questieItems = catalog and #catalog or "missing",
+        dungeonJournal = ns.Sources.Has("journal"),
+        skillUp = ns.Sources.Has("skillup"),
         sources = Ready() and ns.Sources.Counts() or nil,
         specs = specs,
         itemsWithSource = items and #items or 0,

@@ -27,7 +27,8 @@ It needs Forever Leveling BiS and at least one of QuestieDB, Dungeon Journal and
 
 Copy the `ForeverGearRoute` folder into
 `World of Warcraft/_forever_/Interface/AddOns/`, together with the `TiboKit`
-folder (its look and widgets, a required dependency) and the addons above,
+folder (its look, widgets and the adapters it reads the other addons through, a
+required dependency) and the addons above,
 and enable them in the game's addon list.
 
 ## Commands

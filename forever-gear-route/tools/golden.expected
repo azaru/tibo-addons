@@ -1,0 +1,1220 @@
+== addons: all there
+bis ok 1.12.0 false has=true
+questie ok 4.2.1 false has=true
+journal ok 2.0.3 false has=true
+skillup ok 1.16.0 false has=true
+auctionator ok 11.0.5 false has=true
+== Sources: lists
+dungeons {[1]={from=10,level="10-14",name="Old Mine"},[2]={from=15,level="15-25",name="Wailing Caverns"},[3]={from=17,level="17-26",name="The Deadmines"},[4]={from=52,level="52-60",name="Blackrock Depths"}}
+ready true counts {crafted=4,dungeonQuests=2,loot=6}
+extra ids {[1101]=true,[1102]=true,[1103]=true,[1104]=true,[1105]=true,[1106]=true,[1107]=true,[1201]=true,[1202]=true,[1203]=true,[1204]=true}
+1001 any=true vendor={} auction={[1]=52000,[2]=2}
+1002 any=true vendor={} auction={}
+1003 any=true vendor={} auction={}
+1004 any=true vendor={} auction={}
+1005 any=true vendor={} auction={}
+1006 any=true vendor={} auction={}
+1007 any=true vendor={} auction={}
+1008 any=true vendor={} auction={}
+1009 any=true vendor={} auction={}
+1101 any=true vendor={} auction={}
+1102 any=true vendor={} auction={}
+1103 any=true vendor={} auction={[1]=12000,[2]=9}
+1104 any=true vendor={} auction={}
+1105 any=true vendor={} auction={}
+1106 any=true vendor={} auction={}
+1107 any=true vendor={} auction={}
+1201 any=true vendor={} auction={}
+1202 any=true vendor={} auction={}
+1203 any=true vendor={} auction={}
+1204 any=true vendor={} auction={}
+1301 any=true vendor={[1]="ordinary",[2]=801} auction={}
+1302 any=true vendor={[1]="limited",[2]=802} auction={[1]=90000,[2]=0}
+1303 any=true vendor={[1]="reputation",[2]=803,[3]=false} auction={}
+1304 any=true vendor={[1]="pvp",[2]=804} auction={}
+1305 any=true vendor={[1]="battleground",[2]=805} auction={}
+1306 any=true vendor={[1]="reputation",[2]=801,[3]=true} auction={}
+1401 any=false vendor={} auction={[1]=24000,[2]=0}
+1402 any=false vendor={} auction={[1]=9000,[2]=1}
+1404 any=false vendor={} auction={}
+1502 any=false vendor={} auction={}
+1503 any=false vendor={} auction={}
+1601 any=true vendor={} auction={}
+2001 any=false vendor={} auction={}
+2002 any=false vendor={} auction={}
+2003 any=false vendor={} auction={}
+2004 any=false vendor={} auction={}
+9001 any=false vendor={} auction={}
+item string item:1402::::::::::::1:12722
+== run: defaults (Arms)
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until 44 | {level=21,owned=true,type="owned",where="bags"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default none
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 27
+dump.judged 26
+dump.wearable 24
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+== Sources.Of: defaults
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"}} false
+1002 {} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {} false
+1008 {} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1102 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1105 {[1]={boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}} false
+1106 {[1]={boss="Foreman",dungeon="Old Mine",level=10,type="dungeon"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
+1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
+1203 {} false
+1204 {} false
+1301 {} false
+1302 {} false
+1303 {} false
+1304 {} false
+1305 {} false
+1306 {} false
+1401 {} false
+1402 {} false
+1404 {} false
+1502 {} false
+1503 {} false
+1601 {[1]={level=20,name="Ghost Quest",quest=511,type="quest"}} false
+2001 {} false
+2002 {} false
+2003 {} false
+2004 {} false
+9001 {} false
+== Sources.AuctionIds
+{[1]=1001,[2]=1302,[3]=1401,[4]=1402} 5 0 {items=1,variants=2}
+variants 1401 nil
+variants 1402 {[1]={age=3,price=9000,suffix=12691},[2]={age=1,price=15000,suffix=12722}}
+variants 1404 nil
+variants 1001 nil
+== Sources.Of: everything
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1002 {} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1008 {} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1102 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1105 {[1]={boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}} false
+1106 {[1]={boss="Foreman",dungeon="Old Mine",level=10,type="dungeon"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+1201 {[1]={level=12,recipe=3001,skill=35,type="craft"}} false
+1202 {[1]={level=10,recipe=3002,skill=70,type="craft"}} false
+1203 {[1]={level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={level=26,recipe=3004,skill=160,type="craft"}} false
+1301 {[1]={kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"},[2]={age=0,level=19,minLast=0,price=90000,type="auction"}} false
+1303 {[1]={kind="reputation",level=20,name="Quartermaster Miranda",title="Argent Dawn",type="vendor",zone="Westfall"}} false
+1304 {[1]={kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"}} false
+1305 {[1]={kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"}} false
+1306 {[1]={kind="reputation",level=21,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"}} false
+1401 {[1]={age=0,level=20,minLast=0,price=24000,type="auction"}} false
+1402 {[1]={age=3,level=21,minLast=0,price=9000,suffix=12691,type="auction"},[2]={age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}} false
+1404 {} false
+1502 {} false
+1503 {} false
+1601 {[1]={level=20,name="Ghost Quest",quest=511,type="quest"}} false
+2001 {} false
+2002 {} false
+2003 {} false
+2004 {} false
+9001 {} false
+== Sources.Of: crafted by known, learnable true, ahead 0
+1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
+1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
+1203 {} false
+1204 {} false
+== Sources.Of: crafted by known, learnable false, ahead 0
+1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
+1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
+1203 {} false
+1204 {} false
+== Sources.Of: crafted by known, learnable true, ahead 5
+1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
+1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {} false
+== Sources.Of: crafted by mine, learnable true, ahead 0
+1201 {[1]={level=12,profession="Blacksmithing",recipe=3001,skill=35,type="craft"}} false
+1202 {} false
+1203 {[1]={level=18,profession="Blacksmithing",recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={level=26,profession="Blacksmithing",recipe=3004,skill=160,type="craft"}} false
+== Sources.Of: crafted by anyone, learnable true, ahead 0
+1201 {[1]={level=12,recipe=3001,skill=35,type="craft"}} false
+1202 {[1]={level=10,recipe=3002,skill=70,type="craft"}} false
+1203 {[1]={level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={level=26,recipe=3004,skill=160,type="craft"}} false
+== Sources.Of: auction, last scan only
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"},[2]={age=0,level=19,minLast=0,price=90000,type="auction"}} false
+1401 {[1]={age=0,level=20,minLast=0,price=24000,type="auction"}} false
+1402 {} false
+1404 {} false
+== Sources.Of: auction, max 2 days
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"},[2]={age=0,level=19,minLast=0,price=90000,type="auction"}} false
+1401 {[1]={age=0,level=20,minLast=0,price=24000,type="auction"}} false
+1402 {[1]={age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}} false
+1404 {} false
+== Sources.Of: auction, max 1 gold
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"}} false
+1401 {} false
+1402 {[1]={age=3,level=21,minLast=0,price=9000,suffix=12691,type="auction"}} false
+1404 {} false
+== Sources.Of: auction, 0.5 gold per level
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"},[2]={age=0,level=19,minLast=0,price=90000,type="auction"}} false
+1401 {[1]={age=0,level=20,minLast=0,price=24000,type="auction"}} false
+1402 {[1]={age=3,level=21,minLast=0,price=9000,suffix=12691,type="auction"},[2]={age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}} false
+1404 {} false
+== Sources.Of: auction, only alone
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"}} false
+1401 {[1]={age=0,level=20,minLast=0,price=24000,type="auction"}} false
+1402 {[1]={age=3,level=21,minLast=0,price=9000,suffix=12691,type="auction"},[2]={age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}} false
+1404 {} false
+== Sources.Of: auction, lasts 4
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=4,price=52000,type="auction"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"},[2]={age=0,level=19,minLast=4,price=90000,type="auction"}} false
+1401 {[1]={age=0,level=20,minLast=4,price=24000,type="auction"}} false
+1402 {[1]={age=3,level=21,minLast=4,price=9000,suffix=12691,type="auction"},[2]={age=1,level=21,minLast=4,price=15000,suffix=12722,type="auction"}} false
+1404 {} false
+== Sources.Of: rep never
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: no class quests
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: no profession quests
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: no repeatable
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: no dungeon quests
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: Deadmines off
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {} false
+1103 {} false
+1104 {} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: no trash
+1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=25,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=20,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: below 0
+1001 {[1]={level=24,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {[1]={level=46,name="Ogre Bashing",quest=503,type="quest"}} false
+1004 {[1]={level=26,name="A Friend in Need",quest=504,reputation=true,type="quest"}} false
+1005 {[1]={level=22,name="Smithing Trial",quest=505,type="quest"}} false
+1006 {[1]={level=15,name="Again and Again",quest=506,type="quest"}} false
+1007 {[1]={level=40,name="Into the Raid",quest=507,type="quest"}} false
+1009 {[1]={level=24,name="Late Quest",quest=510,type="quest"}} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=19,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=20,type="dungeon"}} false
+== run: auction house on
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 11.05 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default in use
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=2,lastScanDaysAgo=0,passing=4,priced=5,sample={[1]=1401,[2]=1402},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+== run: vendors too
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FEET/1 1301 4.25 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"}
+L20 FINGER/2 1305 7.25 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 11.05 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default in use
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.5 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
+  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+== lines {[1]={key="Arms:twohand:Arms default",label="Arms",on=true,setup="twohand",spec="Arms"},[2]={key="Protection:shield:Protection default",label="Prot",number=2,on=true,setup="shield",spec="Protection"}}
+== run: both specs
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=6.5},[2]={label="Prot",level=20,prevScore=0,score=6.5}} all
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=10.5},[2]={label="Prot",level=20,prevScore=0,score=10.5}} all
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.4,untilLevel=24},[2]={label="Prot",level=20,prevScore=0,score=4.4,untilLevel=24}} all
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=7.5},[2]={label="Prot",level=20,prevScore=0,score=7.5}} all
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.5},[2]={label="Prot",level=20,prevScore=0,score=4.5}} all
+L20 FEET/1 1301 4.25 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.25},[2]={label="Prot",level=20,prevScore=0,score=4.25}} all
+L20 FINGER/2 1305 7.25 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"} | specs {[1]={label="Arms",level=20,prevScore=0,score=7.25},[2]={label="Prot",level=20,prevScore=0,score=7.25}} all
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"} | specs {[1]={label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"} | specs {[1]={label="Arms",level=21,prevId=2002,prevScore=4,score=11.05,untilLevel=44},[2]={label="Prot",level=21,prevId=2002,prevScore=4,score=11.05,untilLevel=44}} all
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | specs {[1]={label="Arms",level=22,prevId=2001,prevScore=5,score=9.5,untilLevel=52},[2]={label="Prot",level=22,prevId=2001,prevScore=5,score=9.5,untilLevel=52}} all
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | specs {[1]={label="Arms",level=24,prevId=1502,prevScore=4.4,score=6.6},[2]={label="Prot",level=24,prevId=1502,prevScore=4.4,score=6.6}} all
+L44 LEGS/1 1003 18.5 <- 1402 11.05 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"} | specs {[1]={label="Arms",level=44,prevId=1402,prevScore=11.05,score=18.5},[2]={label="Prot",level=44,prevId=1402,prevScore=11.05,score=21}} all
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"} | specs {[1]={label="Arms",level=52,prevId=1001,prevScore=9.5,score=30},[2]={label="Prot",level=52,prevId=1001,prevScore=9.5,score=33}} all
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default none
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.5 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil | Arms L20 | Prot L20
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | Arms L20 | Prot L20
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24 | Arms L20 | Prot L20
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L20 | Prot L20
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil | Arms L20 | Prot L20
+  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
+  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44 | Arms L21 | Prot L21
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52 | Arms L22 | Prot L22
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil | Arms L24 | Prot L24
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil | Arms L44 | Prot L44
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil | Arms L52 | Prot L52
+== vetoed {[1104]=true,1402:12722=true}
+== run: two vetoes
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=6.5},[2]={label="Prot",level=20,prevScore=0,score=6.5}} all
+L20 CHEST/1 1202 3.75 <- nil 0 until nil | {by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"} | specs {[1]={label="Arms",level=20,prevScore=0,score=3.75},[2]={label="Prot",level=20,prevScore=0,score=3.75}} all
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.4,untilLevel=24},[2]={label="Prot",level=20,prevScore=0,score=4.4,untilLevel=24}} all
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=7.5},[2]={label="Prot",level=20,prevScore=0,score=7.5}} all
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.5},[2]={label="Prot",level=20,prevScore=0,score=4.5}} all
+L20 FEET/1 1301 4.25 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.25},[2]={label="Prot",level=20,prevScore=0,score=4.25}} all
+L20 FINGER/2 1305 7.25 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"} | specs {[1]={label="Arms",level=20,prevScore=0,score=7.25},[2]={label="Prot",level=20,prevScore=0,score=7.25}} all
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"} | specs {[1]={label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until 44 | {level=21,owned=true,type="owned",where="bags"} | specs {[1]={label="Arms",level=21,prevId=2002,prevScore=4,score=9.95,untilLevel=44},[2]={label="Prot",level=21,prevId=2002,prevScore=4,score=9.95,untilLevel=44}} all
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | specs {[1]={label="Arms",level=22,prevId=2001,prevScore=5,score=9.5,untilLevel=52},[2]={label="Prot",level=22,prevId=2001,prevScore=5,score=9.5,untilLevel=52}} all
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | specs {[1]={label="Arms",level=24,prevId=1502,prevScore=4.4,score=6.6},[2]={label="Prot",level=24,prevId=1502,prevScore=4.4,score=6.6}} all
+L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"} | specs {[1]={label="Arms",level=44,prevId=1402,prevScore=9.95,score=18.5},[2]={label="Prot",level=44,prevId=1402,prevScore=9.95,score=21}} all
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"} | specs {[1]={label="Arms",level=52,prevId=1001,prevScore=9.5,score=30},[2]={label="Prot",level=52,prevId=1001,prevScore=9.5,score=33}} all
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+  1104 Bandana Chest
+  1402:12722 Auction Leggings
+dump.multiSpec true
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.5 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil | Arms L20 | Prot L20
+  L20 CHEST Linen Robe (1202) 3.8 <- - (nil) 0.0 | craft L10 Alt-Realm | until nil | Arms L20 | Prot L20
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24 | Arms L20 | Prot L20
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L20 | Prot L20
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil | Arms L20 | Prot L20
+  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
+  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44 | Arms L21 | Prot L21
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52 | Arms L22 | Prot L22
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil | Arms L24 | Prot L24
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil | Arms L44 | Prot L44
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil | Arms L52 | Prot L52
+== run: bank seen
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=6.5},[2]={label="Prot",level=20,prevScore=0,score=6.5}} all
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=10.5},[2]={label="Prot",level=20,prevScore=0,score=10.5}} all
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.4,untilLevel=24},[2]={label="Prot",level=20,prevScore=0,score=4.4,untilLevel=24}} all
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=7.5},[2]={label="Prot",level=20,prevScore=0,score=7.5}} all
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.5},[2]={label="Prot",level=20,prevScore=0,score=4.5}} all
+L20 FEET/1 1301 4.25 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=20,prevScore=0,score=4.25},[2]={label="Prot",level=20,prevScore=0,score=4.25}} all
+L20 FINGER/2 1305 7.25 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"} | specs {[1]={label="Arms",level=20,prevScore=0,score=7.25},[2]={label="Prot",level=20,prevScore=0,score=7.25}} all
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"} | specs {[1]={label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"} | specs {[1]={label="Arms",level=21,prevId=2002,prevScore=4,score=11.05,untilLevel=44},[2]={label="Prot",level=21,prevId=2002,prevScore=4,score=11.05,untilLevel=44}} all
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | specs {[1]={label="Arms",level=22,prevId=2001,prevScore=5,score=9.5,untilLevel=52},[2]={label="Prot",level=22,prevId=2001,prevScore=5,score=9.5,untilLevel=52}} all
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | specs {[1]={label="Arms",level=24,prevId=1502,prevScore=4.4,score=6.6},[2]={label="Prot",level=24,prevId=1502,prevScore=4.4,score=6.6}} all
+L44 LEGS/1 1003 18.5 <- 1402 11.05 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"} | specs {[1]={label="Arms",level=44,prevId=1402,prevScore=11.05,score=18.5},[2]={label="Prot",level=44,prevId=1402,prevScore=11.05,score=21}} all
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"} | specs {[1]={label="Arms",level=52,prevId=1001,prevScore=9.5,score=30},[2]={label="Prot",level=52,prevId=1001,prevScore=9.5,score=33}} all
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=1,planned=3}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.5 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil | Arms L20 | Prot L20
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | Arms L20 | Prot L20
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24 | Arms L20 | Prot L20
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L20 | Prot L20
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil | Arms L20 | Prot L20
+  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
+  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44 | Arms L21 | Prot L21
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52 | Arms L22 | Prot L22
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil | Arms L24 | Prot L24
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil | Arms L44 | Prot L44
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil | Arms L52 | Prot L52
+== run: level 42
+status done 
+result {complete=true,level=42,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L42 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | specs {[1]={label="Arms",level=42,prevId=2001,prevScore=5,score=9.5,untilLevel=52},[2]={label="Prot",level=42,prevId=2001,prevScore=5,score=9.5,untilLevel=52}} all
+L42 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=42,prevScore=0,score=6.5},[2]={label="Prot",level=42,prevScore=0,score=6.5}} all
+L42 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={label="Arms",level=42,prevScore=0,score=10.5},[2]={label="Prot",level=42,prevScore=0,score=10.5}} all
+L42 WRIST/1 1009 6.6 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | specs {[1]={label="Arms",level=42,prevScore=0,score=6.6},[2]={label="Prot",level=42,prevScore=0,score=6.6}} all
+L42 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"} | specs {[1]={label="Arms",level=42,prevScore=0,score=7.5},[2]={label="Prot",level=42,prevScore=0,score=7.5}} all
+L42 WAIST/1 1306 5.75 <- nil 0 until nil | {kind="reputation",level=21,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=42,prevScore=0,score=5.75},[2]={label="Prot",level=42,prevScore=0,score=5.75}} all
+L42 FEET/1 1301 4.25 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | specs {[1]={label="Arms",level=42,prevScore=0,score=4.25},[2]={label="Prot",level=42,prevScore=0,score=4.25}} all
+L42 FINGER/2 1305 7.25 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"} | specs {[1]={label="Arms",level=42,prevScore=0,score=7.25},[2]={label="Prot",level=42,prevScore=0,score=7.25}} all
+L42 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"} | specs {[1]={label="Arms",level=42,prevId=2003,prevScore=10,score=16.5}}
+L42 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={label="Prot",level=42,prevScore=0,score=12.5}}
+L44 LEGS/1 1003 18.5 <- 2002 4 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"} | specs {[1]={label="Arms",level=44,prevId=2002,prevScore=4,score=18.5},[2]={label="Prot",level=44,prevId=2002,prevScore=4,score=21}} all
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"} | specs {[1]={label="Arms",level=52,prevId=1001,prevScore=9.5,score=30},[2]={label="Prot",level=52,prevId=1001,prevScore=9.5,score=33}} all
+cache Arms:twohand:Arms default other weights; Protection:shield:Protection default other weights
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=1,planned=3}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L42 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52 | Arms L42 | Prot L42
+  L42 BACK Sergeant's Cape (1304) 6.5 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil | Arms L42 | Prot L42
+  L42 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | Arms L42 | Prot L42
+  L42 WRIST Slow Bracers (1009) 6.6 <- - (nil) 0.0 | quest L24 Late Quest | until nil | Arms L42 | Prot L42
+  L42 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L42 | Prot L42
+  L42 WAIST Late Belt (1306) 5.8 <- - (nil) 0.0 | vendor L21 Smith Argus | until nil | Arms L42 | Prot L42
+  L42 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L42 | Prot L42
+  L42 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L42 | Prot L42
+  L42 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L42
+  L42 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L42
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Worn Leggings (2002) 4.0 | quest L44 Ogre Bashing | until nil | Arms L44 | Prot L44
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil | Arms L52 | Prot L52
+== run: Prot alone
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Prot"},weightsTo=60}
+L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FEET/1 1301 4.25 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"}
+L20 FINGER/2 1305 7.25 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"}
+L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 21 <- 1402 11.05 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 33 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Protection:shield:Protection default other weights
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Protection:shield:Protection default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 27
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 60
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=1,planned=3}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.5 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
+  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 21.0 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 33.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+== run: defaults again, fresh
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until 44 | {level=21,owned=true,type="owned",where="bags"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default none
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 29
+dump.judged 28
+dump.wearable 25
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=1,planned=3}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+== race: Refresh(true) mid-run (status working)
+errors 0 status done same route as an undisturbed run: true
+== race: Reset mid-run (status working)
+errors 0 status done same route as an undisturbed run: true
+== session 2: saved scores
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until 44 | {level=21,owned=true,type="owned",where="bags"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default used, 25 checked
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 27
+dump.judged 26
+dump.wearable 24
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=1,planned=3}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+== addons: old BiS, Auctionator without its API, SkillUp disabled, QuestieDB absent
+bis old 1.12.0 true has=false
+questie absent nil true has=false
+journal ok 2.0.3 false has=true
+skillup disabled 1.16.0 true has=false
+auctionator disabled 11.0.5 true has=false
+== run: too little
+status missing 
+cache nil
+dump.status "missing"
+dump.complete false
+dump.bisApi 3
+dump.questieItems "missing"
+dump.dungeonJournal true
+dump.skillUp false
+dump.sources nil
+dump.specs
+dump.itemsWithSource 0
+dump.judged 0
+dump.wearable 0
+dump.loading 0
+dump.setAside 0
+dump.missing 0
+dump.weightsTo nil
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned nil
+dump.addons
+  Forever Leveling BiS: old 1.12.0
+  QuestieDB: absent nil
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: disabled 1.16.0
+  Auctionator: disabled 11.0.5
+dump.vendorKinds {}
+dump.vendorSample
+dump.setAsideSample
+dump.vetoed
+dump.multiSpec false
+dump.route
+== addons: none
+bis disabled 1.12.0 true has=false
+questie absent nil true has=false
+journal absent nil true has=false
+skillup disabled 1.16.0 true has=false
+auctionator absent nil true has=false
+dungeons {} counts {crafted=0,dungeonQuests=0,loot=0}
+== SkillUp loading ready false counts {crafted=0,dungeonQuests=2,loot=6}
+== run: SkillUp loading
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until 44 | {level=21,owned=true,type="owned",where="bags"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default none
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=0,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 23
+dump.judged 22
+dump.wearable 20
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+scan kept false
+== run: SkillUp loaded
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
+L20 HANDS/1 1005 7.5 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"}
+L20 WAIST/1 1201 4.5 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until 44 | {level=21,owned=true,type="owned",where="bags"}
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"}
+L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
+L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
+L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default in use
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems 38
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 27
+dump.judged 26
+dump.wearable 24
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.16.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Copper Chain Belt (1201) 4.5 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.6 <- Bag Bracers (1502) 4.4 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 9.9 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
+scan kept true
+== Auctionator callers ForeverGearRoute
+== cache keys: session 2
+scan 60001|4.2.1|2.0.3|1.16.0|true|true|true
+sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.12.0|60001|light
+== addons: Forever Leveling BiS and Dungeon Journal only
+bis ok 1.12.0 false has=true
+questie absent nil true has=false
+journal ok 2.0.3 false has=true
+skillup disabled 1.16.0 true has=false
+auctionator absent nil true has=false
+== run: BiS and Dungeon Journal only, auction house on
+status done 
+result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
+L20 WRIST/1 1502 4.4 <- nil 0 until nil | {level=19,owned=true,type="owned",where="bags"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"}
+L52 HEAD/1 1105 30 <- 2001 5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
+cache Arms:twohand:Arms default none
+dump.status "done"
+dump.complete true
+dump.bisApi 5
+dump.questieItems "missing"
+dump.dungeonJournal true
+dump.skillUp false
+dump.sources {crafted=0,dungeonQuests=2,loot=6}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 7
+dump.judged 7
+dump.wearable 5
+dump.loading 0
+dump.setAside 0
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.12.0
+  QuestieDB: absent nil
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: disabled 1.16.0
+  Auctionator: absent nil
+dump.vendorKinds {}
+dump.vendorSample
+dump.setAsideSample
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 BACK Trash Cloak (1103) 3.5 <- - (nil) 0.0 | dungeon L17 Trash Drops | until nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil
+  L52 HEAD Depths Helm (1105) 30.0 <- Worn Cap (2001) 5.0 | dungeon L52 Emperor | until nil
+== cache keys: BiS and Dungeon Journal only
+scan 60001|?|2.0.3|1.16.0|false|true|false
+sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.12.0|60001|light

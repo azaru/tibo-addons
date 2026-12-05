@@ -14,3 +14,10 @@ Commands.lua
 Rested.lua
 Inputs.lua
 List.lua
+Data/Registry.lua
+Data/Prices.lua
+Data/Scores.lua
+Data/Crafting.lua
+Data/Providers/Auctionator.lua
+Data/Providers/ForeverLevelingBiS.lua
+Data/Providers/SkillUpForever.lua

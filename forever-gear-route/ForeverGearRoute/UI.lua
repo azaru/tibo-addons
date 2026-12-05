@@ -43,7 +43,7 @@ local Icon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 local function ItemName(id, suffix)
     local name, _, quality = Info(id)
     name = suffix and Info(ns.Sources.ItemString(id, suffix)) or name
-        or (ItemDB and ItemDB.Exists(id) and ItemDB.name(id)) or ("item " .. id)
+        or ns.Catalog.Name(id) or ("item " .. id)
     local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     if c and c.hex then return c.hex .. name .. "|r", quality end
     return name, quality
@@ -76,7 +76,7 @@ local function Money(copper)
     return silver > 0 and ("%ds"):format(silver) or ("%dc"):format(copper)
 end
 
--- "12g, seen today": what Auctionator last saw of an item.
+-- "12g, seen today": what the price addon last saw of an item.
 local function AuctionText(price, age)
     return ("%s, seen %s"):format(Money(price), age == 0 and "today" or age == 1 and "yesterday" or ("%d days ago"):format(age))
 end
@@ -237,7 +237,7 @@ local function Row(i)
                 price, age = ns.Sources.Auction(step.id)
             end
             if price then
-                -- (an item with random suffixes: Auctionator's price by ID is its cheapest suffix's)
+                -- (an item with random suffixes: its price by ID is its cheapest suffix's)
                 TipLine(("%sAlso at the auction house|r for %s%s"):format(W.Hex(W.SOURCE.auction), AuctionText(price, age),
                     ns.Sources.AuctionVariants(step.id) and " (its cheapest suffix)" or ""), C_WHITE, true)
             end
@@ -713,8 +713,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("QUEST_TURNED_IN")
 W.On(events, "OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
-        local api = ForeverLevelingBiS_API
-        if api and api.OnChanged then api.OnChanged(Changed) end
+        Kit.Data.Scores.OnChanged(Changed)
     elseif frame and frame:IsShown() then
         -- (a quest turned in: its rewards are no longer a source)
         Core.Refresh()
