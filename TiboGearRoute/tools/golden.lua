@@ -249,8 +249,8 @@ for _, a in ipairs({ { "last scan only", { auctionLastScan = true } }, { "max 2 
 end
 for _, q in ipairs({ { "rep never", { questRep = "never" } }, { "no class quests", { questClass = false } },
     { "no profession quests", { questProfession = false } }, { "no repeatable", { questRepeatable = false } },
-    { "no dungeon quests", { dungeonQuests = false } }, { "Deadmines off", { dungeonsOff = { ["The Deadmines"] = true } } },
-    { "no trash", { trash = false } }, { "below 0", { questBelow = 0, dungeonBelow = 0 } } }) do
+    { "no dungeon quests", { dungeonQuests = false } }, { "no world quests", { worldQuests = false } },
+    { "Deadmines off", { dungeonsOff = { ["The Deadmines"] = true } } }, { "no trash", { trash = false } }, { "below 0", { questBelow = 0, dungeonBelow = 0 } } }) do
     local db = Copy(everything)
     for k, v in pairs(q[2]) do db[k] = v end
     Of(ns, q[1], db, { 1001, 1003, 1004, 1005, 1006, 1007, 1009, 1101, 1103, 1104, 1107 })

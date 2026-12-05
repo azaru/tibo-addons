@@ -466,7 +466,8 @@ function Sources.Of(id, reqLevel, player, db)
                         profession = mine and type(mine[r.skillLine]) == "string" and mine[r.skillLine] or nil }
                 end
             end
-        elseif db.quests and not QuestDone(r.quest) and not (r.dungeon and (not db.dungeonQuests or off[r.dungeon])) then
+        elseif db.quests and not QuestDone(r.quest) and (r.dungeon or db.worldQuests)
+            and not (r.dungeon and (not db.dungeonQuests or off[r.dungeon])) then
             local needsRep = r.rep and not HasReputation(r.rep[1], r.rep[2]) or false
             if not (r.skill and not (db.questProfession and HasSkill(db, r.skill[1], r.skill[2])))
                 and not (needsRep and db.questRep ~= "always") and not (r.rep and db.questRep == "never")

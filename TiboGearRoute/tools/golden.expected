@@ -321,6 +321,18 @@ variants 1001 nil
 1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
 1104 {} false
 1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
+== Sources.Of: no world quests
+1001 {[1]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
+1003 {} false
+1004 {} false
+1005 {} false
+1006 {} false
+1007 {} false
+1009 {} false
+1101 {[1]={boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
+1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
+1107 {[1]={boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"}} false
 == Sources.Of: Deadmines off
 1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"},[2]={age=2,level=22,minLast=0,price=52000,type="auction"}} false
 1003 {[1]={level=44,name="Ogre Bashing",quest=503,type="quest"}} false

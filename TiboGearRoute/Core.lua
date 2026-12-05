@@ -18,6 +18,7 @@ local Scores = TiboKit.Data.Scores
 -- Which sources count and how eagerly to swap; the window's Settings change them.
 Core.DEFAULTS = {
     quests = true,        -- quest rewards
+    worldQuests = true,   -- ...those of quests outside dungeons
     dungeonQuests = true, -- ...those of dungeon quests too
     dungeons = true,      -- dungeon loot
     trash = true,         -- ...that of a dungeon's ordinary enemies too

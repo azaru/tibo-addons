@@ -235,6 +235,7 @@ local function Build()
     Section("quests", "Quests")
     Switch("quests", "Quest rewards", "Gear given by quests you haven't done, open to your faction, race and class. One reward is planned per quest.")
     local quest = { indent = 1, needs = On("quests") }
+    Switch("worldQuests", "Open world quests", "Quests done outside dungeons. Off: only dungeon quests count.", quest)
     Switch("dungeonQuests", "Dungeon quests", "Quests done inside a dungeon, as Dungeon Journal lists them. Off: only quests of the open world count.", quest)
     Switch("questClass", "Class quests", "Quests only your class can do.", quest)
     Switch("questProfession", "Profession quests", "Quests that ask for a profession: counted when this character has it at the skill asked (as SkillUp Forever knows it). Off: never.", quest)
