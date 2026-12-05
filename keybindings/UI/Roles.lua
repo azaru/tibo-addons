@@ -12,6 +12,7 @@ local ActionIcon, ActionName = UI.ActionIcon, UI.ActionName
 local FlatButton, RoleName, SetMacro = UI.FlatButton, UI.RoleName, UI.SetMacro
 local SetOverride, SetSkin, SetState, Skin = UI.SetOverride, UI.SetSkin, UI.SetState, UI.Skin
 local TargetName, Text = UI.TargetName, UI.Text
+local Hex = UI.Hex
 
 local LIST_W = 320         -- width of the role list
 local ROW = 24             -- row of the role list
@@ -273,7 +274,8 @@ local function CreateRolesPage(page)
         controls = controls + 1
     end
 
-    -- The talent tree: detected, or forced by hand (which also tells Hekili).
+    -- The talent tree: detected, or forced by hand (which also tells the
+    -- rotation helper).
     if data and data.specs then
         specButton = UI.Dropdown(listFoot, LIST_W, function()
             local items = { { 0, L["automatic"], RoleBindCharDB.spec == nil } }
@@ -284,7 +286,7 @@ local function CreateRolesPage(page)
         end, function(value)
             RoleBindCharDB.spec = value ~= 0 and value or nil
             if RoleBindCharDB.spec then
-                ns.TellHekiliSpec(RoleBindCharDB.spec) -- "automatic" leaves Hekili alone
+                ns.TellHelperSpec(RoleBindCharDB.spec) -- "automatic" leaves the helper alone
             end
             ns.RequestApply()
             UI.Refresh()
@@ -447,7 +449,7 @@ local function UpdateRolesPage(page)
                 SetSkin(row, C_PANEL, C_PANEL)
             end
             row.name:SetText(RoleName(role)
-                .. ((RoleBindCharDB.overrides[role] or RoleBindCharDB.macros[role]) and " |cfff6c657*|r" or ""))
+                .. ((RoleBindCharDB.overrides[role] or RoleBindCharDB.macros[role]) and (" " .. Hex(C_GOLD) .. "*|r") or ""))
             row.keys:SetText(bound[role] or "")
             if action then
                 row.icon:SetTexture(ActionIcon(action))
@@ -455,7 +457,7 @@ local function UpdateRolesPage(page)
                 row.action:SetText(ActionName(action))
             else
                 row.icon:Hide()
-                row.action:SetText("|cffe05854" .. L["empty"] .. "|r")
+                row.action:SetText(Hex(C_EMPTY) .. L["empty"] .. "|r")
             end
         end
     end
@@ -493,7 +495,7 @@ local function UpdateRolesPage(page)
     local macro = RoleBindCharDB.macros[role]
     local groupColor = UI.roleColor[role] or C_GOLD
     Color(detail.bar, groupColor)
-    detail.title:SetText(RoleName(role) .. "  |cff585b69(" .. role .. ")|r")
+    detail.title:SetText(RoleName(role) .. "  " .. Hex(UI.C_FAINT) .. "(" .. role .. ")|r")
     detail.desc:SetText(L["desc." .. role])
     if action then
         Color(detail.rim, groupColor)
@@ -502,7 +504,7 @@ local function UpdateRolesPage(page)
     else
         Color(detail.rim, C_EMPTY)
         detail.icon:SetTexture(UNKNOWN_ICON)
-        detail.action:SetText("|cffe05854" .. EmptyReason(role) .. "|r")
+        detail.action:SetText(Hex(C_EMPTY) .. EmptyReason(role) .. "|r")
     end
     -- An own choice replaces the class default, so nothing comes next.
     detail.note:SetText((override or macro) and

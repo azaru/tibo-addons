@@ -80,6 +80,63 @@ function ns.SkinIcon(icon)
     end
 end
 
+-- The overlay's highlight marks other than its own plain ring (HUD.lua), from
+-- LibCustomGlow-1.0 when some addon has loaded it (Hekili Forever ships it).
+--   ns.Glow.STYLES               the marks it draws, in the order they cycle
+--   ns.Glow.Available()          true while the library is there and has not failed
+--   ns.Glow.Start(frame, style, rgba)  draws the mark around `frame`; false
+--                                when it could not (the first failure is
+--                                reported, and it is not available from then on)
+--   ns.Glow.Stop(frame, style)
+-- Calls as read in that library (v1.0, MIT): PixelGlow_Start(frame, color, N,
+-- frequency, length, thickness, xOffset, yOffset, border, key),
+-- ButtonGlow_Start(frame, color, frequency), ProcGlow_Start(frame, { color,
+-- key, startAnim }), and their _Stop.
+local Glow = { STYLES = { "pixel", "glow", "proc" } }
+ns.Glow = Glow
+local glowFailed = false
+
+local function GlowLib()
+    return not glowFailed and LibStub and LibStub("LibCustomGlow-1.0", true) or nil
+end
+
+local START = {
+    pixel = function(glow, frame, color) glow.PixelGlow_Start(frame, color, 8, 0.25, nil, 2, 0, 0, false, "RoleBind") end,
+    glow = function(glow, frame, color) glow.ButtonGlow_Start(frame, color, 0.125) end,
+    proc = function(glow, frame, color)
+        glow.ProcGlow_Start(frame, { color = color, key = "RoleBind", startAnim = false })
+    end,
+}
+local STOP = {
+    pixel = function(glow, frame) glow.PixelGlow_Stop(frame, "RoleBind") end,
+    glow = function(glow, frame) glow.ButtonGlow_Stop(frame) end,
+    proc = function(glow, frame) glow.ProcGlow_Stop(frame, "RoleBind") end,
+}
+
+function Glow.Available()
+    return GlowLib() ~= nil
+end
+
+function Glow.Start(frame, style, rgba)
+    local glow = GlowLib()
+    if not (glow and START[style]) then
+        return false
+    end
+    local ok, message = pcall(START[style], glow, frame, rgba)
+    if not ok then
+        glowFailed = true
+        ns.ReportError("glow", message)
+    end
+    return ok
+end
+
+function Glow.Stop(frame, style)
+    local glow = GlowLib()
+    if glow and STOP[style] then
+        pcall(STOP[style], glow, frame)
+    end
+end
+
 -- A launcher for broker bars (Titan Panel, ElvUI data texts...), when some
 -- other addon has loaded LibDataBroker-1.1. Fields from its data
 -- specifications: github.com/tekkub/libdatabroker-1-1/wiki/Data-Specifications
@@ -100,7 +157,7 @@ local function AddBroker()
             end
         end,
         OnTooltipShow = function(tooltip)
-            tooltip:AddLine("RoleBind", 0.941, 0.780, 0.369)
+            tooltip:AddLine("RoleBind", unpack(TiboKit.C_GOLD))
             tooltip:AddLine(L["Left-click: settings"], 1, 1, 1)
             tooltip:AddLine(L["Right-click: overlay on or off"], 1, 1, 1)
         end,

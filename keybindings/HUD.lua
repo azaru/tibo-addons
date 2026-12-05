@@ -4,6 +4,8 @@
 -- is set (left-handed mouse).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
+local Kit = TiboKit
+local C_GOLD, C_WINDOW = Kit.C_GOLD, Kit.C_WINDOW
 
 local ICON = 36
 local HEADER = 14
@@ -112,10 +114,10 @@ local function Icon(index)
         icon.bg:SetPoint("BOTTOMRIGHT", 1, -1)
         icon.bg:SetColorTexture(0.059, 0.063, 0.078, 0.9)
         -- The plain "ring" mark of a recommended key: 2px in the gap between
-        -- cells. The other marks are drawn by LibCustomGlow (ShowHint).
+        -- cells. The other marks are drawn by ns.Glow (ShowHint).
         icon.ring = icon:CreateTexture(nil, "BORDER")
         icon.ring:Hide()
-        -- What LibCustomGlow draws around: a box a little larger than the
+        -- What ns.Glow draws around: a box a little larger than the
         -- icon, so the effect runs along the border and not over the icon.
         -- StyleIcon sizes both.
         icon.glowBox = CreateFrame("Frame", nil, icon)
@@ -142,12 +144,12 @@ local function Icon(index)
         -- A lower rank than the highest: its number, bottom right.
         icon.rankText = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         icon.rankText:SetPoint("BOTTOMRIGHT", -1, 1)
-        icon.rankText:SetTextColor(0.941, 0.780, 0.369)
+        icon.rankText:SetTextColor(unpack(C_GOLD))
         -- Gold border, 2px, shown for a moment when the key is pressed.
         icon.flash = {}
         for side = 1, 4 do
             local edge = top:CreateTexture(nil, "OVERLAY")
-            edge:SetColorTexture(0.941, 0.780, 0.369, 1)
+            Kit.Color(edge, C_GOLD)
             edge:SetAlpha(0)
             icon.flash[side] = edge
         end
@@ -170,7 +172,7 @@ local function Icon(index)
         rightEdge:SetWidth(2)
         pool[index] = icon
         if ns.SkinIcon then
-            ns.SkinIcon(icon) -- Masque, when installed (Integrations.lua)
+            ns.SkinIcon(icon) -- by a skinning addon, when installed (Integrations.lua)
         end
     end
     return icon
@@ -192,13 +194,14 @@ function ns.ToggleHUDMod(mod)
     ns.UpdateHUD(ns.Plan(), waiting)
 end
 
--- Colours the player can change in the Visuals tab: the three Hekili marks
--- and the press flash. RoleBindDB.hudColors holds the changed ones.
+-- Colours the player can change in the Visuals tab: the marks of the three
+-- recommendation displays (ns.Recommender.DISPLAYS) and the press flash.
+-- RoleBindDB.hudColors holds the changed ones.
 local DEFAULT_COLORS = {
     Primary = { 0.30, 0.85, 1 },
     Defensives = { 0.35, 1, 0.45 },
     Interrupts = { 1, 0.40, 0.20 },
-    flash = { 0.941, 0.780, 0.369 },
+    flash = C_GOLD,
 }
 
 function ns.HUDColor(name)
@@ -273,7 +276,7 @@ end
 local function SetEmpty(icon, empty)
     if empty then
         icon.bg:SetColorTexture(0.42, 0.44, 0.52, 1)
-        icon.tex:SetColorTexture(0.043, 0.047, 0.063, 1)
+        Kit.Color(icon.tex, C_WINDOW)
         icon.tex:SetDesaturated(false)
         icon.tex:SetVertexColor(1, 1, 1)
         icon:SetAlpha(0.6)
@@ -501,24 +504,16 @@ local function UpdateDirtyCooldown(icon)
     end
 end
 
--- Hekili Forever ---------------------------------------------------------------
--- Seen in its code (v0.11.0, Integrations/Recommendations.lua):
--- Hekili:RegisterRecommendationListener(fn) calls fn(display, payload) after
--- every update of a display; payload[1].actionID is the spell ID of the first
--- recommendation, nil when there is none. Interrupts and defensives come in
--- displays of their own unless the player merged them into Primary there.
--- Read in its code.
+-- Recommendations ----------------------------------------------------------------
 -- Source and ring colour; a later one wins when a key matches several. The
--- first three are Hekili's displays; other addons add theirs through the
--- public API (ns.SetHint).
-local HINTS = {
-    { "Primary", ns.HUDColor("Primary") },
-    { "Defensives", ns.HUDColor("Defensives") },
-    { "Interrupts", ns.HUDColor("Interrupts") },
-}
-local HEKILI_HINTS = #HINTS
+-- first ones are the rotation helper's displays (Recommendations.lua); other
+-- addons add theirs through the public API (ns.SetHint).
+local HINTS = {}
+for index, display in ipairs(ns.Recommender.DISPLAYS) do
+    HINTS[index] = { display, ns.HUDColor(display) }
+end
+local HELPER_HINTS = #HINTS
 local hintNames = {} -- source -> name of the spell it recommends first
-local listening = false
 local hinted = {} -- icons wearing the plain ring, for the pulse
 
 -- 2 when the bind of `row` casts `name` as its spell right now, 1 when it
@@ -575,20 +570,16 @@ local function HintLevel(icon, name)
 end
 
 -- How a recommended key is marked. "ring" is RoleBind's own plain border; the
--- others come from LibCustomGlow-1.0 when some addon has loaded it (Hekili
--- Forever ships it). Calls as read in that library (v1.0, MIT):
--- PixelGlow_Start(frame, color, N, frequency, length, thickness, xOffset,
--- yOffset, border, key), ButtonGlow_Start(frame, color, frequency),
--- ProcGlow_Start(frame, { color, key, startAnim }), and their _Stop.
-local STYLES = { "pixel", "glow", "proc", "ring" }
-local glowFailed = false
-
-local function GlowLib()
-    return not glowFailed and LibStub and LibStub("LibCustomGlow-1.0", true) or nil
+-- others are drawn by ns.Glow (Integrations.lua) while it is available.
+local Glow = ns.Glow
+local STYLES = {}
+for index, style in ipairs(Glow.STYLES) do
+    STYLES[index] = style
 end
+STYLES[#STYLES + 1] = "ring"
 
 local function HintStyle()
-    if not GlowLib() then
+    if not Glow.Available() then
         return "ring"
     end
     for _, style in ipairs(STYLES) do
@@ -607,19 +598,6 @@ local function NextStyle(current)
     end
 end
 
-local START = {
-    pixel = function(glow, icon, color) glow.PixelGlow_Start(icon.glowBox, color, 8, 0.25, nil, 2, 0, 0, false, "RoleBind") end,
-    glow = function(glow, icon, color) glow.ButtonGlow_Start(icon.glowBox, color, 0.125) end,
-    proc = function(glow, icon, color)
-        glow.ProcGlow_Start(icon.glowBox, { color = color, key = "RoleBind", startAnim = false })
-    end,
-}
-local STOP = {
-    pixel = function(glow, icon) glow.PixelGlow_Stop(icon.glowBox, "RoleBind") end,
-    glow = function(glow, icon) glow.ButtonGlow_Stop(icon.glowBox) end,
-    proc = function(glow, icon) glow.ProcGlow_Stop(icon.glowBox, "RoleBind") end,
-}
-
 -- Puts the mark of `hint` (an entry of HINTS, or nil for none) on the icon.
 -- Nothing is redrawn while the same mark is already there.
 local function ShowHint(icon, hint, style)
@@ -627,23 +605,19 @@ local function ShowHint(icon, hint, style)
     if icon.hintShown == wanted then
         return
     end
-    local glow = GlowLib()
-    if icon.hintStyle and STOP[icon.hintStyle] and glow then
-        pcall(STOP[icon.hintStyle], glow, icon)
+    if icon.hintStyle then
+        Glow.Stop(icon.glowBox, icon.hintStyle)
     end
     icon.ring:Hide()
     icon.hintShown, icon.hintStyle = wanted, hint and style or nil
     if not hint then
         return
     end
-    if START[style] then
-        local ok, message = pcall(START[style], glow, icon, { hint[2], hint[3], hint[4], 1 })
-        if ok then
+    if style ~= "ring" then
+        if Glow.Start(icon.glowBox, style, { hint[2], hint[3], hint[4], 1 }) then
             return
         end
-        glowFailed = true -- the plain ring from here on
-        ns.ReportError("glow", message)
-        icon.hintShown, icon.hintStyle = nil, nil
+        icon.hintShown, icon.hintStyle = nil, nil -- failed: the plain ring from here on
     end
     icon.ring:SetColorTexture(hint[2], hint[3], hint[4], 1)
     icon.ring:Show()
@@ -662,10 +636,10 @@ local function LightModifiers()
                 end
             end
             if held or cell.hintColor then
-                cell.tex:SetColorTexture(0.941, 0.780, 0.369, held and 0.9 or 0.35)
+                Kit.Color(cell.tex, C_GOLD, held and 0.9 or 0.35)
                 cell:SetAlpha(1)
             else
-                cell.tex:SetColorTexture(0.043, 0.047, 0.063, 1)
+                Kit.Color(cell.tex, C_WINDOW)
                 cell:SetAlpha(0.6)
             end
         end
@@ -742,25 +716,9 @@ function ns.HintStyle()
     return HintStyle()
 end
 
-local lastTree -- the tree Hekili reported at the last look
-
-local function OnRecommendation(display, payload)
-    if display ~= "Primary" and display ~= "Defensives" and display ~= "Interrupts" then
-        return
-    end
-    -- Hekili settles its tree a moment after login and when talents change:
-    -- the keys that depend on the tree follow it.
-    local tree = ns.DetectSpec()
-    if tree ~= lastTree then
-        lastTree = tree
-        if not RoleBindCharDB.spec then
-            ns.RequestApply()
-        end
-    end
-    local id = payload and payload[1] and payload[1].actionID
-    -- By name: Hekili's ID may be another rank than the one bound here.
-    local name = type(id) == "number" and id > 0 and ns.SpellName(id) or nil
-    ns.RecordHint(display, name)
+-- The spell a display of the rotation helper recommends first (nil: none),
+-- from Recommendations.lua.
+function ns.ShowRecommendation(display, name)
     if name ~= hintNames[display] then
         hintNames[display] = name
         if hud and hud:IsShown() then
@@ -773,7 +731,7 @@ end
 -- the spell whose key gets the ring (nil takes it away), in its own colour.
 function ns.SetHint(source, name, r, g, b)
     local hint
-    for index = HEKILI_HINTS + 1, #HINTS do
+    for index = HELPER_HINTS + 1, #HINTS do
         if HINTS[index][1] == source then
             hint = HINTS[index]
         end
@@ -791,64 +749,12 @@ function ns.SetHint(source, name, r, g, b)
     end
 end
 
--- "on", "off" or "missing" (Hekili Forever is not loaded).
-function ns.HekiliState()
-    if not (Hekili and Hekili.RegisterRecommendationListener) then
-        return "missing"
-    end
-    return RoleBindDB.noHekili and "off" or "on"
-end
-
--- Passes a tree picked by hand to Hekili, as `/hekili spec <key>` would: its
--- keys are the lowercase English tree names with "_" for spaces (seen in
--- the nine Hekili_<Class> v0.11.0), the same names as the class table's
--- `specs`.
--- Hekili keeps the choice in its own settings for this character.
--- Hekili:SetSpecChoice was read in its code.
-function ns.TellHekiliSpec(index)
-    local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
-    local name = data and data.specs and data.specs[index]
-    if not name or ns.HekiliState() ~= "on" or not Hekili.SetSpecChoice then
-        return
-    end
-    local ok, spec = pcall(Hekili.SetSpecChoice, Hekili, (name:lower():gsub(" ", "_")))
-    ns.Say((ok and spec and ns.L["RoleBind: Hekili Forever now uses %s too."]
-        or ns.L["RoleBind: Hekili Forever has nothing for %s and was left as it was."]):format(ns.SpecName(index)))
-end
-
--- Starts or stops listening to match the setting. Safe to call at any time.
-local function SyncHekili()
-    local want = ns.HekiliState() == "on"
-    if want and not listening then
-        local ok, registered = pcall(Hekili.RegisterRecommendationListener, Hekili, OnRecommendation)
-        listening = ok and registered == true
-    elseif listening and not want then
-        if Hekili and Hekili.UnregisterRecommendationListener then
-            pcall(Hekili.UnregisterRecommendationListener, Hekili, OnRecommendation)
-        end
-        listening = false
-        for index = 1, HEKILI_HINTS do
-            hintNames[HINTS[index][1]] = nil
-        end
-    end
-end
-
-function ns.ToggleHekili()
-    RoleBindDB.noHekili = not RoleBindDB.noHekili or nil
-    SyncHekili()
-    if hud then
-        ApplyHint()
-    end
-end
-
 -- Layer, icon and usability of every icon, then the cooldowns that changed.
 local function Tick()
     modifier = HeldModifier()
     ForEach(SelectLayer)
     ForEach(UpdateState)
     ForEach(UpdateDirtyCooldown)
-    SyncHekili() -- cheap; also picks Hekili up when it loads after RoleBind
     ApplyHint()
 end
 
@@ -860,7 +766,7 @@ local function CreateHUD()
     hud:SetClampedToScreen(true)
     local saved = RoleBindCharDB.hud
     inCombat = InCombatLockdown()
-    for index = 1, HEKILI_HINTS do -- the saved colours, now that they are loaded
+    for index = 1, HELPER_HINTS do -- the saved colours, now that they are loaded
         local hint = HINTS[index]
         hint[2], hint[3], hint[4] = ns.HUDColor(hint[1])
     end

@@ -78,6 +78,7 @@ UI.TargetName = TargetName
 UI.Color, UI.Text, UI.SetSkin, UI.Skin, UI.Card = Kit.Color, Kit.Text, Kit.SetSkin, Kit.Skin, Kit.Card
 UI.PaintButton, UI.SetState, UI.FlatButton, UI.SetLabel = Kit.PaintButton, Kit.SetState, Kit.FlatButton, Kit.SetLabel
 UI.Switch, UI.Dropdown, UI.CloseMenu = Kit.Switch, Kit.Dropdown, Kit.CloseMenu
+UI.Hex = Kit.Hex -- a palette colour as "|cffrrggbb", for text
 
 -- Help on hover --------------------------------------------------------------
 

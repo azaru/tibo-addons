@@ -104,7 +104,7 @@ local function Report()
             return table.concat(parts, "; ")
         end))
     end
-    Add("Hekili tree", Try(function() return Hekili.State.spec.key end))
+    Add(ns.Recommender.NAME .. " tree", ns.SpecProvider.Describe())
     Add("tree detected", tostring(ns.DetectSpec()) .. " | forced " .. tostring(RoleBindCharDB.spec))
     Add("talent set", Try(function() return C_SpecializationInfo.GetActiveSpecGroup() end)
         .. " of " .. Try(GetNumSpecGroups) .. " | saved " .. tostring(RoleBindCharDB.talentSet))
@@ -187,7 +187,7 @@ local function Report()
     end
 
     -- Other addons RoleBind talks to.
-    Add("Hekili", ns.HekiliState() .. " | SetSpecChoice " .. tostring(Hekili and Hekili.SetSpecChoice ~= nil))
+    Add(ns.Recommender.NAME, ns.HelperState() .. " | " .. ns.Recommender.Describe())
     Add("Masque", tostring(LibStub and LibStub("Masque", true) ~= nil)
         .. " | LibDataBroker " .. tostring(LibStub and LibStub("LibDataBroker-1.1", true) ~= nil))
     Add("overlay", ns.HUDStatus())

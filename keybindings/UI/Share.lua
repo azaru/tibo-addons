@@ -100,7 +100,7 @@ local function CreateSharePage(page)
         SetState(restore, ns.HasBackup() and "normal" or "disabled")
         local bound = UI.BoundKeys()
         for role, keys in pairs(lines) do
-            keys:SetText(bound[role] or "|cff585b69-|r")
+            keys:SetText(bound[role] or UI.Hex(UI.C_FAINT) .. "-|r")
         end
     end
     page:SetScript("OnShow", UpdateRestore)

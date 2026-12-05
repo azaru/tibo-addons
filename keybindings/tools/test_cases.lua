@@ -696,6 +696,235 @@ do
     db.overrides, db.macros, db.talentSet, db.talentSets = savedOverrides, savedMacros, savedSet, savedSets
 end
 
+-- The minimap button (TiboKit's): the saved place and setting, the clicks,
+-- the tooltip and the drag, against a stand-in minimap 140 wide centred on
+-- (500, 300).
+do
+    local saved, savedCursor, savedTip = RoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine
+    RoleBindDB.minimap = { shown = true, angle = 0 }
+    Minimap = CreateFrame("Frame", "Minimap")
+    Minimap:SetSize(140, 140)
+    Minimap.GetEffectiveScale = function() return 2 end
+    Minimap.GetCenter = function() return 500, 300 end
+    ns.UpdateMinimapButton()
+    local button = RoleBindMinimapButton
+    Check(button and button:IsShown() and button._parent == Minimap, "no minimap button")
+    if button then
+        local point = button._points[1]
+        Check(point and point.rel == Minimap and point.x == 75 and point.y == 0, "the minimap button is not at its saved angle")
+        local textures = 0
+        for _, w in ipairs(all) do
+            textures = textures + ((w._kind == "Texture" and w._parent == button) and 1 or 0)
+        end
+        Check(textures == 3, "the minimap button has " .. textures .. " textures")
+        local lines = {}
+        GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+        button._scripts.OnEnter(button)
+        Check(lines[1] == "RoleBind" and lines[4] == ns.L["Drag: move around the minimap"], "the minimap tooltip")
+        -- Dragged to straight above the centre (the cursor is in screen pixels, twice the minimap's scale).
+        GetCursorPosition = function() return 1000, 800 end
+        button._scripts.OnDragStart(button)
+        button._scripts.OnUpdate(button, 0.1)
+        button._scripts.OnDragStop(button)
+        point = button._points[1]
+        Check(math.abs(RoleBindDB.minimap.angle - 90) < 1e-9 and math.abs(point.x) < 1e-9 and math.abs(point.y - 75) < 1e-9,
+            "the drag did not move the button to 90 degrees")
+        Check(button._scripts.OnUpdate == nil, "the drag did not stop")
+        local hud = RoleBindCharDB.hud.shown
+        button._scripts.OnClick(button, "RightButton")
+        Check(RoleBindCharDB.hud.shown == not hud, "right-click did not toggle the overlay")
+        ns.ToggleHUD()
+        Check(ns.ToggleMinimapButton() == false and not button:IsShown() and RoleBindDB.minimap.shown == false,
+            "the minimap button was not hidden")
+        ns.ToggleMinimapButton()
+        Check(button:IsShown() and RoleBindMinimapButton == button, "the minimap button did not come back as the same frame")
+    end
+    RoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine, Minimap = saved, savedCursor, savedTip, nil
+end
+
+-- The highlight marks (ns.Glow, Integrations.lua), with a stand-in for
+-- LibCustomGlow-1.0: the same calls as before, and the plain ring for good
+-- after the first failure, reported once.
+do
+    local calls, errors = {}, 0
+    local function Record(name) return function(...) calls[#calls + 1] = { name, ... } end end
+    local lib = { PixelGlow_Start = Record("PixelGlow_Start"), PixelGlow_Stop = Record("PixelGlow_Stop"),
+        ButtonGlow_Start = Record("ButtonGlow_Start"), ButtonGlow_Stop = Record("ButtonGlow_Stop"),
+        ProcGlow_Start = Record("ProcGlow_Start"), ProcGlow_Stop = Record("ProcGlow_Stop") }
+    local savedPrint, savedStyle = print, RoleBindDB.hintStyle
+    print = function(text) errors = errors + (tostring(text):find("RoleBind error", 1, true) and 1 or 0) end
+    Check(ns.HintStyle() == "ring", "a highlight style other than the ring without the library")
+    LibStub = function(name) return name == "LibCustomGlow-1.0" and lib or nil end
+    Check(ns.HintStyle() == "pixel" and table.concat(ns.HINT_STYLES, ",") == "pixel,glow,proc,ring", "highlight styles")
+    local shown = RoleBindCharDB.hud.shown
+    RoleBindCharDB.hud.shown = true
+    ns.UpdateHUD(ns.Plan())
+    local spell = api.GetRoleAction("test", "builder").spells[1]
+    api.SetHint("glow test", spell, 1, 0, 0)
+    local start = calls[#calls]
+    Check(start and start[1] == "PixelGlow_Start" and start[3][1] == 1 and start[3][4] == 1 and start[4] == 8
+        and start[11] == "RoleBind", "the pixel mark is not drawn as before")
+    local box = start and start[2]
+    ns.SetHintStyle("proc")
+    local stop, proc = calls[#calls - 1], calls[#calls]
+    Check(stop[1] == "PixelGlow_Stop" and stop[2] == box and stop[3] == "RoleBind", "the pixel mark is not taken away")
+    Check(proc[1] == "ProcGlow_Start" and proc[2] == box and proc[3].key == "RoleBind" and proc[3].startAnim == false,
+        "the proc mark is not drawn as before")
+    lib.ButtonGlow_Start = function() error("broken") end
+    ns.SetHintStyle("glow")
+    Check(errors == 1 and ns.HintStyle() == "ring", "a failing mark is not reported once and replaced by the ring")
+    local ringShown = false
+    for _, w in ipairs(all) do
+        if w.glowBox == box then ringShown = w.ring:IsShown() end
+    end
+    Check(ringShown, "the key has no ring after the mark failed")
+    local count = #calls
+    api.SetHint("glow test", api.GetRoleAction("test", "finisher").spells[1])
+    Check(#calls == count and errors == 1, "the failed library is still called")
+    api.ClearHint("glow test")
+    LibStub, print, RoleBindDB.hintStyle, RoleBindCharDB.hud.shown = nil, savedPrint, savedStyle, shown
+    ns.UpdateHUD(ns.Plan())
+end
+
+-- The rotation helper (Adapters/Hekili.lua, Recommendations.lua), with a
+-- stand-in for Hekili Forever that keeps its contract: a method call that
+-- returns true, five displays, payload[1].actionID.
+do
+    local function Fire(event, ...) -- to every frame, as the preview's ADDON_LOADED
+        for _, w in ipairs(all) do
+            if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, event, ...) end
+        end
+    end
+    local function FakeHelper()
+        local fake = { listeners = {}, chosen = {}, State = { spec = {} } }
+        function fake:RegisterRecommendationListener(fn)
+            for _, known in ipairs(self.listeners) do
+                if known == fn then return true end
+            end
+            self.listeners[#self.listeners + 1] = fn
+            return true
+        end
+        function fake:UnregisterRecommendationListener(fn)
+            for index, known in ipairs(self.listeners) do
+                if known == fn then table.remove(self.listeners, index) return end
+            end
+        end
+        function fake:SetSpecChoice(key)
+            self.chosen[#self.chosen + 1] = key
+            return key ~= "nothing" and { key = key } or nil
+        end
+        function fake:Publish(display, id)
+            for _, fn in ipairs(self.listeners) do fn(display, { { actionID = id } }) end
+        end
+        return fake
+    end
+    local function Shown(display)
+        for i = 1, 60 do
+            local name, value = debug.getupvalue(ns.ShowRecommendation, i)
+            if not name then break end
+            if name == "hintNames" then return value[display] end
+        end
+    end
+    local savedShown, savedChat, savedPrint, savedRequest = RoleBindCharDB.hud.shown, RoleBindDB.chat, print, ns.RequestApply
+    local said, requested = nil, 0
+    print = function(text) said = text end
+    RoleBindDB.chat = true
+    ns.RequestApply = function() requested = requested + 1 end
+
+    -- Listening from login, with the overlay hidden: nothing waits for its
+    -- first refresh, and the recording gets every row.
+    RoleBindCharDB.hud.shown = false
+    ns.UpdateHUD(ns.Plan())
+    Check(not ns.HUDStatus():find("shown=true", 1, true), "the overlay is not hidden for the helper test")
+    local fake = FakeHelper()
+    Hekili = fake
+    ns.ToggleRecord()
+    Fire("PLAYER_LOGIN")
+    Check(#fake.listeners == 1, "not listening to the helper after login with the overlay hidden")
+    fake:Publish("Primary", 1234)
+    fake:Publish("AOE", 999) -- a display RoleBind does not use
+    fake:Publish("Interrupts", 0) -- 0: nothing recommended
+    local log = RoleBindCharDB.record or {}
+    Check(#log == 2 and log[1]:find("|R|Primary|Spell 1234$") and log[2]:find("|R|Interrupts|$"),
+        "the recording missed the helper's rows: " .. table.concat(log, " / "))
+    Check(Shown("Primary") == "Spell 1234" and Shown("AOE") == nil, "the overlay did not get the recommendation")
+
+    -- Switched off: no listening, no tree, no recommendation left; on again.
+    ns.ToggleHelper()
+    Check(RoleBindDB.noHekili == true and ns.HelperState() == "off" and #fake.listeners == 0,
+        "switching the helper off did not stop listening")
+    Check(Shown("Primary") == nil, "a recommendation stayed after switching the helper off")
+    fake.State.spec.key = ns.SpecKey(1)
+    Check(ns.DetectSpec() == nil, "a tree is detected with the helper switched off")
+    ns.TellHelperSpec(1)
+    Check(#fake.chosen == 0, "a tree was passed to the helper switched off")
+    ns.ToggleHelper()
+    Check(RoleBindDB.noHekili == nil and ns.HelperState() == "on" and #fake.listeners == 1,
+        "switching the helper on did not listen again")
+
+    -- Loaded after login: picked up when it loads, not at the next refresh.
+    ns.ToggleHelper()
+    Hekili = nil
+    ns.ToggleHelper()
+    Check(ns.HelperState() == "missing", "a missing helper is not reported missing")
+    local late = FakeHelper()
+    Hekili = late
+    Fire("ADDON_LOADED", "Hekili")
+    Check(#late.listeners == 1 and #fake.listeners == 0, "a helper loaded after login is not listened to")
+
+    -- Tree keys: each tree maps both ways; the druid's bear is Feral.
+    for index, name in ipairs(data.specs) do
+        local key = name:lower():gsub(" ", "_")
+        Check(ns.SpecKey(index) == key, "tree " .. index .. " has the key " .. tostring(ns.SpecKey(index)))
+        late.State.spec.key = key
+        Check(ns.DetectSpec() == index, "the helper's " .. key .. " is not tree " .. index)
+        said = nil
+        ns.TellHelperSpec(index)
+        Check(late.chosen[#late.chosen] == key and said and said:find(ns.SpecName(index), 1, true),
+            "tree " .. index .. " was not passed to the helper as " .. key)
+    end
+    Check(CLASS ~= "HUNTER" or ns.SpecKey(1) == "beast_mastery", "a tree name with a space has the wrong key")
+    if CLASS == "DRUID" then
+        late.State.spec.key = "guardian"
+        Check(ns.DetectSpec() == 2, "the helper's guardian is not Feral")
+    end
+    late.State.spec.key = "nonsense"
+    Check(ns.DetectSpec() == nil, "an unknown tree key was taken")
+    late.State = nil
+    Check(ns.DetectSpec() == nil, "a helper without a tree broke the detection")
+    -- A tree the helper has nothing for says so; one without SetSpecChoice says nothing.
+    local savedSpecs = data.specs[1]
+    data.specs[1] = "Nothing"
+    said = nil
+    ns.TellHelperSpec(1)
+    Check(late.chosen[#late.chosen] == "nothing" and said and said:find(ns.SpecName(1), 1, true),
+        "a tree the helper has nothing for was not reported")
+    data.specs[1] = savedSpecs
+    late.SetSpecChoice, said = nil, nil
+    Check(pcall(ns.TellHelperSpec, 1) and said == nil, "a helper without SetSpecChoice was told a tree")
+
+    -- A new tree from the helper asks for an apply, once.
+    late.State = { spec = { key = ns.SpecKey(2) } }
+    requested = 0
+    late:Publish("Primary", 1)
+    late:Publish("Primary", 2)
+    Check(requested == 1, "a new tree from the helper asked for " .. requested .. " applies")
+
+    -- /rolebind check reports the helper as before.
+    InCombatLockdown = function() return false end
+    ns.ShowCheck()
+    local report = RoleBindCheckFrame and RoleBindCheckFrame.box:GetText() or ""
+    Check(report:find("\nHekili tree: " .. ns.SpecKey(2) .. "\n", 1, true) and report:find("\nHekili: on | SetSpecChoice false\n", 1, true),
+        "the check report lost the helper's lines")
+
+    ns.ToggleHelper() -- unsubscribes
+    RoleBindDB.noHekili, Hekili = nil, nil
+    ns.ToggleRecord()
+    print, RoleBindDB.chat, ns.RequestApply = savedPrint, savedChat, savedRequest
+    RoleBindCharDB.hud.shown = savedShown
+    ns.UpdateHUD(ns.Plan())
+end
+
 -- /rolebind check builds its report.
 do
     InCombatLockdown = function() return false end

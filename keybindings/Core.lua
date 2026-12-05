@@ -389,7 +389,7 @@ function ns.SyncTalentSet()
             end
         end
         if db.spec then
-            ns.TellHekiliSpec(db.spec)
+            ns.TellHelperSpec(db.spec)
         end
     end
     db.talentSet = set

@@ -12,6 +12,7 @@ local ActionIcon, ActionName, Color, SetState = UI.ActionIcon, UI.ActionName, UI
 local EmptyReason, FindEntry, FlatButton = UI.EmptyReason, UI.FindEntry, UI.FlatButton
 local PaintButton, RoleName, SetLabel, SetSkin = UI.PaintButton, UI.RoleName, UI.SetLabel, UI.SetSkin
 local Skin, SlotOf, TargetName, Text = UI.Skin, UI.SlotOf, UI.TargetName, UI.Text
+local Hex = UI.Hex
 
 local LAYERS = { { "No modifier", "" }, { "Shift", "SHIFT-" }, { "Ctrl", "CTRL-" }, { "Alt", "ALT-" }, { "Cmd", "META-" } }
 local BASE = HEADER + 48 + 6 * UNIT -- bottom of the drawing area
@@ -308,7 +309,7 @@ local function UpdateDiagramButton(button)
     if button.mouseDef then
         button.role:SetText(entry and RoleName(entry.role) or "")
     else
-        button.role:SetText(entry and not action and "|cffe05854!|r" or "")
+        button.role:SetText(entry and not action and Hex(C_EMPTY) .. "!|r" or "")
     end
     -- "@": its own target; a number: a lower rank of its spell.
     button.tag:SetText(entry and ((entry.target and "@" or "") .. (entry.rank and ("R" .. entry.rank) or "")) or "")
@@ -468,7 +469,7 @@ local function UpdateBindBar()
             end
             count = count + (prefix == button.prefix and 1 or 0)
         end
-        button.text:SetText(L[LAYERS[index][1]] .. (count > 0 and ("  |cff8f93a3" .. count .. "|r") or ""))
+        button.text:SetText(L[LAYERS[index][1]] .. (count > 0 and ("  " .. Hex(C_MUTED) .. count .. "|r") or ""))
     end
     SetState(UI.undoButton, ns.HasBackup() and "normal" or "disabled")
 end
@@ -606,7 +607,7 @@ local function UpdateInspector()
         inspector.icon:SetTexture(action and ActionIcon(action) or UNKNOWN_ICON)
         inspector.icon:Show()
         inspector.role:SetText(RoleName(entry.role))
-        inspector.spell:SetText(action and ActionName(action) or ("|cffe05854" .. L["empty"] .. "|r"))
+        inspector.spell:SetText(action and ActionName(action) or (Hex(C_EMPTY) .. L["empty"] .. "|r"))
         inspector.body:SetPoint("TOPLEFT", inspector.rim, "BOTTOMLEFT", 0, -10)
     else
         inspector.rim:Hide()
@@ -625,14 +626,14 @@ local function UpdateInspector()
     elseif changed then
         -- Said here instead of the role's description, which its chip has.
         local base = ns.AccountEntry(slot)
-        body = ("|cff639de4" .. L["Changed on this character. Account: %s."] .. "|r")
+        body = (Hex(C_DIFF) .. L["Changed on this character. Account: %s."] .. "|r")
             :format(base and RoleName(base.role) or L["nothing"])
     elseif not entry then
         body = L["No role assigned."]
     elseif action then
         body = L["desc." .. entry.role]
     else
-        body = "|cffe05854" .. EmptyReason(entry.role) .. "|r"
+        body = Hex(C_EMPTY) .. EmptyReason(entry.role) .. "|r"
     end
     if slot and def and def.ghub then
         body = body .. "\n\n" .. L["Needs %s assigned in the mouse software"]:format(def.key)

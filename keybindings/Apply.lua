@@ -177,30 +177,34 @@ end
 -- C_SpecializationInfo.GetSpecializationInfo cannot tell the trees apart;
 -- the talents live in C_Traits as one tree for the whole class (54 nodes
 -- on that rogue), where telling a node's talent tab needs a table of every
--- talent. Hekili Forever has that table and publishes its answer
--- as Hekili.State.spec.key (seen in game: "combat" gave tree 2), so with
--- it installed and switched on its tree is used; without it the tree is
--- chosen by hand in the Roles tab.
+-- talent. A rotation helper that has that table answers through
+-- ns.SpecProvider (Adapters/), so with one installed and switched on its
+-- tree is used; without it the tree is chosen by hand in the Roles tab.
 function ns.DetectSpec()
     local _, class = UnitClass("player")
     local specs = (RoleBindClassData[class] or {}).specs
-    if not specs or ns.HekiliState() ~= "on" then
+    if not specs or ns.HelperState() ~= "on" then
         return nil
     end
-    local ok, key = pcall(function()
-        return Hekili.State.spec.key
-    end)
-    if ok and type(key) == "string" then
-        if key == "guardian" then
-            key = "feral" -- Hekili splits the druid's Feral tree into cat and bear
-        end
-        for index, name in ipairs(specs) do
-            if name:lower():gsub(" ", "_") == key then
+    local key = ns.SpecProvider.CurrentSpecKey()
+    if key then
+        for index in ipairs(specs) do
+            if ns.SpecKey(index) == key then
                 return index
             end
         end
     end
     return nil
+end
+
+-- The key of a tree of this class, as the spec provider takes it: the
+-- English name of ClassData `specs` in lowercase, "_" for spaces
+-- ("beast_mastery").
+function ns.SpecKey(spec)
+    local _, class = UnitClass("player")
+    local data = RoleBindClassData[class]
+    local name = data and data.specs and data.specs[spec]
+    return name and (name:lower():gsub(" ", "_")) or nil
 end
 
 -- The tree candidates with `spec` are checked against: the per-character
