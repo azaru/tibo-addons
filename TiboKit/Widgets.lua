@@ -331,6 +331,8 @@ local function OpenMenu(owner, items, pick)
         menu.rows = {}
     end
     menu.owner, menu.pick = owner, pick
+    -- (the list hangs from UIParent: follow a window that has its own scale)
+    menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
     local width = owner:GetWidth() or 120
     for index, item in ipairs(items) do
         local row = MenuRow(index)
