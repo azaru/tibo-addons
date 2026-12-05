@@ -112,6 +112,14 @@ GetTime = function() return 0 end
 time = os.time
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 UnitLevel = function() return 60 end
+-- What TiboKit's rested XP reads at login: a character at the top level.
+UnitName = function() return "Preview" end
+GetRealmName = function() return "Realm" end
+UnitFactionGroup = function() return "Alliance" end
+GetMaxPlayerLevel = function() return 60 end
+UnitXPMax = function() return 0 end
+GetXPExhaustion = function() return nil end
+IsResting = function() return false end
 C_Timer = { After = function(_, fn) fn() end }
 C_Spell = {
     GetSpellInfo = function(x)
