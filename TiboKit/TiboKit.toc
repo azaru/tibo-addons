@@ -7,3 +7,10 @@
 Theme.lua
 Widgets.lua
 Window.lua
+Data/Registry.lua
+Data/Prices.lua
+Data/Scores.lua
+Data/Crafting.lua
+Data/Providers/Auctionator.lua
+Data/Providers/ForeverLevelingBiS.lua
+Data/Providers/SkillUpForever.lua
