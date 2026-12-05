@@ -1,6 +1,6 @@
 -- Offline test of TiboKit's rested XP (Rested.lua) and /tibo (Commands.lua),
 -- not part of the addon. Loads the kit against TiboRoleBind's game mock (the top
--- of keybindings/tools/preview.lua, up to where it loads the addons), then
+-- of TiboRoleBind/tools/preview.lua, up to where it loads the addons), then
 -- fakes two characters logging in after one another and a ProfitDB from
 -- before the kit, and checks that /tibo rested shows the lines Profit's
 -- /prof rested made from the same data (Profit's ns.RestedLines, compared
@@ -20,7 +20,7 @@ local function Read(path)
 end
 
 -- The mock: everything in preview.lua before it loads TiboKit and TiboRoleBind.
-local preview = assert(Read("../keybindings/tools/preview.lua"), "run from the TiboKit folder")
+local preview = assert(Read("../TiboRoleBind/tools/preview.lua"), "run from the TiboKit folder")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
 arg = { [0] = "preview" } -- (the mock reads its options from `arg`; defaults)
 assert(loadstring(preview:sub(1, cut), "=mock"))()

@@ -1,6 +1,6 @@
 -- Development tool, not part of the addon: loads TiboKit and then Profit as the game does (.toc order) against the
 -- widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover, click, drag,
--- scroll and text handler of every widget shown. Exits non-zero on any error. From profit/, with LuaJIT:
+-- scroll and text handler of every widget shown. Exits non-zero on any error. From TiboCraftProfit/, with LuaJIT:
 --   luajit tools/ui_smoke.lua
 -- The mock takes any method name, so it is stricter than the game where a leftover from the game's templates would
 -- go unnoticed: text and enabling go through the kit on its buttons, checks only on check buttons, and no widget may

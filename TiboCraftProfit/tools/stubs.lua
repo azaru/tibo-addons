@@ -1,6 +1,6 @@
 -- Development tool, not part of the addon: a stand-in for the game and for the addons Profit reads, with small
--- made-up data that is the same on every run, for tools/golden.lua and tools/ui_smoke.lua (run those from profit/).
--- The widget mock is TiboRoleBind's (keybindings/tools/preview.lua, the part before its game API).
+-- made-up data that is the same on every run, for tools/golden.lua and tools/ui_smoke.lua (run those from TiboCraftProfit/).
+-- The widget mock is TiboRoleBind's (TiboRoleBind/tools/preview.lua, the part before its game API).
 local S = {}
 local NOW = 1764000000 -- the fixed "now": time(), date() and the data's ages are from it
 S.NOW = NOW
@@ -13,7 +13,7 @@ local function Read(path)
 end
 
 -- The widget mock: Widget(kind, parent, layer) and the list of every widget made.
-local preview = Read("../keybindings/tools/preview.lua")
+local preview = Read("../TiboRoleBind/tools/preview.lua")
 local cut = assert(preview:find("\n-- Stand-in for the game API", 1, true), "mock marker not found")
 local Base, all = assert(loadstring(preview:sub(1, cut) .. "\nreturn Widget, all", "=mock"))()
 S.all = all
