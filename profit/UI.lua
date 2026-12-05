@@ -7,7 +7,12 @@ local addonName, ns = ...
 -- and the export window (/prof export). Built from basic templates that exist in both the
 -- Classic and modern UI.
 
-local ROWS, ROW_HEIGHT = 18, 18
+local ROWS, ROW_HEIGHT = 18, 22
+local ICON = ROW_HEIGHT - 4 -- a row's icon, left of its name
+local BAR = 30 -- the filter bar, between the title band and the list
+-- How far under the window's top the list starts, and how tall the window is, with the filter bar or without.
+local function ListTop(bar) return ns.BAND_HEIGHT + 6 + (bar and BAR or 0) end
+local function WindowHeight(bar) return ListTop(bar) + 86 + ROWS * ROW_HEIGHT end -- titles, rows, and the bars under
 -- "disenchant" lists auction house gear to buy and disenchant instead of recipes; only offered
 -- to enchanters.
 local FILTERS = {
@@ -399,7 +404,8 @@ end
 -- The window's controls, shared by the window and Options' Filters page, which sets them too and hides them
 -- (ProfitDB.hideControls; a hidden one keeps its choice, but the search empties). By tab, each:
 -- { key, label, kind ("dropdown", "check", "box": a number, "batch": a dropdown and a box, or "none"), choices()
--- as CreateDropdown's, get(), set(value) (state only: Apply redraws), text() for a dropdown's or box's label }.
+-- as CreateDropdown's, get(), set(value) (state only: Apply redraws), text() for a dropdown's or box's label,
+-- reset: it narrows the list, so the window's Reset sets it back to what it starts as (default) }.
 local function FilterChoices()
   local choices = {}
   for i, filter in ipairs(FILTERS) do
@@ -467,7 +473,7 @@ local function Field(key) -- get and set for a state field, the list back at its
 end
 local CONTROLS = {
   { "Crafts and Disenchant tabs", {
-    { key = "filter", label = "Filter", kind = "dropdown", choices = FilterChoices,
+    { key = "filter", label = "Filter", kind = "dropdown", choices = FilterChoices, reset = true,
       get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
       tip = "Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
         "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn " ..
@@ -478,7 +484,7 @@ local CONTROLS = {
         if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
         state.filter, state.offset = value, 0
       end },
-    { key = "profession", label = "Profession", kind = "dropdown", choices = ProfessionChoices,
+    { key = "profession", label = "Profession", kind = "dropdown", choices = ProfessionChoices, reset = true,
       get = Profession, text = ProfessionLabel,
       set = function(value) state.profession, state.offset = value, 0 end },
     { key = "sell", label = "Sell (Crafts tab)", kind = "dropdown", choices = SellChoices, get = function() return state.sellTo end,
@@ -513,29 +519,33 @@ local CONTROLS = {
         "days (with AHledger). A recipe's details say which, and where its materials get dearer." },
     { key = "search", label = "Search (both tabs; empties when hidden)", kind = "none" },
     { key = "scan", label = "Scan materials button", kind = "none" },
-    { key = "profitable", label = "Profitable only", kind = "check" },
-    { key = "skillUps", label = "Skill-ups only", kind = "check" },
-    { key = "confident", label = "Confident only", kind = "check" },
-    { key = "deSure", label = "One result only (Disenchant tab)", kind = "check" },
+    { key = "profitable", label = "Profitable only", kind = "check", reset = true },
+    { key = "skillUps", label = "Skill-ups only", kind = "check", reset = true },
+    { key = "confident", label = "Confident only", kind = "check", reset = true },
+    { key = "deSure", label = "One result only (Disenchant tab)", kind = "check", reset = true },
   } },
   { "Upgrades tab", {
-    { key = "upChar", label = "Character", kind = "dropdown", choices = CharChoices,
+    { key = "upChar", label = "Character", kind = "dropdown", choices = CharChoices, reset = true,
       text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or "All characters" end },
-    { key = "upSlot", label = "Slot", kind = "dropdown", choices = SlotChoices,
+    { key = "upSlot", label = "Slot", kind = "dropdown", choices = SlotChoices, reset = true,
       text = function() return state.upSlot or "All slots" end },
-    { key = "upMaxGold", label = "Max gold", kind = "box", boxText = MaxGoldText, setBox = SetMaxGoldText },
+    { key = "upMaxGold", label = "Max gold", kind = "box", boxText = MaxGoldText, setBox = SetMaxGoldText,
+      reset = true },
     { key = "upAvailable", label = "Recipes", kind = "dropdown", choices = function() return SOURCE_CHOICES end,
+      reset = true,
       text = function() return Label(SOURCE_CHOICES, state.upAvailable) end },
     { key = "upBest", label = "Best per slot", kind = "dropdown", choices = function() return BEST_CHOICES end,
+      reset = true,
       text = function() return BEST_LABELS[state.upBest or "all"] end },
-    { key = "upCheapest", label = "Cheapest way", kind = "check" },
-    { key = "upAnyArmor", label = "Any armor type", kind = "check" },
+    { key = "upCheapest", label = "Cheapest way", kind = "check", reset = true },
+    { key = "upAnyArmor", label = "Any armor type", kind = "check", reset = true },
   } },
 }
 local CONTROL = {}
 for _, group in ipairs(CONTROLS) do
   for _, c in ipairs(group[2]) do
     if not c.get then c.get, c.set = Field(c.key) end
+    if c.reset then c.default = c.get() end -- state is still as it starts
     CONTROL[c.key] = c
   end
 end
@@ -623,6 +633,13 @@ local function StartText()
   return table.concat(lines, "\n")
 end
 
+-- An item's icon, or a question mark when the game has none.
+local GetItemIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
+local function ItemIcon(itemID)
+  local ok, icon = pcall(GetItemIcon, itemID)
+  return ok and icon or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH.
 local function ShowDetail(key)
   state.selected = key
@@ -650,6 +667,21 @@ local function ShowDetail(key)
       end
     end
   end
+  -- The card's head: the item's icon beside the first line, its name, as tall as that wraps; the rest scrolls under
+  -- it. With nothing selected there's no head.
+  local title = lines and table.remove(lines, 1) or nil
+  window.detailIcon:SetShown(title ~= nil)
+  window.detailTitle:SetShown(title ~= nil)
+  local head = 0
+  if title then
+    local recipe = not row and not itemID and ns.Recipes[key]
+    window.detailIcon:SetTexture(ItemIcon(row and row.itemID or itemID or recipe and recipe.m and recipe.m[1]))
+    window.detailTitle:SetText(title)
+    head = math.max(32, window.detailTitle:GetStringHeight())
+    window.detailIcon:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - (head - 32) / 2)
+    head = head + 8
+  end
+  window.detailScroll:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - head)
   window.detail:SetText(lines and table.concat(lines, "\n") or UpgradesTab() and
     "Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
     "it, and with Known + available, recipes they can learn now). The gains are Forever Leveling BiS's, for each " ..
@@ -705,10 +737,11 @@ local function Layout(widths)
   for i, col in ipairs(COLUMNS) do
     local width = widths[col[1]]
     window.headers[i]:SetWidth(width)
-    window.headers[i]:SetPoint("TOPLEFT", 14 + x, -60)
+    window.headers[i]:SetPoint("TOPLEFT", window.listTop, "TOPLEFT", 14 + x, 0)
+    local indent = col[1] == "name" and ICON + 4 or 0 -- past the row's icon
     for _, row in ipairs(rows) do
-      row.cells[col[1]]:SetWidth(math.max(0, width - 6))
-      row.cells[col[1]]:SetPoint("LEFT", x, 0)
+      row.cells[col[1]]:SetWidth(math.max(0, width - 6 - indent))
+      row.cells[col[1]]:SetPoint("LEFT", x + indent, 0)
     end
     x = x + width
   end
@@ -723,8 +756,10 @@ local function UpdateStar(row)
   row.star:SetAlpha(favorite and 1 or 0.4)
 end
 
+
 local function SetRow(row, e)
   UpdateStar(row)
+  row.icon:SetTexture(ItemIcon(e.itemID or ns.Recipes[e.spellID].m[1])) -- every listed recipe makes an item
   if TabColumns() then
     for _, col in ipairs(COLUMNS) do
       local upgrade = TabColumns()[col[1]]
@@ -755,6 +790,11 @@ local function SetRow(row, e)
   for _, col in ipairs(COLUMNS) do
     if Hidden(col) then row.cells[col[1]]:SetText("") end
   end
+  -- A gain gets a green chip behind it, as wide as its text.
+  local profit = row.cells.profit
+  local gain = (profit:GetText() or "") ~= "" and (e.t_profit or 0) > 0
+  row.chip:SetShown(gain)
+  if gain then row.chip:SetWidth(math.min(profit:GetWidth(), profit:GetStringWidth()) + 6) end
 end
 
 -- The visible rows of state.list from state.offset; scrolling only needs this.
@@ -764,7 +804,7 @@ local function DrawRows()
     row.e = e
     if e then
       SetRow(row, e)
-      if e.key == state.selected then row:LockHighlight() else row:UnlockHighlight() end
+      for _, texture in ipairs(row.selection) do texture:SetShown(e.key == state.selected) end
       row:Show()
     else
       row:Hide()
@@ -785,7 +825,8 @@ local function SelectTab(key)
 end
 
 -- Lays a bar's shown controls out left to right from `anchor`, `GAP` apart. A dropdown's frame is wider than what
--- it draws (inset), an input box draws its border outside its frame, and a checkbox ends at its label.
+-- it draws (inset), an input box draws its border outside its frame, and a checkbox ends at its label, which sits
+-- 1px over its middle.
 local GAP = 6
 local function Flow(anchor, controls)
   local prev
@@ -795,13 +836,23 @@ local function Flow(anchor, controls)
       c:ClearAllPoints()
       if prev then
         local right = prev.inset and -prev.inset or prev.label and 2 or prev.SetAutoFocus and 4 or 0
-        c:SetPoint("LEFT", prev.label or prev, "RIGHT", GAP + right + left, 0)
+        c:SetPoint("LEFT", prev.label or prev, "RIGHT", GAP + right + left, prev.label and -1 or 0)
       else
         c:SetPoint("LEFT", anchor, "LEFT", left, 0)
       end
       prev = c
     end
   end
+end
+
+-- The filters shown in the bar that aren't as they start (CONTROLS' reset): what Reset sets back.
+local function ChangedFilters()
+  local changed = {}
+  for key, frames in pairs(window.controls) do
+    local c = CONTROL[key]
+    if c.reset and frames[1]:IsShown() and c.get() ~= c.default then table.insert(changed, c) end
+  end
+  return changed
 end
 
 function Update()
@@ -811,7 +862,7 @@ function Update()
   -- Tabs: Disenchant while disenchanting is shown, Upgrades with Forever Leveling BiS.
   local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(), upgrades = ns.UpgradesAvailable(),
     flow = ns.Flow ~= nil } -- nil when an update added Flow.lua while the game was running: it takes a restart
-  if #window.tabs == 0 or not shownTab[state.tab] then
+  if not shownTab[state.tab] then
     if state.tab ~= "crafts" then SelectTab("crafts") return end
   end
   local prev, count = nil, 0
@@ -821,10 +872,10 @@ function Update()
     tab:SetShown(show)
     if show then
       tab:ClearAllPoints()
-      if prev then tab:SetPoint("LEFT", prev, "RIGHT", window.tabGap, 0) else tab:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 11, 2) end
+      tab:SetPoint("LEFT", prev or window.title, "RIGHT", prev and 0 or 10, 0)
       prev = tab
     end
-    if TABS[i][1] == state.tab and PanelTemplates_SetTab then PanelTemplates_SetTab(window, i) end
+    tab:SetSelected(TABS[i][1] == state.tab)
   end
   if not ns.ShowDisenchant() then -- turned off in Options
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
@@ -873,6 +924,7 @@ function Update()
   end
   local searched, total = ns.MaterialScanProgress()
   window.scanButton:SetShown(not items)
+  window.search:Show()
   window.profitable:SetShown(not items)
   window.profitable:SetChecked(state.profitable)
   window.skillUps:SetShown(not items)
@@ -883,15 +935,28 @@ function Update()
   window.deSure:SetChecked(state.deSure)
   window.scanButton:SetEnabled(searched ~= nil or ns.CanScanMaterials())
   window.scanButton:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
-  -- Controls hidden in Options, and the two bars laid out again without them.
+  -- Controls hidden in Options, and the filter bar laid out again without them.
   for key, frames in pairs(window.controls) do
     if not Shown(key) then for _, control in ipairs(frames) do control:Hide() end end
   end
-  Flow(window.topBar, { window.filterDropdown, window.charDropdown, window.professionDropdown, window.slotDropdown,
-    window.maxGold, window.sourceDropdown, window.sellDropdown, window.deSellDropdown, window.craftDropdown, window.search, window.batchDropdown,
-    window.crafts })
-  Flow(window.bottomBar, { window.scanButton, window.optionsButton, window.bestDropdown, window.profitable,
-    window.skillUps, window.confident, window.deSure, window.cheapest, window.anyArmor })
+  local changed = #ChangedFilters()
+  window.reset:SetShown(changed > 0)
+  local bar = { window.filterDropdown, window.charDropdown, window.professionDropdown, window.slotDropdown,
+    window.maxGold, window.sourceDropdown, window.sellDropdown, window.deSellDropdown, window.craftDropdown,
+    window.batchDropdown, window.crafts, window.bestDropdown, window.profitable, window.skillUps, window.confident,
+    window.deSure, window.cheapest, window.anyArmor, window.reset }
+  Flow(window.filterBar, bar)
+  -- The bar is folded by the band's Filters button (ProfitDB.foldFilters), and gone on a tab with nothing in it;
+  -- the list starts under it, the window as tall as that takes.
+  local any = false
+  for _, c in ipairs(bar) do any = any or c:IsShown() end
+  local open = any and not ProfitDB.foldFilters
+  window.filterBar:SetShown(open)
+  window.filtersButton:SetShown(any)
+  window.filtersButton:SetLabel(changed > 0 and string.format("Filters (%d)", changed) or "Filters")
+  window.filtersButton:SetSelected(open)
+  window.listTop:SetPoint("TOPLEFT", 0, -ListTop(open))
+  window:SetHeight(WindowHeight(open))
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
   local list, tooHigh, hidden, ledger
@@ -1132,55 +1197,100 @@ function ns.ControlSetBox(key, text) EnsureState() if CONTROL[key].setBox(text) 
 
 local function CreateWindow()
   EnsureState()
-  local f = CreateFrame("Frame", "ProfitWindow", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(LIST_WIDTH + 330, 470)
-  f:SetPoint("CENTER")
+  local f = CreateFrame("Frame", "ProfitWindow", UIParent)
+  f:SetSize(LIST_WIDTH + 330, WindowHeight(true))
+  -- Held by its top, which stays where it is when the filter bar folds: in the middle of the screen at first, and
+  -- after a drag by its top left corner again (the game picks the nearest one).
+  f:SetPoint("TOP", UIParent, "CENTER", 0, WindowHeight(true) / 2)
   f:SetMovable(true)
   f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
-  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:SetScript("OnDragStop", function()
+    f:StopMovingOrSizing()
+    local left, top = f:GetLeft(), f:GetTop()
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+  end)
+  f:SetScale(ns.WindowScale())
   f:SetFrameStrata("HIGH")
   f:Hide()
   table.insert(UISpecialFrames, "ProfitWindow") -- close with Escape
-  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  f.title:SetPoint("TOP", 0, -5)
-  f.title:SetText("Profit")
+  f.title = ns.SkinWindow(f, "Profit")
 
-  -- Top bar: filter, profession, search.
-  -- A dropdown for one of CONTROLS.
-  local function Tip(frame, text)
-    frame:SetScript("OnEnter", function(self)
+  -- A tooltip; with `hook`, beside the frame's own scripts.
+  local function Tip(frame, text, hook)
+    local set = hook and frame.HookScript or frame.SetScript
+    set(frame, "OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(text, nil, nil, nil, nil, true)
       GameTooltip:Show()
     end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    set(frame, "OnLeave", function() GameTooltip:Hide() end)
   end
+  -- A dim word in an empty box, in place of a label over it. After the box's own scripts are set.
+  local function Hint(box, text)
+    local hint = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", 2, 0)
+    hint:SetText(text)
+    local function Show() hint:SetShown(box:GetText() == "" and not box:HasFocus()) end
+    box:HookScript("OnTextChanged", Show)
+    box:HookScript("OnEditFocusGained", function() hint:Hide() end)
+    box:HookScript("OnEditFocusLost", function() hint:SetShown(box:GetText() == "") end)
+    Show()
+  end
+
+  -- In the title band, from the right: the close button, Options, Filters (folds the filter bar away, and counts
+  -- the filters that aren't as they start) and the search.
+  local options = ns.CreateTab(f, "Options", function() ns.OpenOptions() end)
+  options:SetPoint("TOPRIGHT", -ns.BAND_HEIGHT, 0)
+  Tip(options, "Profit's options: how materials you can make are handled, time per recipe, disenchanting, " ..
+    "the minimap button. Also /prof config.", true)
+  f.filtersButton = ns.CreateTab(f, "Filters (0)", function() -- as wide as with a count
+    ProfitDB.foldFilters = not ProfitDB.foldFilters or nil
+    Update()
+  end)
+  f.filtersButton:SetPoint("RIGHT", options, "LEFT")
+  Tip(f.filtersButton, "Show or hide the filters; hidden ones still apply. The number is how many aren't as they " ..
+    "start: Reset, after them, sets those back.", true)
+  local search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  search:SetSize(160, 20)
+  search:SetPoint("RIGHT", f.filtersButton, "LEFT", -6, 0)
+  search:SetAutoFocus(false)
+  search:SetScript("OnTextChanged", function(self)
+    state.search, state.offset = self:GetText(), 0
+    Update()
+  end)
+  search:SetScript("OnEscapePressed", search.ClearFocus)
+  Hint(search, "Search")
+  f.search = search
+
+  -- The filter bar, under the band: the controls that set what the list shows and counts, by tab (CONTROLS). Update
+  -- shows the tab's and lays them out (Flow), so they're given no place here.
+  local bar = CreateFrame("Frame", nil, f)
+  bar:SetSize(1, 26)
+  bar:SetPoint("TOPLEFT", 12, -ListTop(false))
+  f.filterBar = bar
+  f.listTop = CreateFrame("Frame", nil, f) -- the list's top left corner, which Update puts under the bar
+  f.listTop:SetSize(1, 1)
+  f.listTop:SetPoint("TOPLEFT", 0, -ListTop(true))
   local function ControlDropdown(key, name, width)
     local c = CONTROL[key]
-    local d = CreateDropdown(f, name, width, c.choices, c.get, function(value) c.set(value) Apply() end)
+    local d = CreateDropdown(bar, name, width, c.choices, c.get, function(value) c.set(value) Apply() end)
     if c.tip then Tip(d, c.tip) end
     return d
   end
   f.filterDropdown = ControlDropdown("filter", "ProfitFilterDropdown", 140)
-  f.filterDropdown:SetPoint("TOPLEFT", 12 - f.filterDropdown.inset, -30)
 
-  -- Upgrades' filters, in the filter's place: whose upgrades, a slot (those in the list), the most to pay, and which
-  -- recipes; below the list, the best per slot, the cheapest way and the armor type.
+  -- Upgrades' filters: whose upgrades, a slot (those in the list), the most to pay, which recipes, the best per
+  -- slot, the cheapest way and the armor type.
   f.charDropdown = ControlDropdown("upChar", "ProfitCharDropdown", 120)
-  f.charDropdown:SetPoint("TOPLEFT", 12 - f.charDropdown.inset, -30)
   f.slotDropdown = ControlDropdown("upSlot", "ProfitSlotDropdown", 120)
-  f.slotDropdown:SetPoint("LEFT", f.charDropdown, "RIGHT", 6 - 2 * f.charDropdown.inset, 0)
-  local maxGold = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  local maxGold = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
   maxGold:SetSize(60, 20)
-  maxGold:SetPoint("LEFT", f.slotDropdown, "RIGHT", 14 - f.slotDropdown.inset, 0)
   maxGold:SetAutoFocus(false)
   maxGold:SetMaxLetters(7)
   maxGold:SetText(MaxGoldText())
-  local maxGoldLabel = maxGold:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  maxGoldLabel:SetPoint("BOTTOMLEFT", maxGold, "TOPLEFT", 0, 1)
-  maxGoldLabel:SetText("Max gold")
   -- Empty (or 0) for no limit; "2.5" or "2,5" for 2g 50s.
   maxGold:SetScript("OnEditFocusLost", function(self)
     if SetMaxGoldText(self:GetText()) then state.offset = 0 Apply() end
@@ -1188,18 +1298,14 @@ local function CreateWindow()
   end)
   maxGold:SetScript("OnEnterPressed", maxGold.ClearFocus)
   maxGold:SetScript("OnEscapePressed", maxGold.ClearFocus)
+  Hint(maxGold, "Max gold")
   f.maxGold = maxGold
   f.sourceDropdown = ControlDropdown("upAvailable", "ProfitSourceDropdown", 170)
-  f.sourceDropdown:SetPoint("LEFT", maxGold, "RIGHT", 8 - f.sourceDropdown.inset, 0)
-
   f.bestDropdown = ControlDropdown("upBest", "ProfitBestDropdown", 170)
-  -- after the Options button (14 + 140 + 4, 80 wide), where Crafts' checkboxes start
-  f.bestDropdown:SetPoint("BOTTOMLEFT", 14 + 140 + 4 + 80 + 8 - f.bestDropdown.inset, 34)
-  local function Check(anchor, label, tip, key)
-    local check = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  local function Check(label, tip, key)
+    local check = CreateFrame("CheckButton", nil, bar, "UICheckButtonTemplate")
     check:SetSize(24, 24)
-    check:SetPoint("LEFT", anchor, "RIGHT", 8, 0)
-    check.label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    check.label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- where it ends, for Flow
     check.label:SetPoint("LEFT", check, "RIGHT", 0, 1)
     check.label:SetText(label)
     check:SetScript("OnClick", function(self)
@@ -1209,33 +1315,16 @@ local function CreateWindow()
     Tip(check, tip)
     return check
   end
-  f.cheapest = Check(f.bestDropdown, "Cheapest way", "For an item you can both buy and craft, only the cheaper " ..
+  f.cheapest = Check("Cheapest way", "For an item you can both buy and craft, only the cheaper " ..
     "way. Crafting stays when it gives the crafter skill.", "upCheapest")
-  f.anyArmor = Check(f.cheapest.label, "Any armor type", "Also armor lighter than the wearer's class wears (cloth " ..
+  f.anyArmor = Check("Any armor type", "Also armor lighter than the wearer's class wears (cloth " ..
     "or leather for a paladin), whatever Forever Leveling BiS's Armor type is set to. Characters scored before " ..
     "this existed count only what BiS's setting let through: log in on them once.", "upAnyArmor")
 
   f.professionDropdown = ControlDropdown("profession", "ProfitProfessionDropdown", 140)
-  f.professionDropdown:SetPoint("LEFT", f.filterDropdown, "RIGHT", 6 - 2 * f.filterDropdown.inset, 0)
-
   f.sellDropdown = ControlDropdown("sell", "ProfitSellDropdown", 120)
   f.deSellDropdown = ControlDropdown("deSell", "ProfitDeSellDropdown", 120)
   f.craftDropdown = ControlDropdown("craftMode", "ProfitCraftDropdown", 130)
-  f.sellDropdown:SetPoint("LEFT", f.professionDropdown, "RIGHT", 6 - 2 * f.professionDropdown.inset, 0)
-
-  local search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-  search:SetSize(160, 20)
-  search:SetPoint("LEFT", f.sellDropdown, "RIGHT", 14 - f.sellDropdown.inset, 0)
-  search:SetAutoFocus(false)
-  search:SetScript("OnTextChanged", function(self)
-    state.search, state.offset = self:GetText(), 0
-    Update()
-  end)
-  search:SetScript("OnEscapePressed", search.ClearFocus)
-  local searchLabel = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  searchLabel:SetPoint("BOTTOMLEFT", search, "TOPLEFT", 0, 1)
-  searchLabel:SetText("Search")
-  f.search = search
 
   -- Column headers; click to sort, click again to reverse. Headers are left-aligned (a right-aligned
   -- first header would run into the next one); Update() sets their titles.
@@ -1245,7 +1334,7 @@ local function CreateWindow()
     local header = CreateFrame("Button", nil, f)
     header.col = col
     header:SetSize(col[3], 18)
-    header:SetPoint("TOPLEFT", x, -60)
+    header:SetPoint("TOPLEFT", f.listTop, "TOPLEFT", x, 0)
     -- Its own font string: SetText("") on a button doesn't create one (the star column's title).
     header:SetFontString(header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"))
     header:SetNormalFontObject("GameFontNormalSmall")
@@ -1293,19 +1382,34 @@ local function CreateWindow()
   for i = 1, ROWS do
     local row = CreateFrame("Button", nil, f)
     row:SetSize(LIST_WIDTH, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", 14, -78 - (i - 1) * ROW_HEIGHT)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:SetPoint("TOPLEFT", f.listTop, "TOPLEFT", 14, -18 - (i - 1) * ROW_HEIGHT)
+    local theme = ns.Theme
+    row:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
+    row:GetHighlightTexture():SetVertexColor(theme.hover[1], theme.hover[2], theme.hover[3], theme.hover[4])
+    -- The selected row: tinted, with a bar on its left (DrawRows).
+    row.selection = { ns.Fill(row, "BACKGROUND", theme.selected), ns.Fill(row, "BORDER", theme.accent) }
+    row.selection[1]:SetAllPoints()
+    row.selection[2]:SetPoint("TOPLEFT")
+    row.selection[2]:SetPoint("BOTTOMLEFT")
+    row.selection[2]:SetWidth(2)
     row.cells = {}
     local cx = 0
     for _, col in ipairs(COLUMNS) do
       local cell = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      cell:SetSize(math.max(0, col[3] - 6), ROW_HEIGHT)
+      cell:SetSize(math.max(0, col[3] - 6), ROW_HEIGHT) -- Layout sets its width and place
       cell:SetPoint("LEFT", cx, 0)
       cell:SetJustifyH(col[4])
       cell:SetWordWrap(false)
       row.cells[col[1]] = cell
       cx = cx + col[3]
     end
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(ICON, ICON)
+    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
+    row.icon:SetPoint("RIGHT", row.cells.name, "LEFT", -4, 0)
+    row.chip = ns.Fill(row, "ARTWORK", theme.good) -- behind a gain in the Profit column (SetRow)
+    row.chip:SetPoint("RIGHT", row.cells.profit, "RIGHT", 3, 0)
+    row.chip:SetHeight(ROW_HEIGHT - 6)
     -- Click the star to add or remove a favorite.
     local star = CreateFrame("Button", nil, row)
     star:SetSize(14, 14)
@@ -1377,7 +1481,7 @@ local function CreateWindow()
   local scroll = CreateFrame("Slider", nil, f)
   scroll:SetOrientation("VERTICAL")
   scroll:SetSize(12, ROWS * ROW_HEIGHT)
-  scroll:SetPoint("TOPLEFT", 14 + LIST_WIDTH + 2, -78)
+  scroll:SetPoint("TOPLEFT", f.listTop, "TOPLEFT", 14 + LIST_WIDTH + 2, -18)
   scroll:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
   scroll:GetThumbTexture():SetSize(18, 24)
   scroll:SetValueStep(1)
@@ -1395,15 +1499,26 @@ local function CreateWindow()
     scroll:SetValue(math.max(low, math.min(high, state.offset - delta * 3)))
   end)
 
-  -- Detail pane: scrolls when a breakdown is longer than the pane. The scroll bar sits in the
-  -- 22px to the right of the text, and hides when everything fits.
+  -- The details' card, right of the list: the selected row's icon and name (ShowDetail), its details, and its
+  -- buttons at the bottom. The details scroll when they're longer than their pane; the scroll bar sits in the 22px
+  -- to the right of the text, and hides when everything fits.
+  f.card = ns.Card(f)
+  f.card:SetPoint("TOPLEFT", f.listTop, "TOPLEFT", 14 + LIST_WIDTH + 16, 0)
+  f.card:SetPoint("BOTTOMRIGHT", -10, 36)
+  f.detailIcon = f:CreateTexture(nil, "ARTWORK")
+  f.detailIcon:SetSize(32, 32)
+  f.detailIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
+  f.detailTitle = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.detailTitle:SetPoint("LEFT", f.detailIcon, "RIGHT", 8, 0)
+  f.detailTitle:SetJustifyH("LEFT")
   local detailScroll = CreateFrame("ScrollFrame", "ProfitDetailScroll", f, "UIPanelScrollFrameTemplate")
-  detailScroll:SetPoint("TOPLEFT", 14 + LIST_WIDTH + 24, -60)
-  detailScroll:SetPoint("BOTTOMRIGHT", -36, 66)
+  detailScroll:SetPoint("TOPLEFT", f.card, "TOPLEFT", 8, -8)
+  detailScroll:SetPoint("BOTTOMRIGHT", -36, 70)
   detailScroll.scrollBarHideable = true
   local detailChild = CreateFrame("Frame", nil, detailScroll)
   detailChild:SetSize(330 - 38 - 36, 1) -- the window's width beyond the list, less the margins
   detailScroll:SetScrollChild(detailChild)
+  f.detailTitle:SetWidth(detailChild:GetWidth() - 40) -- the text's width, less the icon
   local detail = detailChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   detail:SetPoint("TOPLEFT")
   detail:SetWidth(detailChild:GetWidth())
@@ -1414,7 +1529,7 @@ local function CreateWindow()
 
   local favorite = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   favorite:SetSize(100, 22)
-  favorite:SetPoint("BOTTOMLEFT", 14 + LIST_WIDTH + 24, 36)
+  favorite:SetPoint("BOTTOMLEFT", f.card, "BOTTOMLEFT", 8, 6)
   favorite:SetScript("OnClick", function()
     ns.ToggleFavorite(state.selected)
     Update()
@@ -1426,14 +1541,12 @@ local function CreateWindow()
   shopping:SetSize(130, 22)
   shopping:SetPoint("LEFT", favorite, "RIGHT", 4, 0)
   shopping:SetText("Shopping list")
-  -- The batch, in the top bar since it sets the whole list (batch columns, Gold/h, Time): a number of
+  -- The batch, in the filter bar since it sets the whole list (batch columns, Gold/h, Time): a number of
   -- crafts, or gold to spend or earn (BATCH_MODES).
-  local crafts = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  local crafts = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
   f.crafts = crafts -- Apply sets its text
   f.batchDropdown = ControlDropdown("batch", "ProfitBatchDropdown", 130)
-  f.batchDropdown:SetPoint("LEFT", search, "RIGHT", 12 - f.batchDropdown.inset, 0)
   crafts:SetSize(50, 20)
-  crafts:SetPoint("LEFT", f.batchDropdown, "RIGHT", 10 - f.batchDropdown.inset, 0)
   crafts:SetAutoFocus(false)
   crafts:SetMaxLetters(6)
   crafts:SetText(BatchText())
@@ -1484,80 +1597,30 @@ local function CreateWindow()
     "than a full scan; searching in Auctionator meanwhile skips a material.")
   f.scanButton = scanButton
 
-  local profitable = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  profitable:SetSize(24, 24)
-  profitable:SetPoint("BOTTOMLEFT", 14 + 140 + 4 + 80 + 8, 35)
-  local profitableLabel = profitable:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  profitableLabel:SetPoint("LEFT", profitable, "RIGHT", 0, 1)
-  profitableLabel:SetText("Profitable only")
-  profitable.label = profitableLabel -- where it ends, for Flow
-  profitable:SetScript("OnClick", function(self)
-    state.profitable, state.offset = self:GetChecked() and true or false, 0
-    Update()
-  end)
-  Tip(profitable, "Only recipes that make a profit, with a batch the auctions in your last scan have the " ..
-    "materials for.")
-  f.profitable = profitable
+  f.profitable = Check("Profitable only", "Only recipes that make a profit, with a batch the auctions in your last " ..
+    "scan have the materials for.", "profitable")
+  f.skillUps = Check("Skill-ups only", "Only recipes that can still give a skill point (orange, yellow or green) to " ..
+    "whoever crafts them: you, or with Known by my characters, the character in Skill. With Profitable only, the " ..
+    "ones that pay to level.", "skillUps")
+  f.confident = Check("Confident only", string.format("Only recipes with a Confidence (Conf) of %d or more: likely " ..
+    "enough to sell that the profit is worth the risk of it not selling.", CONFIDENT), "confident")
+  f.deSure = Check("One result only", "Only crafts that disenchant into the same material every time, or all but 1 " ..
+    "in 100: mostly blue and epic gear. Green gear gives dust, an essence or a shard by chance, so its value is an " ..
+    "average.", "deSure")
 
-  local skillUps = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  skillUps:SetSize(24, 24)
-  skillUps:SetPoint("LEFT", profitableLabel, "RIGHT", 8, -1)
-  local skillUpsLabel = skillUps:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  skillUpsLabel:SetPoint("LEFT", skillUps, "RIGHT", 0, 1)
-  skillUpsLabel:SetText("Skill-ups only")
-  skillUps.label = skillUpsLabel
-  skillUps:SetScript("OnClick", function(self)
-    state.skillUps, state.offset = self:GetChecked() and true or false, 0
-    Update()
+  -- Sets the bar's filters back to what they start as (ChangedFilters); Update shows it when one isn't.
+  local reset = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+  reset:SetSize(60, 22)
+  reset:SetText("Reset")
+  reset:SetScript("OnClick", function()
+    for _ = 1, 2 do -- twice: the Filter set back shows the filters Disenchant from AH hides
+      for _, c in ipairs(ChangedFilters()) do c.set(c.default) end
+      Apply()
+    end
   end)
-  Tip(skillUps, "Only recipes that can still give a skill point (orange, yellow or green) to whoever crafts them: " ..
-    "you, or with Known by my characters, the character in Skill. With Profitable only, the ones that pay to level.")
-  f.skillUps = skillUps
-
-  local confident = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  confident:SetSize(24, 24)
-  confident:SetPoint("LEFT", skillUpsLabel, "RIGHT", 8, -1)
-  local confidentLabel = confident:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  confidentLabel:SetPoint("LEFT", confident, "RIGHT", 0, 1)
-  confidentLabel:SetText("Confident only")
-  confident.label = confidentLabel
-  confident:SetScript("OnClick", function(self)
-    state.confident, state.offset = self:GetChecked() and true or false, 0
-    Update()
-  end)
-  Tip(confident, string.format("Only recipes with a Confidence (Conf) of %d or more: likely enough to sell that " ..
-    "the profit is worth the risk of it not selling.", CONFIDENT))
-  f.confident = confident
-
-  local deSure = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-  deSure:SetSize(24, 24)
-  deSure:SetPoint("LEFT", confidentLabel, "RIGHT", 8, -1)
-  local deSureLabel = deSure:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  deSureLabel:SetPoint("LEFT", deSure, "RIGHT", 0, 1)
-  deSureLabel:SetText("One result only")
-  deSure.label = deSureLabel
-  deSure:SetScript("OnClick", function(self)
-    state.deSure, state.offset = self:GetChecked() and true or false, 0
-    Update()
-  end)
-  Tip(deSure, "Only crafts that disenchant into the same material every time, or all but 1 in 100: mostly blue " ..
-    "and epic gear. Green gear gives dust, an essence or a shard by chance, so its value is an average.")
-  f.deSure = deSure
-
-  local options = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  options:SetSize(80, 22)
-  options:SetPoint("BOTTOMLEFT", 14 + 140 + 4, 36)
-  options:SetText("Options")
-  options:SetScript("OnClick", function() ns.OpenOptions() end)
-  f.optionsButton = options
-  -- Where the two bars of controls start (Flow lays them out in Update), and the frames of each control that
-  -- Options can hide (ns.WindowControls).
-  f.topBar = CreateFrame("Frame", nil, f)
-  f.topBar:SetSize(1, f.filterDropdown:GetHeight() > 0 and f.filterDropdown:GetHeight() or 26)
-  f.topBar:SetPoint("TOPLEFT", 12, -30)
-  f.bottomBar = CreateFrame("Frame", nil, f)
-  f.bottomBar:SetSize(1, 22)
-  f.bottomBar:SetPoint("BOTTOMLEFT", 14, 36)
+  Tip(reset, "Set the filters back to how they start. Sell, Batch, Craft materials and the search stay.")
+  f.reset = reset
+  -- The frames of each control that Options can hide (ns.WindowControls).
   f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown }, deSell = { f.deSellDropdown },
     craftMode = { f.craftDropdown },
     batch = { f.batchDropdown, f.crafts }, search = { f.search }, scan = { f.scanButton },
@@ -1565,45 +1628,20 @@ local function CreateWindow()
     upChar = { f.charDropdown },
     upSlot = { f.slotDropdown }, upMaxGold = { f.maxGold }, upAvailable = { f.sourceDropdown },
     upBest = { f.bestDropdown }, upCheapest = { f.cheapest }, upAnyArmor = { f.anyArmor } }
-  Tip(options, "Profit's options: how materials you can make are handled, time per recipe, disenchanting, " ..
-    "the minimap button. Also /prof config.")
 
   f.measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- for ColumnWidths
   f.measure:SetAlpha(0) -- invisible but laid out, so its width can be measured
 
-  -- Tabs (TABS) under the window; Update shows those that apply and lays them out. PanelTabButtonTemplate where
-  -- the client has it, else the Classic character frame's. If neither works the window goes without tabs, and
-  -- Disenchant and Upgrades with them.
+  -- Tabs (TABS) in the title band; Update shows those that apply and lays them out.
   f.tabs = {}
-  do
-    local ok, err = pcall(function()
-      local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
-        and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
-      f.tabGap = template == "PanelTabButtonTemplate" and 3 or -15
-      for i, t in ipairs(TABS) do
-        local tab = CreateFrame("Button", "ProfitWindowTab" .. i, f, template)
-        tab:Hide()
-        f.tabs[i] = tab
-        tab:SetID(i)
-        tab:SetText(t[2])
-        if i == 1 then
-          tab:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
-        else
-          tab:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", template == "PanelTabButtonTemplate" and 3 or -15, 0)
-        end
-        tab:SetScript("OnClick", function() SelectTab(t[1]) end)
-      end
-      if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(f, #TABS) end
+  for i, t in ipairs(TABS) do
+    f.tabs[i] = ns.CreateTab(f, t[2], function() SelectTab(t[1]) end)
+    f.tabs[i]:Hide()
+  end
+  if ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
+    ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
+      if UpgradesTab() then ns.Refresh() end
     end)
-    if not ok then
-      for _, tab in ipairs(f.tabs) do tab:Hide() end
-      f.tabs = {}
-      print("|cffffd100Profit:|r couldn't create the window's tabs, so Disenchant, Upgrades and Flow are off: " .. tostring(err))
-    elseif ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
-      ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
-        if UpgradesTab() then ns.Refresh() end
-      end)
-    end
   end
 
   f.status = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -1614,6 +1652,18 @@ local function CreateWindow()
   f:SetScript("OnShow", Update)
   window = f
   ShowDetail(nil)
+end
+
+-- How big the window is drawn: ProfitDB.scale, 70 to 150 (%).
+function ns.WindowScale() return math.max(70, math.min(150, ProfitDB.scale or 100)) / 100 end
+function ns.ApplyScale()
+  if not window then return end
+  local old, left, top = window:GetScale(), window:GetLeft(), window:GetTop()
+  window:SetScale(ns.WindowScale())
+  if not left then return end -- not drawn yet
+  local ratio = old / window:GetScale() -- its top left corner stays where it is, whatever it was held by
+  window:ClearAllPoints()
+  window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * ratio, top * ratio)
 end
 
 function ns.ToggleWindow()
@@ -1638,13 +1688,13 @@ end
 local textWindow
 function ns.ShowText(titleText, helpText, text)
   if not textWindow then
-    local f = CreateFrame("Frame", "ProfitTextWindow", UIParent, "BasicFrameTemplateWithInset")
+    local f = CreateFrame("Frame", "ProfitTextWindow", UIParent)
     f:SetSize(520, 320)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
+    f:EnableMouse(true) -- clicks don't go through it
     table.insert(UISpecialFrames, "ProfitTextWindow")
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.title:SetPoint("TOP", 0, -5)
+    f.title = ns.SkinWindow(f, "")
     f.help = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.help:SetPoint("TOPLEFT", 14, -32)
     f.help:SetPoint("TOPRIGHT", -14, -32)

@@ -23,6 +23,7 @@ Path.lua
 Record.lua
 Known.lua
 Flow.lua
+Theme.lua
 UI.lua
 Tooltip.lua
 Changelog.lua

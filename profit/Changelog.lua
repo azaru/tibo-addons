@@ -88,7 +88,7 @@ local function Text(entries)
 end
 
 local function Create()
-  local f = CreateFrame("Frame", "ProfitChangelogWindow", UIParent, "BasicFrameTemplateWithInset")
+  local f = CreateFrame("Frame", "ProfitChangelogWindow", UIParent)
   f:SetSize(420, 300)
   f:SetPoint("CENTER")
   f:SetFrameStrata("DIALOG")
@@ -98,9 +98,7 @@ local function Create()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   table.insert(UISpecialFrames, "ProfitChangelogWindow") -- close with Escape
-  local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  title:SetPoint("TOP", 0, -5)
-  title:SetText("Profit: what's new")
+  ns.SkinWindow(f, "Profit: what's new")
 
   local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 14, -32)

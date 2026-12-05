@@ -24,7 +24,11 @@ the data pipeline and the recording workflow.
 - `Flow.lua`: the flow ledger (`ns.Flow`, the Flow tab): what each sale really made, first in, first out, replayed
   from those events and a ledger addon's purchases and sales (`ns.FlowSources`; Journalator, through
   `ns.JournalatorLog` in Core.lua), and a row's details (`ns.FlowLines`).
-- `UI.lua`: the `/prof` window (dropdowns, sortable columns, detail pane; the "Disenchant from AH"
+- `Theme.lua`: Profit's own look, flat fills with 1px edges in place of the game's window art: the colors
+  (`ns.Theme`), a flat texture (`ns.Fill`), a window's fill and title band (`ns.SkinWindow`), the band's tabs
+  and switches (`ns.CreateTab`) and a card inside a window (`ns.Card`, the details'). Every Profit window uses it; their buttons, boxes and dropdowns are still the game's.
+- `UI.lua`: the `/prof` window (its size from `ProfitDB.scale`; the search, Filters and Options in its title band; the filter
+  bar under it, which Filters folds, `ProfitDB.foldFilters`, and whose Reset sets back the controls marked `reset`; dropdowns, sortable columns, detail pane; the "Disenchant from AH"
   filter lists items from `ns.DisenchantDeals` instead of recipes; the Upgrades tab, shown with Forever
   Leveling BiS, lists `ns.Upgrades`: buying or crafting each upgrade, each character's gains scored at its login),
   the copyable text window, and the Create All time at the bottom of the

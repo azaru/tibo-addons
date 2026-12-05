@@ -36,7 +36,7 @@ for f in LibDBIcon-1.0.lua lib.xml; do curl -so Libs/LibDBIcon-1.0/$f $W/libdbic
 Run an Auctionator scan, then `/prof` (or click the minimap button). Settings are in the options window: the
 window's **Options** button, a right-click on the minimap button, or Options > AddOns > Profit. Besides what's
 named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
-days) and your Master Chef and Bartering ranks, and forget the saved auctions. The slash commands are in
+days), your Master Chef and Bartering ranks and the window's size, and forget the saved auctions. The slash commands are in
 [COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and Profit has read your professions (open each one's window once), the window says
@@ -73,6 +73,8 @@ which step is missing. Point at a column's title or a dropdown for what it means
   - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
     that character's skill).
   - **Confident only** keeps a Conf of 7 or more.
+- **Filters**, in the title bar, hides the filters (they still apply) or shows them again. Its number says how
+  many aren't as they start, and **Reset** sets those back; Sell, Batch, Craft materials and the search stay.
 - **Craft materials:**
   - **Cheapest:** make what you can when that's cheaper.
   - **Best gold/h:** make it only when that gives more gold per hour.

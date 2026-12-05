@@ -26,6 +26,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **Sell:** the auction house (after the cut), a vendor, whichever pays more, or **Safe** (AHledger): the auction house only for items that sell fast, at no more than their usual price, and the vendor otherwise.
 *   **Batch:** a number of crafts, the gold you want to spend, the profit you want to make, or **Best batch**: where to stop buying, before the materials get dearer, the margin gets thin, your gold runs out or (AHledger) you make more than sells in a few days.
 *   **Profitable only**, **Skill-ups only** and **Confident only** (a Confidence of 7 or more). The first two together show what levels a profession at a profit.
+*   **Filters**, in the title bar, hides the filters or shows them again; its number says how many you've changed, and **Reset** sets those back.
 *   **Shopping list** fills an Auctionator shopping list with the batch's materials, less what you already hold.
 *   **Scan materials** searches the auction house for each material of the listed recipes.
 
@@ -41,7 +42,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **All your characters:** what your other characters on the realm can craft, and the materials each one holds in bags and bank, so the details say what you already have and shopping lists leave it out.
 *   **Skill color** at your skill. Grey recipes are listed too: they can still be profitable.
 *   **Where to learn it:** the trainer (with the skill needed and the cost), the pattern (with its vendor or auction price), the drop or the quest. SkillUp Forever fills in what Profit hasn't recorded.
-*   **Options** (`/prof config`, right-click the minimap button, or Options > AddOns > Profit): which columns, details and filters the window shows, the Stock colors, what counts as an inflated price, your Master Chef and Bartering ranks (Legacy perks), tooltips and the minimap button. The window remembers its filters, sort and batch for each character.
+*   **Options** (`/prof config`, right-click the minimap button, or Options > AddOns > Profit): which columns, details and filters the window shows, the Stock colors, what counts as an inflated price, your Master Chef and Bartering ranks (Legacy perks), tooltips, the window's size and the minimap button. The window remembers its filters, sort and batch for each character.
 
 ## Other tabs
 

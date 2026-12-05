@@ -44,7 +44,7 @@ local function RegisterLink()
 end
 
 local function Create()
-  local window = CreateFrame("Frame", "ProfitOptionsPanel", UIParent, "BasicFrameTemplateWithInset")
+  local window = CreateFrame("Frame", "ProfitOptionsPanel", UIParent)
   window:SetSize(850, 796)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
@@ -56,7 +56,8 @@ local function Create()
   window:SetClampedToScreen(true)
   window:Hide()
   table.insert(UISpecialFrames, "ProfitOptionsPanel")
-  -- Three pages, switched by the tabs under the window: General (p), Columns & details (layout) and Filters.
+  local bandTitle = ns.SkinWindow(window, "Profit: options")
+  -- Three pages, switched by the tabs in the title band: General (p), Columns & details (layout) and Filters.
   local p = CreateFrame("Frame", nil, window)
   p:SetAllPoints()
 
@@ -372,6 +373,27 @@ local function Create()
   Check("Minimap button", "On all your characters.", ns.MinimapButtonShown, function(on)
     if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
   end)
+  Text(p, "GameFontHighlight", "Window size, %", 44)
+  Help("How big Profit's window is drawn, from 70 to 150. On all your characters.")
+  local scale = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+  scale:SetSize(40, 20)
+  scale:SetPoint("TOPLEFT", 306, y + 2)
+  scale:SetAutoFocus(false)
+  scale:SetMaxLetters(3)
+  local function ScaleText() scale:SetText(tostring(ProfitDB.scale or 100)) end
+  scale:SetScript("OnEditFocusLost", function(self)
+    local value = tonumber(self:GetText())
+    if value then
+      value = math.max(70, math.min(150, math.floor(value)))
+      ProfitDB.scale = value ~= 100 and value or nil
+      ns.ApplyScale()
+    end
+    ScaleText()
+  end)
+  scale:SetScript("OnEnterPressed", scale.ClearFocus)
+  scale:SetScript("OnEscapePressed", scale.ClearFocus)
+  table.insert(refreshers, ScaleText)
+  Step()
   y = y - 8
 
   -- Other addons, in a column on the right: each can be switched off while installed (ns.Uses).
@@ -545,31 +567,18 @@ local function Create()
     ns.Refresh()
   end)
 
-  -- The tabs, as the Profit window's: PanelTabButtonTemplate where the client has it, else the Classic one.
-  local template = C_XMLUtil and C_XMLUtil.GetTemplateInfo and C_XMLUtil.GetTemplateInfo("PanelTabButtonTemplate")
-    and "PanelTabButtonTemplate" or "CharacterFrameTabButtonTemplate"
+  -- The pages' tabs, in the title band.
   local pages, tabs = { p, layout, filters }, {}
   for i, name in ipairs({ "General", "Columns & details", "Filters" }) do
-    local ok, tab = pcall(CreateFrame, "Button", "ProfitOptionsPanelTab" .. i, window, template)
-    if not ok then break end
-    tab:SetID(i)
-    tab:SetText(name)
-    if i == 1 then
-      tab:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 11, 2)
-    else
-      tab:SetPoint("LEFT", tabs[i - 1], "RIGHT", template == "PanelTabButtonTemplate" and 3 or -15, 0)
-    end
-    if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 0) end
-    tab:SetScript("OnClick", function()
-      for k, page in ipairs(pages) do page:SetShown(k == i) end
-      if PanelTemplates_SetTab then PanelTemplates_SetTab(window, i) end
+    tabs[i] = ns.CreateTab(window, name, function()
+      for k, page in ipairs(pages) do
+        page:SetShown(k == i)
+        tabs[k]:SetSelected(k == i)
+      end
     end)
-    tabs[i] = tab
+    tabs[i]:SetPoint("LEFT", tabs[i - 1] or bandTitle, "RIGHT", i == 1 and 10 or 0, 0)
   end
-  if #tabs == 3 and PanelTemplates_SetNumTabs then
-    PanelTemplates_SetNumTabs(window, 3)
-    PanelTemplates_SetTab(window, 1)
-  end
+  tabs[1]:SetSelected(true)
 
   window:SetScript("OnShow", function() for _, refresh in ipairs(refreshers) do refresh() end end)
   panel = window
