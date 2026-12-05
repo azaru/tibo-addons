@@ -167,7 +167,9 @@ local function Info(item)
   local data = itemID and Data().Items[itemID]
   if not data then return nil end
   local _, _, _, equipLoc, icon, class = Instant(itemID)
-  local link = string.format("|cffffffff|Hitem:%d::::::::::::|h[%s]|h|r", itemID, data.n)
+  -- The link keeps an item string's bonus IDs (a random suffix), as the game's does.
+  local itemString = type(item) == "string" and item:match("item:[%d:]+") or string.format("item:%d::::::::::::", itemID)
+  local link = string.format("|cffffffff|H%s|h[%s]|h|r", itemString, data.n)
   return data.n, link, data.q, 20 + itemID % 30, 1, "", "", 20, equipLoc, icon, data.v, class, 0,
     itemID % 4 == 0 and 1 or 2
 end
@@ -211,13 +213,18 @@ Auctionator = {
   } },
   Config = { Options = { AUCTION_DURATION = "duration" }, Get = function() return 24 end },
   SavedState = { TimeOfLastGetAllScan = NOW - 86400 },
+  -- As Auctionator's (Source/Database/Mixin.lua): an entry's lowest price is `m`, its age the days since the last
+  -- day in `h` (today is day 300).
   Database = {
     db = db,
-    GetPrice = function(_, key)
-      local id = tonumber(key:match("^gr:(%d+):"))
-      return id and Price(id) and math.floor(Price(id) * (#key % 3 + 2) / 2)
+    GetPrice = function(self, key) return self.db[key] and self.db[key].m end,
+    GetPriceAge = function(self, key)
+      local last
+      for day in pairs(self.db[key] and self.db[key].h or {}) do
+        if not last or tonumber(day) > last then last = tonumber(day) end
+      end
+      return last and 300 - last
     end,
-    GetPriceAge = function(_, key) return #key % 2 end,
   },
   EventBus = { Register = function(_, listener, events)
     for _, event in ipairs(events) do table.insert(S.bus, { event = event, listener = listener }) end
@@ -231,7 +238,10 @@ Auctionator = {
       C_Timer.After(1, function() S.Answer(itemKey.itemID) end)
     end },
   Constants = { CommodityResultsSorts = { { sortOrder = 0, reverseSort = false } } },
-  Utilities = { SuffixBonusIDs = { [1101] = 1, [1102] = 2, [1103] = 2 }, SuffixLabels = { "of the Bear", "of Stamina" } },
+  -- Its Forever suffix tables (Data_Forever/Suffixes.lua): bonus ID -> index, one to one, and index -> the name's
+  -- ending, where two indexes can share one ("of Intellect" twice there, "of Stamina" here).
+  Utilities = { SuffixBonusIDs = { [1101] = 1, [1102] = 2, [1103] = 3 },
+    SuffixLabels = { "of the Bear", "of Stamina", "of Stamina" } },
 }
 -- Sends an Auctionator event to Profit's listeners.
 function S.Bus(event, ...)
@@ -309,7 +319,7 @@ ForeverLevelingBiS_API = {
     local itemID = ItemID(item)
     if not (itemID and Gear()[itemID]) then return nil end
     local gain = (itemID % 23) / 4 - 2
-    local bonus = type(item) == "string" and tonumber(item:match(":1:(%d+)$"))
+    local bonus = type(item) == "string" and tonumber(item:match("::1:(%d+)")) -- an item string's or a link's
     if bonus then gain = gain + bonus % 5 / 10 end
     if ForeverLevelingBiSDB.classArmorOnly and itemID % 7 == 0 then return nil end -- lighter armor
     return gain > 0 and gain or nil, false
@@ -389,10 +399,16 @@ function S.Setup(ns)
       for i = 1, #r, 2 do db[tostring(r[i])] = { a = { ["299"] = 5, ["300"] = 10 + r[i] % 50 } } end
     end
   end
-  for _, itemID in ipairs({ gearIDs[40], gearIDs[80] }) do
-    db["gr:" .. itemID .. ":of the Bear"] = { a = { ["300"] = 1 } }
-    db["gr:" .. itemID .. ":of Stamina"] = { a = { ["300"] = 1 } }
+  -- Suffixes, keyed as Auctionator keeps them on Forever: "gr:<item ID>:<index>" (index: SuffixBonusIDs'), with the
+  -- "suffixes" flag its database gets then. { item, index, last day seen }: one seen yesterday, the rest today.
+  db.suffixes = true
+  for _, s in ipairs({ { gearIDs[40], 1, 300 }, { gearIDs[40], 2, 299 }, { gearIDs[80], 2, 300 }, { gearIDs[80], 3, 300 },
+    { gearIDs[31], 3, 300 } }) do
+    local price = math.floor((Price(s[1]) or 1000) * (s[2] + 2) / 2)
+    db["gr:" .. s[1] .. ":" .. s[2]] = { m = price, h = { [tostring(s[3])] = price }, a = { [tostring(s[3])] = 1 } }
   end
+  -- A gain an older Profit saved under a suffix's label, which it keys by bonus ID now.
+  altGains[gearIDs[40] .. ":of the Bear"] = { 3, false }
   -- The flow ledger: crafts of the first known Tailoring recipes, bought materials, sales and a disenchant.
   local log = ProfitDB.flow["Testrealm-Alliance"]
   local t = NOW - 9 * 86400

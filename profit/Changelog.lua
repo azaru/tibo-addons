@@ -5,6 +5,11 @@ local addonName, ns = ...
 -- skips the popup and just records it.
 
 ns.Changelog = {
+  { "0.3.5", {
+    "Upgrades: random suffixes that share a name (such as the two \"of Intellect\") are now " ..
+      "scored and priced each on its own, instead of one standing in for both. A character's upgrades are " ..
+      "scored again when it next logs in.",
+  } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
       "cheapest recipe you know, or the cheapest of any (marked \"not known\") if you know none. " ..
