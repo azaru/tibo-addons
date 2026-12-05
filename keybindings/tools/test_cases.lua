@@ -696,6 +696,52 @@ do
     db.overrides, db.macros, db.talentSet, db.talentSets = savedOverrides, savedMacros, savedSet, savedSets
 end
 
+-- The minimap button (TiboKit's): the saved place and setting, the clicks,
+-- the tooltip and the drag, against a stand-in minimap 140 wide centred on
+-- (500, 300).
+do
+    local saved, savedCursor, savedTip = RoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine
+    RoleBindDB.minimap = { shown = true, angle = 0 }
+    Minimap = CreateFrame("Frame", "Minimap")
+    Minimap:SetSize(140, 140)
+    Minimap.GetEffectiveScale = function() return 2 end
+    Minimap.GetCenter = function() return 500, 300 end
+    ns.UpdateMinimapButton()
+    local button = RoleBindMinimapButton
+    Check(button and button:IsShown() and button._parent == Minimap, "no minimap button")
+    if button then
+        local point = button._points[1]
+        Check(point and point.rel == Minimap and point.x == 75 and point.y == 0, "the minimap button is not at its saved angle")
+        local textures = 0
+        for _, w in ipairs(all) do
+            textures = textures + ((w._kind == "Texture" and w._parent == button) and 1 or 0)
+        end
+        Check(textures == 3, "the minimap button has " .. textures .. " textures")
+        local lines = {}
+        GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+        button._scripts.OnEnter(button)
+        Check(lines[1] == "RoleBind" and lines[4] == ns.L["Drag: move around the minimap"], "the minimap tooltip")
+        -- Dragged to straight above the centre (the cursor is in screen pixels, twice the minimap's scale).
+        GetCursorPosition = function() return 1000, 800 end
+        button._scripts.OnDragStart(button)
+        button._scripts.OnUpdate(button, 0.1)
+        button._scripts.OnDragStop(button)
+        point = button._points[1]
+        Check(math.abs(RoleBindDB.minimap.angle - 90) < 1e-9 and math.abs(point.x) < 1e-9 and math.abs(point.y - 75) < 1e-9,
+            "the drag did not move the button to 90 degrees")
+        Check(button._scripts.OnUpdate == nil, "the drag did not stop")
+        local hud = RoleBindCharDB.hud.shown
+        button._scripts.OnClick(button, "RightButton")
+        Check(RoleBindCharDB.hud.shown == not hud, "right-click did not toggle the overlay")
+        ns.ToggleHUD()
+        Check(ns.ToggleMinimapButton() == false and not button:IsShown() and RoleBindDB.minimap.shown == false,
+            "the minimap button was not hidden")
+        ns.ToggleMinimapButton()
+        Check(button:IsShown() and RoleBindMinimapButton == button, "the minimap button did not come back as the same frame")
+    end
+    RoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine, Minimap = saved, savedCursor, savedTip, nil
+end
+
 -- The highlight marks (ns.Glow, Integrations.lua), with a stand-in for
 -- LibCustomGlow-1.0: the same calls as before, and the plain ring for good
 -- after the first failure, reported once.
