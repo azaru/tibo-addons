@@ -4,7 +4,7 @@ local addonName, ns = ...
 -- crafting items a recipe makes. With Shift held, what it disenchants into, the craft's reagents and
 -- its profit. Turned off with /prof tooltip (ProfitDB.tooltip = false).
 
-local GOLD, WHITE, GREY = { 1, 0.82, 0 }, { 1, 1, 1 }, { 0.8, 0.8, 0.8 }
+local GOLD, WHITE, GREY = TiboKit.C_GOLD, TiboKit.C_TEXT, TiboKit.C_MUTED
 
 local function Line(tooltip, left, right, l, r)
   tooltip:AddDoubleLine(left, right, l[1], l[2], l[3], r[1], r[2], r[3])

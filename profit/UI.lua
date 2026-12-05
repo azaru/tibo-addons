@@ -6,6 +6,8 @@ local addonName, ns = ...
 -- The Profit window (/prof): a sortable, filterable list of recipes with a detail pane,
 -- and the export window (/prof export). Drawn with TiboKit's window, header and controls.
 local Kit = TiboKit
+local MUTED = string.format("|cff%02x%02x%02x", math.floor(Kit.C_MUTED[1] * 255 + 0.5),
+  math.floor(Kit.C_MUTED[2] * 255 + 0.5), math.floor(Kit.C_MUTED[3] * 255 + 0.5)) -- the kit's grey, in text
 
 local ROWS, ROW_HEIGHT = 18, 22
 local ICON = ROW_HEIGHT - 4 -- a row's icon, left of its name
@@ -280,7 +282,7 @@ local function HeaderTip(header)
     return
   end
   header.tipTitle = title
-  header.tipText = (tip and (tip .. "\n") or "") .. "|cffb3b3b3Click to sort." .. (col.batch and (" Right-click to show " ..
+  header.tipText = (tip and (tip .. "\n") or "") .. MUTED .. "Click to sort." .. (col.batch and (" Right-click to show " ..
     "it " .. (Each(col[1]) and "for the whole batch." or "per craft.")) or "") .. "|r"
 end
 

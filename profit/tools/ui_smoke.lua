@@ -122,18 +122,10 @@ X.ClearFocus = function(s)
   Script(s, "OnEditFocusLost")
 end
 X.GetNumLetters = function(s) return #(s._text or "") end
-
--- No game templates: they are what the kit replaces. LEGACY=1 runs against Profit as it was before, with stubs of
--- the game's old dropdown menu.
-local LEGACY = os.getenv("LEGACY") == "1"
-if LEGACY then
-  for _, name in ipairs({ "UIDropDownMenu_SetWidth", "UIDropDownMenu_Initialize", "UIDropDownMenu_SetText",
-    "UIDropDownMenu_AddButton" }) do _G[name] = function() end end
-  UIDropDownMenu_CreateInfo = function() return {} end
-  S.OnCreate = function(w)
-    if w._template == "UICheckButtonTemplate" then w._kind = "CheckButton" end
-    if w._template == "InputBoxTemplate" then w._kind = "EditBox" end
-  end
+-- Methods the kit's widgets (and ns.CreateDropdown) carry themselves: one reaching the mock is called on a widget
+-- that hasn't it, such as a tab left with the old SetSelected.
+for _, name in ipairs({ "SetSelected", "SetOn", "SetLabel", "Fit", "Commit", "Refresh" }) do
+  X[name] = function(s) error(string.format("%s on a %s the kit didn't make with it", name, s._kind), 2) end
 end
 
 -- Load, as the game does: the kit, then Profit and its saved data, then the login. ------------------------------
@@ -253,11 +245,9 @@ Exercise("changelog again", { ProfitChangelogWindow })
 Exercise("everything shown", nil)
 Run("timers", S.Drain)
 
--- No widget from a game template.
-if not LEGACY then
-  for _, w in ipairs(S.all) do
-    if w._template then Fail("template", (w._name or w._kind) .. " is made from " .. w._template) end
-  end
+-- No widget from a game template: they are what the kit replaces.
+for _, w in ipairs(S.all) do
+  if w._template then Fail("template", (w._name or w._kind) .. " is made from " .. w._template) end
 end
 
 local count = 0
