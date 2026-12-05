@@ -19,7 +19,8 @@ local Settings = {}
 ns.Settings = Settings
 
 local Core, W, View = ns.Core, ns.W, ns.View
-local C = W.C
+local Kit = TiboKit
+local C_EMPTY = Kit.C_EMPTY
 
 local WIDTH, PAD = 300, 12
 local INNER = WIDTH - 2 * PAD - 10 -- the sections' width (the scroll bar takes 10)
@@ -37,20 +38,19 @@ end
 ---------------------------------------------------------------- building blocks
 
 local function Section(key, title)
-    local box = W.Panel("Frame", nil, panel.scroll.content, C.box)
-    box:SetWidth(INNER)
+    local box = Kit.Card(panel.scroll.content, INNER, HEAD)
     local head = CreateFrame("Button", nil, box)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD)
-    local band = W.Fill(head, "BACKGROUND", { 1, 1, 1 }, 0.05)
+    local band = W.Fill(head, "BACKGROUND", Kit.C_WHITE, 0.05)
     band:SetAllPoints()
     W.Highlight(head)
     local text = W.Text(head, "body")
     text:SetPoint("LEFT", 8, 0)
     local sign = W.Text(head, "header")
     sign:SetPoint("RIGHT", -10, 0)
-    sign:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
+    sign:SetTextColor(Kit.C_MUTED[1], Kit.C_MUTED[2], Kit.C_MUTED[3])
     local body = CreateFrame("Frame", nil, box)
     body:SetPoint("TOPLEFT", 0, -HEAD)
     body:SetPoint("TOPRIGHT", 0, -HEAD)
@@ -87,14 +87,15 @@ local function Switch(key, label, tip, opts)
         set(on)
         Apply(opts.display)
     end)
+    W.Tip(row, label, tip)
     if opts.label then
         local Update = row.Update
         function row:Update()
             row.label:SetText(opts.label() or "")
+            W.Tip(row, opts.label(), tip)
             Update(row)
         end
     end
-    W.Tooltip(row, opts.label or label, tip)
     return Add(row, opts)
 end
 
@@ -107,7 +108,11 @@ local function Stepper(key, format, zero, tip, low, high, step, opts)
         ns.db[key] = value
         Apply(opts and opts.display)
     end, low, high, step)
-    W.Tooltip(row, function() return row.label:GetText() end, tip, "Shift-click - or +: five steps at a time.")
+    local Update = row.Update
+    function row:Update()
+        Update(row)
+        W.Tip(row, row.label:GetText(), tip, "Shift-click - or +: five steps at a time.")
+    end
     return Add(row, opts)
 end
 
@@ -124,7 +129,11 @@ local function Scale(key, values, text, tip, opts)
         ns.db[key] = values[i]
         Apply()
     end, 1, #values, 1)
-    W.Tooltip(row, function() return row.label:GetText() end, tip, "Shift-click - or +: five steps at a time.")
+    local Update = row.Update
+    function row:Update()
+        Update(row)
+        W.Tip(row, row.label:GetText(), tip, "Shift-click - or +: five steps at a time.")
+    end
     return Add(row, opts)
 end
 
@@ -156,7 +165,7 @@ local function Choice(key, question, tip, choices, opts)
                 ns.db[key] = choice[1]
                 Apply(opts.display)
             end)
-        W.Tooltip(row, choice[2], choice[3] or tip)
+        W.Tip(row, choice[2], choice[3] or tip)
         Add(row, { indent = opts.indent, needs = opts.needs })
     end
 end
@@ -173,7 +182,7 @@ local function Buttons(list, opts)
         end)
         b:SetPoint("LEFT", x, 0)
         x = x + b:GetWidth() + 4
-        W.Tooltip(b, item[1], item[2])
+        W.Tip(b, item[1], item[2])
     end
     function holder:Update() end
     return Add(holder, opts)
@@ -189,14 +198,14 @@ local function Build()
         for _, a in ipairs(ns.Sources.Addons()) do
             if a.missing then missing = missing + 1 end
         end
-        return missing == 0 and "Addons" or ("Addons  %s%d missing|r"):format(W.Hex(C.bad), missing)
+        return missing == 0 and "Addons" or ("Addons  %s%d missing|r"):format(W.Hex(C_EMPTY), missing)
     end)
     Note("The addons the route is read from. It needs the first, and uses whichever of the others are there.")
     for i = 1, #ns.Sources.Addons() do
         Note(function()
             local a = ns.Sources.Addons()[i]
             local ok = a.state == "ok"
-            return ("%s%s|r %s%s.\n%s"):format(W.Hex(ok and C.gain or a.missing and C.bad or C.dim), a.name, ns.Sources.STATE[a.state],
+            return ("%s%s|r %s%s.\n%s"):format(W.Hex(ok and Kit.C_BOUND or a.missing and C_EMPTY or Kit.C_MUTED), a.name, ns.Sources.STATE[a.state],
                 ok and a.version and (" (" .. a.version .. ")") or "",
                 ok and ("Gives " .. a.gives .. ".") or ("It gives " .. a.gives .. ": without it " .. a.without .. "."))
         end)
@@ -240,7 +249,7 @@ local function Build()
         "How early a quest counts as doable: this many levels under its own level, and never before the level it asks for.", 0, 10, 1, quest)
 
     Section("dungeons", "Dungeons")
-    Note(W.Hex(C.bad) .. "Dungeon Journal isn't installed or enabled:|r without that addon there is no dungeon loot, no dungeon quests and no list of dungeons.",
+    Note(W.Hex(C_EMPTY) .. "Dungeon Journal isn't installed or enabled:|r without that addon there is no dungeon loot, no dungeon quests and no list of dungeons.",
         { needs = function() return _G.ForeverDungeonJournal_NS == nil end })
     Switch("dungeons", "Dungeon loot", "Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs.")
     local loot = { indent = 1, needs = On("dungeons") }
@@ -258,7 +267,7 @@ local function Build()
             end },
         }, { needs = live })
         for _, d in ipairs(dungeons) do
-            Switch(nil, ("%s  |cff808080%s|r"):format(d.name, d.level), "Whether this dungeon's loot and quests count.", {
+            Switch(nil, ("%s  %s%s|r"):format(d.name, W.Hex(Kit.C_MUTED), d.level), "Whether this dungeon's loot and quests count.", {
                 needs = live,
                 get = function() return not ns.db.dungeonsOff[d.name] end,
                 set = function(on) ns.db.dungeonsOff[d.name] = not on or nil end })
@@ -266,7 +275,7 @@ local function Build()
     end
 
     Section("crafting", "Crafting")
-    Note(W.Hex(C.bad) .. "SkillUp Forever isn't installed or enabled:|r without that addon there is no crafted gear, and profession quests don't count.",
+    Note(W.Hex(C_EMPTY) .. "SkillUp Forever isn't installed or enabled:|r without that addon there is no crafted gear, and profession quests don't count.",
         { needs = function() return not (type(SkillUpForever) == "table" and SkillUpForever.API) end })
     Switch("crafting", "Crafted gear", "Gear made with professions, as SkillUp Forever lists it.")
     local craft = { indent = 1, needs = On("crafting") }
@@ -292,9 +301,9 @@ local function Build()
 
     Section("auction", "Auction house")
     Note("What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer.")
-    Note(W.Hex(C.bad) .. "Auctionator isn't installed or enabled:|r there are no prices to read.",
+    Note(W.Hex(C_EMPTY) .. "Auctionator isn't installed or enabled:|r there are no prices to read.",
         { needs = function() return not ns.Sources.Has("auctionator") end })
-    Note(W.Hex(C.bad) .. "This version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats.",
+    Note(W.Hex(C_EMPTY) .. "This version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats.",
         { needs = function() local a = Core.auction return a and a.suffixes and a.suffixes.unreadable or false end })
     Switch("auction", "Auction house gear", "Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows.")
     local auction = { indent = 1, needs = On("auction") }
@@ -356,14 +365,16 @@ end
 
 local function Create()
     local frame = ns.UI.Frame()
-    panel = W.Panel("Frame", nil, frame, { C.window[1], C.window[2], C.window[3], 0.96 }, C.border)
+    -- (the kit's window surface and header, as the window's, docked beside it)
+    panel = CreateFrame("Frame", nil, frame)
     panel:SetWidth(WIDTH)
     panel:EnableMouse(true)
     panel:Hide()
-    W.TitleBand(panel, "Route settings", "header")
+    Kit.Skin(panel, Kit.C_WINDOW, Kit.C_EDGE_STRONG)
+    Kit.Header(panel, "Route settings", W.ICON, W.HEADER)
     W.Close(panel, function() Settings.Hide() end)
-    panel.scroll = W.Scroll(panel, 60)
-    panel.scroll:SetPoint("TOPLEFT", PAD, -(W.TITLE_HEIGHT + 10))
+    panel.scroll = Kit.Scroll(panel, 60)
+    panel.scroll:SetPoint("TOPLEFT", PAD, -(W.HEADER + 10))
     panel.scroll:SetPoint("BOTTOMRIGHT", -(PAD + 10), 40)
     panel.scroll.content:SetWidth(INNER)
     local defaults = W.Button(panel, "Reset to defaults", nil, 22, function()
@@ -372,7 +383,7 @@ local function Create()
         ns.UI.Update()
     end)
     defaults:SetPoint("BOTTOMLEFT", PAD, 9)
-    W.Tooltip(defaults, "Reset to defaults", "Puts every setting back to its default, the specs included.", "Vetoed items and saved scores stay.")
+    W.Tip(defaults, "Reset to defaults", "Puts every setting back to its default, the specs included.", "Vetoed items and saved scores stay.")
     Build()
 end
 
@@ -399,7 +410,8 @@ function Settings.Update()
         local open = ns.db.settingsOpen == s.key
         s.sign:SetText(open and "-" or "+")
         s.text:SetText(type(s.title) == "function" and s.title() or s.title)
-        s.text:SetAlpha(open and 1 or 0.75)
+        local c = open and Kit.C_GOLD or Kit.C_TEXT
+        s.text:SetTextColor(c[1], c[2], c[3])
         s.box:ClearAllPoints()
         s.box:SetPoint("TOPLEFT", 0, -y)
         local height = HEAD

@@ -1,8 +1,7 @@
 local _, ns = ...
 
--- The window (/gearroute, /groute), in the flat dark style of Forever
--- Leveling BiS (Widgets.lua).
---   title band   the character and level range; Refresh, Vetoed, Settings
+-- The window (/gearroute, /groute), in TiboKit's look (Widgets.lua).
+--   header       the character and level range; Refresh, Vetoed, Settings
 --   filter bar   Sources and Specs (they change the route), Group by (level,
 --                slot, source or dungeon) and which levels show (the list only)
 --   list         the steps under folding headers. A step:
@@ -20,9 +19,12 @@ local UI = {}
 ns.UI = UI
 
 local Core, W, View = ns.Core, ns.W, ns.View
-local C = W.C
+local Kit = TiboKit
+local C_GOLD, C_MUTED, C_BOUND, C_EMPTY, C_WHITE = Kit.C_GOLD, Kit.C_MUTED, Kit.C_BOUND, Kit.C_EMPTY, Kit.C_WHITE
 
-local WIDTH, HEIGHT, PAD = 580, 620, 12
+-- (the kit's header is 22 pixels taller than the old title band: the window
+-- grows by as much, so that the list keeps its height)
+local WIDTH, HEIGHT, PAD = 580, 642, 12
 local ROW, HEADER = 38, 24
 local LIST_WIDTH = WIDTH - 2 * PAD - 10
 
@@ -59,7 +61,7 @@ local function RingColour(quality)
     if c then return c.r, c.g, c.b, 0.85 end
     if quality == 1 then return 0.6, 0.6, 0.6, 1 end
     if quality == 0 then return 0.38, 0.38, 0.38, 1 end
-    return 0.25, 0.27, 0.31, 1
+    return Kit.C_EDGE_STRONG[1], Kit.C_EDGE_STRONG[2], Kit.C_EDGE_STRONG[3], 1
 end
 
 local VENDOR_KIND = { ordinary = "Vendor", limited = "Vendor (limited stock?)", reputation = "Reputation vendor",
@@ -84,7 +86,7 @@ local function SourceText(s, short)
     if s.type == "quest" then
         kind, where = "Quest", tostring(s.name or s.quest)
         if s.dungeon and not short then where = where .. " (" .. s.dungeon .. ")" end
-        if s.reputation then where = where .. W.Hex(C.bad) .. " needs reputation|r" end
+        if s.reputation then where = where .. W.Hex(C_EMPTY) .. " needs reputation|r" end
     elseif s.type == "vendor" then
         kind = VENDOR_KIND[s.kind] or "Vendor"
         where = (s.name or "?") .. (s.title and s.title ~= "" and (" <%s>"):format(s.title) or "")
@@ -106,7 +108,7 @@ local function SourceText(s, short)
     else
         kind, where = short and "Drop" or "Dungeon", short and (s.boss or "?") or ("%s, %s"):format(s.dungeon or "?", s.boss or "?")
     end
-    return ("%s%s|r %s"):format(W.Hex(W.SOURCE[s.type] or C.dim), kind, where)
+    return ("%s%s|r %s"):format(W.Hex(W.SOURCE[s.type] or C_MUTED), kind, where)
 end
 
 local function Lasts(step)
@@ -133,7 +135,7 @@ local function MissingText()
     local parts = {}
     for _, a in ipairs(ns.Sources.Addons()) do
         if a.missing then
-            parts[#parts + 1] = ("%s%s|r %s.\nIt gives %s: without it %s."):format(W.Hex(C.bad), a.name,
+            parts[#parts + 1] = ("%s%s|r %s.\nIt gives %s: without it %s."):format(W.Hex(C_EMPTY), a.name,
                 ns.Sources.STATE[a.state], a.gives, a.without)
         end
     end
@@ -167,11 +169,16 @@ end
 
 ---------------------------------------------------------------- list lines
 
+-- A line of the game tooltip in colour `c` (TiboKit's palette).
+local function TipLine(text, c, wrap)
+    GameTooltip:AddLine(text, c[1], c[2], c[3], wrap)
+end
+
 local function Row(i)
     if rows[i] then return rows[i] end
     local row = CreateFrame("Button", nil, frame.list.content)
     row:SetSize(LIST_WIDTH, ROW - 2)
-    local card = W.Fill(row, "BACKGROUND", { 1, 1, 1 }, 0.035)
+    local card = W.Fill(row, "BACKGROUND", Kit.C_PANEL)
     card:SetAllPoints()
     W.Highlight(row)
     row.ring = row:CreateTexture(nil, "BORDER")
@@ -187,7 +194,7 @@ local function Row(i)
     row.sub = W.Text(row, "small")
     row.sub:SetPoint("BOTTOMLEFT", 46, 5)
     row.sub:SetPoint("BOTTOMRIGHT", -140, 5)
-    row.chip = W.Fill(row, "BORDER", C.gain, 0.14)
+    row.chip = W.Fill(row, "BORDER", C_BOUND, 0.14)
     row.gain = W.Text(row, "body")
     row.gain:SetPoint("TOPRIGHT", -40, -5)
     row.gain:SetJustifyH("RIGHT")
@@ -200,32 +207,30 @@ local function Row(i)
     row.veto:SetSize(22, 22)
     row.veto:SetPoint("RIGHT", -8, 0)
     local Colour = W.Cross(row.veto, 10)
-    Colour(C.dim, 0.5)
+    Colour(C_MUTED, 0.5)
+    W.Tip(row.veto, "Veto this item", "It is never planned again, from any source, and the route is worked out without it. An auction house item with a random suffix (\"of the Bear\") is vetoed with that suffix only. Vetoed (in the title bar) lists the vetoed items, to accept them again.")
     W.On(row.veto, "OnEnter", function(self)
-        Colour(C.bad)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Veto this item", 1, 1, 1)
-        GameTooltip:AddLine("It is never planned again, from any source, and the route is worked out without it. An auction house item with a random suffix (\"of the Bear\") is vetoed with that suffix only. Vetoed (in the title bar) lists the vetoed items, to accept them again.", 1, 0.82, 0, true)
-        GameTooltip:Show()
+        Colour(C_EMPTY)
+        Kit.ShowTip(self)
     end)
-    W.On(row.veto, "OnLeave", function()
-        Colour(C.dim, 0.5)
-        GameTooltip:Hide()
+    W.On(row.veto, "OnLeave", function(self)
+        Colour(C_MUTED, 0.5)
+        Kit.HideTip(self)
     end)
     W.On(row.veto, "OnClick", function() Veto(row.key) end)
     row.accept = W.Button(row, "Accept", 60, 20, function() Accept(row.key) end)
     row.accept:SetPoint("RIGHT", -8, 0)
-    W.Tooltip(row.accept, "Accept this item again", "It can be planned again.")
+    W.Tip(row.accept, "Accept this item again", "It can be planned again.")
     W.On(row, "OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or "item:" .. self.id)
         local step = self.step
         GameTooltip:AddLine(" ")
         if step then
-            GameTooltip:AddLine(("Gear route: %s, kept %s"):format(
-                step.level <= Core.result.level and "now" or ("at level %d"):format(step.level), Lasts(step)), 1, 0.82, 0)
-            GameTooltip:AddLine(SourceText(step.source), 1, 1, 1, true)
-            GameTooltip:AddLine(step.prevId and ("Replaces " .. ItemName(step.prevId)) or "Fills an empty slot", 1, 1, 1, true)
+            TipLine(("Gear route: %s, kept %s"):format(
+                step.level <= Core.result.level and "now" or ("at level %d"):format(step.level), Lasts(step)), C_GOLD)
+            TipLine(SourceText(step.source), C_WHITE, true)
+            TipLine(step.prevId and ("Replaces " .. ItemName(step.prevId)) or "Fills an empty slot", C_WHITE, true)
             -- (what it costs at the auction house, when that isn't its source already)
             local price, age
             if ns.db.auctionHint and step.source.type ~= "auction" and step.source.type ~= "owned" then
@@ -233,18 +238,18 @@ local function Row(i)
             end
             if price then
                 -- (an item with random suffixes: Auctionator's price by ID is its cheapest suffix's)
-                GameTooltip:AddLine(("%sAlso at the auction house|r for %s%s"):format(W.Hex(W.SOURCE.auction), AuctionText(price, age),
-                    ns.Sources.AuctionVariants(step.id) and " (its cheapest suffix)" or ""), 1, 1, 1, true)
+                TipLine(("%sAlso at the auction house|r for %s%s"):format(W.Hex(W.SOURCE.auction), AuctionText(price, age),
+                    ns.Sources.AuctionVariants(step.id) and " (its cheapest suffix)" or ""), C_WHITE, true)
             end
             -- (several specs at once: what it is for each spec that plans it)
             for _, own in ipairs(step.specs or {}) do
-                GameTooltip:AddLine(("%s: %s at level %d, kept %s, replaces %s"):format(own.label, Gain(own), own.level,
-                    Lasts(own), own.prevId and ItemName(own.prevId) or "nothing"), 0.6, 0.63, 0.68, true)
+                TipLine(("%s: %s at level %d, kept %s, replaces %s"):format(own.label, Gain(own), own.level,
+                    Lasts(own), own.prevId and ItemName(own.prevId) or "nothing"), C_MUTED, true)
             end
-            GameTooltip:AddLine("Shift-click: link in chat. The cross vetoes it (never planned again).", 0.53, 0.53, 0.53, true)
+            TipLine("Shift-click: link in chat. The cross vetoes it (never planned again).", C_MUTED, true)
         else
-            GameTooltip:AddLine("Vetoed: never planned.", 1, 0.42, 0.37)
-            GameTooltip:AddLine("Accept puts it back.", 0.53, 0.53, 0.53, true)
+            TipLine("Vetoed: never planned.", C_EMPTY)
+            TipLine("Accept puts it back.", C_MUTED, true)
         end
         GameTooltip:Show()
     end)
@@ -262,17 +267,16 @@ local function Header(i)
     local h = CreateFrame("Button", nil, frame.list.content)
     h:SetSize(LIST_WIDTH, HEADER - 2)
     W.Highlight(h)
-    h.bar = W.Fill(h, "ARTWORK", C.accent)
+    h.bar = W.Fill(h, "ARTWORK", C_GOLD)
     h.bar:SetSize(3, 14)
     h.bar:SetPoint("LEFT", 2, 0)
     h.title = W.Text(h, "header")
     h.title:SetPoint("LEFT", 12, 0)
-    h.title:SetTextColor(1, 1, 1)
     h.count = W.Text(h, "small")
     h.count:SetPoint("LEFT", h.title, "RIGHT", 8, 0)
     h.sign = W.Text(h, "header")
     h.sign:SetPoint("RIGHT", -10, 0)
-    h.sign:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
+    h.sign:SetTextColor(C_MUTED[1], C_MUTED[2], C_MUTED[3])
     W.On(h, "OnClick", function(self)
         if not self.key then return end
         ns.db.folded[self.key] = not ns.db.folded[self.key] or nil
@@ -295,8 +299,7 @@ local function Draw(lines)
             h:SetPoint("TOPLEFT", 0, -y)
             y = y + HEADER
             h.key = line.key
-            local c = line.source and W.SOURCE[line.source] or C.accent
-            h.bar:SetColorTexture(c[1], c[2], c[3], 1)
+            Kit.Color(h.bar, line.source and W.SOURCE[line.source] or C_GOLD)
             h.title:SetText(line.title)
             h.count:SetText((line.note and ("levels " .. line.note .. "  ·  ") or "")
                 .. (line.count == 1 and "1 item" or ("%d items"):format(line.count)))
@@ -322,7 +325,7 @@ local function Draw(lines)
             if step then
                 local parts = {}
                 local tag = SpecTag(step)
-                if tag then parts[1] = W.Hex(step.all and C.dim or C.accent) .. tag .. "|r" end
+                if tag then parts[1] = W.Hex(step.all and C_MUTED or C_GOLD) .. tag .. "|r" end
                 if ns.db.view ~= "level" then
                     parts[#parts + 1] = step.level <= result.level and "Now" or ("Level %d"):format(step.level)
                 end
@@ -330,8 +333,8 @@ local function Draw(lines)
                 parts[#parts + 1] = SourceText(step.source, ns.db.view == "dungeon")
                 row.sub:SetText(table.concat(parts, "  ·  "))
                 local gain = Gain(step)
-                if ns.db.showScores then gain = ("%s  |cff888888%.1f|r"):format(gain, step.score) end
-                row.gain:SetText(W.Hex(C.gain) .. gain .. "|r")
+                if ns.db.showScores then gain = ("%s  %s%.1f|r"):format(gain, W.Hex(C_MUTED), step.score) end
+                row.gain:SetText(W.Hex(C_BOUND) .. gain .. "|r")
                 row.chip:SetSize(row.gain:GetStringWidth() + 10, 16)
                 row.chip:Show()
                 row.lasts:SetText(Lasts(step) .. (step.level > result.weightsTo and " *" or ""))
@@ -388,9 +391,9 @@ local SOURCE_NEEDS = {
 }
 
 local function CreateBar()
-    local bar = W.Panel("Frame", nil, frame, C.box)
-    bar:SetPoint("TOPLEFT", PAD, -(W.TITLE_HEIGHT + 9))
-    bar:SetPoint("TOPRIGHT", -PAD, -(W.TITLE_HEIGHT + 9))
+    local bar = Kit.Card(frame, WIDTH - 2 * PAD, 60)
+    bar:SetPoint("TOPLEFT", PAD, -(W.HEADER + 9))
+    bar:SetPoint("TOPRIGHT", -PAD, -(W.HEADER + 9))
     frame.bar = bar
     bar.sourcesLabel = BarLine(bar, 1, "Sources")
     bar.sources = {}
@@ -399,11 +402,8 @@ local function CreateBar()
         local chip = W.Chip(bar, View.SOURCE_NAME[kind], W.SOURCE[kind],
             function() return ns.db[key] end,
             function(on) ns.db[key] = on Rerun() end)
+        chip.kind = kind
         chip.needs = SOURCE_NEEDS[kind]
-        W.Tooltip(chip, View.SOURCE_NAME[kind], function()
-            if chip.needs.has() then return "Whether gear from this kind of source is planned. It changes the route." end
-            return W.Hex(C.bad) .. "Nothing to plan from here:|r it needs " .. chip.needs.text .. ", which isn't installed or enabled."
-        end, "Settings has the details of each kind, and the addons that are missing.")
         bar.sources[i] = chip
     end
     Place(bar, 1, bar.sources)
@@ -412,7 +412,7 @@ local function CreateBar()
     bar.multi = W.Chip(bar, "Several", nil,
         function() return ns.db.multiSpec end,
         function(on) ns.db.multiSpec = on Rerun() end)
-    W.Tooltip(bar.multi, "Several specs at once", "Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list.")
+    W.Tip(bar.multi, "Several specs at once", "Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list.")
     bar.viewLabel = W.Text(bar, "small", "Group by")
     bar.view = W.Segmented(bar, { { "level", "Level" }, { "slot", "Slot" }, { "source", "Source" }, { "dungeon", "Dungeon" } },
         function() return ns.db.view end,
@@ -426,7 +426,11 @@ local function UpdateBar()
     local bar = frame.bar
     for _, chip in ipairs(bar.sources) do
         chip:Update()
-        chip:SetAlpha(chip.needs.has() and 1 or 0.35) -- (its addon is missing)
+        local has = chip.needs.has()
+        chip:SetAlpha(has and 1 or 0.35) -- (its addon is missing)
+        W.Tip(chip, View.SOURCE_NAME[chip.kind], has and "Whether gear from this kind of source is planned. It changes the route."
+            or (W.Hex(C_EMPTY) .. "Nothing to plan from here:|r it needs " .. chip.needs.text .. ", which isn't installed or enabled."),
+            "Settings has the details of each kind, and the addons that are missing.")
     end
     local lines = Core.Lines()
     local several = #lines > 1
@@ -441,7 +445,7 @@ local function UpdateBar()
                     if l and (on or ns.db.multiSpec) then Core.SelectLine(l.key, on) Rerun() end
                     UpdateBar()
                 end)
-            W.Tooltip(chip, "Spec", "The spec the route is for, by its own scores. With Several lit, every spec lit gets its own route in the same list: an item they share shows once, the others say which spec they are for.",
+            W.Tip(chip, "Spec", "The spec the route is for, by its own scores. With Several lit, every spec lit gets its own route in the same list: an item they share shows once, the others say which spec they are for.",
                 "The specs are the lines set up in Forever Leveling BiS.")
             bar.specs[i] = chip
         end
@@ -471,15 +475,12 @@ end
 ---------------------------------------------------------------- the window
 
 local function Create()
-    frame = W.Panel("Frame", "ForeverGearRouteFrame", UIParent, { C.window[1], C.window[2], C.window[3], 0.96 }, C.border)
-    frame:SetSize(WIDTH, HEIGHT)
+    -- (the kit's window: movable, closed by Esc, fades in when it opens)
+    frame = Kit.Window("ForeverGearRouteFrame", WIDTH, HEIGHT)
+    frame:ClearAllPoints()
     frame:SetPoint("TOP", UIParent, "TOP", -150, -120)
     frame:SetFrameStrata("HIGH")
     frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    W.On(frame, "OnDragStart", function(self) self:StartMoving() end)
     W.On(frame, "OnDragStop", function(self)
         self:StopMovingOrSizing()
         local point, _, relative, x, y = self:GetPoint()
@@ -492,32 +493,32 @@ local function Create()
         frame:SetPoint(at[1], UIParent, at[2], at[3], at[4])
     end
     frame:Hide()
-    tinsert(UISpecialFrames, "ForeverGearRouteFrame")
 
-    frame.title = W.TitleBand(frame, "Gear Route")
+    frame.title = Kit.Header(frame, "Gear Route", W.ICON, W.HEADER)
     frame.subtitle = W.Text(frame, "small")
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)
     local close = W.Close(frame)
-    local settings = W.Button(frame, "Settings", nil, 20, function() ns.Settings.Toggle() end)
+    local settings = W.Button(frame, "Settings", nil, 24, function() ns.Settings.Toggle() end)
     settings:SetPoint("RIGHT", close, "LEFT", -6, 0)
-    W.Tooltip(settings, "Settings", "Every kind of source in detail, how eagerly to swap, which slots and dungeons count.")
+    W.Tip(settings, "Settings", "Every kind of source in detail, how eagerly to swap, which slots and dungeons count.")
     frame.settings = settings
-    local vetoed = W.Button(frame, "Vetoed", nil, 20, function()
+    local vetoed = W.Button(frame, "Vetoed", nil, 24, function()
         mode = mode == "veto" and "route" or "veto"
         UI.Update()
     end)
     vetoed:SetPoint("RIGHT", settings, "LEFT", -4, 0)
-    W.Tooltip(vetoed, "Vetoed items", "Shows the items you vetoed instead of the route, to accept them again. Click again for the route.",
+    W.Tip(vetoed, "Vetoed items", "Shows the items you vetoed instead of the route, to accept them again. Click again for the route.",
         "Veto an item with the cross at its right.")
     frame.vetoed = vetoed
-    local refresh = W.Button(frame, "Refresh", nil, 20, function() Core.Refresh(true) end)
+    local refresh = W.Button(frame, "Refresh", nil, 24, function() Core.Refresh(true) end)
     refresh:SetPoint("RIGHT", vetoed, "LEFT", -4, 0)
-    W.Tooltip(refresh, "Refresh", "Scores every item again instead of using the saved scores.",
+    frame.subtitle:SetPoint("RIGHT", refresh, "LEFT", -8, -1) -- (a long name is cut, not run under the buttons)
+    W.Tip(refresh, "Refresh", "Scores every item again instead of using the saved scores.",
         "Rarely needed: the route follows your gear, level, quests and settings on its own.")
 
     CreateBar()
 
-    frame.list = W.Scroll(frame, ROW * 2)
+    frame.list = Kit.Scroll(frame, ROW * 2)
     frame.list:SetPoint("TOPLEFT", frame.bar, "BOTTOMLEFT", 0, -8)
     frame.list:SetPoint("BOTTOMRIGHT", -(PAD + 10), 34)
     frame.list.content:SetWidth(LIST_WIDTH)
@@ -527,24 +528,22 @@ local function Create()
     frame.message:SetWidth(LIST_WIDTH - 60)
     frame.message:SetJustifyH("LEFT")
     frame.message:SetWordWrap(true)
-    frame.message:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
+    frame.message:SetTextColor(C_MUTED[1], C_MUTED[2], C_MUTED[3])
 
-    local rule = W.Fill(frame, "BORDER", { 1, 1, 1 }, 0.08)
-    rule:SetPoint("BOTTOMLEFT", 1, 28)
-    rule:SetPoint("BOTTOMRIGHT", -1, 28)
-    rule:SetHeight(1)
-    frame.note = W.Text(frame, "small")
-    frame.note:SetPoint("BOTTOMLEFT", PAD, 9)
+    -- (the kit's status bar: the state on the left, Undo veto on the right)
+    local _, note = Kit.StatusBar(frame, 28)
+    frame.note = note
     frame.undo = W.Button(frame, "Undo veto", nil, 18, function()
         if undo then Accept(undo) end
     end)
     frame.undo:SetPoint("BOTTOMRIGHT", -PAD, 5)
-    frame.note:SetPoint("BOTTOMRIGHT", -(PAD + 90), 9)
+end
 
-    W.On(frame, "OnShow", function()
-        Core.Refresh()
-        UI.Update()
-    end)
+-- Opens the window: the route is worked out again and shown.
+local function Open()
+    frame:Show()
+    Core.Refresh()
+    UI.Update()
 end
 
 local function Count(t)
@@ -566,6 +565,7 @@ function UI.Update()
     frame.vetoed:SetLabel(nVetoes > 0 and ("Vetoed (%d)"):format(nVetoes) or "Vetoed")
     frame.vetoed:SetActive(mode == "veto")
     frame.undo:SetShown(undo ~= nil and vetoes[undo] == true)
+    frame.note:SetWidth(WIDTH - 64 - (frame.undo:IsShown() and 70 or 0)) -- (room for Undo veto)
     frame.subtitle:SetText(result and ("%s  ·  level %d to %d"):format(UnitName("player"), result.level, result.maxLevel) or "")
 
     local lines, shown, message = {}, 0, ""
@@ -606,13 +606,13 @@ function UI.Update()
     elseif result then
         local late = false
         for _, step in ipairs(steps) do late = late or step.level > result.weightsTo end
-        note = ("%sComplete|r  ·  %s  ·  %d step%s%s%s"):format(W.Hex(C.gain), table.concat(result.specs, " + "), #steps,
+        note = ("%sComplete|r  ·  %s  ·  %d step%s%s%s"):format(W.Hex(C_BOUND), table.concat(result.specs, " + "), #steps,
             #steps == 1 and "" or "s",
             shown < #steps and mode == "route" and (", %d shown"):format(shown) or "",
             late and ("  ·  * stat weights change after level %d"):format(result.weightsTo) or "")
         local missing = MissingCount()
         if missing > 0 then
-            note = ("%s  ·  %s%d addon%s missing (see Settings)|r"):format(note, W.Hex(C.bad), missing, missing == 1 and "" or "s")
+            note = ("%s  ·  %s%d addon%s missing (see Settings)|r"):format(note, W.Hex(C_EMPTY), missing, missing == 1 and "" or "s")
         end
     end
     frame.note:SetText(note)
@@ -646,12 +646,12 @@ end
 function UI.Toggle()
     if not frame then
         Create()
-        frame:Show()
+        Open()
         if ns.db.panelOpen then ns.Settings.Toggle() end
     elseif frame:IsShown() then
         frame:Hide()
     else
-        frame:Show()
+        Open()
         ns.Settings.Update()
     end
 end

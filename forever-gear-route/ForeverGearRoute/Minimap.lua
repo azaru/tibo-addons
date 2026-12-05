@@ -9,6 +9,7 @@ local Map = {}
 ns.Minimap = Map
 
 local W = ns.W
+local Kit = TiboKit
 local ICON = "Interface\\Icons\\INV_Misc_Map_01"
 
 local button
@@ -62,8 +63,8 @@ local function Create()
     W.On(button, "OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText("Forever Gear Route", 1, 1, 1)
-        GameTooltip:AddLine("Click: the gear route. Right-click: with its settings.", 1, 0.82, 0)
-        GameTooltip:AddLine("Drag to move.", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Click: the gear route. Right-click: with its settings.", Kit.C_GOLD[1], Kit.C_GOLD[2], Kit.C_GOLD[3])
+        GameTooltip:AddLine("Drag to move.", Kit.C_MUTED[1], Kit.C_MUTED[2], Kit.C_MUTED[3])
         GameTooltip:Show()
     end)
     W.On(button, "OnLeave", function() GameTooltip:Hide() end)

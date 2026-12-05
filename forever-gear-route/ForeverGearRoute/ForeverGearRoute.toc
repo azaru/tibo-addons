@@ -2,6 +2,7 @@
 ## Title: Forever Gear Route
 ## Notes: A gear route with as few swaps as possible: items that last, from quests, dungeons, crafting and vendors. Needs Forever Leveling BiS (scores) and at least one of QuestieDB (quests, vendors), Dungeon Journal (dungeons) and SkillUp Forever (crafting); it says in game what is missing.
 ## Version: 0.3.0
+## Dependencies: TiboKit
 ## OptionalDeps: ForeverLevelingBiS, QuestieDB, ForeverDungeonJournal, SkillUpForever, Auctionator
 ## SavedVariables: ForeverGearRouteDB
 ## IconTexture: Interface\Icons\INV_Misc_Map_01

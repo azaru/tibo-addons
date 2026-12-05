@@ -1,6 +1,7 @@
 -- TiboKit widgets: hover help, buttons, switches, sliders, drop-down lists,
--- settings cards and edit boxes. The kit keeps no state of its own between
--- uses: whatever a widget reports goes to callbacks its creator gives it.
+-- settings cards, edit boxes, chips, list rows and scroll areas. The kit
+-- keeps no state of its own between uses: whatever a widget reports goes to
+-- callbacks its creator gives it.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local Color, Text, Skin, SetSkin, Shadow, Card = Kit.Color, Kit.Text, Kit.Skin, Kit.SetSkin, Kit.Shadow, Kit.Card
@@ -562,4 +563,173 @@ function Kit.EditBox(parent, width, height)
     end)
     box:SetScript("OnEditFocusLost", function(self) SetSkin(self, C_WINDOW, C_EDGE_STRONG) end)
     return box
+end
+
+-- Chips ----------------------------------------------------------------------
+
+-- An on/off chip: a flat button with a dot before its label, lit ("active")
+-- when on and grey when off. `color` is the dot's when on (gold by default).
+-- chip:SetOn(on) draws it; chip:SetLabel(text) changes the label and fits
+-- the width to it.
+function Kit.Chip(parent, text, color, onClick)
+    local chip = FlatButton(parent, 40, "", onClick)
+    chip.dot = chip:CreateTexture(nil, "ARTWORK")
+    chip.dot:SetSize(6, 6)
+    chip.dot:SetPoint("LEFT", 8, 0)
+    chip.textX = 4 -- the label sits right of the dot
+    chip.text:SetPoint("CENTER", chip.textX, 0)
+    function chip:SetLabel(label)
+        self.text:SetText(label)
+        self:SetWidth(math.min(240, (self.text:GetStringWidth() or 60) + 32))
+    end
+    function chip:SetOn(on)
+        self.dim = not on
+        SetState(self, on and "active" or "normal")
+        Color(self.dot, on and (color or C_GOLD) or C_FAINT)
+    end
+    chip:SetLabel(text)
+    chip:SetOn(false)
+    return chip
+end
+
+-- List rows ------------------------------------------------------------------
+
+-- A row of a list, `width` wide: lighter under the mouse, where it explains
+-- itself as any control does (tipTitle, see ShowTip).
+local function Row(kind, parent, width)
+    local row = CreateFrame(kind, nil, parent)
+    row:SetSize(width, 20)
+    row:EnableMouse(true)
+    row.hover = row:CreateTexture(nil, "BACKGROUND")
+    row.hover:SetAllPoints()
+    Color(row.hover, C_WHITE, 0.035)
+    row.hover:Hide()
+    row:SetScript("OnEnter", function(self)
+        self.hover:Show()
+        ShowTip(self)
+    end)
+    row:SetScript("OnLeave", function(self)
+        self.hover:Hide()
+        HideTip(self)
+    end)
+    return row
+end
+
+-- One line of a pick-one list: a small box, gold with a dot when picked, and
+-- a label. row:SetOn(picked) draws it.
+function Kit.Radio(parent, width, text, onClick)
+    local row = Row("Button", parent, width)
+    row.box = CreateFrame("Frame", nil, row)
+    row.box:SetSize(10, 10)
+    row.box:SetPoint("LEFT", 6, 0)
+    Skin(row.box, C_CONTROL, C_EDGE_STRONG)
+    row.dot = row.box:CreateTexture(nil, "ARTWORK")
+    Color(row.dot, C_GOLD)
+    row.dot:SetSize(4, 4)
+    row.dot:SetPoint("CENTER")
+    row.label = Text(row)
+    row.label:SetPoint("LEFT", row.box, "RIGHT", 8, 0)
+    row.label:SetPoint("RIGHT", -4, 0)
+    row.label:SetJustifyH("LEFT")
+    row.label:SetWordWrap(false)
+    row.label:SetText(text)
+    function row:SetOn(on)
+        if on then
+            SetSkin(self.box, C_GOLD_BG, C_GOLD)
+            self.dot:Show()
+        else
+            SetSkin(self.box, C_CONTROL, C_EDGE_STRONG)
+            self.dot:Hide()
+        end
+        local color = on and C_TEXT or C_MUTED
+        self.label:SetTextColor(color[1], color[2], color[3])
+    end
+    row:SetScript("OnClick", onClick)
+    row:SetOn(false)
+    return row
+end
+
+-- A line of text with - and + buttons at its right end, for a number.
+-- `onStep(steps)` runs on a click: -1 or 1, or -5 or 5 with Shift held.
+-- row:SetLine(text, canLower, canRaise) writes the line and greys out a
+-- button that can go no further.
+function Kit.Stepper(parent, width, onStep)
+    local row = Row("Frame", parent, width)
+    local buttons = {}
+    for index, sign in ipairs({ 1, -1 }) do
+        local button = FlatButton(row, 20, sign < 0 and "-" or "+", function()
+            onStep(sign * (IsShiftKeyDown() and 5 or 1))
+        end)
+        button:SetHeight(18)
+        button:SetPoint("RIGHT", index == 1 and -4 or -26, 0)
+        buttons[index] = button
+    end
+    row.label = Text(row)
+    row.label:SetPoint("LEFT", 4, 0)
+    row.label:SetPoint("RIGHT", buttons[2], "LEFT", -6, 0)
+    row.label:SetJustifyH("LEFT")
+    row.label:SetWordWrap(false)
+    function row:SetLine(text, canLower, canRaise)
+        self.label:SetText(text)
+        SetState(buttons[1], canRaise and "normal" or "disabled")
+        SetState(buttons[2], canLower and "normal" or "disabled")
+    end
+    return row
+end
+
+-- Scroll areas ----------------------------------------------------------------
+
+-- A scrolling column with a thin bar at its right, 4 pixels out. Returns the
+-- scroll frame, with `content` (the caller gives it its width and fills it)
+-- and Fit(height), which sizes the content and the bar to it; the bar only
+-- shows when the content is taller than the column. The mouse wheel moves
+-- it `step` pixels.
+function Kit.Scroll(parent, step)
+    local scroll = CreateFrame("ScrollFrame", nil, parent)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(1, 1)
+    scroll:SetScrollChild(content)
+    scroll.content = content
+    local bar = CreateFrame("Slider", nil, parent)
+    bar:SetOrientation("VERTICAL")
+    bar:SetWidth(6)
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, 0)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 0)
+    local track = bar:CreateTexture(nil, "BACKGROUND")
+    Color(track, C_CONTROL)
+    track:SetAllPoints()
+    local thumb = bar:CreateTexture(nil, "OVERLAY")
+    Color(thumb, C_EDGE_STRONG)
+    thumb:SetSize(6, 24)
+    bar:SetThumbTexture(thumb)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValueStep(1)
+    bar:SetValue(0)
+    bar:SetScript("OnValueChanged", function(_, value) scroll:SetVerticalScroll(value) end)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(_, delta)
+        local low, high = bar:GetMinMaxValues()
+        bar:SetValue(math.max(low, math.min(high, bar:GetValue() - delta * (step or 60))))
+    end)
+    local wanted = 1
+    function scroll:Fit(height)
+        wanted = height or wanted
+        content:SetHeight(math.max(1, wanted))
+        local view = self:GetHeight() or 0
+        local range = math.max(0, wanted - view)
+        bar:SetMinMaxValues(0, range)
+        if bar:GetValue() > range then
+            bar:SetValue(range)
+        end
+        if range > 0 then
+            bar:Show()
+            if view > 0 then
+                thumb:SetHeight(math.max(24, view * view / wanted))
+            end
+        else
+            bar:Hide()
+        end
+    end
+    scroll:SetScript("OnSizeChanged", function(self) self:Fit() end)
+    return scroll
 end
