@@ -11,7 +11,6 @@ local C = {
   accent = { 0.89, 0.73, 0.32 }, -- titles and what's selected
   hover = { 1, 1, 1, 0.08 }, -- over the row under the mouse
   selected = { 0.89, 0.73, 0.32, 0.10 }, -- the accent, behind the selected row
-  good = { 0.25, 0.75, 0.25, 0.15 }, -- behind a gain, in the green its text is
 }
 ns.Theme = C
 ns.BAND_HEIGHT = 26 -- room for an input box

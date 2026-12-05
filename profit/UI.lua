@@ -790,11 +790,6 @@ local function SetRow(row, e)
   for _, col in ipairs(COLUMNS) do
     if Hidden(col) then row.cells[col[1]]:SetText("") end
   end
-  -- A gain gets a green chip behind it, as wide as its text.
-  local profit = row.cells.profit
-  local gain = (profit:GetText() or "") ~= "" and (e.t_profit or 0) > 0
-  row.chip:SetShown(gain)
-  if gain then row.chip:SetWidth(math.min(profit:GetWidth(), profit:GetStringWidth()) + 6) end
 end
 
 -- The visible rows of state.list from state.offset; scrolling only needs this.
@@ -1407,9 +1402,6 @@ local function CreateWindow()
     row.icon:SetSize(ICON, ICON)
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
     row.icon:SetPoint("RIGHT", row.cells.name, "LEFT", -4, 0)
-    row.chip = ns.Fill(row, "ARTWORK", theme.good) -- behind a gain in the Profit column (SetRow)
-    row.chip:SetPoint("RIGHT", row.cells.profit, "RIGHT", 3, 0)
-    row.chip:SetHeight(ROW_HEIGHT - 6)
     -- Click the star to add or remove a favorite.
     local star = CreateFrame("Button", nil, row)
     star:SetSize(14, 14)
