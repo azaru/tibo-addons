@@ -2,7 +2,7 @@
 -- against the widget mock of RoleBind's preview tool and tools/fakes.lua,
 -- opens the window and its settings, runs the slash commands and fires every
 -- script of every frame. Exits non-zero if anything raised an error.
--- Usage (from forever-gear-route/, needs LuaJIT or Lua 5.1):
+-- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
 --   luajit tools/ui_smoke.lua        (every addon it reads there)
 --   luajit tools/ui_smoke.lua few    (only Forever Leveling BiS and QuestieDB)
 -- License: GPL-3.0-or-later.
@@ -84,10 +84,10 @@ for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kit) end
 end
 local ns = {}
-for line in io.lines("ForeverGearRoute/ForeverGearRoute.toc") do
-    if line:match("%.lua$") then assert(loadfile("ForeverGearRoute/" .. line))("ForeverGearRoute", ns) end
+for line in io.lines("TiboGearRoute.toc") do
+    if line:match("%.lua$") then assert(loadfile(line))("TiboGearRoute", ns) end
 end
-Send("ADDON_LOADED", "ForeverGearRoute")
+Send("ADDON_LOADED", "TiboGearRoute")
 Send("PLAYER_LOGIN")
 ns.db.auction, ns.db.vendors = true, true
 
@@ -111,9 +111,9 @@ end
 ---------------------------------------------------------------- slash commands
 
 for _, command in ipairs({ "", "", "refresh", "debug", "shot", "reset" }) do
-    SlashCmdList.FOREVERGEARROUTE(command)
+    SlashCmdList.TIBOGEARROUTE(command)
     Pump()
-    Check("/gearroute " .. command)
+    Check("/tgr " .. command)
 end
 Open()
 Pump()

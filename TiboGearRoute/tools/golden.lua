@@ -2,7 +2,7 @@
 -- its window) run outside the game against tools/fakes.lua, printing the
 -- routes it builds and what Sources answers, as stable text. A change that
 -- should not change behaviour must leave the output identical.
--- Usage (from forever-gear-route/, needs LuaJIT or Lua 5.1):
+-- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
 --   luajit tools/golden.lua | diff -u tools/golden.expected - && echo identical
 -- License: GPL-3.0-or-later.
 
@@ -55,19 +55,19 @@ local function Noop() end
 -- with saved variables `db` (nil: none yet).
 local function Load(db)
     frames = {}
-    ForeverGearRouteDB = db
+    TiboGearRouteDB = db
     TiboKit = {} -- (Theme.lua's global, which the data files hang off)
     local kit = {}
     for line in io.lines("../TiboKit/TiboKit.toc") do
         if line:match("^Data/.*%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kit) end
     end
     local ns = { UI = { Update = Noop, Progress = Noop, IsShown = function() return false end } }
-    for line in io.lines("ForeverGearRoute/ForeverGearRoute.toc") do
+    for line in io.lines("TiboGearRoute.toc") do
         if line:match("%.lua$") and not SKIP[line] then
-            assert(loadfile("ForeverGearRoute/" .. line))("ForeverGearRoute", ns)
+            assert(loadfile(line))("TiboGearRoute", ns)
         end
     end
-    Send("ADDON_LOADED", "ForeverGearRoute")
+    Send("ADDON_LOADED", "TiboGearRoute")
     Send("PLAYER_LOGIN")
     return ns
 end

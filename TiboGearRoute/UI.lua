@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- The window (/gearroute, /groute), in TiboKit's look (Widgets.lua).
+-- The window (/tgr, /tibogearroute), in TiboKit's look (Widgets.lua).
 --   header       the character and level range; Refresh, Vetoed, Settings
 --   filter bar   Sources and Specs (they change the route), Group by (level,
 --                slot, source or dungeon) and which levels show (the list only)
@@ -12,7 +12,7 @@ local _, ns = ...
 --                a vetoed item is never planned again.
 --   Vetoed       the vetoed items instead of the route, to accept them again
 --   footer       the state: working, loading (the list may change), complete
--- /gearroute debug | reset | refresh | shot (a screenshot of the window, for
+-- /tgr debug | reset | refresh | shot (a screenshot of the window, for
 -- checking how it looks).
 
 local UI = {}
@@ -227,7 +227,7 @@ local function Row(i)
         local step = self.step
         GameTooltip:AddLine(" ")
         if step then
-            TipLine(("Gear route: %s, kept %s"):format(
+            TipLine(("TiboGearRoute: %s, kept %s"):format(
                 step.level <= Core.result.level and "now" or ("at level %d"):format(step.level), Lasts(step)), C_GOLD)
             TipLine(SourceText(step.source), C_WHITE, true)
             TipLine(step.prevId and ("Replaces " .. ItemName(step.prevId)) or "Fills an empty slot", C_WHITE, true)
@@ -476,7 +476,7 @@ end
 
 local function Create()
     -- (the kit's window: movable, closed by Esc, fades in when it opens)
-    frame = Kit.Window("ForeverGearRouteFrame", WIDTH, HEIGHT)
+    frame = Kit.Window("TiboGearRouteFrame", WIDTH, HEIGHT)
     frame:ClearAllPoints()
     frame:SetPoint("TOP", UIParent, "TOP", -150, -120)
     frame:SetFrameStrata("HIGH")
@@ -494,7 +494,7 @@ local function Create()
     end
     frame:Hide()
 
-    frame.title = Kit.Header(frame, "Gear Route", W.ICON, W.HEADER)
+    frame.title = Kit.Header(frame, "TiboGearRoute", W.ICON, W.HEADER)
     frame.subtitle = W.Text(frame, "small")
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)
     local close = W.Close(frame)
@@ -658,18 +658,18 @@ end
 
 ---------------------------------------------------------------- commands
 
-SLASH_FOREVERGEARROUTE1 = "/gearroute"
-SLASH_FOREVERGEARROUTE2 = "/groute"
+SLASH_TIBOGEARROUTE1 = "/tgr"
+SLASH_TIBOGEARROUTE2 = "/tibogearroute"
 local function Command(msg)
     msg = (msg or ""):lower()
     local shown = frame and frame:IsShown()
     if msg:match("^%s*debug") then
         Core.Dump()
         local d = ns.db.debug
-        print(("Gear route: %s | BiS API %s | QuestieDB items %s | with a source %d | wearable %d | loading %d | set aside %d | missing %d | steps %d")
+        print(("TiboGearRoute: %s | BiS API %s | QuestieDB items %s | with a source %d | wearable %d | loading %d | set aside %d | missing %d | steps %d")
             :format(tostring(d.status), tostring(d.bisApi), tostring(d.questieItems), d.itemsWithSource, d.wearable,
                 d.loading, d.setAside, d.missing, #d.route))
-        print("Gear route: the full dump is saved on /reload (SavedVariables/ForeverGearRoute.lua).")
+        print("TiboGearRoute: the full dump is saved on /reload (SavedVariables/TiboGearRoute.lua).")
     elseif msg:match("^%s*reset") then
         if not shown then UI.Toggle() end
         Core.Reset()
@@ -689,7 +689,7 @@ local function Command(msg)
 end
 
 -- (an error is kept in the saved dump too: ns.db.uiError)
-SlashCmdList.FOREVERGEARROUTE = function(msg)
+SlashCmdList.TIBOGEARROUTE = function(msg)
     if ns.db then ns.db.lastCommand = date("%H:%M:%S") .. " " .. tostring(msg) end
     W.Safe(Command)(msg)
 end

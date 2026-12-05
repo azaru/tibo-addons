@@ -1,11 +1,11 @@
-# Forever Gear Route
+# TiboGearRoute
 
 A World of Warcraft addon (Forever client, interface 16001) that plans the gear
 of a character from its level to the level cap with as few swaps as possible:
 items that last, from quests, dungeons, crafting and vendors.
 
-Open it with its minimap button, the game's addon menu, or `/gearroute`
-(`/groute`).
+Open it with its minimap button, the game's addon menu, or `/tgr`
+(`/tibogearroute`).
 
 ## Addons it reads
 
@@ -25,7 +25,7 @@ It needs Forever Leveling BiS and at least one of QuestieDB, Dungeon Journal and
 
 ## Install
 
-Copy the `ForeverGearRoute` folder into
+Copy the `TiboGearRoute` folder into
 `World of Warcraft/_forever_/Interface/AddOns/`, together with the `TiboKit`
 folder (its look, widgets and the adapters it reads the other addons through, a
 required dependency) and the addons above,
@@ -35,11 +35,11 @@ and enable them in the game's addon list.
 
 | Command | Does |
 |---|---|
-| `/gearroute` | opens or closes the window |
-| `/gearroute refresh` | scores every item again |
-| `/gearroute reset` | forgets every saved cache and starts over |
-| `/gearroute debug` | prints a summary; the full dump is saved with the settings |
-| `/gearroute shot` | opens the window with its settings and takes a screenshot |
+| `/tgr` | opens or closes the window |
+| `/tgr refresh` | scores every item again |
+| `/tgr reset` | forgets every saved cache and starts over |
+| `/tgr debug` | prints a summary; the full dump is saved with the settings |
+| `/tgr shot` | opens the window with its settings and takes a screenshot |
 
 Nothing is copied from the other addons: their data is read while the game
 runs.

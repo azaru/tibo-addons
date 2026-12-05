@@ -36,7 +36,7 @@ local function OnClick(which)
 end
 
 local function Tooltip(tip)
-    tip:SetText("Forever Gear Route", 1, 1, 1)
+    tip:SetText("TiboGearRoute", 1, 1, 1)
     tip:AddLine("Click: the gear route. Right-click: with its settings.", Kit.C_GOLD[1], Kit.C_GOLD[2], Kit.C_GOLD[3])
     tip:AddLine("Drag to move.", Kit.C_MUTED[1], Kit.C_MUTED[2], Kit.C_MUTED[3])
 end
@@ -45,13 +45,13 @@ end
 function Map.Update()
     if not (ns.db and Minimap) then return end
     if ns.db.minimap and not button then
-        button = Kit.MinimapButton("ForeverGearRouteMinimapButton", ICON, state, W.Safe(OnClick), W.Safe(Tooltip))
+        button = Kit.MinimapButton("TiboGearRouteMinimapButton", ICON, state, W.Safe(OnClick), W.Safe(Tooltip))
     end
     if button then button:Refresh() end
 end
 
 -- (the game's addon menu, by the minimap)
-function ForeverGearRoute_OnAddonCompartmentClick()
+function TiboGearRoute_OnAddonCompartmentClick()
     W.Safe(ns.UI.Toggle)()
 end
 

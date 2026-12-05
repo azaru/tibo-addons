@@ -3,7 +3,7 @@
 -- reach: two subscribers at once, the functions only a second addon calls
 -- (listed counts, suffix labels, scoring both armor types), and every
 -- surface with its addon missing. Exits non-zero on the first failure.
--- Usage (from forever-gear-route/, needs LuaJIT or Lua 5.1):
+-- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
 --   luajit tools/adapters.lua
 -- License: GPL-3.0-or-later.
 
