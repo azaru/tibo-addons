@@ -595,6 +595,11 @@ local function ClauseText(clause)
             .. Bracket("@player", clause.cond, clause.guard)
     elseif clause.mouseover == "help" then
         where = Bracket("help,nodead", clause.cond, clause.guard) .. Bracket("@player", clause.cond, clause.guard)
+    elseif clause.mouseover == "any" then
+        -- A spell that heals a friend and hurts an enemy: whoever is under the cursor, else the target, else yourself.
+        where = (TiboRoleBindDB.mouseover and Bracket("@mouseover,exists,nodead", clause.cond, clause.guard) or "")
+            .. Bracket("exists,nodead", clause.cond, clause.guard)
+            .. Bracket("@player", clause.cond, clause.guard)
     else
         where = own
     end

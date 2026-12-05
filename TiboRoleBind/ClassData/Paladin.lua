@@ -117,7 +117,7 @@ TiboRoleBindClassData.PALADIN = {
         aoe             = { { spell = "CONSECRATION", attack = true } },
         utility         = { { spell = "CLEANSE", mouseover = "help" }, { spell = "PURIFY", mouseover = "help" } },
         mount           = { "SUMMON_CHARGER", "SUMMON_FORSAKEN_CHARGER", "SUMMON_WARHORSE", "SUMMON_WARHORSE_H" },
-        self_heal_ooc   = { "HOLY_LIGHT" },
+        self_heal_ooc   = { { spell = "HOLY_LIGHT", mouseover = "help" } },
         -- Free slots: abilities with no role of their own, most used first
         -- (docs/research-phase5.md). A design choice; each character can
         -- replace them in the Roles tab.
@@ -125,7 +125,8 @@ TiboRoleBindClassData.PALADIN = {
         -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
         -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
         -- 14 V, 15 X. Older comments below may name a slot by its old number.
-        extra_1         = { "HOLY_SHOCK" },
+        -- Holy Shock heals a friend and hurts an enemy.
+        extra_1         = { { spell = "HOLY_SHOCK", mouseover = "any" } },
         -- Hammer of Wrath moved to the finisher; the tank's threat buff takes
         -- the slot for the Protection tree, and it stays empty for the others.
         extra_7         = { { spell = "RIGHTEOUS_FURY", spec = 2 } },

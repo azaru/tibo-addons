@@ -28,8 +28,9 @@
 --     cancelform  = true: "/cancelform" first (caster spells from a form)
 --     toggle      = true: cast as "!Name", never toggled off by a re-press
 --     channel     = true: not recast while it is being channelled
---     mouseover   = "harm" | "help": the unit under the cursor first, then
---                   the target (and yourself for "help"); a General setting
+--     mouseover   = "harm" | "help" | "any": the unit under the cursor first, then
+--                   the target (and yourself for "help" and "any", "any"
+--                   being a spell cast on friend and enemy); a General setting
 --                   turns this off
 --     cond        = extra macro condition, e.g. "combat" / "nocombat"
 --     attack      = true: the target and auto-attack lines of builder,
