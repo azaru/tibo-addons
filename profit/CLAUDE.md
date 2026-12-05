@@ -25,7 +25,7 @@ the data pipeline and the recording workflow.
 - `Path.lua`: `/prof path`, which crosses SkillUp Forever's Enchanting route with another profession's
   (`TiboKit.Data.Crafting.Professions`) into one list, disenchanting the crafts once Enchanting can. Profit plans no route itself.
 - `Known.lua`: the character's profession skills and known recipes (`ProfitCharDB`; `ns.UnreadProfessions`: the ones whose window was never opened), every character's
-  professions and materials held account-wide (`ProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`, less what `ProfitDB.countBags`, `countBank` or `countAlts` switch off, and rested XP for `/prof rested`, `ns.RestedLines`), the game's
+  professions and materials held account-wide (`ProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`, less what `ProfitDB.countBags`, `countBank` or `countAlts` switch off; rested XP is TiboKit's now, `/prof rested` only runs `/tibo rested`), the game's
   own materials for known recipes over the data's (`ProfitDB.liveRecipes`), and `ns.OpenRecipe`. Supports both
   modern `C_TradeSkillUI` and Classic trade skill / craft APIs. Vendor sell prices go through `ns.SellValue`
   (Core.lua), which prefers the game's.

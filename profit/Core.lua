@@ -3060,7 +3060,6 @@ local API_FEATURES = {
     "GetTrainerServiceSkillReq" } },
   { "Trainer filters", { "trainer filters", "GetTrainerServiceTypeFilter", "SetTrainerServiceTypeFilter" },
     optional = true },
-  { "Rested XP", { "rested XP", "GetXPExhaustion", "UnitXPMax", "IsResting" }, optional = true },
   { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
   { "Client language", { "GetLocale", "GetLocale" }, optional = true },
   { "Upgrades per random suffix", Via(pricesName .. " suffix prices", function()
@@ -3199,8 +3198,6 @@ SlashCmdList.PROFIT = function(msg)
     print("/prof top [count] [profession] - most profitable known or learnable crafts")
     print("/prof <recipe name> - cost and profit breakdown for one recipe")
     print("/prof path - level Enchanting and your other profession together, from SkillUp Forever's routes")
-    print("/prof rested - your characters' rested XP and when it's full")
-    print("/prof rested <0-5> - your Well Rested rank (Legacy) for every character, which the game doesn't tell addons")
     print("/prof tooltip - show or hide craft costs and disenchant values in item tooltips")
     print("/prof minimap - show or hide the minimap button")
     print("/prof changelog - what's new in each update")
@@ -3234,13 +3231,8 @@ SlashCmdList.PROFIT = function(msg)
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then
     if ns.ToggleTooltip then ns.ToggleTooltip() end
-  elseif cmd == "rested" then
-    if rest ~= "" and not ns.SetWellRested(tonumber(rest)) then
-      print("Profit: /prof rested <0-5> sets your Well Rested rank (the Legacy perk) for every character")
-      return
-    end
-    print("|cffffd100Profit:|r rested XP")
-    for _, line in ipairs(ns.RestedLines()) do print("  " .. line) end
+  elseif cmd == "rested" then -- moved to TiboKit (/tibo rested); kept for the habit
+    TiboKit.RunCommand("rested " .. rest)
   else
     local spellID = FindRecipe(msg)
     if not spellID then print("No recipe matching \"" .. msg .. "\"") return end

@@ -233,10 +233,10 @@ for _, page in ipairs({ "General", "Columns & details", "Filters" }) do
 end
 Run("forget saved auctions", function() StaticPopupDialogs.PROFIT_FORGET_MARKET.OnAccept() end)
 
--- /prof path, the debug and export text window, the changelog again.
+-- /prof path, the debug and export text window, the changelog again, and /prof rested (TiboKit's window).
 Run("open /prof path", SlashCmdList.PROFIT, "path")
 Exercise("path", { ProfitPathWindow })
-for _, command in ipairs({ "debug", "export", "changelog" }) do
+for _, command in ipairs({ "debug", "export", "changelog", "rested 2" }) do
   Run("open /prof " .. command, SlashCmdList.PROFIT, command)
 end
 Exercise("text window", { ProfitTextWindow })

@@ -9,6 +9,8 @@ ns.Changelog = {
     "Upgrades: random suffixes that share a name (such as the two \"of Intellect\") are now " ..
       "scored and priced each on its own, instead of one standing in for both. A character's upgrades are " ..
       "scored again when it next logs in.",
+    "Rested XP moved to TiboKit: /tibo rested shows every character's rested XP as /prof rested did, " ..
+      "with what Profit had recorded and your Well Rested rank. /prof rested still opens it.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
