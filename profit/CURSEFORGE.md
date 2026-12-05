@@ -48,6 +48,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **Disenchant:** every craft priced as if you disenchanted it and sold the materials, so you see what pays best to craft for disenchanting. Its Enchanting column says the skill each item needs, in green when one of your characters can disenchant it. **One result only** keeps the crafts that always disenchant into the same material, and the shopping list also searches what a craft disenchants into, to refresh those prices.
 *   **Disenchant from AH** (a filter, for enchanters): gear on the auction house worth more disenchanted than it costs. Click an item with the auction house open to search for it.
 *   **Upgrades** (Forever Leveling BiS): every way to upgrade each of your characters' gear, bought on the auction house or crafted by any of your characters, with its gain, its cost and its gain per gold. Each character's upgrades update when you log in on it.
+*   **Flow** (Journalator): what each sale really made, first in, first out. Buy materials, craft, mail to your enchanter, disenchant and sell the dust: the row shows what the whole chain cost, its profit and its margin, and how many are left to sell. Profit records your crafts and disenchants; purchases and sales come from Journalator.
 
 ## Elsewhere
 

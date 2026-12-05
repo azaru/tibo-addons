@@ -8,7 +8,7 @@ materials and the crafted items.
 | Addon | Adds |
 |---|---|
 | [AHledger](https://ahledger.com) | Selling pace (Stock), usual prices, Sell: Safe, how long to post |
-| Journalator | Your last sale and return of each craft, what you paid for each material |
+| Journalator | Your last sale and return of each craft, what you paid for each material, the Flow tab's purchases and sales |
 | SkillUp Forever | Trainer levels and fees, pattern sources, `/prof path` |
 | Forever Leveling BiS | The Upgrades tab |
 
@@ -150,6 +150,20 @@ A red **!** means fewer were listed than the batch needs.
   - Weapons follow the weapon setup picked in Forever Leveling BiS: no two-handers for a sword-and-board tank.
   - An item with random suffixes is listed once per suffix on the auction house ("of the Bear"), each with its
     own gain and price.
+- **Flow:** what each sale really made, first in, first out. What you buy goes into your stock at its price, a
+  craft passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest
+  first: so materials bought, crafted, mailed to an enchanter, disenchanted and sold as dust show the profit of
+  the whole chain.
+  - Each row is an item and where it came from (bought, crafted, or disenchanting what), with how many you sold,
+    for how much after the cut, what they cost, the profit, its share of the cost, and how many are left.
+  - Profit records your crafts and disenchants, on every character it's loaded on. Purchases and sales (auction
+    house and vendors) come from Journalator's logs, when you open the mail. Nothing from before recording began
+    is counted.
+  - Your characters on the realm share one stock, so mailing between them changes nothing.
+  - **~**: part of the cost is an estimate. Materials Profit didn't see bought (farmed, or held from before) count
+    at their price when you crafted. **?**: sold without having been bought or made since, so no cost is known.
+  - Not counted: deposits of auctions that didn't sell, Cooking's extra items, and what leaves without a sale
+    (traded, mailed away, used or destroyed), which stays in Left.
 
 ### Elsewhere
 

@@ -141,7 +141,7 @@ end
 ns.Integrations = {
   { key = "AHledger", name = "AHledger", features = "Stock, usual price, Sell: Safe, how fast the suggested price sells",
     installed = function() return AHledgerAPI and AHledgerAPI.GetPrice end },
-  { key = "Journalator", name = "Journalator", features = "Your last sale and return, what you paid for materials, and the suggested price's cap",
+  { key = "Journalator", name = "Journalator", features = "Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow tab's purchases and sales",
     installed = function()
       return Journalator and Journalator.Archiving and Journalator.Archiving.GetRange and Journalator.State
         and Journalator.State.Archive
@@ -315,23 +315,29 @@ end
 -- Its API has no prices, so this reads the logs with Journalator.Archiving.GetRange. A return's log has no
 -- price: it's the posting it came back from, the oldest one of that item with some left after the sales (matched
 -- by price) and earlier returns took theirs.
-local yours, yoursTime = nil, 0
-local function YourAuctions()
-  if not ns.Uses("Journalator") then return nil end
-  local getRange = Journalator.Archiving.GetRange
-  if yours and time() - yoursTime < 60 then return yours end
+-- A section of Journalator's logs on this realm and faction, from the stores that reach back to `since` (so some
+-- entries are older). The flow ledger (Flow.lua) reads them too.
+function ns.JournalatorLog(since, section)
   -- The realm as Journalator logs it: its regional ruleset ("PvP") where the client has regional names, when
   -- GetRealmName() is empty.
   local source = Journalator.State.Source
-  local since, realm, faction, events = time() - 90 * 86400, source and source.realm or GetRealmName(),
-    UnitFactionGroup("player"), {}
+  local realm, faction, list = source and source.realm or GetRealmName(), UnitFactionGroup("player"), {}
+  local ok, entries = pcall(Journalator.Archiving.GetRange, since, section)
+  for _, e in ipairs(ok and type(entries) == "table" and entries or {}) do
+    local s = type(e) == "table" and e.source
+    if s and s.realm == realm and (not s.faction or s.faction == faction) then table.insert(list, e) end
+  end
+  return list
+end
+local yours, yoursTime = nil, 0
+local function YourAuctions()
+  if not ns.Uses("Journalator") then return nil end
+  if yours and time() - yoursTime < 60 then return yours end
+  local since, events = time() - 90 * 86400, {}
   for _, section in ipairs({ "Posting", "Invoices", "Failures" }) do
-    local ok, entries = pcall(getRange, since, section)
-    for _, e in ipairs(ok and type(entries) == "table" and entries or {}) do
-      local s = type(e) == "table" and e.source
-      if s and s.realm == realm and (not s.faction or s.faction == faction) and e.itemName and e.time
-        and (e.count or 0) > 0 and (section ~= "Invoices" or (e.invoiceType == "seller" or e.invoiceType == "buyer")
-        and e.value) then
+    for _, e in ipairs(ns.JournalatorLog(since, section)) do
+      if e.itemName and e.time and (e.count or 0) > 0
+        and (section ~= "Invoices" or (e.invoiceType == "seller" or e.invoiceType == "buyer") and e.value) then
         table.insert(events, { section = section, e = e })
       end
     end
@@ -433,6 +439,7 @@ local function BuyPrice(itemID)
   end
   return AuctionPrice(itemID), "auction"
 end
+ns.BuyPrice = BuyPrice
 
 -- How materials the character can make are handled (the Craft setting in Options), saved as
 -- ProfitDB.craftMode: "buy" (always bought, "Fastest"), "cheapest" (made when that costs less, the default) or
@@ -3159,6 +3166,8 @@ local API_FEATURES = {
   { "Posting duration (realm time)", { "GetGameTime", "GetGameTime" }, optional = true },
   { "Best batch: your gold", { "GetMoney", "GetMoney" }, optional = true },
   { "Your last sale and return", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
+    integration = "Journalator" },
+  { "Flow tab: purchases and sales", { "Journalator logs", "Journalator.Archiving.GetRange" }, optional = true,
     integration = "Journalator" },
   { "Trainer levels and fees", { "SkillUp Forever", "SkillUpForever.API.RecipeRequirement" }, optional = true,
     integration = "SkillUpForever" },

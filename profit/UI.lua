@@ -123,7 +123,8 @@ end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
 -- Disenchant is Crafts with each craft disenchanted and its materials sold (Sell: Disenchant in ns.Evaluate), while
 -- disenchanting is shown (Options).
-local TABS = { { "crafts", "Crafts" }, { "disenchant", "Disenchant" }, { "upgrades", "Upgrades" } }
+-- Flow lists what you sold and what it really cost (ns.Flow).
+local TABS = { { "crafts", "Crafts" }, { "disenchant", "Disenchant" }, { "upgrades", "Upgrades" }, { "flow", "Flow" } }
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
 -- columns are empty there.
 local UPGRADE_COLUMNS = {
@@ -144,6 +145,21 @@ local UPGRADE_COLUMNS = {
     return code and ("|c" .. code .. text .. "|r") or text
   end },
   cost = { "Price", function(e) return Money(e.cost) end }, -- the auction price, or what crafting it costs
+}
+-- The Flow tab's columns (ns.Flow's rows), the same way. "~": part of the cost is an estimate; "?": no cost known.
+local FLOW_COLUMNS = {
+  stock = { "Left", function(e) return e.stock > 0 and tostring(e.stock) or "" end }, -- not sold yet
+  crafts = { "Sold", function(e) return e.sold > 0 and tostring(e.sold) or "" end },
+  profit = { "Profit", function(e)
+    if e.sold == 0 then return "" end
+    return e.cost and (Money(e.profit, true) .. (e.est and " |cffa0a0a0~|r" or "")) or "|cff808080?|r"
+  end },
+  margin = { "%", function(e) return e.margin and string.format("%d%%", math.floor(e.margin * 100 + 0.5)) or "" end },
+  name = { "Item" },
+  gives = { "From" }, -- bought, crafted, or disenchanting what
+  yellow = { "Last sale", function(e) return e.last and date("%b %d", e.last) or "" end },
+  cost = { "Cost", function(e) return e.sold > 0 and e.cost and Money(e.cost) or "" end },
+  revenue = { "Sold for", function(e) return e.sold > 0 and Money(e.got) or "" end },
 }
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", deSellTo = "disenchant", search = "", sortKey = "profit", ascending = false,
@@ -200,8 +216,9 @@ local function SellFor() return state.tab == "disenchant" and state.deSellTo or 
 local function Hidden(col)
   return RecipeTab() and not ns.ColumnShown(col[1])
 end
--- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS).
-local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or nil end
+-- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS, FLOW_COLUMNS).
+local function FlowTab() return state.tab == "flow" end
+local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or FlowTab() and FLOW_COLUMNS or nil end
 -- Upgrades' Best per slot choices (state.upBest; "all" for false).
 local BEST_LABELS = { all = "All upgrades", gain = "Best per slot: gain", value = "Best per slot: per gold" }
 -- What Upgrades lists (ns.Upgrades' opts).
@@ -621,8 +638,9 @@ local function ShowDetail(key)
     window.shopping:SetEnabled(crafts ~= nil)
   end
   local row
-  for _, e in ipairs(UpgradesTab() and state.list or {}) do if e.key == key then row = e end end
-  local lines = row and ns.UpgradeLines(row) or itemID and not UpgradesTab() and ns.DisenchantLines(itemID) or
+  for _, e in ipairs(not RecipeTab() and state.list or {}) do if e.key == key then row = e end end
+  local lines = row and (FlowTab() and ns.FlowLines(row) or ns.UpgradeLines(row))
+    or itemID and RecipeTab() and ns.DisenchantLines(itemID) or
     key and not itemID and ns.BreakdownLines(key, SellFor(), crafts or 1)
   -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
   if lines and not itemID then
@@ -638,7 +656,16 @@ local function ShowDetail(key)
     "character's main spec over what it wore at its last login: log in on one to add or update it. Best per slot " ..
     "shows the path: the biggest gain in each slot (the hands are one), or the most gain per gold. Cheapest way: for an item you can " ..
     "buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for its tooltip; click " ..
-    "one to search for it on the auction house, or to open a recipe you know." or DisenchantMode() and
+    "one to search for it on the auction house, or to open a recipe you know." or FlowTab() and
+    "What each sale really made, first in, first out. What you buy goes into your stock at its price; a craft " ..
+    "passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest " ..
+    "first. Your characters share one stock, so mailing between them changes nothing.\n\n" ..
+    "Profit records your crafts and disenchants (on every character it's loaded on); purchases and sales come " ..
+    "from Journalator, when you open the mail. Nothing from before recording began is counted.\n\n" ..
+    "~: part of the cost is an estimate, for materials Profit didn't see bought: they count at their price when " ..
+    "you crafted. ?: sold without having been bought or made since. Left: not sold yet.\n\n" ..
+    "Not counted: deposits of auctions that didn't sell, and what leaves without a sale (traded, mailed away, " ..
+    "used or destroyed), which stays in Left." or DisenchantMode() and
     "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
     "also searches for it." or StartText())
@@ -781,8 +808,9 @@ function Update()
   if not window then return end
   -- Materials made when cheaper (ns.CraftMode): with gold to earn, or the most profit, "goldh" would leap.
   ns.SetEarning(state.batchMode == "earn" or state.batchMode == "best")
-  -- Tabs: Disenchant while disenchanting is shown, Upgrades with Forever Leveling BiS; Crafts alone shows none.
-  local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(), upgrades = ns.UpgradesAvailable() }
+  -- Tabs: Disenchant while disenchanting is shown, Upgrades with Forever Leveling BiS.
+  local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(), upgrades = ns.UpgradesAvailable(),
+    flow = ns.Flow ~= nil } -- nil when an update added Flow.lua while the game was running: it takes a restart
   if #window.tabs == 0 or not shownTab[state.tab] then
     if state.tab ~= "crafts" then SelectTab("crafts") return end
   end
@@ -866,8 +894,17 @@ function Update()
     window.skillUps, window.confident, window.deSure, window.cheapest, window.anyArmor })
   for _, header in ipairs(window.headers) do header:SetText(HeaderText(header.col)) end
 
-  local list, tooHigh, hidden
-  if UpgradesTab() then
+  local list, tooHigh, hidden, ledger
+  if FlowTab() then
+    list, ledger = {}, ns.Flow()
+    local search = state.search:lower()
+    for _, e in ipairs(ledger and ledger.rows or {}) do
+      if search == "" or e.name:lower():find(search, 1, true) or e.via:lower():find(search, 1, true) then
+        e.crafts, e.revenue, e.gives, e.yellow = e.sold, e.got, e.via, e.last -- under the columns' keys, to sort
+        table.insert(list, e)
+      end
+    end
+  elseif UpgradesTab() then
     ns.ScanUpgrades(2) -- what's new on the auction house; only what isn't scored yet
     list, hidden = {}, 0
     local maxCopper = state.upMaxGold and state.upMaxGold * 10000
@@ -975,7 +1012,14 @@ function Update()
   local todo = #list == 0 and filter[1] ~= "all" and filter[1] ~= "favorites" and state.search == "" and ProfessionHint()
     or priced == 0 and ScanHint()
   local fromScan = "seen by Auctionator today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
-  if UpgradesTab() then
+  if FlowTab() then
+    window.status:SetText(ledger and string.format("Since %s: %d crafts and %d disenchants recorded. Sold for %s, " ..
+      "which cost %s: %s. In stock, materials too: %s at cost.%s%s", date("%b %d", ledger.since), ledger.crafts,
+      ledger.disenchants, Money(ledger.got), Money(ledger.cost), Money(ledger.profit, true), Money(ledger.held),
+      ledger.used > 0 and " Spent on crafts that make no item: " .. Money(ledger.used) .. "." or "",
+      ledger.source and "" or " |cffffd100Purchases and sales come from Journalator, which isn't loaded.|r")
+      or "Recording starts at your next login.")
+  elseif UpgradesTab() then
     local names = {}
     for name, entry in pairs(ns.AllCharacters()) do
       if entry.gearScanned or entry.craftedScanned then table.insert(names, name:match("^(%S+)") or name) end
@@ -1318,7 +1362,7 @@ local function CreateWindow()
       Update()
       if self.e.source == "craft" then
         if self.e.known and self.e.crafter == ns.MyName() then ns.OpenRecipe(self.e.spellID) end
-      elseif self.e.itemID then
+      elseif self.e.itemID and not FlowTab() then
         -- An item with random suffixes is listed as "<name> of the Bear", which an exact search for its own name misses.
         local search = self.e.random and Auctionator.API.v1.MultiSearch or Auctionator.API.v1.MultiSearchExact
         pcall(search, addonName, { self.e.name })
@@ -1554,7 +1598,7 @@ local function CreateWindow()
     if not ok then
       for _, tab in ipairs(f.tabs) do tab:Hide() end
       f.tabs = {}
-      print("|cffffd100Profit:|r couldn't create the window's tabs, so Disenchant and Upgrades are off: " .. tostring(err))
+      print("|cffffd100Profit:|r couldn't create the window's tabs, so Disenchant, Upgrades and Flow are off: " .. tostring(err))
     elseif ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
       ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
         if UpgradesTab() then ns.Refresh() end

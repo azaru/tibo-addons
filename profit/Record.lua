@@ -6,6 +6,12 @@ local addonName, ns = ...
 --   disenchant[itemID] = { q quality, il item level, c item class, n times disenchanted, seen, build,
 --     r = { [matID] = { n times it dropped, total count, min, max, flagged } } } disenchant results
 -- tools/import_recorded.py merges these into the shipped data.
+-- And the player's own flow ledger, which isn't exported:
+--   flow["realm-faction"] = { since = when recording began, then one entry per craft or disenchant, oldest first }
+--     { t time, s spellID, n crafts, i item made, y made per craft, r = { itemID, count, price, ... } }: a craft,
+--       with each material's count per craft and what it cost to buy then (ns.BuyPrice; 0: no price). Casts in a
+--       row are one entry: n counts them and t is the last one's.
+--     { t time, d itemID, p its auction price then (0: none), r = { matID, count, ... } }: a disenchant
 
 local function Build()
   return tonumber((select(2, GetBuildInfo())))
@@ -156,6 +162,32 @@ function ns.TestNextDisenchant()
   print("Profit: your next disenchant will show the \"didn't expect\" popup as a test.")
 end
 
+-- The flow ledger's events: crafts and disenchants, which no other addon logs. What was bought and sold comes
+-- from Journalator's logs when the ledger is read, so nothing else is kept here.
+local function Flow()
+  ProfitDB.flow = ProfitDB.flow or {}
+  local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
+  ProfitDB.flow[key] = ProfitDB.flow[key] or { since = time() }
+  return ProfitDB.flow[key]
+end
+
+local function RecordCraft(spellID)
+  local recipe, flow = ns.Recipes[spellID], Flow()
+  local last = flow[#flow]
+  if last and last.s == spellID and time() - last.t < 60 then
+    last.n, last.t = last.n + 1, time()
+    return
+  end
+  local used = {}
+  for i = 1, #(recipe.r or {}), 2 do
+    table.insert(used, recipe.r[i])
+    table.insert(used, recipe.r[i + 1])
+    table.insert(used, (ns.BuyPrice(recipe.r[i])) or 0)
+  end
+  table.insert(flow, { t = time(), s = spellID, n = 1, i = recipe.m and recipe.m[1], y = recipe.m and recipe.m[2],
+    r = used })
+end
+
 -- Record one disenchant's loot, and ask the player to share anything the data didn't predict.
 local function RecordDisenchant(itemID)
   local test = testNextDisenchant
@@ -169,11 +201,13 @@ local function RecordDisenchant(itemID)
   local _, outcomes = ns.DisenchantValue(itemID)
   local expected = {}
   for _, o in ipairs(outcomes or {}) do expected[o.itemID] = o end
-  local surprises = {}
+  local surprises, gave = {}, {}
   for slot = 1, GetNumLootItems() do
     local matID = ItemIDFromLink(GetLootSlotLink(slot))
     local count = select(3, GetLootSlotInfo(slot)) or 1
     if matID then
+      table.insert(gave, matID)
+      table.insert(gave, count)
       local mat = rec.r[matID] or { n = 0, total = 0 }
       rec.r[matID] = mat
       mat.n, mat.total = mat.n + 1, mat.total + count
@@ -187,6 +221,7 @@ local function RecordDisenchant(itemID)
       end
     end
   end
+  table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave })
   if #surprises > 0 then
     StaticPopup_Show("PROFIT_DISENCHANT_FOUND", string.format("%sProfit: disenchanting %s gave %s, which " ..
       "Profit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues with your " ..
@@ -234,6 +269,7 @@ frame:RegisterEvent("TRAINER_SHOW")
 frame:RegisterEvent("TRAINER_UPDATE")
 frame:RegisterEvent("MERCHANT_SHOW")
 frame:RegisterEvent("MERCHANT_UPDATE")
+frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 frame:RegisterEvent("LOOT_READY")
 frame:RegisterEvent("LOOT_OPENED")
@@ -250,7 +286,11 @@ frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
     if arg1 == "player" and arg3 == DISENCHANT then
       local clicked = clickedItem and GetTime() - clickedItem.time < 10 and clickedItem.itemID
       pendingDisenchant, clickedItem = { itemID = clicked, time = GetTime() }, nil
+    elseif arg1 == "player" and ns.Recipes[arg3] then
+      RecordCraft(arg3)
     end
+  elseif event == "PLAYER_LOGIN" then
+    Flow() -- stamps when recording began
   elseif event == "LOOT_READY" or event == "LOOT_OPENED" then
     OnLoot()
   elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
