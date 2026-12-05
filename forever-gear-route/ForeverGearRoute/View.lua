@@ -1,0 +1,81 @@
+local _, ns = ...
+
+-- What the window lists: pure logic, no game API (tested outside the game).
+-- The route's steps, filtered by level range and grouped under headers by
+-- level, by slot, by kind of source or by dungeon. These choices only change what is
+-- shown, never the route.
+
+local View = {}
+ns.View = View
+
+View.SLOT_ORDER = { "HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET",
+    "FINGER", "TRINKET", "MAINHAND", "OFFHAND", "RANGED" }
+View.SLOT_NAME = {
+    HEAD = "Head", NECK = "Neck", SHOULDER = "Shoulder", BACK = "Back", CHEST = "Chest", WRIST = "Wrist",
+    HANDS = "Hands", WAIST = "Waist", LEGS = "Legs", FEET = "Feet", FINGER = "Ring", TRINKET = "Trinket",
+    MAINHAND = "Main hand", OFFHAND = "Off hand", RANGED = "Ranged",
+}
+View.SOURCE_ORDER = { "quest", "dungeon", "craft", "vendor", "auction", "owned" }
+View.SOURCE_NAME = { quest = "Quests", dungeon = "Dungeons", craft = "Crafted", vendor = "Vendors", auction = "Auction",
+    owned = "Bags" }
+
+local RANK = {}
+for i, key in ipairs(View.SLOT_ORDER) do RANK[key] = i end
+for i, key in ipairs(View.SOURCE_ORDER) do RANK[key] = i end
+
+-- steps: the route's (Route.Build), in level order.
+-- o: { view = "level"|"slot"|"source"|"dungeon", range = "all"|"now"|"soon"
+--   (the next five levels), level (the character's), folded = { [header key]
+--   = true }, dungeons = { [name] = its level range as text } (optional) }.
+-- The dungeon view has a group per dungeon (its loot and its quests), lowest
+-- dungeon first (those of the same level in the order the route sends you
+-- there), and one for every other step, last.
+-- Returns the lines, top to bottom: { header = true, key, title, note (the
+--   dungeon's levels), count, folded, source (the kind whose colour it
+--   takes) } or { step = <step> }; and how many steps passed the range.
+function View.Lines(steps, o)
+    local groups, order, shown = {}, {}, 0
+    for _, s in ipairs(steps) do
+        if o.range == "all" or s.level <= o.level + (o.range == "soon" and 5 or 0) then
+            shown = shown + 1
+            local key, title, rank, source, note
+            if o.view == "dungeon" then
+                key = s.source.dungeon
+                if key then
+                    note = o.dungeons and o.dungeons[key]
+                    title, source = key, "dungeon"
+                    rank = (tonumber(tostring(note or ""):match("^%d+")) or 999) + shown / 100000
+                else
+                    key, title, rank = "", "Not from dungeons", math.huge
+                end
+            elseif o.view == "slot" then
+                key, title, rank = s.group, View.SLOT_NAME[s.group] or s.group, RANK[s.group] or 99
+            elseif o.view == "source" then
+                key = s.source.type
+                title, rank, source = View.SOURCE_NAME[key] or key, RANK[key] or 99, key
+            else
+                local now = s.level <= o.level
+                key, title, rank = now and 0 or s.level, now and "Now" or ("Level %d"):format(s.level), now and 0 or s.level
+            end
+            local g = groups[key]
+            if not g then
+                g = { key = o.view .. ":" .. tostring(key), title = title, rank = rank, steps = {},
+                    source = source, note = note }
+                groups[key] = g
+                order[#order + 1] = g
+            end
+            g.steps[#g.steps + 1] = s
+        end
+    end
+    table.sort(order, function(a, b) return a.rank < b.rank end)
+    local lines = {}
+    for _, g in ipairs(order) do
+        local folded = o.folded[g.key] and true or false
+        lines[#lines + 1] = { header = true, key = g.key, title = g.title, note = g.note, count = #g.steps,
+            folded = folded, source = g.source }
+        if not folded then
+            for _, s in ipairs(g.steps) do lines[#lines + 1] = { step = s } end
+        end
+    end
+    return lines, shown
+end

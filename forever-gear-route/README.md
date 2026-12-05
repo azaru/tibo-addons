@@ -1,0 +1,43 @@
+# Forever Gear Route
+
+A World of Warcraft addon (Forever client, interface 16001) that plans the gear
+of a character from its level to the level cap with as few swaps as possible:
+items that last, from quests, dungeons, crafting and vendors.
+
+Open it with its minimap button, the game's addon menu, or `/gearroute`
+(`/groute`).
+
+## Addons it reads
+
+None is a hard dependency: the addon always loads, and the window and the
+settings' Addons section say which of these are missing and what is lost
+without each.
+
+| Addon | Folder in `Interface/AddOns` | Gives | Without it |
+|---|---|---|---|
+| Forever Leveling BiS (API version 4 or later) | `ForeverLevelingBiS` | item scores, specs and stat weights | there is no route at all |
+| QuestieDB | `QuestieDB` | quest rewards and vendor gear | no open-world quests and no vendors are planned |
+| Dungeon Journal | `ForeverDungeonJournal` | dungeon loot, dungeon quests, the list of dungeons | no dungeon loot is planned |
+| SkillUp Forever | `SkillUpForever` | crafted gear and profession quests | no crafted gear is planned |
+| Auctionator (optional) | `Auctionator` | the prices its scans saw at the auction house | nothing is planned from the auction house, and no prices show |
+
+It needs Forever Leveling BiS and at least one of QuestieDB, Dungeon Journal and SkillUp Forever.
+
+## Install
+
+Copy the `ForeverGearRoute` folder into
+`World of Warcraft/_forever_/Interface/AddOns/`, together with the addons
+above, and enable them in the game's addon list.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `/gearroute` | opens or closes the window |
+| `/gearroute refresh` | scores every item again |
+| `/gearroute reset` | forgets every saved cache and starts over |
+| `/gearroute debug` | prints a summary; the full dump is saved with the settings |
+| `/gearroute shot` | opens the window with its settings and takes a screenshot |
+
+Nothing is copied from the other addons: their data is read while the game
+runs.
