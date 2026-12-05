@@ -3,7 +3,10 @@
 ## Notes: The shared look and widgets of the Tibo addons.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
+## SavedVariables: TiboKitDB
 
 Theme.lua
 Widgets.lua
 Window.lua
+Commands.lua
+Rested.lua
