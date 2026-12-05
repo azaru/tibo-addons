@@ -1,0 +1,472 @@
+-- French window texts (frFR clients).
+-- License: GPL-3.0-or-later.
+local _, ns = ...
+ns.LOCALES = ns.LOCALES or {}
+
+-- Role names are printed on 58px keycaps: keep every word at 9 letters or
+-- fewer so it wraps instead of being cut.
+ns.LOCALES.frFR = {
+    ["role.interrupt"] = "Coupure",
+    ["role.pet_attack"] = "Fam. attaque",
+    ["role.pet_back"] = "Fam. retour",
+    ["desc.pet_attack"] = "Envoie votre familier sur votre cible sans lancer de sort vous-même.",
+    ["desc.pet_back"] = "Rappelle votre familier pour qu'il vous suive.",
+    ["Pet: attack"] = "Attaque",
+    ["Pet: follow"] = "Suivre",
+    ["role.stun_main"] = "Étourdir",
+    ["role.cc_quick"] = "CC rapide",
+    ["role.defensive_major"] = "Défense majeure",
+    ["role.panic"] = "Panique",
+    ["role.mobility"] = "Mobilité",
+    ["role.cc_long"] = "CC long",
+    ["role.defensive_minor"] = "Défense mineure",
+    ["role.potion"] = "Potion",
+    ["role.builder"] = "Principal",
+    ["role.finisher"] = "Finisseur",
+    ["role.maintain_buff"] = "Buff",
+    ["role.dot"] = "DoT",
+    ["role.opener"] = "Ouverture",
+    ["role.aoe"] = "Zone",
+    ["role.cd_offensive"] = "CD offensif",
+    ["role.utility"] = "Utilité",
+    ["role.self_heal_ooc"] = "Autosoin",
+    ["role.mount"] = "Monture",
+    ["role.extra_1"] = "Libre 1",
+    ["role.extra_2"] = "Libre 2",
+    ["role.extra_3"] = "Libre 3",
+    ["role.extra_4"] = "Libre 4",
+    ["role.extra_5"] = "Libre 5",
+    ["role.extra_6"] = "Libre 6",
+    ["role.extra_7"] = "Libre 7",
+    ["role.extra_8"] = "Libre 8",
+    ["role.extra_9"] = "Libre 9",
+    ["role.extra_10"] = "Libre 10",
+    ["role.extra_11"] = "Libre 11",
+    ["role.extra_12"] = "Libre 12",
+    ["role.extra_13"] = "Libre 13",
+    ["role.extra_14"] = "Libre 14",
+    ["role.extra_15"] = "Libre 15",
+    ["role.zoom_in"] = "Zoom +",
+    ["role.zoom_out"] = "Zoom -",
+
+    ["desc.interrupt"] = "Interrompt l'incantation de l'ennemi.",
+    ["desc.stun_main"] = "Votre étourdissement principal.",
+    ["desc.cc_quick"] = "Contrôle instantané et court.",
+    ["desc.defensive_major"] = "Gros sort défensif, avec un long temps de recharge.",
+    ["desc.panic"] = "Bouton d'urgence.",
+    ["desc.mobility"] = "Vitesse, ou rejoindre la cible.",
+    ["desc.cc_long"] = "Contrôle de foule long.",
+    ["desc.defensive_minor"] = "Petit sort défensif, utilisable souvent.",
+    ["desc.potion"] = "Une potion ou un autre objet : choisissez-le dans l'onglet Rôles.",
+    ["desc.builder"] = "Attaque principale, celle sur laquelle vous appuyez le plus.",
+    ["desc.finisher"] = "Dépense des ressources ou frappe fort.",
+    ["desc.maintain_buff"] = "Amélioration que vous maintenez active.",
+    ["desc.dot"] = "Dégâts sur la durée.",
+    ["desc.opener"] = "Ce par quoi vous commencez un combat.",
+    ["desc.aoe"] = "Dégâts de zone.",
+    ["desc.cd_offensive"] = "Temps de recharge offensif.",
+    ["desc.utility"] = "Utilitaire de la classe.",
+    ["desc.self_heal_ooc"] = "Soins entre les combats.",
+    ["desc.mount"] = "Votre monture : choisissez l'objet dans l'onglet Rôles.",
+    ["desc.extra_1"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_2"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_3"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_4"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_5"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_6"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_7"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_8"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_9"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_10"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_11"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_12"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_13"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_14"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.extra_15"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
+    ["desc.zoom_in"] = "Rapproche la caméra.",
+    ["desc.zoom_out"] = "Éloigne la caméra.",
+    ["Zoom in"] = "Zoom avant",
+    ["Zoom out"] = "Zoom arrière",
+
+    ["gear.dagger"] = "Dague en main droite",
+    ["gear.shield"] = "Bouclier équipé",
+    ["automatic"] = "automatique",
+    ["not detected"] = "non détecté",
+    ["yes"] = "oui",
+    ["no"] = "non",
+    ["Needs: %s."] = "Nécessite : %s.",
+
+    ["target.default"] = "normale",
+    ["target.player"] = "moi",
+    ["target.focus"] = "focalisation",
+    ["target.mouseover"] = "sous le curseur",
+
+    -- Tabs and shared controls
+    ["Keyboard"] = "Clavier",
+    ["Mouse"] = "Souris",
+    ["Roles"] = "Rôles",
+    ["Share"] = "Partager",
+    ["General"] = "Général",
+    ["In combat: key changes apply when combat ends."] = "En combat : les changements de touches s'appliquent à la fin du combat.",
+    ["RoleBind: waiting for combat to end"] = "RoleBind : attente de la fin du combat",
+    ["This character"] = "Ce personnage",
+    ["Whole account"] = "Tout le compte",
+    ["Keybinds"] = "Touches",
+    ["RoleBind's keys work on this character. Off gives every key back to your own bindings."] =
+        "Les touches de RoleBind fonctionnent sur ce personnage. Désactivé, chaque touche retrouve vos propres raccourcis.",
+    ["On-screen overlay"] = "Affichage à l'écran",
+    ["The icons that show what each key casts while you play."] =
+        "Les icônes qui indiquent ce que lance chaque touche pendant que vous jouez.",
+    ["Overlay position"] = "Position de l'affichage",
+    ["Puts the overlay back under the middle of the screen. You move it by dragging its \"RoleBind\" label."] =
+        "Replace l'affichage sous le centre de l'écran. Vous le déplacez en faisant glisser son étiquette \"RoleBind\".",
+    ["Overlay order"] = "Ordre de l'affichage",
+    ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
+        "Quel groupe est dessiné à gauche. Souris en premier convient à une souris pour gaucher.",
+    ["Second layer"] = "Deuxième couche",
+    ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one."] =
+        "La touche de modification du second jeu de touches (emplacements libres 9 à 15 et la monture). La changer y déplace ces touches.",
+    ["Modifier keys"] = "Touches de modification",
+    ["Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it."] =
+        "Les touches de modification qui ont une case sur l'affichage. Elle s'allume quand vous la maintenez et quand le sort recommandé la demande.",
+    ["Movement keys"] = "Touches de déplacement",
+    ["Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests."] =
+        "Dessine vos touches de déplacement sur l'affichage sous forme de cases vides et ternes, pour voir où repose votre main.",
+    ["Cursor first"] = "Curseur d'abord",
+    ["Interrupts, long control and friendly spells go to the unit under the cursor when there is one, and to your target otherwise."] =
+        "Les interruptions, le contrôle long et les sorts amicaux visent l'unité sous le curseur s'il y en a une, et sinon votre cible.",
+    ["Mouse wheel"] = "Molette de la souris",
+    ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling)."] =
+        "Inversée échange molette haut et molette bas, pour les systèmes qui défilent dans l'autre sens (défilement naturel de macOS).",
+    ["Normal"] = "Normale",
+    ["Inverted"] = "Inversée",
+    ["Minimap button"] = "Bouton de la minicarte",
+    ["Left-click opens this window; right-click shows or hides the overlay."] =
+        "Le clic gauche ouvre cette fenêtre ; le clic droit affiche ou masque l'affichage.",
+    ["Key template"] = "Modèle de touches",
+    ["Puts every role back on its default key, for all characters. Undo brings your layout back."] =
+        "Remet chaque rôle sur sa touche par défaut, pour tous les personnages. Annuler rétablit votre disposition.",
+    ["On"] = "Activé",
+    ["Off"] = "Désactivé",
+    ["Shown"] = "Affiché",
+    ["Hidden"] = "Masqué",
+    ["Reset position"] = "Replacer",
+    ["Mouse, keyboard"] = "Souris, clavier",
+    ["Keyboard, mouse"] = "Clavier, souris",
+    ["Reset to default"] = "Réinitialiser",
+    ["Click again to confirm"] = "Cliquez à nouveau pour confirmer",
+    ["Left-click: settings"] = "Clic gauche : paramètres",
+    ["RoleBind has its own window. Type /rolebind or use the button below."] =
+        "RoleBind a sa propre fenêtre. Tapez /rolebind ou utilisez le bouton ci-dessous.",
+    ["Right-click: overlay on or off"] = "Clic droit : afficher ou masquer l'affichage",
+    ["Drag: move around the minimap"] = "Glisser : déplacer autour de la minicarte",
+    ["Role on another layer"] = "Rôle sur une autre couche",
+    ["An overlay on screen shows what each key casts. Drag its \"RoleBind\" label to move it."] =
+        "Un affichage à l'écran montre ce que lance chaque touche. Faites glisser son étiquette \"RoleBind\" pour le déplacer.",
+    ["Holding %s gives a second set of keys. The General tab can move it to another modifier."] =
+        "Maintenir %s donne un second jeu de touches. L'onglet Général peut le déplacer sur une autre touche de modification.",
+    ["A key RoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."] =
+        "Une touche utilisée par RoleBind ne fait que ce que montre l'affichage : rien tant que son rôle n'a pas de sort sur ce personnage, et rien avec une touche de modification où elle n'a pas de sort.",
+    ["Your own game keybinds on those keys do nothing while RoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."] =
+        "Vos raccourcis du jeu sur ces touches ne font rien tant que RoleBind est activé. L'onglet Général les liste, et \"Touches vides\" vous les rend.",
+    ["Empty keys"] = "Touches vides",
+    ["Where the overlay shows a used key empty, it does nothing. Left to the game, your own keybind or the key's plain spell runs there."] =
+        "Là où l'affichage montre vide une touche utilisée, elle ne fait rien. Laissées au jeu, votre raccourci ou le sort de la touche seule s'y lance.",
+    ["Left to the game"] = "Laissées au jeu",
+    ["Do nothing"] = "Ne font rien",
+    ["Keys with the overlay"] = "Touches avec l'affichage",
+    ["On, hiding the overlay also turns RoleBind's keys off on that character, and showing it turns them on again."] =
+        "Activé, masquer l'affichage désactive aussi les touches de RoleBind sur ce personnage, et l'afficher les réactive.",
+    ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
+        "Cette souris a besoin que certains boutons soient d'abord assignés dans son logiciel : l'onglet Souris dit lesquels.",
+    ["Undo"] = "Annuler",
+    ["Also on: %s"] = "Aussi sur : %s",
+    ["Now casts: %s"] = "Lance maintenant : %s",
+    ["RoleBind: the second layer is now on %s."] = "RoleBind : la deuxième couche est maintenant sur %s.",
+    ["Modifier:"] = "Modificateur :",
+    ["Rotation"] = "Rotation",
+    ["Reaction"] = "Réaction",
+    ["Defense and utility"] = "Défense et utilitaire",
+    ["Free slots"] = "Emplacements libres",
+    ["Pet"] = "Familier",
+    ["Remove"] = "Retirer",
+    ["No role assigned."] = "Aucun rôle assigné.",
+    ["%s is not assigned on this layer. Select a key, then choose it."] =
+        "%s n'est pas assigné sur cette couche. Sélectionnez une touche, puis choisissez-le.",
+    ["Select a key or a mouse button."] = "Sélectionnez une touche ou un bouton de la souris.",
+    ["Select a key and choose its role below, or drag a spell or an item onto a key."] =
+        "Sélectionnez une touche et choisissez son rôle ci-dessous, ou faites glisser un sort ou un objet sur une touche.",
+    ["That key cannot be used: pick another one."] =
+        "Cette touche ne peut pas être utilisée : choisissez-en une autre.",
+    ["Done: %s now casts it, on this character only. Change it again in the Roles tab."] =
+        "Fait : %s lance cela désormais, sur ce personnage seulement. Changez-le à nouveau dans l'onglet Rôles.",
+    ["No free slot is left for this key. Empty one in the Roles tab, or give the key a role first."] =
+        "Il ne reste aucun emplacement libre pour cette touche. Videz-en un dans l'onglet Rôles, ou donnez d'abord un rôle à la touche.",
+    ["To make this key cast something else, drag onto it a spell from your spellbook, an item from your bags or one you have equipped (a trinket)."] =
+        "Pour que cette touche lance autre chose, faites glisser dessus un sort du grimoire, un objet des sacs ou un objet équipé (un bijou).",
+    ["Choose what it casts..."] = "Choisir ce qu'elle lance...",
+    ["No modifier"] = "Sans modificateur",
+    ["Rank: %s"] = "Rang : %s",
+    ["highest (%d)"] = "le plus haut (%d)",
+    ["Target: %s"] = "Cible : %s",
+    ["Calibrate keys"] = "Calibrer les touches",
+    ["Keyboard: %s"] = "Clavier : %s",
+    ["English US (ANSI)"] = "Anglais US (ANSI)",
+    ["English UK (ISO)"] = "Anglais UK (ISO)",
+    ["French (AZERTY)"] = "Français (AZERTY)",
+    ["German (QWERTZ)"] = "Allemand (QWERTZ)",
+    ["Press the physical key labelled  %s  (Esc cancels)."] =
+        "Appuyez sur la touche physique marquée  %s  (Échap annule).",
+    ["RoleBind: calibration is not available in combat."] =
+        "RoleBind : le calibrage n'est pas disponible en combat.",
+
+    -- Legend and tooltips
+    ["Assigned"] = "Assignée",
+    ["Role without a spell"] = "Rôle sans sort",
+    ["Unassigned"] = "Non assignée",
+    ["Key name unknown (calibrate it)"] = "Nom de touche inconnu (calibrez-la)",
+    ["Unused button"] = "Bouton inutilisé",
+    ["Needs %s assigned in the mouse software"] = "Doit être assigné à %s dans le logiciel de la souris",
+    ["empty"] = "vide",
+    ["The chosen spell is not known by this character."] =
+        "Ce personnage ne connaît pas le sort choisi.",
+    ["racial"] = "racial",
+    ["No default for this class: choose a spell or an item in the Roles tab."] =
+        "Pas de valeur par défaut pour cette classe : choisissez un sort ou un objet dans l'onglet Rôles.",
+    ["None of the class spells for this role is learned yet."] =
+        "Vous n'avez encore appris aucun des sorts de la classe pour ce rôle.",
+
+    -- Mouse tab
+    ["Left click"] = "Clic gauche",
+    ["Right click"] = "Clic droit",
+    ["Wheel up"] = "Molette haut",
+    ["Wheel down"] = "Molette bas",
+    ["Wheel click"] = "Clic molette",
+    ["Thumb forward"] = "Pouce avant",
+    ["Thumb back"] = "Pouce arrière",
+    ["Thumb fwd"] = "Pouce av.",
+    -- G HUB's own button names stay as the program shows them.
+    ["Mouse Button 5, thumb forward"] = "Mouse Button 5, pouce avant",
+    ["Mouse Button 4, thumb back"] = "Mouse Button 4, pouce arrière",
+    ["G5, far end of the thumb"] = "G5, tout au bout du pouce",
+    ["G11, by left click (near)"] = "G11, près du clic gauche (le plus proche)",
+    ["G10, by left click (far)"] = "G10, près du clic gauche (le plus éloigné)",
+    ["G7, wheel tilt left"] = "G7, inclinaison molette à gauche",
+    ["G8, wheel tilt right"] = "G8, inclinaison molette à droite",
+    ["G9, behind the wheel (lower)"] = "G9, derrière la molette (celui du bas)",
+    ["Generic 5-button mouse"] = "Souris générique à 5 boutons",
+    ["Mouse: %s"] = "Souris : %s",
+    ["External setup: none needed for this mouse."] =
+        "Configuration externe : aucune n'est nécessaire pour cette souris.",
+    ["Assign in %s:"] = "À assigner dans %s :",
+    ["the mouse software"] = "le logiciel de la souris",
+
+    -- Roles tab
+    ["Now casts:"] = "Lance maintenant :",
+    ["Not installed"] = "Non installé",
+    ["RoleBind: Hekili Forever now uses %s too."] = "RoleBind : Hekili Forever utilise maintenant aussi %s.",
+    ["RoleBind: Hekili Forever has nothing for %s and was left as it was."] =
+        "RoleBind : Hekili Forever n'a rien pour %s et a été laissé tel quel.",
+    ["The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
+        "L'affichage entoure la touche que recommande Hekili Forever : bleu rotation, rouge interruption, vert défensif. Nécessite cet addon.",
+    ["Level %d: %s"] = "Niveau %d : %s",
+    ["Chained spells"] = "Sorts enchaînés",
+    ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
+        "Une touche peut lancer avant le sien un sort hors temps de recharge global (Judgement avant Holy Strike). Désactivé, chacun a sa touche.",
+    ["Chat messages"] = "Messages dans le chat",
+    ["RoleBind's own notices in the chat: a key that casts another spell, roles without a key, confirmations. Errors always show."] =
+        "Les avis de RoleBind dans le chat : une touche qui change de sort, rôles sans touche, confirmations. Les erreurs s'affichent toujours.",
+    ["Upcoming spells"] = "Sorts à venir",
+    ["The Roles tab says which spell takes a role over next and at what level."] =
+        "L'onglet Rôles indique quel sort reprendra un rôle ensuite et à quel niveau.",
+    ["Your own choice for this character. It replaces the class default, including its per-stance, per-form and stealth spells."] =
+        "Votre propre choix pour ce personnage. Il remplace la valeur par défaut de la classe, y compris ses sorts par posture, par forme et en furtivité.",
+    ["Class default (the first one you know wins; grey = not known):"] =
+        "Valeur par défaut de la classe (le premier que vous connaissez l'emporte ; gris = inconnu) :",
+    ["in stealth"] = "en furtivité",
+    ["This class has no default for this role."] = "Cette classe n'a pas de valeur par défaut pour ce rôle.",
+    ["Use another spell on this character (click one):"] = "Utiliser un autre sort sur ce personnage (cliquez) :",
+    ["Or drop a spell or an item here."] =
+        "Ou déposez ici un sort ou un objet.",
+    ["Back to class default"] = "Revenir à la valeur de la classe",
+    ["Your macro"] = "Votre macro",
+    ["Save macro"] = "Enregistrer la macro",
+    ["Macro for this role, this character only (yours):"] = "Macro de ce rôle, ce personnage seulement (la vôtre) :",
+    ["Macro for this role, this character only (written by RoleBind; edit it to make it yours):"] =
+        "Macro de ce rôle, ce personnage seulement (écrite par RoleBind ; modifiez-la pour la faire vôtre) :",
+    ["Your macro replaces everything RoleBind writes for this role. Up to 255 characters."] =
+        "Votre macro remplace tout ce que RoleBind écrit pour ce rôle. 255 caractères maximum.",
+    ["* = your own choice for this character"] = "* = votre propre choix pour ce personnage",
+
+    -- Share tab
+    ["1. Press Export and copy the text with Ctrl+C (Cmd+C on macOS)."] =
+        "1. Appuyez sur Exporter et copiez le texte avec Ctrl+C (Cmd+C sur macOS).",
+    ["2. Whoever receives it pastes it here and presses Import. It replaces their whole key layout."] =
+        "2. La personne qui le reçoit le colle ici et appuie sur Importer. Cela remplace toute sa disposition de touches.",
+    ["What travels: which role is on each key. What does not: chosen spells, macros, calibration and the overlay look."] =
+        "Ce qui voyage : quel rôle est sur chaque touche. Ce qui ne voyage pas : sorts choisis, macros, calibrage et apparence de l'affichage.",
+    ["Export"] = "Exporter",
+    ["Import"] = "Importer",
+    ["RoleBind: imported %d entries."] = "RoleBind : %d entrées importées.",
+    ["RoleBind: import failed, template unchanged: %s."] =
+        "RoleBind : l'importation a échoué, le modèle est inchangé : %s.",
+    ["Welcome to RoleBind"] = "Bienvenue dans RoleBind",
+    ["RoleBind now handles a set of your keys by role: interrupt, stun, builder and so on. Your own keybinds are not modified and come back if you turn RoleBind off."] =
+        "RoleBind gère maintenant un ensemble de vos touches par rôle : interruption, étourdissement, générateur, etc. Vos propres raccourcis ne sont pas modifiés et reviennent si vous désactivez RoleBind.",
+    ["Pick the keyboard and mouse you have, so the keys match your hardware:"] =
+        "Choisissez le clavier et la souris que vous avez, pour que les touches correspondent à votre matériel :",
+    ["Wheel up now casts %s and wheel down casts %s. To zoom, hold Shift and turn the wheel."] =
+        "La molette vers le haut lance maintenant %s et vers le bas %s. Pour zoomer, maintenez Maj et tournez la molette.",
+    ["The mouse wheel now casts roles. To zoom, hold Shift and turn the wheel."] = "La molette de la souris lance maintenant des rôles. Pour zoomer, maintenez Maj et tournez la molette.",
+    ["Keep the wheel for zoom"] = "Garder la molette pour le zoom",
+    ["Those roles then have no key until you assign one in the Mouse tab."] =
+        "Ces rôles n'ont alors aucune touche tant que vous n'en assignez pas une dans l'onglet Souris.",
+    ["The wheel zooms again."] = "La molette zoome de nouveau.",
+    ["Done"] = "Terminé",
+    ["Close"] = "Fermer",
+    ["Open settings"] = "Ouvrir les paramètres",
+    ["Type /rolebind to come back."] = "Tapez /rolebind pour revenir ici.",
+    ["Overlay size"] = "Taille de l'affichage",
+    ["How big the overlay is drawn on screen."] = "La taille de l'affichage à l'écran.",
+    ["Overlay opacity"] = "Opacité de l'affichage",
+    ["How see-through the overlay is. Lower values keep it out of the way."] =
+        "Le degré de transparence de l'affichage. Des valeurs basses le rendent moins gênant.",
+    ["Only in combat"] = "En combat uniquement",
+    ["Hides the overlay until a fight starts, and again when it ends."] =
+        "Masque l'affichage jusqu'au début d'un combat, et à nouveau quand il se termine.",
+    ["Changes for:"] = "Changements pour :",
+    ["All characters"] = "Tous les personnages",
+    ["This character"] = "Ce personnage",
+    ["Discard differences (%d)"] = "Abandonner les différences (%d)",
+    ["Changed on this character"] = "Modifiée sur ce personnage",
+    ["Changed on this character. Account: %s."] = "Modifiée sur ce personnage. Compte : %s.",
+    ["nothing"] = "rien",
+    ["Use the account key"] = "Utiliser la touche du compte",
+    ["In the game: %s (covered while RoleBind uses this key)"] = "Dans le jeu : %s (recouvert tant que RoleBind utilise cette touche)",
+    ["This character keeps its own key here; the change applies to the others."] =
+        "Ce personnage garde sa propre touche ici ; le changement s'applique aux autres.",
+    ["Undo last key change"] = "Annuler le dernier changement",
+    ["RoleBind: previous layout restored. Press the button again to go back."] =
+        "RoleBind : modèle précédent restauré. Appuyez à nouveau sur le bouton pour annuler.",
+    ["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."] =
+        "Vous pouvez l'annuler avec Annuler, dans les onglets Clavier, Souris et Partager.",
+    ["This character still has its own key changes on top of it (%d)."] =
+        "Ce personnage a encore ses propres changements de touches par-dessus (%d).",
+    ["Export includes this character's own key changes. Import replaces the account layout only."] =
+        "L'exportation inclut les changements de touches propres à ce personnage. L'importation ne remplace que le modèle du compte.",
+    ["An import can be undone with the button on the right, Undo last key change."] =
+        "Une importation s'annule avec le bouton de droite, Annuler le dernier changement.",
+    ["RoleBind: this character's key differences were discarded."] =
+        "RoleBind : les différences de touches de ce personnage ont été abandonnées.",
+    ["RoleBind: key template reset to the default."] = "RoleBind : modèle de touches réinitialisé par défaut.",
+    ["Talent tree"] = "Arbre de talents",
+    ["Arms"] = "Armes",
+    ["Fury"] = "Fureur",
+    ["Beast Mastery"] = "Maîtrise des bêtes",
+    ["Marksmanship"] = "Précision",
+    ["Survival"] = "Survie",
+    ["Assassination"] = "Assassinat",
+    ["Combat"] = "Combat",
+    ["Subtlety"] = "Finesse",
+    ["Discipline"] = "Discipline",
+    ["Shadow"] = "Ombre",
+    ["Elemental"] = "Élémentaire",
+    ["Enhancement"] = "Amélioration",
+    ["Restoration"] = "Restauration",
+    ["Affliction"] = "Affliction",
+    ["Demonology"] = "Démonologie",
+    ["Destruction"] = "Destruction",
+    ["Balance"] = "Équilibre",
+    ["Feral"] = "Farouche",
+    ["Arcane"] = "Arcanes",
+    ["Fire"] = "Feu",
+    ["Frost"] = "Givre",
+    ["Holy"] = "Sacré",
+    ["Protection"] = "Protection",
+    ["Retribution"] = "Vindicte",
+    ["%s (%s) now casts %s."] = "%s (%s) lance maintenant %s.",
+    ["%s (%s) now has no spell."] = "%s (%s) n'a maintenant plus de sort.",
+    ["Game keybinds covered by RoleBind"] = "Raccourcis du jeu recouverts par RoleBind",
+    ["None of the keys RoleBind uses has a game keybind of yours."] = "Aucune touche utilisée par RoleBind n'a un de vos raccourcis du jeu.",
+    ["These do nothing on these keys while RoleBind is on, and come back when it is off."] =
+        "Ils ne font rien sur ces touches tant que RoleBind est activé, et reviennent à sa désactivation.",
+    ["%d more not shown."] = "%d de plus non affichés.",
+    ["RoleBind check"] = "Vérification de RoleBind",
+    ["Open or close RoleBind"] = "Ouvrir ou fermer RoleBind",
+    ["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."] =
+        "Cliquez sur le texte, puis Ctrl+A et Ctrl+C (Cmd sur macOS) pour tout copier.",
+    ["RoleBind: run the check out of combat."] = "RoleBind : lancez la vérification hors combat.",
+    ["This character still has wheel keys of its own: change them in the Mouse tab."] =
+        "Ce personnage garde ses propres touches sur la molette : changez-les dans l'onglet Souris.",
+    ["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."] =
+        "Calibrage : cliquez sur une touche sombre du dessin, puis appuyez sur cette touche de votre clavier. Cliquez sur Terminer le calibrage à la fin.",
+    ["For keys RoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
+        "Pour les touches que RoleBind ne sait pas nommer (Ñ, ponctuation, chiffres AZERTY) : elles sont sombres. Ouvre le clavier pour les apprendre.",
+    ["Key calibration"] = "Calibrage des touches",
+    ["Finish calibration"] = "Terminer le calibrage",
+    ["Key highlight"] = "Mise en avant",
+    ["highlight.pixel"] = "Tirets animés",
+    ["highlight.glow"] = "Lueur du jeu",
+    ["highlight.proc"] = "Éclat",
+    ["highlight.ring"] = "Anneau simple",
+    ["The icons that show what each key casts while you play. This character only."] =
+        "Les icônes qui montrent ce que lance chaque touche en jeu. Ce personnage uniquement.",
+    ["Icon spacing"] =
+        "Espacement des icônes",
+    ["The gap between the icons, in pixels."] =
+        "L'écart entre les icônes, en pixels.",
+    ["Keys without a spell"] =
+        "Touches sans sort",
+    ["Keys whose role has nothing to cast on this character, drawn as dim empty cells."] =
+        "Les touches dont le rôle n'a rien à lancer sur ce personnage, en cases vides et pâles.",
+    ["\"RoleBind\" label"] =
+        "Étiquette \"RoleBind\"",
+    ["The small text above the overlay. Hidden, you can still drag the overlay from that spot."] =
+        "Le petit texte au-dessus de l'affichage. Masqué, on peut encore déplacer l'affichage par cet endroit.",
+    ["Key names"] =
+        "Noms des touches",
+    ["The name of the key in the corner of each icon."] =
+        "Le nom de la touche dans le coin de chaque icône.",
+    ["Key name size"] =
+        "Taille des noms",
+    ["How big the key names are written."] =
+        "La taille d'écriture des noms de touche.",
+    ["Press flash"] =
+        "Éclat à l'appui",
+    ["A gold border for a moment on the key you press."] =
+        "Une bordure dorée un instant sur la touche pressée.",
+    ["Cooldown numbers"] =
+        "Chiffres de recharge",
+    ["The seconds left, written over the cooldown sweep by the game."] =
+        "Les secondes restantes, écrites par le jeu sur le balayage de recharge.",
+    ["Out-of-range tint"] =
+        "Teinte hors de portée",
+    ["Icons turn red when the spell cannot reach your target."] =
+        "Les icônes rougissent quand le sort ne peut pas atteindre votre cible.",
+    ["Overlay"] =
+        "Affichage",
+    ["Icons"] =
+        "Icônes",
+    ["Visuals"] =
+        "Apparence",
+    ["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings."] =
+        "Comment l'affichage signale la touche, et ses trois couleurs. Tirets, lueur et éclat nécessitent LibCustomGlow (fournie par Hekili Forever).",
+    ["Highlight offset"] =
+        "Écart de la mise en avant",
+    ["How far outside the icon the highlight runs. Raise it if the glow sits over the icon."] =
+        "À quelle distance de l'icône passe la mise en avant. Augmentez-le si la lueur recouvre l'icône.",
+    ["Rotation colour"] =
+        "Couleur de la rotation",
+    ["Defensive colour"] =
+        "Couleur du défensif",
+    ["Interrupt colour"] =
+        "Couleur de l'interruption",
+    ["Flash colour"] =
+        "Couleur de l'éclat",
+    ["Click: choose a colour. Right-click: the default colour."] =
+        "Clic : choisir une couleur. Clic droit : la couleur par défaut.",
+    -- Titles of the General tab's cards and the help panel of the settings tabs.
+    ["Keys (whole account)"] = "Touches (tout le compte)",
+    ["Addon (whole account)"] = "Addon (tout le compte)",
+    ["Point at a setting to read what it does."] = "Survolez un réglage pour lire ce qu'il fait.",
+}

@@ -1,0 +1,53 @@
+## Interface: 16001
+## Title: RoleBind
+## Notes: Role-based keybinds for every class, applied as override bindings.
+## Version: 0.1.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\Icons\INV_Misc_Key_03
+## AddonCompartmentFunc: RoleBind_OnAddonCompartmentClick
+## OptionalDeps: Masque
+## SavedVariables: RoleBindDB
+## SavedVariablesPerCharacter: RoleBindCharDB
+
+Roles.lua
+Locales/enUS.lua
+Locales/esES.lua
+Locales/frFR.lua
+Locales/deDE.lua
+Locale.lua
+ClassData/Rogue.lua
+ClassData/Paladin.lua
+ClassData/Warrior.lua
+ClassData/Hunter.lua
+ClassData/Priest.lua
+ClassData/Shaman.lua
+ClassData/Mage.lua
+ClassData/Warlock.lua
+ClassData/Druid.lua
+Devices/Keyboard/ES_ISO.lua
+Devices/Keyboard/US_ANSI.lua
+Devices/Keyboard/UK_ISO.lua
+Devices/Keyboard/FR_AZERTY.lua
+Devices/Keyboard/DE_QWERTZ.lua
+Devices/Mouse/G502X.lua
+Devices/Mouse/Generic5.lua
+Template.lua
+Apply.lua
+HUD.lua
+Record.lua
+Minimap.lua
+Core.lua
+Export.lua
+UI/Common.lua
+UI/Binding.lua
+UI/Keyboard.lua
+UI/Mouse.lua
+UI/Roles.lua
+UI/Share.lua
+UI/General.lua
+UI/Visuals.lua
+UI/Window.lua
+UI/Welcome.lua
+Check.lua
+API.lua
+Integrations.lua

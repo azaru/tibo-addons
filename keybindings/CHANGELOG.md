@@ -1,0 +1,86 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First beta.
+
+- `/rolebind record` (off by default) keeps, in the character's saved variables, what Hekili asked for, what you cast and when the game took control away, each with its time, to review a fight outside the game next to the combat log. Not tested in game.
+- New look for the window, the welcome panel and the check box, still without image files: a darker theme with raised cards and keycaps, a header with the key icon, a status bar, drop shadows, and one colour per group of roles on the palette, the keys and the role list. On/off settings are switches; keyboard, mouse, target, rank, talent tree, gear and key highlight are drop-down lists instead of buttons that cycle; the help of a setting shows on hover (tooltip and a help panel at the foot of the tab). The Visuals tab has a live sample of the overlay, and the Share tab lists every role with its keys. The header has a switch for this character's keys, the window fades in, the mouse drawing is smoother, and the welcome panel picks keyboard and mouse from lists. The Roles tab groups its roles under headers that open on a click. Role chips with no key on the layer being edited are grey. The overlay cells have a shadow, centred modifier names and a tinted press flash. Checked in the offline preview only, not yet in game.
+- Role-based layout applied as override bindings, for the nine classic classes.
+- Spells learned at a higher level than yours no longer count as known (the spellbook's greyed entries, and the game's level for the spell), so the overlay does not show them; `/rolebind check` lists any still taken as known and which check said so.
+- A talent learned with a point shows on its key at once: Forever announces spent points with an event RoleBind did not listen to.
+- Dual talent: the talent tree chosen by hand and the spell, item or macro chosen for each role are kept apart for each talent set and come back when you switch; keys, free slots and the overlay stay shared. `/rolebind check` shows the active set.
+- A key can cast a lower rank of its spell (downranking): "Rank" in the key panel goes from the highest to rank 1, 2...; the key and the overlay show `R` and the number, and a shared layout keeps it (`role#3=...`).
+- A key's target can also be the unit under the cursor (only that unit; nothing happens with nobody there).
+- A healer's heals (priest: Flash Heal, Heal, Lesser Heal, Renew and Power Word: Shield; druid: Regrowth, Rejuvenation, Healing Touch and Mark of the Wild; shaman: Lesser Healing Wave and Healing Wave; paladin: Flash of Light) go to the friend under the cursor, else a friendly target, else yourself; they were always self-casts, also in a group. Not tested in game.
+- Generated macros: auto-target, auto-attack, mouseover-first, stance and form handling, guarded cooldowns.
+- Config window: Keyboard, Mouse, Roles, Share and General tabs, with Shift / Ctrl / Alt layers.
+- On-screen overlay with live icons, cooldowns and movement keys.
+- Per-character spell, item and macro overrides.
+- Fifteen free slots per class: six on plain keys, pre-filled with the most used abilities that fit no role, and nine on the Shift layer for the other version of a key, cooldowns and preparation (the druid needs none).
+- Rogue: Garrote moved from the damage-over-time key to Ghostly Strike's key. In stealth that key casts Garrote; out of it, Ghostly Strike, and pressed again within 7 seconds, the Garrote it allows without Stealth (a cast sequence). The damage-over-time key casts Rupture alone.
+- Rogue: Premeditation has its key to itself and Preparation moved to Pick Pocket's key (out of stealth, in combat): on a shared key, a Premeditation asked for out of stealth spent Preparation.
+- "Chained spells" setting: off, no key casts a second spell first and those spells get a key of their own.
+- The list of game keybinds RoleBind covers moved from the Share tab to General; the Roles tab lists roles in the palette's order; the welcome panel mentions the overlay, the second layer and the mouse software.
+- Keyboard and Mouse tabs: free-slot chips show the icon of what they cast, a gold corner marks keys that have a role on another layer, the layer buttons count their roles, and an Undo button takes back the last change (single key edits included).
+- "Second layer" in the General tab moves the Shift layer to Ctrl, Alt or Cmd (the Mac Command key); the window has a Cmd layer too.
+- A key RoleBind uses does only what the overlay shows, with any combination of modifiers: its spell where it has one and nothing elsewhere (the game would fall back to the plain bind or to a game keybind of the player's own), also for a role without a spell. The overlay draws those keys empty while the modifier is held.
+- Default layout: the two buttons by the left click (G502: G11, G10) hold the major defensive and free slot 2, the button behind the wheel holds the potion, and the free slots are renumbered by key quality (5 and V join the plain keys; the Shift layer is seven keys). Every class's free slots were reordered for it. A saved layout follows where it still had the old places.
+- A press on a key that does nothing still flashes its cell on the overlay.
+- An item on a key (a trinket, a potion) shows its cooldown on the overlay and goes grey while it cannot be used.
+- Wording pass after an independent review of the screens: "Modifier" instead of "Layer", a two-state "Changes for" switch (all characters / this character), one name for undo, the Share tab as numbered steps, the game keybind line says it is covered, and overlapping or stale help texts fixed.
+- Keyboard and Mouse tabs: a spell or an item dropped on a key makes that key cast it on this character; "Choose what it casts..." opens the role in the Roles tab.
+- A mouse button that the mouse software maps to a key does nothing while it has no role, instead of the game's keybind on that key.
+- General tab: "Empty keys" turns that rule off, and "Keys with the overlay" makes hiding the overlay give the keys back. The welcome panel warns about both consequences.
+- The movement keys on the overlay carry a small grey arrow.
+- The camera zoom is two roles, "Zoom in" and "Zoom out", on Shift + wheel by default: shown on the overlay and movable like any role.
+- The overlay has a small cell for Shift, Ctrl, Alt and (on a Mac) Cmd; each can be hidden. A cell lights up while held, and it alone is marked when the recommended spell needs that modifier; the key is marked once the modifier is held.
+- Racial abilities placed on the role of their function, or else on a key whose role the class never fills, so learning a spell never moves them (the warrior, who fills every role, is the exception).
+- Keyboard profiles: Spanish ISO, English US (ANSI), English UK (ISO). Mouse profiles: generic 5-button, Logitech G502 X Plus.
+- Layout export and import.
+- English and Spanish interface; one file per language under `Locales/`.
+- First-run welcome panel: pick keyboard and mouse, keep the wheel for zoom.
+- Warrior: the utility key goes to Defensive Stance from the other stances. Shaman: Elemental Mastery and, for Enhancement, Flametongue Weapon have keys. A bear druid's tree is detected.
+- Warrior: Bloodrage has a key of its own (free slot 6) in every stance.
+- Paladin: Swift Judgement rides along with the builder key.
+- Shift + wheel zooms the camera while a role sits on the wheel; interrupt on focus moved to Ctrl + wheel up.
+- Per-character key changes on top of the account layout.
+- "Restore previous layout" after an import, a reset or discarding changes.
+- The key inspector shows what the key does in the game's own bindings.
+- Talent tree awareness for mage and paladin, detected or chosen by hand.
+- More keys follow the talent tree (mage, priest, shaman, warlock, druid), checked against Hekili Forever's priorities.
+- Chat notice when learning a spell changes what a key casts.
+- General tab: "Chat messages", hidden by default. RoleBind's notices and button confirmations only go to the chat when it is shown; errors, command replies and refusals always do.
+- Overlay size, opacity, combat-only mode and an out-of-range tint.
+- Cannibalize and two Skyborne racials.
+- The Roles tab says which spell takes a role over next and at what level (can be hidden).
+- Paladin: Hammer of Wrath is the finisher (Judgement until it is learned).
+- With Hekili Forever installed, the overlay rings the key of the spell it recommends next (can be turned off).
+- Paladin: Righteous Fury on Free 2 for the Protection tree.
+- A talent tree picked by hand in the Roles tab is passed on to Hekili Forever.
+- The Hekili Forever rings also mark its interrupt (red) and its defensive (green).
+- Overlay icons turn blue when only mana, rage or energy is missing.
+- The Share tab lists the game keybinds that RoleBind covers.
+- Keyboard profiles: French (AZERTY) and German (QWERTZ).
+- Hunter and warlock: "Pet attack" and "Pet back" roles, with no default key.
+- Priest: the heal keys leave Shadowform first.
+- Warrior: Thunder Clap on Free 5 without Sweeping Strikes. Hunter: Raptor Strike on Free 2 without Strider Kick.
+- Every class has the talent tree selector; outside mage and paladin it only tells Hekili Forever.
+- Public API for other addons: `RoleBind.API.v1` (keys of a role or a spell, change and key press events, overlay hints).
+- Entry in the minimap addon menu and a page in the game options.
+- Optional, nothing embedded: LibDataBroker launcher and Masque skins for the overlay icons.
+- The default layout follows the keyboard profile: AZERTY uses A and W for Q and Z, QWERTZ uses Y for Z.
+- G502 X: the button behind the wheel is named G9.
+- `/rolebind check`: a copyable report of what the game answers to the calls RoleBind relies on.
+- "Open or close RoleBind" in the game's Key Bindings screen.
+- French and German interface (machine-made, not reviewed).
+- Offline tests for every class and language (`tools/test.lua`).
+- `tools/hekili_keys.lua` lists the spells the installed Hekili Forever's priorities ask for that no key casts in the state they ask for it (stealth, combat, stance or form).
+- Key calibration is started from the General tab, with an explanation; the Keyboard tab shows "Finish calibration" while it runs.
+- The automatic talent tree comes from Hekili Forever: the game does not give addons the points per tree directly.
+- Fixes from a code review: imported layouts cannot take the left click, Enter or Escape; an unknown saved mouse profile no longer breaks the window; an overlay error no longer makes an apply look failed.
+- The key highlight has four looks to choose from (moving dashes, the game glow, a burst, a plain ring) instead of the thick frame.
+- Overlay looks: outlined key names, darker grey for what cannot be cast, and keys without a spell drawn as dim empty cells.
+- New Visuals tab for the overlay: sliders for size, opacity and icon spacing, and switches for empty keys, the title label, key names and their size, the press flash, cooldown numbers and the range tint.
+- Highlights run along the icon border instead of over the icon, with a slider for how far out; colour pickers for the three highlight colours and the press flash.
+
