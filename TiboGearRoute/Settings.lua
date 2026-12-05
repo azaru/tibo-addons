@@ -354,7 +354,7 @@ local function Build()
     end
 
     Section("display", "Display")
-    Switch("minimap", "Minimap button", "The button on the minimap's edge that opens this window. /gearroute opens it too.", {
+    Switch("minimap", "Minimap button", "The button on the minimap's edge that opens this window. /tgr opens it too.", {
         get = function() return ns.db.minimap end,
         set = function(on) ns.db.minimap = on ns.Minimap.Update() end, display = true })
     Switch("showScores", "Show scores", "Each step's score beside its gain, as Forever Leveling BiS scores it.", { display = true })

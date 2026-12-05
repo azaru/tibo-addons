@@ -425,7 +425,7 @@ local function Raw(id, player)
     return list
 end
 
--- Forgets what was read (for /gearroute reset).
+-- Forgets what was read (for /tgr reset).
 function Sources.Forget()
     raw, vendorOf = {}, {}
 end

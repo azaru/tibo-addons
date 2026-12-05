@@ -7,7 +7,7 @@ local _, ns = ...
 --      weights of your current level, so steps past that weight bracket are
 --      marked provisional);
 --   3. the route, from what you wear now to as far ahead as the settings say.
--- Settings are saved for the account in ForeverGearRouteDB (ns.db); so is a
+-- Settings are saved for the account in TiboGearRouteDB (ns.db); so is a
 -- dump of the last run (ns.db.debug), to read from the SavedVariables file.
 
 local Core = {}
@@ -168,7 +168,7 @@ end
 --     the key can't see: BiS settings, and what the class may wear changing
 --     with level. Not kept where scores depend on worn gear (hit caps at the
 --     level cap).
--- Refresh forgets this character's scores; /gearroute reset forgets it all.
+-- Refresh forgets this character's scores; /tgr reset forgets it all.
 
 local MISSING_DAYS = 14
 local CANARY = 60 -- cached answers checked against fresh ones
@@ -980,7 +980,7 @@ local function ItemName(id)
 end
 
 -- Writes what the last run saw to ns.db.debug: the game saves it to
--- WTF/Account/<account>/SavedVariables/ForeverGearRoute.lua on /reload or logout.
+-- WTF/Account/<account>/SavedVariables/TiboGearRoute.lua on /reload or logout.
 function Core.Dump()
     if not ns.db then return end
     local wearable, judged = 0, 0
@@ -1129,9 +1129,9 @@ loader:SetScript("OnEvent", function(_, event, name, success)
         if Core.status ~= "idle" then Core.Dump() end
         return
     end
-    if name ~= "ForeverGearRoute" then return end
-    ForeverGearRouteDB = type(ForeverGearRouteDB) == "table" and ForeverGearRouteDB or {}
-    ns.db = ForeverGearRouteDB
+    if name ~= "TiboGearRoute" then return end
+    TiboGearRouteDB = type(TiboGearRouteDB) == "table" and TiboGearRouteDB or {}
+    ns.db = TiboGearRouteDB
     for k, v in pairs(Core.DEFAULTS) do
         if type(ns.db[k]) ~= type(v) then
             if type(v) == "table" then ns.db[k] = {} else ns.db[k] = v end
