@@ -1,0 +1,55 @@
+"""Add Profit's local patches to an installed SkillUp Forever: tools/skillup_detailsbar_patch.lua, so the thresholds
+bar on the recipe isn't hidden by mistake;
+tools/skillup_rank_patch.lua, /surank, the route's recipes in the Cheapest skill-up order;
+tools/skillup_route_patch.lua, the route's average cost in its header;
+tools/skillup_scrolls_patch.lua, /suscrolls, the route also plans patterns sold by a vendor not visited yet or at the
+auction house; and tools/skillup_scrollvendor_patch.lua, which names the nearest vendor of those patterns.
+
+Run again after every SkillUp update (an update overwrites the files). tools/skillup_patch.lua (disenchant value
+in SkillUp's routes) is no longer applied: it priced the materials at Auctionator's lowest auction, which rarely
+sells, so SkillUp counts its own sale value (the vendor's). Running it on a patched copy replaces the old blocks, so it's safe to repeat.
+
+    python3 tools/patch_skillup.py [path to the SkillUpForever addon folder [patch file names, default all]]
+"""
+import pathlib
+import sys
+
+DEFAULT = "/Applications/World of Warcraft/_forever_/Interface/AddOns/SkillUpForever"
+MARKER = "-- Profit patch:"
+# SkillUp wraps each file in a function, closed by its last line: a block goes before it, where the file's locals are.
+TRAILER = "end local _, ForeverCoreHostNs"
+# (file in SkillUp, patch block, what the block relies on in that file)
+PATCHES = [
+    ("UI/DetailsBar.lua", "skillup_detailsbar_patch.lua", ["local function Refresh()", "function ns.AttachDetailsBar("]),
+    ("Core/Model.lua", "skillup_rank_patch.lua",
+     ["ns.Model = Model", "function Model.CoveredCrafts(", "Model.ROUTE_CONFIDENCE = ", "Model.CRAFT_TIME_COST = "]),
+    ("UI/Route.lua", "skillup_route_patch.lua",
+     ["local function RenderMoney(", "page.MoneyText:SetText(text)", "local function Money(", "ns.PlanMoney(plan)"]),
+    ("Core/Plan.lua", "skillup_scrolls_patch.lua",
+     ["local function VendorTraining(", "local function Trainable(", "local function RecipesOf(",
+      "local function RouteThresholds(", "local function Skipped(", "function ns.CanUseRecipeItem("]),
+    ("Integrations/Sources.lua", "skillup_scrollvendor_patch.lua",
+     ["function ns.NearestScrollVendor(", "function ns.NearestNPC("]),
+]
+
+addon = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else DEFAULT)
+for name, patch, needs in PATCHES:
+    if sys.argv[2:] and patch not in sys.argv[2:]:
+        continue
+    target = addon / name
+    block = (pathlib.Path(__file__).parent / patch).read_text()
+    with target.open(newline="") as f:  # keep its line endings (CRLF)
+        text = f.read()
+    nl = "\r\n" if "\r\n" in text else "\n"
+    missing = [n for n in needs if n not in text]
+    if missing:
+        sys.exit(f"{target}: {', '.join(missing)} is gone, so {patch} needs updating for this SkillUp version")
+    cut = text.rfind(nl + TRAILER)
+    text, tail = (text[:cut], text[cut:]) if cut >= 0 else (text, "")
+    old = text.find(nl + MARKER)
+    if old >= 0:
+        text = text[:old]
+    with target.open("w", newline="") as out:
+        out.write(text.rstrip("\r\n") + nl + nl + block.replace("\n", nl).rstrip("\r\n") + (tail or nl))
+    print(("Replaced" if old >= 0 else "Applied") + f" {patch} in {target}.")
+print("/reload in game.")

@@ -1,0 +1,31 @@
+## Interface: 16001
+## Title: Profit
+## Notes: Find your most profitable crafts using Auctionator prices
+## Author: seth
+## Version: @project-version@
+## X-Curse-Project-ID: 1719723
+## X-Website: https://github.com/ExcEssIv3/profit
+## Dependencies: Auctionator
+## SavedVariables: ProfitDB
+## SavedVariablesPerCharacter: ProfitCharDB
+## OptionalDeps: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0, AHledger
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\lib.xml
+
+Data\Items.lua
+Data\Recipes.lua
+Data\Disenchant.lua
+Core.lua
+Path.lua
+Record.lua
+Known.lua
+Flow.lua
+Theme.lua
+UI.lua
+Tooltip.lua
+Changelog.lua
+Minimap.lua
+Options.lua
