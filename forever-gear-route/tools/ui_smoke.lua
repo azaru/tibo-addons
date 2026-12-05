@@ -1,0 +1,175 @@
+-- Development tool, not part of the addon: loads TiboKit and the addon
+-- against the widget mock of RoleBind's preview tool and tools/fakes.lua,
+-- opens the window and its settings, runs the slash commands and fires every
+-- script of every frame. Exits non-zero if anything raised an error.
+-- Usage (from forever-gear-route/, needs LuaJIT or Lua 5.1):
+--   luajit tools/ui_smoke.lua
+-- License: GPL-3.0-or-later.
+
+local function Read(path)
+    local file = assert(io.open(path))
+    local text = file:read("*a")
+    file:close()
+    return text
+end
+
+-- The mock is the part of the preview tool before it loads TiboKit and RoleBind.
+local preview = Read("../keybindings/tools/preview.lua")
+local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
+arg = { [0] = arg and arg[0], ".", "enUS", "WARRIOR" } -- (the mock reads its locale and class from arg)
+assert(loadstring(preview:sub(1, cut), "=mock"))()
+
+local Fake = dofile("tools/fakes.lua")
+Fake.All()
+
+-- Every frame made, and the events each registers.
+local frames = {}
+local Create = CreateFrame
+function CreateFrame(...)
+    local w = Create(...)
+    w._events = {}
+    w.RegisterEvent = function(self, event) self._events[event] = true end
+    w.UnregisterEvent = function(self, event) self._events[event] = nil end
+    w.GetScript = function(self, name) return self._scripts[name] end
+    w.GetRight = function() return 900 end
+    -- (sliders: the mock places the thumb but doesn't keep the value)
+    w.SetValue = function(self, value) self._value = value end
+    w.GetValue = function(self) return self._value or 0 end
+    w.GetMinMaxValues = function(self) return self._low or 0, self._high or 0 end
+    frames[#frames + 1] = w
+    return w
+end
+Minimap = CreateFrame("Frame", "Minimap")
+Minimap._w, Minimap._h = 140, 140
+Minimap.GetEffectiveScale = function() return 1 end
+Minimap.GetCenter = function() return 1200, 650 end
+GetCursorPosition = function() return 1150, 600 end
+IsModifiedClick = function() return true end
+IsShiftKeyDown = function() return false end
+ChatEdit_InsertLink = function() end
+
+local function Send(event, ...)
+    for _, f in ipairs(frames) do
+        if f._events[event] and f._scripts.OnEvent then f._scripts.OnEvent(f, event, ...) end
+    end
+end
+
+-- Runs the frames' OnUpdate scripts until none is left (the job has ended
+-- and the window has faded in), at most `limit` times.
+local function Pump(limit)
+    for _ = 1, limit or 20000 do
+        local ran = false
+        for i = 1, #frames do
+            local f = frames[i]
+            if f._scripts.OnUpdate then
+                ran = true
+                f._scripts.OnUpdate(f, 0.05)
+            end
+        end
+        if not ran and not Fake.Busy() then return end
+        Fake.Advance(0.05, Send)
+    end
+end
+
+-- TiboKit, then the addon, as the game loads them.
+local kit = {}
+for line in io.lines("../TiboKit/TiboKit.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kit) end
+end
+local ns = {}
+for line in io.lines("ForeverGearRoute/ForeverGearRoute.toc") do
+    if line:match("%.lua$") then assert(loadfile("ForeverGearRoute/" .. line))("ForeverGearRoute", ns) end
+end
+Send("ADDON_LOADED", "ForeverGearRoute")
+Send("PLAYER_LOGIN")
+ns.db.auction, ns.db.vendors = true, true
+
+local fired = 0
+local function Check(what)
+    if Fake.errors[1] or ns.db.uiError or ns.Core.status == "error" then
+        io.stderr:write(("ui_smoke: failed at %s\n"):format(what))
+        for _, e in ipairs(Fake.errors) do io.stderr:write(e, "\n") end
+        if ns.db.uiError then io.stderr:write(tostring(ns.db.uiError), "\n") end
+        if ns.Core.status == "error" then io.stderr:write(tostring(ns.Core.error), "\n") end
+        os.exit(1)
+    end
+end
+
+-- The window and its settings panel open, whatever the last script closed.
+local function Open()
+    if not ns.UI.IsShown() then ns.UI.Toggle() end
+    ns.Settings.Show()
+end
+
+---------------------------------------------------------------- slash commands
+
+for _, command in ipairs({ "", "", "refresh", "debug", "shot", "reset" }) do
+    SlashCmdList.FOREVERGEARROUTE(command)
+    Pump()
+    Check("/gearroute " .. command)
+end
+Open()
+Pump()
+Check("opening")
+assert(ns.Core.result and #ns.Core.result.steps > 0, "no route was drawn")
+
+---------------------------------------------------------------- every view and section
+
+for _, view in ipairs({ "level", "slot", "source", "dungeon" }) do
+    for _, range in ipairs({ "all", "now", "soon" }) do
+        ns.db.view, ns.db.range = view, range
+        ns.UI.Update()
+        Check(("view %s, %s"):format(view, range))
+    end
+end
+local SECTIONS = { "addons", "specs", "owned", "quests", "dungeons", "crafting", "vendors", "auction", "swapping",
+    "slots", "display", "" }
+for _, key in ipairs(SECTIONS) do
+    ns.db.settingsOpen = key
+    ns.Settings.Update()
+    Check("settings section " .. key)
+end
+
+---------------------------------------------------------------- every script
+
+local ARGS = { OnClick = { "LeftButton" }, OnMouseDown = { "LeftButton" }, OnMouseUp = { "LeftButton" },
+    OnMouseWheel = { -1 }, OnValueChanged = { 1 }, OnVerticalScroll = { 0 } }
+local SKIP = { OnEvent = true, OnUpdate = true }
+
+local function FireAll(pass)
+    local list = {}
+    for i, f in ipairs(frames) do list[i] = f end
+    for _, f in ipairs(list) do
+        local names = {}
+        for name in pairs(f._scripts) do
+            if not SKIP[name] then names[#names + 1] = name end
+        end
+        table.sort(names)
+        for _, name in ipairs(names) do
+            local run = f._scripts[name]
+            if run then
+                run(f, unpack(ARGS[name] or {}))
+                fired = fired + 1
+                Pump(400)
+                Check(("%s: %s of %s"):format(pass, name, tostring(f._name or f._kind)))
+                if name == "OnDragStart" and f._scripts.OnDragStop then f._scripts.OnDragStop(f) end
+                Open()
+            end
+        end
+    end
+end
+
+for _, key in ipairs({ "quests", "auction", "dungeons" }) do
+    ns.db.settingsOpen = key
+    ns.Settings.Update()
+    FireAll("section " .. key)
+end
+-- (the vetoed list: its rows' Accept buttons)
+ns.Core.Veto(1104, true)
+ns.Core.Veto("1402:12722", true)
+ns.UI.Frame().vetoed._scripts.OnClick(ns.UI.Frame().vetoed, "LeftButton")
+FireAll("vetoed list")
+Pump()
+Check("the end")
+
+io.write(("ui_smoke: ok, %d frames, %d scripts fired\n"):format(#frames, fired))
