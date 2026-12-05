@@ -1,26 +1,26 @@
--- Public API for other addons: the global RoleBind.API.v1.
+-- Public API for other addons: the global TiboRoleBind.API.v1.
 -- License: GPL-3.0-or-later.
 --
 -- Shape taken from other Forever addons (Auctionator.API.v1): the version is
 -- part of the path, and every function takes the caller's name first, so a
--- report can say who asked. Callers should list RoleBind in `## OptionalDeps`
+-- report can say who asked. Callers should list TiboRoleBind in `## OptionalDeps`
 -- and call through pcall. Functions of v1 keep their meaning; changes that
 -- would break a caller go to a v2 beside it. Documented in docs/api.md.
 -- Nothing here changes a keybind: other addons read, listen and hint.
 local _, ns = ...
 
 local v1 = {}
-RoleBind = { API = { v1 = v1 } }
+TiboRoleBind = { API = { v1 = v1 } }
 
 local EVENTS = { PLAN_CHANGED = {}, KEY_PRESSED = {} } -- event -> callerID -> function
 
 local function Check(callerID, name)
     if type(callerID) ~= "string" or callerID == "" then
-        error("RoleBind.API.v1." .. name .. ": callerID must be a non-empty string", 3)
+        error("TiboRoleBind.API.v1." .. name .. ": callerID must be a non-empty string", 3)
     end
 end
 
--- One failing listener never stops the others, nor RoleBind.
+-- One failing listener never stops the others, nor TiboRoleBind.
 local function Fire(event, ...)
     -- A copy first: a listener may register or unregister while it runs.
     local callers = {}
@@ -116,7 +116,7 @@ end
 function v1.RegisterCallback(callerID, event, callback)
     Check(callerID, "RegisterCallback")
     if not EVENTS[event] or type(callback) ~= "function" then
-        error("RoleBind.API.v1.RegisterCallback: unknown event or callback is not a function", 2)
+        error("TiboRoleBind.API.v1.RegisterCallback: unknown event or callback is not a function", 2)
     end
     EVENTS[event][callerID] = callback
 end
@@ -141,7 +141,7 @@ function v1.ClearHint(callerID)
     ns.SetHint("api:" .. callerID, nil)
 end
 
--- Every apply is a plan change; every press of a RoleBind key is told.
+-- Every apply is a plan change; every press of a TiboRoleBind key is told.
 local applyBindings = ns.ApplyBindings
 function ns.ApplyBindings()
     local rows = applyBindings()

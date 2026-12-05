@@ -1,4 +1,4 @@
--- /rolebind check: asks the game the things RoleBind relies on and shows the
+-- /trb check: asks the game the things TiboRoleBind relies on and shows the
 -- answers in a window to copy from. Read-only; meant for bug reports and for
 -- settling what the code could not verify outside the game.
 -- License: GPL-3.0-or-later.
@@ -53,13 +53,13 @@ local function Report()
         lines[#lines + 1] = name .. ": " .. tostring(value)
     end
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class] or {}
+    local data = TiboRoleBindClassData[class] or {}
 
-    Add("RoleBind", (C_AddOns and C_AddOns.GetAddOnMetadata and Try(C_AddOns.GetAddOnMetadata, "RoleBind", "Version")) or "?")
+    Add("TiboRoleBind", (C_AddOns and C_AddOns.GetAddOnMetadata and Try(C_AddOns.GetAddOnMetadata, "TiboRoleBind", "Version")) or "?")
     Add("client", Try(GetBuildInfo) .. " | locale " .. Try(GetLocale) .. " | project " .. tostring(WOW_PROJECT_ID))
     Add("class", tostring(class) .. " (at load: " .. tostring(classAtLoad) .. ") level " .. Try(UnitLevel, "player"))
     Add("combat", Try(InCombatLockdown))
-    Add("keyboard", tostring(RoleBindDB.keyboard) .. " | mouse " .. tostring(RoleBindDB.mouse))
+    Add("keyboard", tostring(TiboRoleBindDB.keyboard) .. " | mouse " .. tostring(TiboRoleBindDB.mouse))
 
     local present, missing = {}, {}
     for _, path in ipairs(APIS) do
@@ -105,11 +105,11 @@ local function Report()
         end))
     end
     Add(ns.Recommender.NAME .. " tree", ns.SpecProvider.Describe())
-    Add("tree detected", tostring(ns.DetectSpec()) .. " | forced " .. tostring(RoleBindCharDB.spec))
+    Add("tree detected", tostring(ns.DetectSpec()) .. " | forced " .. tostring(TiboRoleBindCharDB.spec))
     Add("talent set", Try(function() return C_SpecializationInfo.GetActiveSpecGroup() end)
-        .. " of " .. Try(GetNumSpecGroups) .. " | saved " .. tostring(RoleBindCharDB.talentSet))
+        .. " of " .. Try(GetNumSpecGroups) .. " | saved " .. tostring(TiboRoleBindCharDB.talentSet))
     for _, kind in ipairs(data.gear or {}) do
-        Add("gear " .. kind, tostring(ns.DetectGear(kind)) .. " | forced " .. tostring(RoleBindCharDB.gear[kind]))
+        Add("gear " .. kind, tostring(ns.DetectGear(kind)) .. " | forced " .. tostring(TiboRoleBindCharDB.gear[kind]))
     end
     if GetNumShapeshiftForms then
         Add("forms", Try(GetNumShapeshiftForms))
@@ -120,7 +120,7 @@ local function Report()
         Add(command, Try(GetBindingKey, command) .. " | name " .. tostring(_G["BINDING_NAME_" .. command]))
     end
     local calibrated = {}
-    for label, key in pairs(RoleBindDB.calibration[RoleBindDB.keyboard] or {}) do
+    for label, key in pairs(TiboRoleBindDB.calibration[TiboRoleBindDB.keyboard] or {}) do
         calibrated[#calibrated + 1] = label .. "=" .. tostring(key)
     end
     table.sort(calibrated)
@@ -141,7 +141,7 @@ local function Report()
     end
     Add("plan", bound .. " keys with a spell, " .. empty .. " without, " .. covered .. " over a game keybind")
     -- What the keys without a spell do right now, overrides included: a key
-    -- RoleBind bound to nothing answers "CLICK RoleBindIdle<n>:LeftButton".
+    -- TiboRoleBind bound to nothing answers "CLICK TiboRoleBindIdle<n>:LeftButton".
     Add("empty keys", ns.idleStatus or "not applied yet")
     local shown = 0
     for _, row in ipairs(rows) do
@@ -186,7 +186,7 @@ local function Report()
         end
     end
 
-    -- Other addons RoleBind talks to.
+    -- Other addons TiboRoleBind talks to.
     Add(ns.Recommender.NAME, ns.HelperState() .. " | " .. ns.Recommender.Describe())
     Add("Masque", tostring(LibStub and LibStub("Masque", true) ~= nil)
         .. " | LibDataBroker " .. tostring(LibStub and LibStub("LibDataBroker-1.1", true) ~= nil))
@@ -195,14 +195,14 @@ local function Report()
 end
 
 local function Create()
-    frame = CreateFrame("Frame", "RoleBindCheckFrame", UIParent)
+    frame = CreateFrame("Frame", "TiboRoleBindCheckFrame", UIParent)
     frame:SetSize(640, 520)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
     frame:EnableMouse(true)
-    tinsert(UISpecialFrames, "RoleBindCheckFrame") -- Esc closes it
+    tinsert(UISpecialFrames, "TiboRoleBindCheckFrame") -- Esc closes it
     UI.Skin(frame, UI.C_WINDOW, UI.C_EDGE_STRONG)
-    UI.Header(frame, L["RoleBind check"])
+    UI.Header(frame, L["TiboRoleBind check"])
     local hint = UI.Text(frame, "GameFontHighlightSmall", UI.C_MUTED)
     hint:SetPoint("TOPLEFT", 16, -(UI.HEADER + 10))
     hint:SetText(L["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."])
@@ -224,7 +224,7 @@ end
 -- Out of combat only: in a fight some answers are hidden from addons.
 function ns.ShowCheck()
     if InCombatLockdown() then
-        print(L["RoleBind: run the check out of combat."])
+        print(L["TiboRoleBind: run the check out of combat."])
         return
     end
     if not frame then

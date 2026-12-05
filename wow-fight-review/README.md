@@ -22,10 +22,10 @@ Then open <http://localhost:4517>. No dependencies; needs Node 20 or later.
 
 Both are looked for next to the logs folder, and both are optional.
 
-- **RoleBind's class data** (`Interface/AddOns/RoleBind/ClassData`): the spells its macros try on their own
+- **TiboRoleBind's class data** (`Interface/AddOns/TiboRoleBind/ClassData`): the spells its macros try on their own
   before a key's spell (`first = ...`). Their "cannot do that yet" failures are the macro's doing and are kept out
   of the count of failed presses.
-- **RoleBind's recording** (`/rolebind record` in game, kept in the character's `SavedVariables/RoleBind.lua`): what
+- **TiboRoleBind's recording** (`/trb record` in game, kept in the character's `SavedVariables/TiboRoleBind.lua`): what
   Hekili asked for at each moment, the player's casts and the game's loss-of-control notices. With it each press
   is marked as what Hekili asked for or not, each gap shows what Hekili was asking for, and the game's own notices
   of control over the player are added to the hand-made list. It is written on `/reload` or logout, like the log. Fights from before
@@ -46,5 +46,5 @@ recording. It needs the logs of 2026-12-03 and 2026-12-04 in the logs folder.
 - Which debuffs count as control is a hand-made list in `lib/parser.js` (`CONTROL`); the log does not say what a
   debuff does. A recording adds the game's notices for the player; for the opponents it is always that list.
 - A gap is only taken as justified by control or Stealth; range, facing and energy fails are shown as notes.
-- The recording side has only been tried with made-up rows: RoleBind's recorder has not run in game yet.
+- The recording side has only been tried with made-up rows: TiboRoleBind's recorder has not run in game yet.
 - The owner's own pets are not followed.

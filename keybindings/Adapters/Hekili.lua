@@ -1,24 +1,24 @@
--- The rotation helper RoleBind listens to, behind two small interfaces. This
+-- The rotation helper TiboRoleBind listens to, behind two small interfaces. This
 -- is the only file that touches Hekili Forever; another helper is another
 -- file that fills the same two tables.
 --
 -- ns.Recommender, the recommendation source:
---   NAME                  short name, for /rolebind check
+--   NAME                  short name, for /trb check
 --   DISPLAYS              the display ids it reports: "Primary", "Defensives"
---                         and "Interrupts". They are RoleBind's words (Record.lua
+--                         and "Interrupts". They are TiboRoleBind's words (Record.lua
 --                         writes them, the overlay colours are keyed by them),
 --                         so another helper maps its own displays onto these.
---   OFF_SETTING           the RoleBindDB key of the player's "off" switch for it
+--   OFF_SETTING           the TiboRoleBindDB key of the player's "off" switch for it
 --   IsAvailable()         true when the helper is loaded and can be listened to
 --   Subscribe(fn)         calls fn(displayId, spellID or nil) on every update of
 --                         a display; true when it took. One subscriber.
 --   Unsubscribe(fn)
---   Describe()            its own details, for /rolebind check
+--   Describe()            its own details, for /trb check
 -- ns.SpecProvider, the talent tree the helper settled on:
---   CurrentSpecKey()      the tree as RoleBind's key (ns.SpecKey), or nil
+--   CurrentSpecKey()      the tree as TiboRoleBind's key (ns.SpecKey), or nil
 --   SetSpec(key)          true when the helper took the tree, false when it has
 --                         nothing for it, nil when it offers no way to set one
---   Describe()            its own answer, unchanged, for /rolebind check
+--   Describe()            its own answer, unchanged, for /trb check
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 
@@ -83,7 +83,7 @@ end
 -- Forever has a table of every talent and publishes its answer as
 -- Hekili.State.spec.key (seen in game: "combat" gave the rogue's tree 2). Its
 -- keys are the lowercase English tree names with "_" for spaces (seen in the
--- nine Hekili_<Class> v0.11.0), RoleBind's own keys, except that it splits
+-- nine Hekili_<Class> v0.11.0), TiboRoleBind's own keys, except that it splits
 -- the druid's Feral tree into cat and bear.
 local function RawSpecKey()
     return Hekili.State.spec.key

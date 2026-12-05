@@ -28,12 +28,12 @@
 -- wiki and Tavern's Feral guide, and a base level 42 ability for Blizzard;
 -- `talent = true` works either way.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
 local BEAR = { "DIRE_BEAR_FORM", "BEAR_FORM" }
 local CAT = "CAT_FORM"
 
-RoleBindClassData.DRUID = {
+TiboRoleBindClassData.DRUID = {
     -- Tree names in talent tab order, as Hekili_Druid v0.11.0 lists them. A
     -- candidate with `spec` is only used in that tree, and only where that
     -- tree's Hekili priorities never ask for the spell it pushes down

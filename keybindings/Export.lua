@@ -1,16 +1,16 @@
 -- Template export/import as a single line of text.
 -- License: GPL-3.0-or-later.
 --
--- Format: "RoleBind1" followed by one token per template entry, separated by
+-- Format: "TiboRoleBind1" followed by one token per template entry, separated by
 -- spaces:   <role>[@<target>][#<rank>]=k:<WoW key>   or   <role>[@<target>][#<rank>]=m:[<MOD>-]<mouse button id>
--- Example:  RoleBind1 interrupt=m:WHEEL_UP interrupt@focus=m:SHIFT-WHEEL_UP
+-- Example:  TiboRoleBind1 interrupt=m:WHEEL_UP interrupt@focus=m:SHIFT-WHEEL_UP
 local _, ns = ...
 
-local HEADER = "RoleBind1"
+local HEADER = "TiboRoleBind1"
 local TARGETS = { player = true, focus = true, mouseover = true }
 local MODS = { ["SHIFT-"] = true, ["CTRL-"] = true, ["ALT-"] = true, ["META-"] = true }
 -- Keys a shared layout may never take: the player could not click, chat or
--- close a window until RoleBind was turned off.
+-- close a window until TiboRoleBind was turned off.
 local FORBIDDEN = { BUTTON1 = true, BUTTON2 = true, ENTER = true, ESCAPE = true,
     LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true }
 

@@ -29,9 +29,9 @@
 -- Tavern Beast Mastery guide adds a stun, and so did the wiki. It stays in
 -- stun_main; check in game.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.HUNTER = {
+TiboRoleBindClassData.HUNTER = {
     -- Tree names in talent tab order, as Hekili_Hunter v0.11.0 lists them. No
     -- candidate depends on the tree here: the selector only feeds Hekili.
     specs = { "Beast Mastery", "Marksmanship", "Survival" },

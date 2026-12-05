@@ -43,12 +43,12 @@ const petFight = parseLog(withPets)[1];
 assert.equal(petFight.taken.total, 60 + 77);
 assert.ok(petFight.taken.rows.some((r) => r.spell === "white (pet Cat)"));
 
-// Macro attempts: Riposte is tried by RoleBind's builder macro on every press.
+// Macro attempts: Riposte is tried by TiboRoleBind's builder macro on every press.
 const tagged = parseLog(readFileSync(join(dir, "WoWCombatLog-120326_233105.txt"), "utf8"), { macro: new Set(["riposte"]) })[0];
 assert.ok(tagged.events.filter((e) => e.kind === "fail" && e.spell === "Riposte").every((e) => e.macro === (e.reason === "You can't do that yet")));
 assert.ok(tagged.events.some((e) => e.macro));
 
-// Hekili: a made-up recording of the rogue fight, 0.4 s late and on the wall clock, as RoleBind would write it.
+// Hekili: a made-up recording of the rogue fight, 0.4 s late and on the wall clock, as TiboRoleBind would write it.
 // Hekili asks for every cast but Garrote (it asks for Shank then), and the game reports the 10 s Blind.
 const local = (abs) => { // back from the log's clock (local time read as UTC) to a real epoch
     const d = new Date(abs * 1000);

@@ -91,7 +91,7 @@ local function RefreshNow()
     for _, redraw in ipairs(settingRows) do
         redraw()
     end
-    UI.keyboardButton.text:SetText(L["Keyboard: %s"]:format(L[ns.KEYBOARDS[RoleBindDB.keyboard].name]))
+    UI.keyboardButton.text:SetText(L["Keyboard: %s"]:format(L[ns.KEYBOARDS[TiboRoleBindDB.keyboard].name]))
     SetShown(UI.calibrateButton, UI.calibrating)
     -- The status bar: a one-off message, or what the tab is for (the
     -- settings tabs have a help panel instead).
@@ -132,7 +132,7 @@ end
 local function CreateUI()
     -- Movable, closed by Esc, fades in; the spellbook and bags can sit on
     -- top, to drag spells and items into the Roles tab.
-    local frame = Kit.Window("RoleBindFrame", WIDTH, HEIGHT)
+    local frame = Kit.Window("TiboRoleBindFrame", WIDTH, HEIGHT)
     UI.frame = frame
     frame:SetScript("OnHide", function()
         UI.CloseMenu()
@@ -142,7 +142,7 @@ local function CreateUI()
     end)
 
     -- Header bar: icon, title, tabs, close.
-    local title = UI.Header(frame, "RoleBind")
+    local title = UI.Header(frame, "TiboRoleBind")
 
     -- Own button instead of Blizzard's close template: it only hides the
     -- window, with no panel management in between.
@@ -152,13 +152,13 @@ local function CreateUI()
     -- This character's keys on or off, at hand on every tab (the same
     -- setting as "Keybinds" in the General tab).
     local power = UI.Switch(frame, function()
-        RoleBindCharDB.enabled = not RoleBindCharDB.enabled
+        TiboRoleBindCharDB.enabled = not TiboRoleBindCharDB.enabled
         ns.RequestApply()
         Refresh()
     end)
     power:SetPoint("RIGHT", close, "LEFT", -16, 0)
     power.tipTitle = L["Keybinds"]
-    power.tipText = L["RoleBind's keys work on this character. Off gives every key back to your own bindings."]
+    power.tipText = L["TiboRoleBind's keys work on this character. Off gives every key back to your own bindings."]
     power.tipAnchor = "ANCHOR_BOTTOMLEFT"
     power.onTip = UI.ShowHelp
     local powerState = Text(frame, "GameFontHighlightSmall", C_MUTED)
@@ -167,7 +167,7 @@ local function CreateUI()
     powerLabel:SetPoint("RIGHT", powerState, "LEFT", -6, 0)
     powerLabel:SetText(L["Keybinds"] .. ":")
     settingRows[#settingRows + 1] = function()
-        local on = RoleBindCharDB.enabled
+        local on = TiboRoleBindCharDB.enabled
         power:SetOn(on)
         powerState:SetText(on and L["On"] or L["Off"])
         local color = on and C_GOLD or UI.C_EMPTY

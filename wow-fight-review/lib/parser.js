@@ -158,7 +158,7 @@ function build(events, fight, index, macro) {
         } else if (ev === "SPELL_CAST_START" && opps.has(src)) {
             emit(f, side, who, "caststart", spell, { spell });
         } else if (ev === "SPELL_CAST_FAILED" && src === owner && f[13] !== "Not yet recovered") {
-            // A spell a RoleBind macro tries on every press of another key fails all the time without being a mistake.
+            // A spell a TiboRoleBind macro tries on every press of another key fails all the time without being a mistake.
             emit(f, side, who, "fail", `${spell}: ${f[13] || "?"}`, { spell, reason: f[13] || "?", macro: macro.has(spell.toLowerCase()) && !WORLD_FAIL.test(f[13] || "") && !CONTROL_FAIL.test(f[13] || "") });
         } else if (ev === "SPELL_MISSED" && between) {
             emit(f, side, who, "miss", `${spell}: ${f[13] || "?"}`, { spell, reason: f[13] || "?" });
@@ -264,8 +264,8 @@ function build(events, fight, index, macro) {
     };
 }
 
-// options.macro: lower-case names of the spells RoleBind macros try on their own.
-// options.record(owner's full name): rows of that character's RoleBind recording (lib/hekili.js), or nothing.
+// options.macro: lower-case names of the spells TiboRoleBind macros try on their own.
+// options.record(owner's full name): rows of that character's TiboRoleBind recording (lib/hekili.js), or nothing.
 export function parseLog(text, options = {}) {
     const events = readEvents(text);
     const fights = findFights(events).map((fight, i) => build(events, fight, i + 1, options.macro || new Set()));

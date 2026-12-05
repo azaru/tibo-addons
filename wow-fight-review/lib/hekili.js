@@ -1,4 +1,4 @@
-// Crosses a fight with RoleBind's recording (RoleBindCharDB.record, written by RoleBind's Record.lua): what Hekili
+// Crosses a fight with TiboRoleBind's recording (TiboRoleBindCharDB.record, written by TiboRoleBind's Record.lua): what Hekili
 // asked for at each moment, the player's own casts and the game's loss-of-control notices.
 // A row is "<wall clock seconds>|<kind>|<fields>": C|spell (own cast), R|display|spell (first recommendation of a
 // Hekili display changed; empty spell: none), L|type|spell|seconds (loss of control began).

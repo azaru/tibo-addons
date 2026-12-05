@@ -285,7 +285,7 @@ local function AddPack(pack, name, date, list, label, desc)
     pack.date = tonumber(date) + 1
     pack.payload.date, pack.payload.version = pack.date, pack.date
     pack.payload.desc = name .. " against everything else, and " .. desc .. " while the target is an enemy player."
-    pack.payload.author = "RoleBind tools/hekili_pvp.lua, from " .. tostring(pack.payload.author)
+    pack.payload.author = "TiboRoleBind tools/hekili_pvp.lua, from " .. tostring(pack.payload.author)
     pack.payload.profile = Profile(lists)
     out[#out + 1] = "## " .. pack.name
     out[#out + 1] = ""

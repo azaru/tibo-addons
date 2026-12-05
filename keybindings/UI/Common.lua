@@ -1,5 +1,5 @@
 -- Shared state, theme, widgets and template edits of the window. The look
--- and the widgets are TiboKit's; this file wires them to RoleBind's window.
+-- and the widgets are TiboKit's; this file wires them to TiboRoleBind's window.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -154,9 +154,9 @@ UI.SettingsCard = SettingsCard
 -- Template helpers -----------------------------------------------------------
 
 local function Calibration()
-    local id = RoleBindDB.keyboard
-    RoleBindDB.calibration[id] = RoleBindDB.calibration[id] or {}
-    return RoleBindDB.calibration[id]
+    local id = TiboRoleBindDB.keyboard
+    TiboRoleBindDB.calibration[id] = TiboRoleBindDB.calibration[id] or {}
+    return TiboRoleBindDB.calibration[id]
 end
 UI.Calibration = Calibration
 
@@ -197,8 +197,8 @@ local function SetOverride(role, value)
     if UI.detail.macro then
         UI.detail.macro:ClearFocus() -- or its old text would survive the refresh
     end
-    RoleBindCharDB.overrides[role] = value
-    RoleBindCharDB.macros[role] = nil
+    TiboRoleBindCharDB.overrides[role] = value
+    TiboRoleBindCharDB.macros[role] = nil
     ns.RequestApply()
     UI.Refresh()
 end
@@ -222,8 +222,8 @@ UI.CursorValue = CursorValue
 -- Per-character macro for a role, or nil for an empty text.
 local function SetMacro(role, text)
     text = text:gsub("^%s+", ""):gsub("%s+$", "")
-    RoleBindCharDB.macros[role] = text ~= "" and text or nil
-    RoleBindCharDB.overrides[role] = nil
+    TiboRoleBindCharDB.macros[role] = text ~= "" and text or nil
+    TiboRoleBindCharDB.overrides[role] = nil
     ns.RequestApply()
     UI.Refresh()
 end
@@ -261,11 +261,11 @@ UI.ActionName = ActionName
 
 -- Why a role resolves to nothing on this character.
 local function EmptyReason(role)
-    if RoleBindCharDB.overrides[role] then
+    if TiboRoleBindCharDB.overrides[role] then
         return L["The chosen spell is not known by this character."]
     end
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     if not (data and data.roles[role]) then
         return L["No default for this class: choose a spell or an item in the Roles tab."]
     end

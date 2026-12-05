@@ -4,7 +4,7 @@ local _, ns = ...
 
 -- Owner of every override binding; ClearOverrideBindings(owner) restores
 -- the player's own bindings untouched.
-local owner = CreateFrame("Frame", "RoleBindOwner", UIParent)
+local owner = CreateFrame("Frame", "TiboRoleBindOwner", UIParent)
 local macroButtons = {}
 
 local function SpellName(id)
@@ -30,7 +30,7 @@ local function BookEntry(spell)
     return type(info) == "table" and info.itemType or true
 end
 
--- What each check says about a spell, for /rolebind check.
+-- What each check says about a spell, for /trb check.
 function ns.KnownSources(id)
     local name = SpellName(id)
     local ok, known = pcall(C_SpellBook.IsSpellKnown or error, id)
@@ -43,7 +43,7 @@ local talents
 local function IsTalent(id)
     if not talents then
         talents = {}
-        for _, data in pairs(RoleBindClassData or {}) do
+        for _, data in pairs(TiboRoleBindClassData or {}) do
             for _, spell in pairs(data.spells or {}) do
                 if spell.talent then
                     talents[spell.id] = true
@@ -90,7 +90,7 @@ end
 ns.IsKnown = IsKnown
 
 local function ActiveMouse()
-    return ns.MICE[RoleBindDB.mouse]
+    return ns.MICE[TiboRoleBindDB.mouse]
 end
 
 local function MouseButton(id)
@@ -161,10 +161,10 @@ function ns.DetectGear(kind)
     end
 end
 
--- The per-character setting (RoleBindCharDB.gear[kind] = true / false) wins
+-- The per-character setting (TiboRoleBindCharDB.gear[kind] = true / false) wins
 -- over detection. When neither is available nothing is filtered out.
 function ns.HasGear(kind)
-    local forced = RoleBindCharDB.gear[kind]
+    local forced = TiboRoleBindCharDB.gear[kind]
     if forced ~= nil then
         return forced
     end
@@ -172,7 +172,7 @@ function ns.HasGear(kind)
 end
 
 -- The talent tree (1..3) of the character, or nil when it cannot be told.
--- Seen in game (/rolebind check, 2026-11-26): the client has one
+-- Seen in game (/trb check, 2026-11-26): the client has one
 -- specialization per class ("Rogue"), with 0 points, so
 -- C_SpecializationInfo.GetSpecializationInfo cannot tell the trees apart;
 -- the talents live in C_Traits as one tree for the whole class (54 nodes
@@ -182,7 +182,7 @@ end
 -- tree is used; without it the tree is chosen by hand in the Roles tab.
 function ns.DetectSpec()
     local _, class = UnitClass("player")
-    local specs = (RoleBindClassData[class] or {}).specs
+    local specs = (TiboRoleBindClassData[class] or {}).specs
     if not specs or ns.HelperState() ~= "on" then
         return nil
     end
@@ -202,22 +202,22 @@ end
 -- ("beast_mastery").
 function ns.SpecKey(spec)
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     local name = data and data.specs and data.specs[spec]
     return name and (name:lower():gsub(" ", "_")) or nil
 end
 
 -- The tree candidates with `spec` are checked against: the per-character
--- setting (RoleBindCharDB.spec = 1..3) wins over detection. When it is not
+-- setting (TiboRoleBindCharDB.spec = 1..3) wins over detection. When it is not
 -- known those candidates are skipped, so the table behaves as without them.
 function ns.Spec()
-    return RoleBindCharDB.spec or ns.DetectSpec()
+    return TiboRoleBindCharDB.spec or ns.DetectSpec()
 end
 
 -- The display name of a tree of this class (ClassData `specs`).
 function ns.SpecName(spec)
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     local name = data and data.specs and data.specs[spec]
     return name and ns.L[name] or tostring(spec)
 end
@@ -226,7 +226,7 @@ end
 -- tree is another one or not known: why the role can be empty.
 function ns.NeedsSpec(role)
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     for _, candidate in ipairs(data and data.roles[role] or {}) do
         if type(candidate) == "table" and candidate.spec and ns.Spec() ~= candidate.spec
             and ns.IsKnown(data.spells[candidate.spell].id) then
@@ -272,12 +272,12 @@ end
 
 local function ResolveOwn(role)
     -- A macro written by the player replaces everything generated for the role.
-    local macro = RoleBindCharDB.macros[role]
+    local macro = TiboRoleBindCharDB.macros[role]
     if macro then
         return { kind = "macro", text = macro, name = "custom macro" }
     end
 
-    local override = RoleBindCharDB.overrides[role]
+    local override = TiboRoleBindCharDB.overrides[role]
     if override then
         local kind, id = override:match("^(%a+):(%d+)$")
         id = tonumber(id)
@@ -292,7 +292,7 @@ local function ResolveOwn(role)
     end
 
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     local keyCommand = ns.KEY_COMMANDS[role]
     if keyCommand then
         -- Bound straight to the game's command (ApplyBindings), not cast.
@@ -317,7 +317,7 @@ local function ResolveOwn(role)
         if known and (not options.gear or ns.HasGear(options.gear))
             and (not options.spec or ns.Spec() == options.spec)
             -- `solo`: the key a chained spell gets when chaining is off.
-            and (not options.solo or RoleBindDB.noChain) then
+            and (not options.solo or TiboRoleBindDB.noChain) then
             -- Conditions that decide when this candidate is the one cast.
             local form = hasForms and options.form
             local index = form and FormIndex(data, form)
@@ -341,7 +341,7 @@ local function ResolveOwn(role)
                     mouseover = options.mouseover, toggle = options.toggle,
                     stopcasting = options.stopcasting, stopattack = options.stopattack,
                     cancelform = options.cancelform, attack = options.attack,
-                    first = not RoleBindDB.noChain and options.first and KnownNames(data, options.first) or nil,
+                    first = not TiboRoleBindDB.noChain and options.first and KnownNames(data, options.first) or nil,
                     sequence = options.sequence and KnownNames(data, options.sequence) or nil,
                     reset = options.reset,
                 }
@@ -380,7 +380,7 @@ end
 -- fills is no lasting place for a racial.
 function ns.ClassFills(role)
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     local candidates = data and data.roles[role]
     return candidates ~= nil and #candidates > 0
 end
@@ -585,10 +585,10 @@ local function ClauseText(clause)
         where = Bracket("@mouseover,exists", clause.cond, clause.guard)
     elseif clause.target then
         where = Bracket("@" .. clause.target, clause.cond, clause.guard)
-    elseif clause.mouseover == "harm" and RoleBindDB.mouseover then
+    elseif clause.mouseover == "harm" and TiboRoleBindDB.mouseover then
         -- The enemy under the cursor when there is one, else the target.
         where = Bracket("@mouseover,harm,nodead", clause.cond, clause.guard) .. (own ~= "" and own or "[]")
-    elseif clause.mouseover == "help" and RoleBindDB.mouseover then
+    elseif clause.mouseover == "help" and TiboRoleBindDB.mouseover then
         -- The friend under the cursor, else a friendly target, else yourself.
         where = Bracket("@mouseover,help,nodead", clause.cond, clause.guard)
             .. Bracket("help,nodead", clause.cond, clause.guard)
@@ -643,7 +643,7 @@ local function MacroText(action)
     end
     local clauses = action.clauses or { action }
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class] or {}
+    local data = TiboRoleBindClassData[class] or {}
     local lines, flag = {}, {}
     for _, clause in ipairs(clauses) do
         flag.stopcasting = flag.stopcasting or clause.stopcasting
@@ -712,7 +712,7 @@ end
 local function MacroButton(index, text)
     local button = macroButtons[index]
     if not button then
-        button = CreateFrame("Button", "RoleBindMacro" .. index, UIParent, "SecureActionButtonTemplate")
+        button = CreateFrame("Button", "TiboRoleBindMacro" .. index, UIParent, "SecureActionButtonTemplate")
         button:SetAttribute("type", "macro")
         -- Tells the overlay the key was pressed, so it can flash its icon.
         button:SetScript("PostClick", function(self)
@@ -729,7 +729,7 @@ end
 
 -- Seen in game (player report, 2026-11-27): a modified key with no binding
 -- of its own falls back to the plain key's, so Shift + a thumb button cast
--- that button's spell. At the player's request a key RoleBind uses does only
+-- that button's spell. At the player's request a key TiboRoleBind uses does only
 -- what the overlay shows for it: every combination of it and the modifiers
 -- that has nothing to cast is bound to a button that does nothing, also over
 -- a game keybind of the player's own.
@@ -748,7 +748,7 @@ local function IdleButton(base)
     local button = idleButtons[base]
     if not button then
         idleCount = idleCount + 1
-        button = CreateFrame("Button", "RoleBindIdle" .. idleCount, UIParent)
+        button = CreateFrame("Button", "TiboRoleBindIdle" .. idleCount, UIParent)
         button:SetScript("OnClick", function()
             if ns.FlashKey then
                 ns.FlashKey(base)
@@ -786,9 +786,9 @@ function ns.IdleKeys(rows)
         end
     end
     -- A mouse button that only sends a key because the mouse software was
-    -- told to (`ghub`) is RoleBind's even with no role on it: it does
+    -- told to (`ghub`) is TiboRoleBind's even with no role on it: it does
     -- nothing, instead of whatever the game has on that key (F12, the bag).
-    for _, def in ipairs((ns.MICE[RoleBindDB.mouse] or {}).buttons or {}) do
+    for _, def in ipairs((ns.MICE[TiboRoleBindDB.mouse] or {}).buttons or {}) do
         if def.ghub and def.key then
             bases[def.key] = true
         end
@@ -819,7 +819,7 @@ function ns.ApplyBindings()
     ClearOverrideBindings(owner)
     local rows = ns.Plan()
     -- "Keys with the overlay": hiding the overlay gives the keys back too.
-    if not RoleBindCharDB.enabled or (RoleBindDB.keysFollowHUD and not RoleBindCharDB.hud.shown) then
+    if not TiboRoleBindCharDB.enabled or (TiboRoleBindDB.keysFollowHUD and not TiboRoleBindCharDB.hud.shown) then
         return rows
     end
     for index, row in ipairs(rows) do
@@ -834,9 +834,9 @@ function ns.ApplyBindings()
             SetOverrideBindingClick(owner, false, row.key, button:GetName(), "LeftButton")
         end
     end
-    if not RoleBindDB.keepEmptyKeys then
+    if not TiboRoleBindDB.keepEmptyKeys then
         -- One call at a time: a key name the game does not accept must not
-        -- stop the rest. ns.idleStatus is for /rolebind check.
+        -- stop the rest. ns.idleStatus is for /trb check.
         local keys, rejected = ns.IdleKeys(rows), nil
         for _, key in ipairs(keys) do
             local ok = pcall(SetOverrideBindingClick, owner, false, key, IdleButton(ns.BaseKey(key)):GetName(), "LeftButton")

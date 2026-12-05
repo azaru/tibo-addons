@@ -1,4 +1,4 @@
-# RoleBind — Fase 8: librerías, lo que trae el cliente y apertura a otros addons
+# TiboRoleBind — Fase 8: librerías, lo que trae el cliente y apertura a otros addons
 
 Investigación web del 2026-11-26 (tres agentes de búsqueda más dos de verificación). Lo que no se pudo abrir o confirmar está marcado. Nada de esto se ha probado dentro del juego.
 
@@ -54,7 +54,7 @@ No apareció ningún addon que asigne teclas por rol entre clases. Lo más cerca
 
 ## 6. Qué se ha hecho con esto
 
-- `RoleBind.API.v1` ([docs/api.md](api.md)) con un despachador propio: el contrato es el mismo que tendría sobre `CallbackRegistryMixin` y no depende de algo sin probar en el juego.
+- `TiboRoleBind.API.v1` ([docs/api.md](api.md)) con un despachador propio: el contrato es el mismo que tendría sobre `CallbackRegistryMixin` y no depende de algo sin probar en el juego.
 - Entrada en el menú de addons del minimapa y página en los ajustes del juego.
 - Sin incrustar nada: lanzador de LibDataBroker y aspecto de Masque solo cuando el jugador los tiene.
 - LibEditMode no se usa: su modelo es ir incrustada, su licencia no es libre y el visor ya se mueve arrastrando.
@@ -90,7 +90,7 @@ Hecha el 2026-11-26. Casi nada se pudo confirmar para Forever.
 - **`OnReceiveDrag`**: documentado en [UIHANDLER_OnReceiveDrag](https://warcraft.wiki.gg/wiki/UIHANDLER_OnReceiveDrag), sin etiqueta de cliente.
 - **`CooldownFrameTemplate`**: no se encontró ningún fichero con ese nombre en la rama `forever` del código de Blizzard (se listaron `Blizzard_SharedXML`, `Blizzard_FrameXML`, `Blizzard_ActionBar` y `Blizzard_FrameXMLBase`). Puede estar definido en otro sitio; el visor ya lo crea dentro de un `pcall`.
 - **Teclas en AZERTY**: no se encontró ninguna fuente sobre qué nombre da el juego a cada tecla (letras, fila de números, signos). Indicio indirecto de que los franceses se mueven con ZQSD: [JudgeHype](https://worldofwarcraft.judgehype.com/generalites_controles/). Los perfiles AZERTY y QWERTZ y sus plantillas por defecto descansan en la suposición de que el nombre sigue a la letra impresa.
-- **G502 X**: la [guía de instalación de Logitech](https://logitech.com/assets/66193/3/g502-x-artanis-web-qsg.pdf) numera así: G4 y G5 los laterales del pulgar, G6 el del fondo del pulgar (cambio de DPI), G7 y G8 los de junto al clic izquierdo, G9 el de abajo detrás de la rueda (cambio de perfil), las inclinaciones de la rueda sin número, y el de arriba detrás de la rueda no programable. **Discrepancia**: los nombres que usa RoleBind para los demás botones (G5, G7, G8, G10, G11) salen de capturas de G HUB de un usuario y no coinciden con esa guía; no se ha visto cómo llama G HUB al G9.
+- **G502 X**: la [guía de instalación de Logitech](https://logitech.com/assets/66193/3/g502-x-artanis-web-qsg.pdf) numera así: G4 y G5 los laterales del pulgar, G6 el del fondo del pulgar (cambio de DPI), G7 y G8 los de junto al clic izquierdo, G9 el de abajo detrás de la rueda (cambio de perfil), las inclinaciones de la rueda sin número, y el de arriba detrás de la rueda no programable. **Discrepancia**: los nombres que usa TiboRoleBind para los demás botones (G5, G7, G8, G10, G11) salen de capturas de G HUB de un usuario y no coinciden con esa guía; no se ha visto cómo llama G HUB al G9.
 
 ## 9. Talentos y habilidades nuevos de Forever
 
@@ -116,13 +116,13 @@ Otras respuestas:
 
 **No se ha cambiado ninguna tecla con esto**: las candidatas (Swift Judgement, Lava Burst, las raciales de sacerdote) desplazarían a un hechizo que ya tiene sitio, y eso es una decisión de diseño. Solo se han actualizado las notas de las tablas de clase.
 
-## 10. Primera comprobación dentro del juego (`/rolebind check`)
+## 10. Primera comprobación dentro del juego (`/trb check`)
 
 Informe del 2026-11-26: pícaro de nivel 34, cliente 1.60.1 build 71139, en inglés, teclado español, G502 X, con Hekili Forever.
 
 **Confirmado en el juego**
 
-- Existen todas las funciones que usa RoleBind (`C_Spell.*`, `C_SpellBook.*`, `GetBindingAction`, `GetBindingKey`, `IsShiftKeyDown`, `SecureCmdOptionParse`, `issecretvalue`, la API de ajustes, el menú de addons, `EventRegistry`, `C_KeyBindings`, los iconos de la barra de mascota). Solo falta `GetTalentTabInfo`, como se esperaba.
+- Existen todas las funciones que usa TiboRoleBind (`C_Spell.*`, `C_SpellBook.*`, `GetBindingAction`, `GetBindingKey`, `IsShiftKeyDown`, `SecureCmdOptionParse`, `issecretvalue`, la API de ajustes, el menú de addons, `EventRegistry`, `C_KeyBindings`, los iconos de la barra de mascota). Solo falta `GetTalentTabInfo`, como se esperaba.
 - `CooldownFrameTemplate` existe y tiene `SetCooldownFromDurationObject`; `OnReceiveDrag` se acepta.
 - `UnitClass` responde mientras se cargan los ficheros del addon.
 - Los comandos de atajo (`MOVEFORWARD`, `STRAFELEFT`, `ACTIONBUTTON1`, `CAMERAZOOMIN`…) responden y tienen texto `BINDING_NAME_*`.
@@ -132,7 +132,7 @@ Informe del 2026-11-26: pícaro de nivel 34, cliente 1.60.1 build 71139, en ingl
 
 **Fallo encontrado**
 
-- La detección de árbol no funcionaba: el cliente tiene una sola "especialización" por clase (`"Rogue"`, 0 puntos; las ranuras 2 y 3 vacías). Los talentos están en `C_Traits`, y saber de qué árbol es cada nodo exige una tabla de todos los talentos. Hekili Forever tiene esa tabla y publica su resultado en `Hekili.State.spec.key`; RoleBind lo usa ahora cuando Hekili está instalado y encendido. Sin Hekili, el árbol se elige a mano. El informe incluye desde ahora cuántos árboles de `C_Traits` hay y los puntos de cada uno, por si permiten detectarlo sin Hekili.
+- La detección de árbol no funcionaba: el cliente tiene una sola "especialización" por clase (`"Rogue"`, 0 puntos; las ranuras 2 y 3 vacías). Los talentos están en `C_Traits`, y saber de qué árbol es cada nodo exige una tabla de todos los talentos. Hekili Forever tiene esa tabla y publica su resultado en `Hekili.State.spec.key`; TiboRoleBind lo usa ahora cuando Hekili está instalado y encendido. Sin Hekili, el árbol se elige a mano. El informe incluye desde ahora cuántos árboles de `C_Traits` hay y los puntos de cada uno, por si permiten detectarlo sin Hekili.
 
 **Sigue pendiente** (solo se ve jugando): todo lo que ocurre en combate, los macros, los anillos de Hekili, Masque, y las clases distintas del pícaro.
 

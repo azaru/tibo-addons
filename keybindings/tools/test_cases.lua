@@ -10,8 +10,8 @@ local function Check(ok, what)
     end
 end
 
-local data = RoleBindClassData[CLASS]
-local api = RoleBind.API.v1
+local data = TiboRoleBindClassData[CLASS]
+local api = TiboRoleBind.API.v1
 
 -- Class table: every candidate names a listed spell with a numeric ID.
 do
@@ -50,13 +50,13 @@ end
 -- target, then yourself; a key set to "player" stays a plain self-cast.
 local HEAL_ROLE = { PRIEST = "self_heal_ooc", DRUID = "self_heal_ooc", SHAMAN = "self_heal_ooc", PALADIN = "defensive_minor" }
 if HEAL_ROLE[CLASS] then
-    local saved = RoleBindDB.mouseover
+    local saved = TiboRoleBindDB.mouseover
     for _, row in ipairs(ns.Plan()) do
         if row.entry.role == HEAL_ROLE[CLASS] and row.action and not row.action.moved then
-            RoleBindDB.mouseover = true
+            TiboRoleBindDB.mouseover = true
             local text = ns.MacroText(row.action)
             Check(text:find("[@mouseover,help,nodead][help,nodead][@player]", 1, true), "the heal does not reach a friend: " .. text)
-            RoleBindDB.mouseover = false
+            TiboRoleBindDB.mouseover = false
             text = ns.MacroText(row.action)
             Check(text:find("[help,nodead][@player]", 1, true) and not text:find("@mouseover", 1, true),
                 "the heal without mouseover casting is wrong: " .. text)
@@ -67,17 +67,17 @@ if HEAL_ROLE[CLASS] then
             Check(text:find("[@player]", 1, true) and not text:find("help", 1, true), "a heal set to yourself is not a self-cast: " .. text)
         end
     end
-    RoleBindDB.mouseover = saved
+    TiboRoleBindDB.mouseover = saved
 end
 
 -- Key target: focus is followed by the unit under the cursor, which casts on
 -- that unit only, survives a share and then goes back to the default.
 do
-    local saved = RoleBindDB.template
-    RoleBindDB.template = ns.DefaultTemplate()
+    local saved = TiboRoleBindDB.template
+    TiboRoleBindDB.template = ns.DefaultTemplate()
     local slot = { mouse = "WHEEL_UP", mod = "CTRL-" }
     local function Entry()
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             if entry.mouse == slot.mouse and entry.mod == slot.mod then return entry end
         end
     end
@@ -95,7 +95,7 @@ do
     Check(line:find("interrupt@mouseover=", 1, true) and ns.ImportTemplate(line), "a mouseover key does not survive a share")
     ns.CycleTarget(slot)
     Check(Entry().target == nil, "the unit under the cursor is not followed by the default")
-    RoleBindDB.template = saved
+    TiboRoleBindDB.template = saved
 end
 
 -- A spell the spellbook lists as learned later (greyed) is not known, even
@@ -148,8 +148,8 @@ end
 -- known; the macro names the rank in the game's words, a share keeps it and
 -- a new role on the key drops it.
 do
-    local saved = RoleBindDB.template
-    RoleBindDB.template = ns.DefaultTemplate()
+    local saved = TiboRoleBindDB.template
+    TiboRoleBindDB.template = ns.DefaultTemplate()
     local slot, row
     for _, candidate in ipairs(ns.Plan()) do
         if not slot and candidate.entry.key and ns.RankedSpell(candidate.action) then
@@ -182,7 +182,7 @@ do
         ns.SetSlot(slot, "utility")
         Check(Rank() == nil, "a new role keeps the old role's rank")
     end
-    RoleBindDB.template = saved
+    TiboRoleBindDB.template = saved
 end
 
 -- Roles: the pet roles only for the classes with a pet, valid for everyone.
@@ -225,18 +225,18 @@ do
     local count = ns.ImportTemplate(text)
     Check(count == #ns.Template(), "import read " .. tostring(count) .. " entries")
     Check(ns.ExportTemplate() == text, "export changed after importing it back")
-    Check(ns.ImportTemplate("RoleBind1 nonsense=k:Q") == nil, "import accepted an unknown role")
+    Check(ns.ImportTemplate("TiboRoleBind1 nonsense=k:Q") == nil, "import accepted an unknown role")
     for _, bad in ipairs({ "k:BUTTON1", "k:ENTER", "k:SHIFT-ESCAPE", "k:q", "k:SHIFT-CTRL-Q", "k:" }) do
-        Check(ns.ImportTemplate("RoleBind1 builder=" .. bad) == nil, "import accepted the key " .. bad)
+        Check(ns.ImportTemplate("TiboRoleBind1 builder=" .. bad) == nil, "import accepted the key " .. bad)
     end
-    Check(ns.ImportTemplate("RoleBind1 builder=k:ALT-CTRL-SHIFT-F10") == 1, "import refused a valid key")
+    Check(ns.ImportTemplate("TiboRoleBind1 builder=k:ALT-CTRL-SHIFT-F10") == 1, "import refused a valid key")
     ns.ImportTemplate(text)
 end
 
 -- Keyboards: an untouched default layout follows the keyboard.
 do
     local function KeyOf(role)
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             if entry.role == role and entry.key then
                 return entry.key
             end
@@ -249,7 +249,7 @@ do
     Check(KeyOf("opener") == "Q" and KeyOf("extra_8") == "Y", "QWERTZ default did not move Z")
     ns.SetKeyboard("US_ANSI")
     Check(KeyOf("opener") == "Q" and KeyOf("extra_8") == "Z", "QWERTY default did not come back")
-    RoleBindDB.template[#RoleBindDB.template + 1] = { role = "utility", key = "H" }
+    TiboRoleBindDB.template[#TiboRoleBindDB.template + 1] = { role = "utility", key = "H" }
     ns.SetKeyboard("FR_AZERTY")
     Check(KeyOf("opener") == "Q", "an edited layout was replaced on a keyboard switch")
     ns.SetKeyboard("US_ANSI")
@@ -281,11 +281,11 @@ end
 
 -- Tree-dependent keys.
 if CLASS == "MAGE" then
-    RoleBindCharDB.spec = 2
+    TiboRoleBindCharDB.spec = 2
     local fire = ns.ResolveRole("builder").clauses[1].id
-    RoleBindCharDB.spec = 3
+    TiboRoleBindCharDB.spec = 3
     local frost = ns.ResolveRole("builder").clauses[1].id
-    RoleBindCharDB.spec = nil
+    TiboRoleBindCharDB.spec = nil
     Check(fire == data.spells.FIREBALL.id and frost ~= fire, "mage builder does not follow the tree")
 elseif CLASS == "PALADIN" then
     local finisher = ns.ResolveRole("finisher").clauses[1]
@@ -297,17 +297,17 @@ elseif CLASS == "PALADIN" then
         local action = ns.ResolveRole("extra_7") -- Righteous Fury's slot
         return action and action.id or (action and action.clauses and action.clauses[1].id)
     end
-    RoleBindCharDB.spec = 2
+    TiboRoleBindCharDB.spec = 2
     Check(OnFree2() == data.spells.RIGHTEOUS_FURY.id, "Righteous Fury missing for Protection")
     local function Seal()
         local action = ns.ResolveRole("maintain_buff")
         return action and action.id or (action and action.clauses and action.clauses[1].id)
     end
     Check(Seal() == data.spells.SEAL_OF_FURY.id, "Protection does not get Seal of Fury")
-    RoleBindCharDB.spec = 3
+    TiboRoleBindCharDB.spec = 3
     Check(OnFree2() ~= data.spells.RIGHTEOUS_FURY.id, "Righteous Fury bound outside Protection")
     Check(Seal() == data.spells.SEAL_OF_COMMAND.id, "Retribution does not get Seal of Command")
-    RoleBindCharDB.spec = nil
+    TiboRoleBindCharDB.spec = nil
 end
 
 -- Keys that follow the tree: the tagged tree gets its spell, and with no
@@ -328,9 +328,9 @@ do
     for _, case in ipairs(CASES[CLASS] or {}) do
         local spec, role, tagged, plain = case[1], case[2], case[3], case[4]
         Check(Cast(role) == data.spells[plain].id, role .. " changed with no tree known")
-        RoleBindCharDB.spec = spec
+        TiboRoleBindCharDB.spec = spec
         Check(Cast(role) == data.spells[tagged].id, role .. " does not follow tree " .. spec)
-        RoleBindCharDB.spec = nil
+        TiboRoleBindCharDB.spec = nil
     end
 end
 
@@ -342,11 +342,11 @@ if CLASS == "PALADIN" then
         return action and (action.id or (action.clauses and action.clauses[1].id))
     end
     Check(Id("cd_offensive") ~= data.spells.SWIFT_JUDGEMENT.id, "Swift Judgement has its own key while chained")
-    RoleBindDB.noChain = true
+    TiboRoleBindDB.noChain = true
     Check(not ns.ResolveRole("builder").clauses[1].first, "the builder still chains with chaining off")
     Check(Id("finisher") == data.spells.JUDGEMENT.id and Id("cd_offensive") == data.spells.SWIFT_JUDGEMENT.id
         and Id("extra_2") == data.spells.HAMMER_OF_WRATH.id, "chained spells have no key of their own with chaining off")
-    RoleBindDB.noChain = nil
+    TiboRoleBindDB.noChain = nil
 elseif CLASS == "ROGUE" then
     -- Garrote after a Ghostly Strike: the next press of Ghostly Strike's key.
     -- No Garrote is tried before the strike: refused, it blocks the strike.
@@ -390,7 +390,7 @@ if CLASS == "WARRIOR" then
     Check(ns.HUDModShown("META-") and tonumber(ns.HUDStatus():match("icons=(%d+)")) == icons + 1, "Cmd cell not added")
     ns.ToggleHUDMod("SHIFT-")
     Check(ns.HUDStatus():find("mods=SHIFT%- lit=$"), "a hidden Shift cell is still lit")
-    RoleBindDB.hudMods = nil
+    TiboRoleBindDB.hudMods = nil
     ns.UpdateHUD(ns.Plan())
     api.SetHint("test", plain)
     Check(ns.HUDStatus():find("mods= lit=$"), "a plain recommendation lights a modifier")
@@ -399,16 +399,16 @@ end
 
 -- Whether a key's click goes to one of the buttons that do nothing.
 function Idle(name)
-    return type(name) == "string" and name:find("^RoleBindIdle%d+$") ~= nil
+    return type(name) == "string" and name:find("^TiboRoleBindIdle%d+$") ~= nil
 end
 
--- A key RoleBind uses does only what the overlay shows: its spell where it
+-- A key TiboRoleBind uses does only what the overlay shows: its spell where it
 -- has one, nothing on every other combination with the modifiers (also over
 -- a game keybind of the player's own) and nothing on a role without a spell.
 do
-    local saved = RoleBindDB.template
-    RoleBindDB.template = ns.DefaultTemplate()
-    table.insert(RoleBindDB.template, { role = "potion", key = "F5" }) -- no potion in the mock
+    local saved = TiboRoleBindDB.template
+    TiboRoleBindDB.template = ns.DefaultTemplate()
+    table.insert(TiboRoleBindDB.template, { role = "potion", key = "F5" }) -- no potion in the mock
     OWN_KEYS["ALT-BUTTON4"] = "Own"
     CLICKS = {}
     ns.ApplyBindings()
@@ -418,7 +418,7 @@ do
     end
     Check(ns.ResolveRole("potion") or Idle(CLICKS["F5"]), "a key whose role has no spell is not bound to nothing")
     -- A button the mouse software maps to a key is bound even without a role.
-    for _, def in ipairs(ns.MICE[RoleBindDB.mouse].buttons) do
+    for _, def in ipairs(ns.MICE[TiboRoleBindDB.mouse].buttons) do
         if def.ghub then
             Check(CLICKS[def.key] ~= nil, "the mouse button on " .. def.key .. " is left to the game")
         end
@@ -429,14 +429,14 @@ do
         end
     end
     OWN_KEYS["ALT-BUTTON4"] = nil
-    RoleBindDB.template = saved
+    TiboRoleBindDB.template = saved
     ns.ApplyBindings()
 end
 
 -- "Empty keys" left to the game binds no key to nothing; "Keys with the
 -- overlay" takes every key back while the overlay is hidden.
 do
-    RoleBindDB.keepEmptyKeys = true
+    TiboRoleBindDB.keepEmptyKeys = true
     CLICKS = {}
     ns.ApplyBindings()
     local idle = false
@@ -444,17 +444,17 @@ do
         idle = idle or Idle(name)
     end
     Check(next(CLICKS) and not idle, "empty keys are still bound to nothing")
-    RoleBindDB.keepEmptyKeys = nil
-    RoleBindDB.keysFollowHUD = true
-    local shown = RoleBindCharDB.hud.shown
-    RoleBindCharDB.hud.shown = false
+    TiboRoleBindDB.keepEmptyKeys = nil
+    TiboRoleBindDB.keysFollowHUD = true
+    local shown = TiboRoleBindCharDB.hud.shown
+    TiboRoleBindCharDB.hud.shown = false
     CLICKS, OVERRIDES = {}, {}
     ns.ApplyBindings()
     Check(next(CLICKS) == nil and next(OVERRIDES) == nil, "keys are bound while the overlay is hidden")
-    RoleBindCharDB.hud.shown = true
+    TiboRoleBindCharDB.hud.shown = true
     ns.ApplyBindings()
     Check(next(CLICKS) ~= nil, "keys did not come back with the overlay")
-    RoleBindDB.keysFollowHUD, RoleBindCharDB.hud.shown = nil, shown
+    TiboRoleBindDB.keysFollowHUD, TiboRoleBindCharDB.hud.shown = nil, shown
     ns.ApplyBindings()
 end
 
@@ -463,8 +463,8 @@ Check(#ns.UI.ROLE_ORDER == #ns.ROLES, "the palette order misses a role")
 
 -- A single key change can be undone, and undone again brings it back.
 do
-    local saved = RoleBindDB.template
-    RoleBindDB.template = ns.DefaultTemplate()
+    local saved = TiboRoleBindDB.template
+    TiboRoleBindDB.template = ns.DefaultTemplate()
     local slot = { key = "CTRL-H" }
     ns.SetSlot(slot, "builder")
     Check(ns.AccountEntry(slot) and ns.HasBackup(), "a key change keeps no undo")
@@ -472,7 +472,7 @@ do
     Check(ns.AccountEntry(slot) == nil, "undo did not remove the new key")
     ns.RestoreTemplate()
     Check(ns.AccountEntry(slot) ~= nil, "undo twice did not bring the key back")
-    RoleBindDB.template = saved
+    TiboRoleBindDB.template = saved
 end
 
 local function KeyOf(template, role)
@@ -487,33 +487,33 @@ end
 -- chosen; a key without one takes an empty free slot as this character's own
 -- key, and the account layout is untouched.
 do
-    local saved, overrides, keys = RoleBindDB.template, RoleBindCharDB.overrides, RoleBindCharDB.keys
-    RoleBindDB.template, RoleBindCharDB.overrides, RoleBindCharDB.keys = ns.DefaultTemplate(), {}, nil
-    local count = #RoleBindDB.template
-    Check(ns.CastOnSlot({ key = "5" }, "item:12345") == "extra_5" and RoleBindCharDB.overrides.extra_5 == "item:12345",
+    local saved, overrides, keys = TiboRoleBindDB.template, TiboRoleBindCharDB.overrides, TiboRoleBindCharDB.keys
+    TiboRoleBindDB.template, TiboRoleBindCharDB.overrides, TiboRoleBindCharDB.keys = ns.DefaultTemplate(), {}, nil
+    local count = #TiboRoleBindDB.template
+    Check(ns.CastOnSlot({ key = "5" }, "item:12345") == "extra_5" and TiboRoleBindCharDB.overrides.extra_5 == "item:12345",
         "an item dropped on a key with a role is not that role's choice")
     local action = ns.ResolveRole("extra_5")
     Check(action and action.kind == "item" and action.id == 12345, "the key does not cast the dropped item")
     local role = ns.CastOnSlot({ key = "H" }, "item:777")
     if role then
-        Check(role:find("^extra_") and RoleBindCharDB.overrides[role] == "item:777", "a key without a role got " .. tostring(role))
-        Check(#RoleBindDB.template == count and ns.CharDiff({ key = "H" }), "the new key is not this character's own")
+        Check(role:find("^extra_") and TiboRoleBindCharDB.overrides[role] == "item:777", "a key without a role got " .. tostring(role))
+        Check(#TiboRoleBindDB.template == count and ns.CharDiff({ key = "H" }), "the new key is not this character's own")
     end
     -- Its target cycles even with account-wide edits selected.
     if role then
         ns.CycleTarget({ key = "H" })
         Check(ns.CharDiff({ key = "H" }).target == "player", "the target of this character's own key does not change")
     end
-    RoleBindDB.template, RoleBindCharDB.overrides, RoleBindCharDB.keys = saved, overrides, keys
+    TiboRoleBindDB.template, TiboRoleBindCharDB.overrides, TiboRoleBindCharDB.keys = saved, overrides, keys
 end
 
 -- An item on a key shows its cooldown sweep and goes grey when it cannot be used.
 do
-    local overrides = RoleBindCharDB.overrides
-    RoleBindCharDB.overrides = { extra_5 = "item:4242" }
+    local overrides = TiboRoleBindCharDB.overrides
+    TiboRoleBindCharDB.overrides = { extra_5 = "item:4242" }
     ITEM_COOLDOWNS[4242], ITEM_UNUSABLE[4242] = { 100, 120 }, true
-    local shown = RoleBindCharDB.hud.shown
-    RoleBindCharDB.hud.shown = true
+    local shown = TiboRoleBindCharDB.hud.shown
+    TiboRoleBindCharDB.hud.shown = true
     ns.UpdateHUD(ns.Plan())
     local active
     for i = 1, 60 do
@@ -537,17 +537,17 @@ do
         if icon.modKey then
             local _, high = icon:GetSize()
             local _, glow = icon.glowBox:GetSize()
-            Check(glow - high == 2 * (RoleBindDB.hudGlowOffset or 3), "the modifier mark is " .. glow .. " high on a " .. high .. " cell")
+            Check(glow - high == 2 * (TiboRoleBindDB.hudGlowOffset or 3), "the modifier mark is " .. glow .. " high on a " .. high .. " cell")
         end
     end
-    RoleBindCharDB.overrides, RoleBindCharDB.hud.shown = overrides, shown
+    TiboRoleBindCharDB.overrides, TiboRoleBindCharDB.hud.shown = overrides, shown
     ITEM_COOLDOWNS[4242], ITEM_UNUSABLE[4242] = nil, nil
 end
 
 -- A layout saved with the old default places follows the new default; a key
 -- the player took for something else stops that one move.
 do
-    local saved = RoleBindDB.template
+    local saved = TiboRoleBindDB.template
     local function Old()
         return {
             { role = "extra_2", key = "5" }, { role = "defensive_major", key = "V" }, { role = "potion", mouse = "G7" },
@@ -556,54 +556,54 @@ do
         }
     end
     local function Place(role)
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             if entry.role == role then
                 return entry.mouse and ("m:" .. entry.mouse) or entry.key
             end
         end
     end
-    RoleBindDB.template = Old()
+    TiboRoleBindDB.template = Old()
     ns.FollowDefaultMoves()
     Check(Place("extra_2") == "m:G8" and Place("defensive_major") == "m:G7" and Place("potion") == "m:G9",
         "the mouse buttons by the left click were not taken")
     Check(Place("extra_5") == "5" and Place("extra_6") == "V" and Place("extra_7") == "X" and Place("extra_11") == "SHIFT-F",
         "the free slots did not follow the new default")
-    RoleBindDB.template = Old()
-    table.insert(RoleBindDB.template, { role = "utility", mouse = "G8" }) -- the player's own use of that button
+    TiboRoleBindDB.template = Old()
+    table.insert(TiboRoleBindDB.template, { role = "utility", mouse = "G8" }) -- the player's own use of that button
     ns.FollowDefaultMoves()
     Check(Place("extra_2") == "5" and Place("extra_5") == "X" and Place("extra_7") == "SHIFT-T" and Place("defensive_major") == "m:G7",
         "a move onto a key the player uses was not held back, with the chain behind it")
     -- A mouse without those buttons keeps the two roles on the keyboard.
-    local mouse = RoleBindDB.mouse
-    RoleBindDB.mouse = "GENERIC5"
+    local mouse = TiboRoleBindDB.mouse
+    TiboRoleBindDB.mouse = "GENERIC5"
     local fallback = ns.DefaultTemplate()
-    RoleBindDB.template = fallback
+    TiboRoleBindDB.template = fallback
     Check(Place("defensive_major") == "V" and Place("extra_2") == "5" and Place("extra_5") == "SHIFT-1" and Place("extra_6") == "SHIFT-4",
         "the default layout of a mouse without the side buttons")
-    RoleBindDB.mouse, RoleBindDB.template = mouse, saved
+    TiboRoleBindDB.mouse, TiboRoleBindDB.template = mouse, saved
 end
 
 -- The second layer moves to another modifier and back; the default
 -- template follows it.
 do
-    local saved, diffs = RoleBindDB.template, RoleBindCharDB.keys
-    RoleBindDB.template = ns.DefaultTemplate()
-    RoleBindCharDB.keys = { ["k:SHIFT-G"] = { role = "extra_1", key = "SHIFT-G" } }
-    table.insert(RoleBindDB.template, { role = "extra_1", key = "CTRL-G" })
+    local saved, diffs = TiboRoleBindDB.template, TiboRoleBindCharDB.keys
+    TiboRoleBindDB.template = ns.DefaultTemplate()
+    TiboRoleBindCharDB.keys = { ["k:SHIFT-G"] = { role = "extra_1", key = "SHIFT-G" } }
+    table.insert(TiboRoleBindDB.template, { role = "extra_1", key = "CTRL-G" })
     ns.SetLayerModifier("META-")
-    Check(RoleBindDB.template[#RoleBindDB.template].key == "CTRL-G", "a key on another modifier moved with the layer")
+    Check(TiboRoleBindDB.template[#TiboRoleBindDB.template].key == "CTRL-G", "a key on another modifier moved with the layer")
     -- Undo brings the keys and the setting back together, both ways.
     ns.RestoreTemplate()
-    Check(ns.LayerModifier() == "SHIFT-" and KeyOf(RoleBindDB.template, "extra_15") == "SHIFT-X", "undo left the layer on Cmd")
+    Check(ns.LayerModifier() == "SHIFT-" and KeyOf(TiboRoleBindDB.template, "extra_15") == "SHIFT-X", "undo left the layer on Cmd")
     ns.RestoreTemplate()
     Check(ns.LayerModifier() == "META-", "redo left the layer on Shift")
     local meta, shift = 0, 0
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(TiboRoleBindDB.template) do
         meta = meta + ((entry.key or ""):find("^META%-") and 1 or 0)
         shift = shift + ((entry.key or ""):find("^SHIFT%-") and 1 or 0)
     end
     Check(meta == 8 and shift == 0, "the Shift layer did not move to Cmd")
-    Check(RoleBindCharDB.keys["k:META-G"] and not RoleBindCharDB.keys["k:SHIFT-G"], "a character's key did not follow the layer")
+    Check(TiboRoleBindCharDB.keys["k:META-G"] and not TiboRoleBindCharDB.keys["k:SHIFT-G"], "a character's key did not follow the layer")
     Check(KeyOf(ns.DefaultTemplate(), "extra_15") == "META-X", "the default template ignores the layer modifier")
     OVERRIDES = {}
     ns.ApplyBindings()
@@ -611,15 +611,15 @@ do
     local text = ns.ExportTemplate()
     Check(text:find("k:META-", 1, true) and ns.ImportTemplate(text), "a Cmd layout does not export and import")
     ns.SetLayerModifier("SHIFT-")
-    Check(RoleBindDB.layerMod == nil and KeyOf(ns.DefaultTemplate(), "extra_15") == "SHIFT-X", "the layer did not come back to Shift")
-    RoleBindDB.template, RoleBindCharDB.keys = saved, diffs
+    Check(TiboRoleBindDB.layerMod == nil and KeyOf(ns.DefaultTemplate(), "extra_15") == "SHIFT-X", "the layer did not come back to Shift")
+    TiboRoleBindDB.template, TiboRoleBindCharDB.keys = saved, diffs
 end
 
 -- The zoom is two roles on Shift + wheel, bound to the game's commands;
 -- without wheel entries nothing of the wheel is touched.
 do
-    local saved = RoleBindDB.template
-    RoleBindDB.template = ns.DefaultTemplate()
+    local saved = TiboRoleBindDB.template
+    TiboRoleBindDB.template = ns.DefaultTemplate()
     OVERRIDES, CLICKS = {}, {}
     ns.ApplyBindings()
     Check(OVERRIDES["SHIFT-MOUSEWHEELUP"] == "CAMERAZOOMIN" and OVERRIDES["SHIFT-MOUSEWHEELDOWN"] == "CAMERAZOOMOUT",
@@ -627,17 +627,17 @@ do
     Check(CLICKS["SHIFT-MOUSEWHEELUP"] == nil, "the zoom key was also bound to nothing")
     Check(Idle(CLICKS["ALT-MOUSEWHEELUP"]), "Alt + wheel still falls back")
     local bare = {}
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(TiboRoleBindDB.template) do
         if not (entry.mouse or ""):find("WHEEL_") then
             bare[#bare + 1] = entry
         end
     end
-    RoleBindDB.template = bare
+    TiboRoleBindDB.template = bare
     OVERRIDES, CLICKS = {}, {}
     ns.ApplyBindings()
     Check(next(OVERRIDES) == nil and CLICKS["MOUSEWHEELUP"] == nil and CLICKS["SHIFT-MOUSEWHEELUP"] == nil,
         "the wheel is touched without wheel roles")
-    RoleBindDB.template = saved
+    TiboRoleBindDB.template = saved
     ns.ApplyBindings()
 end
 
@@ -670,7 +670,7 @@ end
 -- Dual talent: the tree chosen by hand and the roles' choices follow the
 -- talent set; the free keys stay shared.
 do
-    local db = RoleBindCharDB
+    local db = TiboRoleBindCharDB
     local savedInfo, savedSpec = C_SpecializationInfo, db.spec
     local savedOverrides, savedMacros, savedSet, savedSets = db.overrides, db.macros, db.talentSet, db.talentSets
     local active = 1
@@ -700,14 +700,14 @@ end
 -- the tooltip and the drag, against a stand-in minimap 140 wide centred on
 -- (500, 300).
 do
-    local saved, savedCursor, savedTip = RoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine
-    RoleBindDB.minimap = { shown = true, angle = 0 }
+    local saved, savedCursor, savedTip = TiboRoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine
+    TiboRoleBindDB.minimap = { shown = true, angle = 0 }
     Minimap = CreateFrame("Frame", "Minimap")
     Minimap:SetSize(140, 140)
     Minimap.GetEffectiveScale = function() return 2 end
     Minimap.GetCenter = function() return 500, 300 end
     ns.UpdateMinimapButton()
-    local button = RoleBindMinimapButton
+    local button = TiboRoleBindMinimapButton
     Check(button and button:IsShown() and button._parent == Minimap, "no minimap button")
     if button then
         local point = button._points[1]
@@ -720,26 +720,26 @@ do
         local lines = {}
         GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
         button._scripts.OnEnter(button)
-        Check(lines[1] == "RoleBind" and lines[4] == ns.L["Drag: move around the minimap"], "the minimap tooltip")
+        Check(lines[1] == "TiboRoleBind" and lines[4] == ns.L["Drag: move around the minimap"], "the minimap tooltip")
         -- Dragged to straight above the centre (the cursor is in screen pixels, twice the minimap's scale).
         GetCursorPosition = function() return 1000, 800 end
         button._scripts.OnDragStart(button)
         button._scripts.OnUpdate(button, 0.1)
         button._scripts.OnDragStop(button)
         point = button._points[1]
-        Check(math.abs(RoleBindDB.minimap.angle - 90) < 1e-9 and math.abs(point.x) < 1e-9 and math.abs(point.y - 75) < 1e-9,
+        Check(math.abs(TiboRoleBindDB.minimap.angle - 90) < 1e-9 and math.abs(point.x) < 1e-9 and math.abs(point.y - 75) < 1e-9,
             "the drag did not move the button to 90 degrees")
         Check(button._scripts.OnUpdate == nil, "the drag did not stop")
-        local hud = RoleBindCharDB.hud.shown
+        local hud = TiboRoleBindCharDB.hud.shown
         button._scripts.OnClick(button, "RightButton")
-        Check(RoleBindCharDB.hud.shown == not hud, "right-click did not toggle the overlay")
+        Check(TiboRoleBindCharDB.hud.shown == not hud, "right-click did not toggle the overlay")
         ns.ToggleHUD()
-        Check(ns.ToggleMinimapButton() == false and not button:IsShown() and RoleBindDB.minimap.shown == false,
+        Check(ns.ToggleMinimapButton() == false and not button:IsShown() and TiboRoleBindDB.minimap.shown == false,
             "the minimap button was not hidden")
         ns.ToggleMinimapButton()
-        Check(button:IsShown() and RoleBindMinimapButton == button, "the minimap button did not come back as the same frame")
+        Check(button:IsShown() and TiboRoleBindMinimapButton == button, "the minimap button did not come back as the same frame")
     end
-    RoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine, Minimap = saved, savedCursor, savedTip, nil
+    TiboRoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine, Minimap = saved, savedCursor, savedTip, nil
 end
 
 -- The highlight marks (ns.Glow, Integrations.lua), with a stand-in for
@@ -751,24 +751,24 @@ do
     local lib = { PixelGlow_Start = Record("PixelGlow_Start"), PixelGlow_Stop = Record("PixelGlow_Stop"),
         ButtonGlow_Start = Record("ButtonGlow_Start"), ButtonGlow_Stop = Record("ButtonGlow_Stop"),
         ProcGlow_Start = Record("ProcGlow_Start"), ProcGlow_Stop = Record("ProcGlow_Stop") }
-    local savedPrint, savedStyle = print, RoleBindDB.hintStyle
-    print = function(text) errors = errors + (tostring(text):find("RoleBind error", 1, true) and 1 or 0) end
+    local savedPrint, savedStyle = print, TiboRoleBindDB.hintStyle
+    print = function(text) errors = errors + (tostring(text):find("TiboRoleBind error", 1, true) and 1 or 0) end
     Check(ns.HintStyle() == "ring", "a highlight style other than the ring without the library")
     LibStub = function(name) return name == "LibCustomGlow-1.0" and lib or nil end
     Check(ns.HintStyle() == "pixel" and table.concat(ns.HINT_STYLES, ",") == "pixel,glow,proc,ring", "highlight styles")
-    local shown = RoleBindCharDB.hud.shown
-    RoleBindCharDB.hud.shown = true
+    local shown = TiboRoleBindCharDB.hud.shown
+    TiboRoleBindCharDB.hud.shown = true
     ns.UpdateHUD(ns.Plan())
     local spell = api.GetRoleAction("test", "builder").spells[1]
     api.SetHint("glow test", spell, 1, 0, 0)
     local start = calls[#calls]
     Check(start and start[1] == "PixelGlow_Start" and start[3][1] == 1 and start[3][4] == 1 and start[4] == 8
-        and start[11] == "RoleBind", "the pixel mark is not drawn as before")
+        and start[11] == "TiboRoleBind", "the pixel mark is not drawn as before")
     local box = start and start[2]
     ns.SetHintStyle("proc")
     local stop, proc = calls[#calls - 1], calls[#calls]
-    Check(stop[1] == "PixelGlow_Stop" and stop[2] == box and stop[3] == "RoleBind", "the pixel mark is not taken away")
-    Check(proc[1] == "ProcGlow_Start" and proc[2] == box and proc[3].key == "RoleBind" and proc[3].startAnim == false,
+    Check(stop[1] == "PixelGlow_Stop" and stop[2] == box and stop[3] == "TiboRoleBind", "the pixel mark is not taken away")
+    Check(proc[1] == "ProcGlow_Start" and proc[2] == box and proc[3].key == "TiboRoleBind" and proc[3].startAnim == false,
         "the proc mark is not drawn as before")
     lib.ButtonGlow_Start = function() error("broken") end
     ns.SetHintStyle("glow")
@@ -782,7 +782,7 @@ do
     api.SetHint("glow test", api.GetRoleAction("test", "finisher").spells[1])
     Check(#calls == count and errors == 1, "the failed library is still called")
     api.ClearHint("glow test")
-    LibStub, print, RoleBindDB.hintStyle, RoleBindCharDB.hud.shown = nil, savedPrint, savedStyle, shown
+    LibStub, print, TiboRoleBindDB.hintStyle, TiboRoleBindCharDB.hud.shown = nil, savedPrint, savedStyle, shown
     ns.UpdateHUD(ns.Plan())
 end
 
@@ -825,15 +825,15 @@ do
             if name == "hintNames" then return value[display] end
         end
     end
-    local savedShown, savedChat, savedPrint, savedRequest = RoleBindCharDB.hud.shown, RoleBindDB.chat, print, ns.RequestApply
+    local savedShown, savedChat, savedPrint, savedRequest = TiboRoleBindCharDB.hud.shown, TiboRoleBindDB.chat, print, ns.RequestApply
     local said, requested = nil, 0
     print = function(text) said = text end
-    RoleBindDB.chat = true
+    TiboRoleBindDB.chat = true
     ns.RequestApply = function() requested = requested + 1 end
 
     -- Listening from login, with the overlay hidden: nothing waits for its
     -- first refresh, and the recording gets every row.
-    RoleBindCharDB.hud.shown = false
+    TiboRoleBindCharDB.hud.shown = false
     ns.UpdateHUD(ns.Plan())
     Check(not ns.HUDStatus():find("shown=true", 1, true), "the overlay is not hidden for the helper test")
     local fake = FakeHelper()
@@ -842,16 +842,16 @@ do
     Fire("PLAYER_LOGIN")
     Check(#fake.listeners == 1, "not listening to the helper after login with the overlay hidden")
     fake:Publish("Primary", 1234)
-    fake:Publish("AOE", 999) -- a display RoleBind does not use
+    fake:Publish("AOE", 999) -- a display TiboRoleBind does not use
     fake:Publish("Interrupts", 0) -- 0: nothing recommended
-    local log = RoleBindCharDB.record or {}
+    local log = TiboRoleBindCharDB.record or {}
     Check(#log == 2 and log[1]:find("|R|Primary|Spell 1234$") and log[2]:find("|R|Interrupts|$"),
         "the recording missed the helper's rows: " .. table.concat(log, " / "))
     Check(Shown("Primary") == "Spell 1234" and Shown("AOE") == nil, "the overlay did not get the recommendation")
 
     -- Switched off: no listening, no tree, no recommendation left; on again.
     ns.ToggleHelper()
-    Check(RoleBindDB.noHekili == true and ns.HelperState() == "off" and #fake.listeners == 0,
+    Check(TiboRoleBindDB.noHekili == true and ns.HelperState() == "off" and #fake.listeners == 0,
         "switching the helper off did not stop listening")
     Check(Shown("Primary") == nil, "a recommendation stayed after switching the helper off")
     fake.State.spec.key = ns.SpecKey(1)
@@ -859,7 +859,7 @@ do
     ns.TellHelperSpec(1)
     Check(#fake.chosen == 0, "a tree was passed to the helper switched off")
     ns.ToggleHelper()
-    Check(RoleBindDB.noHekili == nil and ns.HelperState() == "on" and #fake.listeners == 1,
+    Check(TiboRoleBindDB.noHekili == nil and ns.HelperState() == "on" and #fake.listeners == 1,
         "switching the helper on did not listen again")
 
     -- Loaded after login: picked up when it loads, not at the next refresh.
@@ -910,26 +910,26 @@ do
     late:Publish("Primary", 2)
     Check(requested == 1, "a new tree from the helper asked for " .. requested .. " applies")
 
-    -- /rolebind check reports the helper as before.
+    -- /trb check reports the helper as before.
     InCombatLockdown = function() return false end
     ns.ShowCheck()
-    local report = RoleBindCheckFrame and RoleBindCheckFrame.box:GetText() or ""
+    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.box:GetText() or ""
     Check(report:find("\nHekili tree: " .. ns.SpecKey(2) .. "\n", 1, true) and report:find("\nHekili: on | SetSpecChoice false\n", 1, true),
         "the check report lost the helper's lines")
 
     ns.ToggleHelper() -- unsubscribes
-    RoleBindDB.noHekili, Hekili = nil, nil
+    TiboRoleBindDB.noHekili, Hekili = nil, nil
     ns.ToggleRecord()
-    print, RoleBindDB.chat, ns.RequestApply = savedPrint, savedChat, savedRequest
-    RoleBindCharDB.hud.shown = savedShown
+    print, TiboRoleBindDB.chat, ns.RequestApply = savedPrint, savedChat, savedRequest
+    TiboRoleBindCharDB.hud.shown = savedShown
     ns.UpdateHUD(ns.Plan())
 end
 
--- /rolebind check builds its report.
+-- /trb check builds its report.
 do
     InCombatLockdown = function() return false end
-    Check(pcall(ns.ShowCheck) and RoleBindCheckFrame, "the check window failed")
-    local report = RoleBindCheckFrame and RoleBindCheckFrame.box:GetText() or ""
+    Check(pcall(ns.ShowCheck) and TiboRoleBindCheckFrame, "the check window failed")
+    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.box:GetText() or ""
     Check(report:find("class: " .. CLASS, 1, true) and not report:find("check failed", 1, true), "the check report failed")
 end
 

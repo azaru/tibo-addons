@@ -1,4 +1,4 @@
-# RoleBind — Fase 7: conciencia de especialización y huecos conocidos
+# TiboRoleBind — Fase 7: conciencia de especialización y huecos conocidos
 
 Fecha: 2026-11-25. Continúa [research-phase6.md](research-phase6.md). Nada de esto se ha probado dentro del juego ni se ha tocado código.
 

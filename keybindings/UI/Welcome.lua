@@ -1,4 +1,4 @@
--- First-run welcome panel: what RoleBind changed, keyboard and mouse choice,
+-- First-run welcome panel: what TiboRoleBind changed, keyboard and mouse choice,
 -- and a way to keep the mouse wheel for camera zoom.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
@@ -29,7 +29,7 @@ end
 -- Same choice as the Keyboard tab; the tab's key layout is redrawn when it
 -- already exists.
 local function PickKeyboard(id)
-    if id == RoleBindDB.keyboard then
+    if id == TiboRoleBindDB.keyboard then
         return
     end
     ns.SetKeyboard(id)
@@ -49,10 +49,10 @@ end
 
 -- Same choice as the Mouse tab.
 local function PickMouse(id)
-    if id == RoleBindDB.mouse then
+    if id == TiboRoleBindDB.mouse then
         return
     end
-    RoleBindDB.mouse = id
+    TiboRoleBindDB.mouse = id
     UI.selected = nil
     ns.RequestApply()
     ns.RefreshUI()
@@ -85,7 +85,7 @@ end
 local function KeepWheelForZoom()
     -- The account template, not this character's merged view of it.
     local kept = {}
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(TiboRoleBindDB.template) do
         if not IsWheel(entry) then
             kept[#kept + 1] = entry
         end
@@ -102,8 +102,8 @@ local function KeepWheelForZoom()
 end
 
 function Update()
-    frame.keyboardButton.text:SetText(L["Keyboard: %s"]:format(L[ns.KEYBOARDS[RoleBindDB.keyboard].name]))
-    frame.mouseButton.text:SetText(L["Mouse: %s"]:format(L[ns.MICE[RoleBindDB.mouse].name]))
+    frame.keyboardButton.text:SetText(L["Keyboard: %s"]:format(L[ns.KEYBOARDS[TiboRoleBindDB.keyboard].name]))
+    frame.mouseButton.text:SetText(L["Mouse: %s"]:format(L[ns.MICE[TiboRoleBindDB.mouse].name]))
     -- What a new player would otherwise have to find out alone.
     local layer = ""
     for _, def in ipairs(ns.HUD_MODIFIERS) do
@@ -112,12 +112,12 @@ function Update()
         end
     end
     local notes = {
-        L["An overlay on screen shows what each key casts. Drag its \"RoleBind\" label to move it."],
+        L["An overlay on screen shows what each key casts. Drag its \"TiboRoleBind\" label to move it."],
         L["Holding %s gives a second set of keys. The General tab can move it to another modifier."]:format(layer),
-        L["A key RoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."],
-        L["Your own game keybinds on those keys do nothing while RoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."],
+        L["A key TiboRoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."],
+        L["Your own game keybinds on those keys do nothing while TiboRoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."],
     }
-    for _, def in ipairs(ns.MICE[RoleBindDB.mouse].buttons) do
+    for _, def in ipairs(ns.MICE[TiboRoleBindDB.mouse].buttons) do
         if def.ghub then
             notes[5] = L["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."]
         end
@@ -142,26 +142,26 @@ function Update()
 end
 
 local function Create()
-    frame = CreateFrame("Frame", "RoleBindWelcomeFrame", UIParent)
+    frame = CreateFrame("Frame", "TiboRoleBindWelcomeFrame", UIParent)
     frame:SetSize(WIDTH, BASE_HEIGHT + WHEEL_HEIGHT)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
     frame:EnableMouse(true)
-    tinsert(UISpecialFrames, "RoleBindWelcomeFrame") -- Esc closes it
+    tinsert(UISpecialFrames, "TiboRoleBindWelcomeFrame") -- Esc closes it
     Skin(frame, C_WINDOW, C_EDGE_STRONG)
     -- Any way of closing it counts as seen.
     frame:SetScript("OnHide", function()
-        RoleBindDB.welcomed = true
+        TiboRoleBindDB.welcomed = true
     end)
 
     -- Header bar, as in the main window.
-    UI.Header(frame, L["Welcome to RoleBind"])
+    UI.Header(frame, L["Welcome to TiboRoleBind"])
 
     local intro = Text(frame)
     intro:SetPoint("TOPLEFT", PAD, -(HEADER + 16))
     intro:SetWidth(WIDTH - 2 * PAD)
     intro:SetJustifyH("LEFT")
-    intro:SetText(L["RoleBind now handles a set of your keys by role: interrupt, stun, builder and so on. Your own keybinds are not modified and come back if you turn RoleBind off."])
+    intro:SetText(L["TiboRoleBind now handles a set of your keys by role: interrupt, stun, builder and so on. Your own keybinds are not modified and come back if you turn TiboRoleBind off."])
 
     local pick = Text(frame, "GameFontHighlightSmall", C_MUTED)
     pick:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -14)
@@ -170,11 +170,11 @@ local function Create()
     pick:SetText(L["Pick the keyboard and mouse you have, so the keys match your hardware:"])
 
     frame.keyboardButton = UI.Dropdown(frame, 246, function()
-        return Items(ns.KEYBOARDS, RoleBindDB.keyboard)
+        return Items(ns.KEYBOARDS, TiboRoleBindDB.keyboard)
     end, PickKeyboard)
     frame.keyboardButton:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -8)
     frame.mouseButton = UI.Dropdown(frame, 246, function()
-        return Items(ns.MICE, RoleBindDB.mouse)
+        return Items(ns.MICE, TiboRoleBindDB.mouse)
     end, PickMouse)
     frame.mouseButton:SetPoint("LEFT", frame.keyboardButton, "RIGHT", 8, 0)
 
@@ -217,7 +217,7 @@ local function Create()
     open:SetPoint("RIGHT", close, "LEFT", -8, 0)
     local back = Text(frame, "GameFontHighlightSmall", C_MUTED)
     back:SetPoint("BOTTOMLEFT", PAD, 20)
-    back:SetText(L["Type /rolebind to come back."])
+    back:SetText(L["Type /trb to come back."])
 end
 
 function ns.ShowWelcome()
@@ -228,13 +228,13 @@ function ns.ShowWelcome()
     frame:Show()
 end
 
--- Once per account: RoleBindDB exists after ADDON_LOADED, so by PLAYER_LOGIN
+-- Once per account: TiboRoleBindDB exists after ADDON_LOADED, so by PLAYER_LOGIN
 -- it is safe to read. A plain frame can be shown in combat.
 local starter = CreateFrame("Frame")
 starter:RegisterEvent("PLAYER_LOGIN")
 starter:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
-    if RoleBindDB and not RoleBindDB.welcomed then
+    if TiboRoleBindDB and not TiboRoleBindDB.welcomed then
         local ok, message = pcall(ns.ShowWelcome)
         if not ok then
             ns.ReportError("welcome", message)

@@ -26,9 +26,9 @@
 -- Immolate, shadow builds Shadow Bolt; builder gives Incinerate then Shadow
 -- Bolt either way.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.WARLOCK = {
+TiboRoleBindClassData.WARLOCK = {
     -- Tree names in talent tab order, as Hekili_Warlock v0.11.0 lists them. A
     -- candidate with `spec` is only used in that tree, and only where that
     -- tree's Hekili priorities never ask for the spell it pushes down

@@ -1,6 +1,6 @@
 -- Development tool, not part of the addon: walks the priorities of the
 -- installed Hekili Forever (and the rogue's PvP lists of tools/hekili_pvp.lua)
--- and reports every spell they ask for that no RoleBind key casts in the
+-- and reports every spell they ask for that no TiboRoleBind key casts in the
 -- state the line asks for it. The addon is loaded against the game mock of
 -- tools/preview.lua, as the tests do, with every spell known.
 -- Usage (from the project root, needs LuaJIT or Lua 5.1):
@@ -43,7 +43,7 @@ end
 
 -- The check itself
 local ADDONS, CLASS = HEKILI_KEYS.addons, HEKILI_KEYS.class
-local data = RoleBindClassData[CLASS]
+local data = TiboRoleBindClassData[CLASS]
 local Name = CLASS:sub(1, 1) .. CLASS:sub(2):lower()
 local file = assert(io.open(ADDONS .. "Hekili_" .. Name .. "/" .. Name .. ".lua"))
 local source = file:read("*a")
@@ -130,7 +130,7 @@ end
 
 -- Whether the candidate's own conditions hold in `state`.
 local function Applies(options, state)
-    if options.solo or options.spec and options.spec ~= RoleBindCharDB.spec then
+    if options.solo or options.spec and options.spec ~= TiboRoleBindCharDB.spec then
         return false -- `solo` is for chaining off; `spec` for another tree
     end
     if options.form then
@@ -311,7 +311,7 @@ for name, text in source:gmatch('RegisterPack%(%s*"([^"]+)",%s*%d+,%s*%[%[(Hekil
     local ok, pack = Serializer:Deserialize(Deflate:DecompressDeflate(Deflate:DecodeForPrint(text:sub(8))))
     assert(ok, pack)
     packs = packs + 1
-    RoleBindCharDB.spec = Spec(name)
+    TiboRoleBindCharDB.spec = Spec(name)
     for list, entries in pairs(pack.payload.lists) do
         for _, entry in ipairs(entries) do
             Look(name, list, entry)
@@ -323,7 +323,7 @@ if CLASS == "ROGUE" then
     for _, which in ipairs({ { "", "PvP stunlock", nil }, { " deathmark", "PvP Death Mark", 3 } }) do
         local pipe = assert(io.popen(HEKILI_KEYS.interpreter .. ' tools/hekili_pvp.lua "' .. ADDONS .. '" - list' .. which[1]))
         local index = 0
-        RoleBindCharDB.spec = which[3]
+        TiboRoleBindCharDB.spec = which[3]
         for line in pipe:lines() do
             local action, criteria = line:match("^([%w_]+)\t%d\t(.*)$")
             index = index + 1
@@ -334,7 +334,7 @@ if CLASS == "ROGUE" then
         pipe:close()
     end
 end
-RoleBindCharDB.spec = nil
+TiboRoleBindCharDB.spec = nil
 
 io.write("## ", CLASS, " (", packs, " priorities, ", checked, " lines)\n")
 for _, line in ipairs(order) do
@@ -351,7 +351,7 @@ for action in pairs(unknown) do
 end
 table.sort(names)
 if #names > 0 then
-    io.write("  not in RoleBind's class table: ", table.concat(names, ", "), "\n")
+    io.write("  not in TiboRoleBind's class table: ", table.concat(names, ", "), "\n")
 end
 names = {}
 for action in pairs(skipped) do

@@ -1,4 +1,4 @@
-# RoleBind — Fase 4: investigación del resto de clases
+# TiboRoleBind — Fase 4: investigación del resto de clases
 
 > La [fase 5](research-phase5.md) corrige parte de este documento: varios conflictos de ID eran rangos del mismo hechizo, cambian algunos roles y se añaden los huecos libres.
 
@@ -84,7 +84,7 @@ Tu tabla solo cubría Pícaro y Paladín; todo lo de abajo es **propuesta mía**
 | self_heal_ooc | Victory Rush | Mend Pet | Heal → Lesser Heal @player | Healing Wave @player | Evocation | Drain Life | Healing Touch @player |
 
 Elecciones dudosas, para que las revises:
-- **Mago `builder`**: Frostbolt gana siempre a Fireball desde el nivel 4 (igual que Sinister Strike/Backstab en el pícaro). Un mago de fuego: `/rolebind set builder spell:133`.
+- **Mago `builder`**: Frostbolt gana siempre a Fireball desde el nivel 4 (igual que Sinister Strike/Backstab en el pícaro). Un mago de fuego: `/trb set builder spell:133`.
 - **Mago `self_heal_ooc` = Evocation** y **Cazador = Mend Pet**: no son curas propias; es lo más parecido a "recuperarse fuera de combate".
 - **Guerrero `self_heal_ooc` = Victory Rush**: se usa en combate, pero es su única cura.
 - **Cazador `interrupt` = Scatter Shot** (talento): no tiene interrupción; mismo criterio que Hammer of Justice en el paladín.
@@ -99,7 +99,7 @@ Elecciones dudosas, para que las revises:
 ## 5. Límites del modelo actual (no resueltos en esta fase)
 
 1. **Actitudes y formas: resuelto con macros condicionales** (ver apartado 7). El sigilo de Pounce y Ravage está en el apartado 8. Queda fuera Shred, que exige estar detrás del objetivo.
-2. **Habilidades de mascota** (Spell Lock, Seduction, Sacrifice del brujo; las del cazador): la comprobación "¿lo conoce?" solo mira el libro del jugador, y `/rolebind set` también la aplica. No se pueden asignar todavía. Por eso el brujo no tiene `interrupt`.
+2. **Habilidades de mascota** (Spell Lock, Seduction, Sacrifice del brujo; las del cazador): la comprobación "¿lo conoce?" solo mira el libro del jugador, y `/trb set` también la aplica. No se pueden asignar todavía. Por eso el brujo no tiene `interrupt`.
 3. **Hechizos raciales de sacerdote** (Desperate Prayer, etc.) están en la tabla; los nuevos de Forever (Divine Grace, Dark Sacrifice…) solo tienen ID de Method y no los he incluido.
 4. **Nombres con dos puntos o apóstrofo** (Power Word: Shield, Hunter's Mark, Nature's Grasp): van por nombre en `/cast` o en `SetOverrideBindingSpell`; debería funcionar, pero pruébalo.
 5. **Rango 1**: si alguno de los IDs no es el de rango 1 real, un personaje de nivel bajo verá el rol vacío hasta aprender ese rango. Method marca el rango 1 de forma explícita y coincide, así que el riesgo se concentra en los talentos.
@@ -122,9 +122,9 @@ Un candidato de la tabla de clase puede llevar `form = <actitud o forma>`. El ro
 | Elemento | Estado | Notas |
 |---|---|---|
 | `GetNumShapeshiftForms()`, `GetShapeshiftFormInfo(i)` → `icon, active, castable, spellID` | [D] | La wiki los lista para Forever 1.60.1. `GetNumShapeshiftForms` puede devolver 0 antes de que cargue la UI. |
-| Evento `UPDATE_SHAPESHIFT_FORMS` (cambia el conjunto de formas) | [D] | Wiki, listado para Forever 1.60.1. RoleBind reaplica al recibirlo. |
+| Evento `UPDATE_SHAPESHIFT_FORMS` (cambia el conjunto de formas) | [D] | Wiki, listado para Forever 1.60.1. TiboRoleBind reaplica al recibirlo. |
 | Condicional `[stance:N]` / `[form:N]` | [D] | Wiki (cliente moderno, sin nota de versión). Dos guías de Forever lo usan: guerrero con `[stance:3] Pummel` y `[stance:2] Taunt`; druida feral con `[form:1] Bash` y `[form:3] !Prowl`. |
-| N = posición en la barra de formas | [TODO] | Es lo que encaja con las guías (oso 1, acuática 2, felino 3). La wiki se contradice en el druida (otra página da felino = 2). RoleBind **no usa números fijos**: busca cada forma en la barra del personaje por el ID de hechizo y usa esa posición. Si en el juego la macro lanza el hechizo de otra forma, este supuesto es el que falla. |
+| N = posición en la barra de formas | [TODO] | Es lo que encaja con las guías (oso 1, acuática 2, felino 3). La wiki se contradice en el druida (otra página da felino = 2). TiboRoleBind **no usa números fijos**: busca cada forma en la barra del personaje por el ID de hechizo y usa esa posición. Si en el juego la macro lanza el hechizo de otra forma, este supuesto es el que falla. |
 
 Si la API de formas no existe, todos los candidatos se tratan como sin condición (comportamiento anterior). Una forma que el personaje no tiene se salta.
 
@@ -164,7 +164,7 @@ Añadido después de las pruebas en el juego. Un candidato puede llevar `stealth
 
 ## 9. Armas equipadas
 
-Un candidato puede llevar `gear = "dagger"` o `gear = "shield"`: se salta si el personaje no lleva eso. El dato sale de la detección o, si el jugador lo fuerza en la pestaña Roles, de `RoleBindCharDB.gear`.
+Un candidato puede llevar `gear = "dagger"` o `gear = "shield"`: se salta si el personaje no lleva eso. El dato sale de la detección o, si el jugador lo fuerza en la pestaña Roles, de `TiboRoleBindCharDB.gear`.
 
 - Detección (todas listadas para Forever 1.60.1 en la wiki, sin probar en el juego): [GetInventoryItemID](https://warcraft.wiki.gg/wiki/API_GetInventoryItemID) con las ranuras 16 (mano principal) y 17 (mano secundaria) de [InventorySlotID](https://warcraft.wiki.gg/wiki/InventorySlotID); [C_Item.GetItemInfoInstant](https://warcraft.wiki.gg/wiki/API_C_Item.GetItemInfoInstant) devuelve `itemEquipLoc`, `classID` y `subClassID`; daga = clase 2, subclase 15 según [ItemType](https://warcraft.wiki.gg/wiki/ItemType); escudo = `INVTYPE_SHIELD`. Evento [PLAYER_EQUIPMENT_CHANGED](https://warcraft.wiki.gg/wiki/PLAYER_EQUIPMENT_CHANGED).
 - Si la detección falla y no hay valor forzado, no se filtra nada (comportamiento anterior).
@@ -199,7 +199,7 @@ Las barras de acción no reflejan los override bindings, así que el addon dibuj
 
 ## 12. Macros propias por rol
 
-`RoleBindCharDB.macros[rol]` guarda un texto que sustituye a la macro generada. Se enlaza igual que las generadas (botón seguro propio con `macrotext`), sin usar huecos de macro del juego.
+`TiboRoleBindCharDB.macros[rol]` guarda un texto que sustituye a la macro generada. Se enlaza igual que las generadas (botón seguro propio con `macrotext`), sin usar huecos de macro del juego.
 
 - Límite de 255 caracteres: es el de las macros del juego; que `macrotext` tenga el mismo límite en Forever no está comprobado → [TODO].
 - Icono y reutilización en el visor: de las líneas `/cast` y `/use`, el primer hechizo que `C_Spell.IsSpellUsable` da por lanzable; si ninguno, el primero. Las condiciones entre corchetes se evalúan con `SecureCmdOptionParse`.

@@ -37,7 +37,7 @@ local function CandidateText(role)
     end
     do
         local _, class = UnitClass("player")
-        local data = RoleBindClassData[class]
+        local data = TiboRoleBindClassData[class]
         for _, candidate in ipairs(data and data.roles[role] or {}) do
             local key, target, form, stealth, gear, spec = candidate, nil, nil, nil, nil, nil
             if type(candidate) == "table" then
@@ -83,16 +83,16 @@ end
 -- "Level 44: Hammer of Wrath": the class default that takes this role over
 -- next, or nil. Candidates listed before the one cast now win once learned;
 -- talents have no level and are skipped.
--- Seen in game (/rolebind check, 2026-11-26): C_Spell.GetSpellLevelLearned
+-- Seen in game (/trb check, 2026-11-26): C_Spell.GetSpellLevelLearned
 -- answers for a spell not learned yet (34 for Blind on a rogue).
 -- TODO: that it gives the level of the rank whose ID is passed is not
 -- documented.
 local function NextText(role)
-    if RoleBindDB.hideNext or not (C_Spell and C_Spell.GetSpellLevelLearned) then
+    if TiboRoleBindDB.hideNext or not (C_Spell and C_Spell.GetSpellLevelLearned) then
         return nil
     end
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     local mine = UnitLevel("player")
     local best, bestName
     for _, candidate in ipairs(data and data.roles[role] or {}) do
@@ -117,7 +117,7 @@ end
 -- Spells from the class table that this character knows, sorted by name.
 local function KnownSpells()
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     local list = {}
     for _, spell in pairs(data and data.spells or {}) do
         local name = ns.SpellName(spell.id)
@@ -160,7 +160,7 @@ end
 
 local function CreateRolesPage(page)
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
 
     -- The list: one header per group of roles, and under the header of the
     -- group in view its roles (UpdateRolesPage places them). A click on a
@@ -253,7 +253,7 @@ local function CreateRolesPage(page)
     local controls = 0
     for index, kind in ipairs(data and data.gear or {}) do
         local button = UI.Dropdown(listFoot, LIST_W, function()
-            local forced = RoleBindCharDB.gear[kind]
+            local forced = TiboRoleBindCharDB.gear[kind]
             return {
                 { "auto", L["automatic"], forced == nil },
                 { "yes", L["yes"], forced == true },
@@ -261,9 +261,9 @@ local function CreateRolesPage(page)
             }
         end, function(value)
             if value == "auto" then
-                RoleBindCharDB.gear[kind] = nil
+                TiboRoleBindCharDB.gear[kind] = nil
             else
-                RoleBindCharDB.gear[kind] = value == "yes"
+                TiboRoleBindCharDB.gear[kind] = value == "yes"
             end
             ns.RequestApply()
             UI.Refresh()
@@ -278,15 +278,15 @@ local function CreateRolesPage(page)
     -- rotation helper).
     if data and data.specs then
         specButton = UI.Dropdown(listFoot, LIST_W, function()
-            local items = { { 0, L["automatic"], RoleBindCharDB.spec == nil } }
+            local items = { { 0, L["automatic"], TiboRoleBindCharDB.spec == nil } }
             for index in ipairs(data.specs) do
-                items[#items + 1] = { index, ns.SpecName(index), RoleBindCharDB.spec == index }
+                items[#items + 1] = { index, ns.SpecName(index), TiboRoleBindCharDB.spec == index }
             end
             return items
         end, function(value)
-            RoleBindCharDB.spec = value ~= 0 and value or nil
-            if RoleBindCharDB.spec then
-                ns.TellHelperSpec(RoleBindCharDB.spec) -- "automatic" leaves the helper alone
+            TiboRoleBindCharDB.spec = value ~= 0 and value or nil
+            if TiboRoleBindCharDB.spec then
+                ns.TellHelperSpec(TiboRoleBindCharDB.spec) -- "automatic" leaves the helper alone
             end
             ns.RequestApply()
             UI.Refresh()
@@ -348,7 +348,7 @@ local function CreateRolesPage(page)
     dropText:SetText(L["Or drop a spell or an item here."])
     -- A drag ends in OnReceiveDrag; picking up with a click and clicking
     -- again to drop ends in OnClick.
-    -- Seen in game (/rolebind check, 2026-11-26): OnReceiveDrag is accepted.
+    -- Seen in game (/trb check, 2026-11-26): OnReceiveDrag is accepted.
     detail.drop:SetScript("OnReceiveDrag", TakeCursor)
     detail.drop:SetScript("OnClick", TakeCursor)
     detail.drop:SetScript("OnEnter", function(self) SetSkin(self, C_WINDOW, C_GOLD) end)
@@ -378,14 +378,14 @@ local function CreateRolesPage(page)
     macroHelp:SetPoint("LEFT", detail.save, "RIGHT", 10, 0)
     macroHelp:SetWidth(width - 170)
     macroHelp:SetJustifyH("LEFT")
-    macroHelp:SetText(L["Your macro replaces everything RoleBind writes for this role. Up to 255 characters."])
+    macroHelp:SetText(L["Your macro replaces everything TiboRoleBind writes for this role. Up to 255 characters."])
 end
 UI.CreateRolesPage = CreateRolesPage
 
 -- Short name of a template entry's key, e.g. "G5", "Up" or "S-Up".
 local function ShortKey(entry)
     if entry.mouse then
-        for _, def in ipairs(ns.MICE[RoleBindDB.mouse].buttons) do
+        for _, def in ipairs(ns.MICE[TiboRoleBindDB.mouse].buttons) do
             if def.id == entry.mouse then
                 return (entry.mod and (entry.mod:sub(1, 1) .. "-") or "") .. def.tag
             end
@@ -449,7 +449,7 @@ local function UpdateRolesPage(page)
                 SetSkin(row, C_PANEL, C_PANEL)
             end
             row.name:SetText(RoleName(role)
-                .. ((RoleBindCharDB.overrides[role] or RoleBindCharDB.macros[role]) and (" " .. Hex(C_GOLD) .. "*|r") or ""))
+                .. ((TiboRoleBindCharDB.overrides[role] or TiboRoleBindCharDB.macros[role]) and (" " .. Hex(C_GOLD) .. "*|r") or ""))
             row.keys:SetText(bound[role] or "")
             if action then
                 row.icon:SetTexture(ActionIcon(action))
@@ -463,7 +463,7 @@ local function UpdateRolesPage(page)
     end
 
     for _, button in ipairs(gearButtons) do
-        local forced = RoleBindCharDB.gear[button.gear]
+        local forced = TiboRoleBindCharDB.gear[button.gear]
         local state
         if forced == nil then
             local detected = ns.DetectGear(button.gear)
@@ -477,7 +477,7 @@ local function UpdateRolesPage(page)
     end
 
     if specButton then
-        local forced = RoleBindCharDB.spec
+        local forced = TiboRoleBindCharDB.spec
         local state
         if forced == nil then
             local detected = ns.DetectSpec()
@@ -491,8 +491,8 @@ local function UpdateRolesPage(page)
 
     local role = UI.detailRole
     local action = ns.ResolveRole(role)
-    local override = RoleBindCharDB.overrides[role]
-    local macro = RoleBindCharDB.macros[role]
+    local override = TiboRoleBindCharDB.overrides[role]
+    local macro = TiboRoleBindCharDB.macros[role]
     local groupColor = UI.roleColor[role] or C_GOLD
     Color(detail.bar, groupColor)
     detail.title:SetText(RoleName(role) .. "  " .. Hex(UI.C_FAINT) .. "(" .. role .. ")|r")
@@ -512,7 +512,7 @@ local function UpdateRolesPage(page)
         or NextText(role) or "")
     detail.candidates:SetText(CandidateText(role))
     SetState(detail.reset, (override or macro) and "normal" or "disabled")
-    detail.macroLabel:SetText(macro and L["Macro for this role, this character only (yours):"] or L["Macro for this role, this character only (written by RoleBind; edit it to make it yours):"])
+    detail.macroLabel:SetText(macro and L["Macro for this role, this character only (yours):"] or L["Macro for this role, this character only (written by TiboRoleBind; edit it to make it yours):"])
     -- Never overwrite what the player is typing.
     if not detail.macro:HasFocus() then
         detail.macro:SetText(macro or (action and ns.MacroText(action)) or "")

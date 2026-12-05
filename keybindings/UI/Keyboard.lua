@@ -24,7 +24,7 @@ local function CalibrateKey(button)
         return -- Shift, Ctrl, Esc...: named keys that are never bound
     end
     if InCombatLockdown() then
-        print(L["RoleBind: calibration is not available in combat."])
+        print(L["TiboRoleBind: calibration is not available in combat."])
         return
     end
     if not UI.capture then
@@ -52,7 +52,7 @@ UI.CalibrateKey = CalibrateKey
 
 -- Lays out the keys of the selected keyboard; called again when it changes.
 local function LayoutKeyboard(parent)
-    local keyboard = ns.KEYBOARDS[RoleBindDB.keyboard]
+    local keyboard = ns.KEYBOARDS[TiboRoleBindDB.keyboard]
     local count = 0
     UI.keyButtons = {}
     for rowIndex, row in ipairs(keyboard.rows) do
@@ -90,14 +90,14 @@ UI.LayoutKeyboard = LayoutKeyboard
 local function KeyboardItems()
     local items = {}
     for id, keyboard in pairs(ns.KEYBOARDS) do
-        items[#items + 1] = { id, L[keyboard.name], id == RoleBindDB.keyboard }
+        items[#items + 1] = { id, L[keyboard.name], id == TiboRoleBindDB.keyboard }
     end
     table.sort(items, function(a, b) return a[1] < b[1] end)
     return items
 end
 
 local function PickKeyboard(page, id)
-    if id == RoleBindDB.keyboard then
+    if id == TiboRoleBindDB.keyboard then
         return
     end
     ns.SetKeyboard(id)

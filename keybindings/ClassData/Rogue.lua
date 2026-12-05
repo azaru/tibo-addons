@@ -1,7 +1,7 @@
 -- Rogue spell table for WoW Forever. License: GPL-3.0-or-later.
 --
 -- This file is self-contained on purpose: it only touches the global
--- RoleBindClassData table, so another addon can ship a copy of it.
+-- TiboRoleBindClassData table, so another addon can ship a copy of it.
 --
 -- spells: key -> { id = <rank 1 spell ID>, talent = true|nil }
 --   Casting by name always casts the highest known rank, so one ID per spell
@@ -69,9 +69,9 @@
 -- Strike otherwise (the table puts Sinister Strike first); the Assassination
 -- guide says not to use Rupture while the dot role resolves to it.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.ROGUE = {
+TiboRoleBindClassData.ROGUE = {
     -- Tree names in talent tab order, as Hekili_Rogue v0.11.0 lists them. No
     -- candidate depends on the tree here: the selector only feeds Hekili.
     specs = { "Assassination", "Combat", "Subtlety" },

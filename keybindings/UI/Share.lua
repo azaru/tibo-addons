@@ -1,4 +1,4 @@
--- Share tab: template export and import, and the game keybinds RoleBind covers.
+-- Share tab: template export and import, and the game keybinds TiboRoleBind covers.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -44,7 +44,7 @@ local function CreateSharePage(page)
         local count, second = ns.ImportTemplate(UI.shareBox:GetText())
         UI.shareBox:ClearFocus()
         if count then
-            local message = L["RoleBind: imported %d entries."]:format(count) .. " "
+            local message = L["TiboRoleBind: imported %d entries."]:format(count) .. " "
                 .. L["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."]
             if second > 0 then
                 message = message .. " " .. L["This character still has its own key changes on top of it (%d)."]:format(second)
@@ -53,7 +53,7 @@ local function CreateSharePage(page)
             UI.UpdateShare()
             UI.Refresh()
         else
-            print(L["RoleBind: import failed, template unchanged: %s."]:format(second))
+            print(L["TiboRoleBind: import failed, template unchanged: %s."]:format(second))
         end
     end)
     import:SetPoint("LEFT", export, "RIGHT", 8, 0)
@@ -61,7 +61,7 @@ local function CreateSharePage(page)
     -- Swaps the current and the saved layout, so a second press goes back.
     local restore = FlatButton(card, 200, L["Undo last key change"], function()
         if ns.RestoreTemplate() then
-            ns.Say(L["RoleBind: previous layout restored. Press the button again to go back."])
+            ns.Say(L["TiboRoleBind: previous layout restored. Press the button again to go back."])
             ns.RequestApply()
             UI.Refresh()
             UI.UpdateShare()

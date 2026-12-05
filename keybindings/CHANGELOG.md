@@ -4,12 +4,13 @@
 
 First beta.
 
-- `/rolebind record` (off by default) keeps, in the character's saved variables, what Hekili asked for, what you cast and when the game took control away, each with its time, to review a fight outside the game next to the combat log. Not tested in game.
+- Renamed from RoleBind to TiboRoleBind, with no compatibility kept: the addon folder and `.toc` are `TiboRoleBind`, the commands are `/trb` and `/tiborolebind` (`/rolebind` is gone), the saved variables are `TiboRoleBindDB` and `TiboRoleBindCharDB` (`RoleBindDB` and `RoleBindCharDB` are no longer read), the public API is `TiboRoleBind.API.v1`, and shared layouts start with `TiboRoleBind1` (strings that start with `RoleBind1` no longer import).
+- `/trb record` (off by default) keeps, in the character's saved variables, what Hekili asked for, what you cast and when the game took control away, each with its time, to review a fight outside the game next to the combat log. Not tested in game.
 - New look for the window, the welcome panel and the check box, still without image files: a darker theme with raised cards and keycaps, a header with the key icon, a status bar, drop shadows, and one colour per group of roles on the palette, the keys and the role list. On/off settings are switches; keyboard, mouse, target, rank, talent tree, gear and key highlight are drop-down lists instead of buttons that cycle; the help of a setting shows on hover (tooltip and a help panel at the foot of the tab). The Visuals tab has a live sample of the overlay, and the Share tab lists every role with its keys. The header has a switch for this character's keys, the window fades in, the mouse drawing is smoother, and the welcome panel picks keyboard and mouse from lists. The Roles tab groups its roles under headers that open on a click. Role chips with no key on the layer being edited are grey. The overlay cells have a shadow, centred modifier names and a tinted press flash. Checked in the offline preview only, not yet in game.
 - Role-based layout applied as override bindings, for the nine classic classes.
-- Spells learned at a higher level than yours no longer count as known (the spellbook's greyed entries, and the game's level for the spell), so the overlay does not show them; `/rolebind check` lists any still taken as known and which check said so.
-- A talent learned with a point shows on its key at once: Forever announces spent points with an event RoleBind did not listen to.
-- Dual talent: the talent tree chosen by hand and the spell, item or macro chosen for each role are kept apart for each talent set and come back when you switch; keys, free slots and the overlay stay shared. `/rolebind check` shows the active set.
+- Spells learned at a higher level than yours no longer count as known (the spellbook's greyed entries, and the game's level for the spell), so the overlay does not show them; `/trb check` lists any still taken as known and which check said so.
+- A talent learned with a point shows on its key at once: Forever announces spent points with an event TiboRoleBind did not listen to.
+- Dual talent: the talent tree chosen by hand and the spell, item or macro chosen for each role are kept apart for each talent set and come back when you switch; keys, free slots and the overlay stay shared. `/trb check` shows the active set.
 - A key can cast a lower rank of its spell (downranking): "Rank" in the key panel goes from the highest to rank 1, 2...; the key and the overlay show `R` and the number, and a shared layout keeps it (`role#3=...`).
 - A key's target can also be the unit under the cursor (only that unit; nothing happens with nobody there).
 - A healer's heals (priest: Flash Heal, Heal, Lesser Heal, Renew and Power Word: Shield; druid: Regrowth, Rejuvenation, Healing Touch and Mark of the Wild; shaman: Lesser Healing Wave and Healing Wave; paladin: Flash of Light) go to the friend under the cursor, else a friendly target, else yourself; they were always self-casts, also in a group. Not tested in game.
@@ -21,10 +22,10 @@ First beta.
 - Rogue: Garrote moved from the damage-over-time key to Ghostly Strike's key. In stealth that key casts Garrote; out of it, Ghostly Strike, and pressed again within 7 seconds, the Garrote it allows without Stealth (a cast sequence). The damage-over-time key casts Rupture alone.
 - Rogue: Premeditation has its key to itself and Preparation moved to Pick Pocket's key (out of stealth, in combat): on a shared key, a Premeditation asked for out of stealth spent Preparation.
 - "Chained spells" setting: off, no key casts a second spell first and those spells get a key of their own.
-- The list of game keybinds RoleBind covers moved from the Share tab to General; the Roles tab lists roles in the palette's order; the welcome panel mentions the overlay, the second layer and the mouse software.
+- The list of game keybinds TiboRoleBind covers moved from the Share tab to General; the Roles tab lists roles in the palette's order; the welcome panel mentions the overlay, the second layer and the mouse software.
 - Keyboard and Mouse tabs: free-slot chips show the icon of what they cast, a gold corner marks keys that have a role on another layer, the layer buttons count their roles, and an Undo button takes back the last change (single key edits included).
 - "Second layer" in the General tab moves the Shift layer to Ctrl, Alt or Cmd (the Mac Command key); the window has a Cmd layer too.
-- A key RoleBind uses does only what the overlay shows, with any combination of modifiers: its spell where it has one and nothing elsewhere (the game would fall back to the plain bind or to a game keybind of the player's own), also for a role without a spell. The overlay draws those keys empty while the modifier is held.
+- A key TiboRoleBind uses does only what the overlay shows, with any combination of modifiers: its spell where it has one and nothing elsewhere (the game would fall back to the plain bind or to a game keybind of the player's own), also for a role without a spell. The overlay draws those keys empty while the modifier is held.
 - Default layout: the two buttons by the left click (G502: G11, G10) hold the major defensive and free slot 2, the button behind the wheel holds the potion, and the free slots are renumbered by key quality (5 and V join the plain keys; the Shift layer is seven keys). Every class's free slots were reordered for it. A saved layout follows where it still had the old places.
 - A press on a key that does nothing still flashes its cell on the overlay.
 - An item on a key (a trinket, a potion) shows its cooldown on the overlay and goes grey while it cannot be used.
@@ -50,7 +51,7 @@ First beta.
 - Talent tree awareness for mage and paladin, detected or chosen by hand.
 - More keys follow the talent tree (mage, priest, shaman, warlock, druid), checked against Hekili Forever's priorities.
 - Chat notice when learning a spell changes what a key casts.
-- General tab: "Chat messages", hidden by default. RoleBind's notices and button confirmations only go to the chat when it is shown; errors, command replies and refusals always do.
+- General tab: "Chat messages", hidden by default. TiboRoleBind's notices and button confirmations only go to the chat when it is shown; errors, command replies and refusals always do.
 - Overlay size, opacity, combat-only mode and an out-of-range tint.
 - Cannibalize and two Skyborne racials.
 - The Roles tab says which spell takes a role over next and at what level (can be hidden).
@@ -60,19 +61,19 @@ First beta.
 - A talent tree picked by hand in the Roles tab is passed on to Hekili Forever.
 - The Hekili Forever rings also mark its interrupt (red) and its defensive (green).
 - Overlay icons turn blue when only mana, rage or energy is missing.
-- The Share tab lists the game keybinds that RoleBind covers.
+- The Share tab lists the game keybinds that TiboRoleBind covers.
 - Keyboard profiles: French (AZERTY) and German (QWERTZ).
 - Hunter and warlock: "Pet attack" and "Pet back" roles, with no default key.
 - Priest: the heal keys leave Shadowform first.
 - Warrior: Thunder Clap on Free 5 without Sweeping Strikes. Hunter: Raptor Strike on Free 2 without Strider Kick.
 - Every class has the talent tree selector; outside mage and paladin it only tells Hekili Forever.
-- Public API for other addons: `RoleBind.API.v1` (keys of a role or a spell, change and key press events, overlay hints).
+- Public API for other addons: `TiboRoleBind.API.v1` (keys of a role or a spell, change and key press events, overlay hints).
 - Entry in the minimap addon menu and a page in the game options.
 - Optional, nothing embedded: LibDataBroker launcher and Masque skins for the overlay icons.
 - The default layout follows the keyboard profile: AZERTY uses A and W for Q and Z, QWERTZ uses Y for Z.
 - G502 X: the button behind the wheel is named G9.
-- `/rolebind check`: a copyable report of what the game answers to the calls RoleBind relies on.
-- "Open or close RoleBind" in the game's Key Bindings screen.
+- `/trb check`: a copyable report of what the game answers to the calls TiboRoleBind relies on.
+- "Open or close TiboRoleBind" in the game's Key Bindings screen.
 - French and German interface (machine-made, not reviewed).
 - Offline tests for every class and language (`tools/test.lua`).
 - `tools/hekili_keys.lua` lists the spells the installed Hekili Forever's priorities ask for that no key casts in the state they ask for it (stealth, combat, stance or form).

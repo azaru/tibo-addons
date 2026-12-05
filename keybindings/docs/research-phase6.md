@@ -1,4 +1,4 @@
-# RoleBind — Fase 6: macros según las guías
+# TiboRoleBind — Fase 6: macros según las guías
 
 Fecha: 2026-11-25. Continúa [research-phase5.md](research-phase5.md).
 
@@ -6,9 +6,9 @@ Método: tres búsquedas en paralelo de guías de macros, por grupos de clases. 
 
 Fuentes: [RankedBoost Forever](https://rankedboost.com/world-of-warcraft/forever/macros/) (todas las clases), [kami-labs](https://kami-labs.fr/en/macros-wow-forever/), [classicwowforever.com](https://classicwowforever.com/macros/), [wowforeverguides.com](https://wowforeverguides.com/tools/macros/), [foreverwow.com](https://foreverwow.com/macros/priest/), [senseos.gg](https://senseos.gg/guides/wow-forever/macros/); de Classic, [Almar's Guides](https://almarsguides.com/wow/gettingstarted/classes/classic/rogue/macros/), [Warcraft Tavern](https://www.warcrafttavern.com/wow-classic/guides/hunter-macros-tips) y [noobtoboss](https://noobtoboss.com/wow-classic-mage-macros/).
 
-## 1. Reglas que repiten las guías y cómo las aplica RoleBind
+## 1. Reglas que repiten las guías y cómo las aplica TiboRoleBind
 
-| Regla | Qué resuelve | En RoleBind |
+| Regla | Qué resuelve | En TiboRoleBind |
 |---|---|---|
 | Varios `/cast` en una tecla | El juego lanza el primero que se pueda, más los que no gastan reutilización global | Opción `first`, solo donde lo hace una guía: Riposte antes de Sinister Strike (Classic), Judgement antes de los golpes del paladín, Maul con los golpes del oso, Feral Charge antes de Bash y Enrage antes de Frenzied Regeneration (Forever) |
 | `/stopcasting` antes de cortes y emergencias | Sale al instante aunque estés lanzando otra cosa | Opción `stopcasting`: cortes con lanzamiento propio (Pummel, Counterspell, Silence, Earth Shock, Hammer of Justice) y botones de emergencia instantáneos |
@@ -30,7 +30,7 @@ El ajuste "Cursor primero" de la pestaña General apaga las dos variantes sobre 
 - **Judgement no gasta la reutilización global ni consume el sello** (RankedBoost; los sellos duran 30 s). La macro clásica "Judgement y volver a sellar" sobra; en cambio Judgement se añade delante de Holy Strike, Exorcism y Hammer of Wrath.
 - **Fuera de la reutilización global según las guías de Forever**: Feral Charge, Growl, Enrage, Maul, Primal Bite (druida); Nature's Swiftness, Rage of the Farseer (chamán); Evasion, Vanish, Sprint (pícaro); Heroic Strike, Cleave, Taunt (guerrero); Rapid Fire, Raptor Strike (cazador); Presence of Mind e Inner Focus (según datos del cliente, sin probar).
 - **Innervate y las curas del druida no se pueden lanzar en forma animal** en Forever; las curas del sacerdote se bloquean en Shadowform.
-- **Un `/cast` sin rango lanza siempre el rango más alto conocido** (kami-labs), que es lo que hace RoleBind.
+- **Un `/cast` sin rango lanza siempre el rango más alto conocido** (kami-labs), que es lo que hace TiboRoleBind.
 
 **[TODO] Contradicción sin resolver.** La página [Making a macro](https://warcraft.wiki.gg/wiki/Making_a_macro) de la wiki dice que un lanzamiento fallido bloquea las líneas siguientes, salvo que el hechizo sea instantáneo y no gaste reutilización global; las guías dan por hecho que el siguiente `/cast` sale. Todo lo que usa `first` depende de esto. Prueba en el juego: en la pestaña Roles, guardar en un hueco libre la macro `/cast Kidney Shot` seguida de `/cast Sinister Strike` y pulsarla sin puntos de combo; si sale Sinister Strike, funciona.
 
@@ -56,9 +56,9 @@ Sin proteger a propósito: movilidad (Sprint, Dash, Blink), que se usa fuera de 
 - Decisión de diseño (mía): va como primer candidato de "Libre 6" con la condición de enemigo vivo, delante del beneficio o la piedra que ya había, porque los seis huecos estaban ocupados y esos hechizos no se lanzan con un enemigo seleccionado.
 - Ninguna de las páginas de macros de sacerdote o mago de la wiki trae una macro de varita.
 
-## 3. Lo que las guías hacen y RoleBind no
+## 3. Lo que las guías hacen y TiboRoleBind no
 
-- **Variantes con modificador dentro de la macro** (`[mod:ctrl]`): RoleBind usa capas de tecla, no modificadores dentro de una macro.
+- **Variantes con modificador dentro de la macro** (`[mod:ctrl]`): TiboRoleBind usa capas de tecla, no modificadores dentro de una macro.
 - **Cancelar un escudo con una segunda pulsación** (`/cancelaura Ice Block`, Divine Shield): descartado a propósito, porque machacar el botón de pánico cancelaría la inmunidad. Las guías de Forever lo ponen en Ctrl por lo mismo.
 - **Cold Blood con Eviscerate, Presence of Mind con Pyroblast, Nature's Swiftness con una cura**: se pueden juntar, pero gastarían una reutilización larga en cada pulsación del rol. Se dejan separados; quien lo quiera, lo escribe en la macro del rol.
 - **Shred y después Claw en una tecla**: ninguna guía lo hace, y con poca energía saldría Claw en vez de esperar a Shred.
