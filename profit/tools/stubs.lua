@@ -1,0 +1,416 @@
+-- Development tool, not part of the addon: a stand-in for the game and for the addons Profit reads, with small
+-- made-up data that is the same on every run, for tools/golden.lua and tools/ui_smoke.lua (run those from profit/).
+-- The widget mock is RoleBind's (keybindings/tools/preview.lua, the part before its game API).
+local S = {}
+local NOW = 1764000000 -- the fixed "now": time(), date() and the data's ages are from it
+S.NOW = NOW
+
+local function Read(path)
+  local file = assert(io.open(path))
+  local text = file:read("*a")
+  file:close()
+  return text
+end
+
+-- The widget mock: Widget(kind, parent, layer) and the list of every widget made.
+local preview = Read("../keybindings/tools/preview.lua")
+local cut = assert(preview:find("\n-- Stand-in for the game API", 1, true), "mock marker not found")
+local Widget, all = assert(loadstring(preview:sub(1, cut) .. "\nreturn Widget, all", "=mock"))()
+S.Widget, S.all = Widget, all
+
+-- Frames remember the events they register, so an event goes only to them.
+UIParent = Widget("Frame")
+UIParent._w, UIParent._h = 1366, 768
+local function Events(w)
+  w._events = {}
+  w.RegisterEvent = function(self, event) self._events[event] = true end
+  w.UnregisterEvent = function(self, event) self._events[event] = nil end
+  return w
+end
+function CreateFrame(kind, name, parent, template)
+  local w = Events(Widget(kind, parent or UIParent))
+  w._name, w._frame, w._template = name, true, template
+  if name then _G[name] = w end
+  if S.OnCreate then S.OnCreate(w) end
+  return w
+end
+S.Events = Events
+
+-- Events reach the frames that registered them, oldest frame first, as in the game.
+function S.Fire(event, ...)
+  local frames = {}
+  for _, w in ipairs(all) do
+    if w._events and w._events[event] and w._scripts.OnEvent then frames[#frames + 1] = w end
+  end
+  for _, w in ipairs(frames) do w._scripts.OnEvent(w, event, ...) end
+end
+
+-- Timers wait in a queue, run in order of when they're due (then of when they were set) by S.Drain.
+local timers, clock, serial = {}, 0, 0
+C_Timer = { After = function(delay, fn)
+  serial = serial + 1
+  table.insert(timers, { at = clock + (delay or 0), n = serial, fn = fn })
+end }
+function S.Drain(limit)
+  for _ = 1, limit or 100000 do
+    if #timers == 0 then return end
+    table.sort(timers, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
+    local t = table.remove(timers, 1)
+    clock = t.at
+    t.fn()
+  end
+  error("timers never stopped")
+end
+
+-- What the addon prints, kept for the output.
+S.printed = {}
+print = function(...)
+  local parts = {}
+  for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+  table.insert(S.printed, table.concat(parts, " "))
+end
+
+-- The game: Lua extras --------------------------------------------------------------------------------------------
+time = function(t) return t and os.time(t) or NOW end
+date = function(format, t)
+  format = format or "%c"
+  if format:sub(1, 1) ~= "!" then format = "!" .. format end -- UTC, whatever the machine's zone
+  return os.date(format, t or NOW)
+end
+strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+tinsert = table.insert
+hooksecurefunc = function() end
+GetTime = function() return 1000 end
+GetGameTime = function() return 18, 30 end
+GetLocale = function() return "enUS" end
+GetBuildInfo = function() return "1.60.1", "70959", "Jan 1 2026", 16001 end
+GetAddOnMetadata = function() return "@project-version@" end
+C_AddOns = { GetAddOnMetadata = GetAddOnMetadata }
+GetRealmName = function() return "Testrealm" end
+UnitFactionGroup = function() return "Alliance" end
+UnitName = function() return "Tester" end
+GetUnitName = UnitName
+UnitClass = function() return "Mage", "MAGE" end
+UnitLevel = function() return 40 end
+GetMoney = function() return 50000000 end
+GetInventoryItemLink = function() return nil end
+InCombatLockdown = function() return false end
+IsShiftKeyDown = function() return false end
+SlashCmdList = {}
+StaticPopupDialogs = {}
+S.popups = {}
+StaticPopup_Show = function(name, ...) table.insert(S.popups, name) end
+UISpecialFrames = {}
+GameTooltip = Widget("GameTooltip", UIParent)
+YES, NO = "Yes", "No"
+RAID_CLASS_COLORS = {}
+for loc, name in pairs({ INVTYPE_HEAD = "Head", INVTYPE_CHEST = "Chest", INVTYPE_HAND = "Hands", INVTYPE_FEET = "Feet",
+  INVTYPE_FINGER = "Finger", INVTYPE_TRINKET = "Trinket", INVTYPE_2HWEAPON = "Two-Hand", INVTYPE_WEAPON = "One-Hand",
+  INVTYPE_SHIELD = "Off Hand", INVTYPE_LEGS = "Legs", INVTYPE_WEAPONMAINHAND = "Main Hand",
+  INVTYPE_WEAPONOFFHAND = "Off Hand", INVTYPE_HOLDABLE = "Held In Off-hand" }) do
+  _G[loc] = name
+end
+
+-- Professions: two primary ones and Cooking.
+local SKILLS = { { "Professions", true }, { "Tailoring", false, 125 }, { "Enchanting", false, 110 },
+  { "Secondary Skills", true }, { "Cooking", false, 80 } }
+GetNumSkillLines = function() return #SKILLS end
+GetSkillLineInfo = function(i)
+  local s = SKILLS[i]
+  return s[1], s[2], true, s[3]
+end
+
+-- Items: what the data says, with made-up item levels, binding and slots. Gear is what the data disenchants.
+local function Data() return S.ns end
+local gear
+local function Gear()
+  if not gear then
+    gear = {}
+    for _, de in pairs(Data().Disenchant) do
+      for _, itemID in ipairs(de.i) do gear[itemID] = true end
+    end
+  end
+  return gear
+end
+local SLOTS = { "INVTYPE_HEAD", "INVTYPE_CHEST", "INVTYPE_HAND", "INVTYPE_FEET", "INVTYPE_FINGER", "INVTYPE_TRINKET",
+  "INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_SHIELD", "INVTYPE_LEGS" }
+local function ItemID(item)
+  return type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
+end
+local function Instant(item)
+  local itemID = ItemID(item)
+  if not itemID then return nil end
+  local isGear = Gear()[itemID]
+  return itemID, isGear and "Armor" or "Trade Goods", "", isGear and SLOTS[itemID % #SLOTS + 1] or "",
+    "Interface\\Icons\\INV_Misc_QuestionMark", isGear and (itemID % 3 == 0 and 2 or 4) or 7, 0
+end
+local function Info(item)
+  local itemID = ItemID(item)
+  local data = itemID and Data().Items[itemID]
+  if not data then return nil end
+  local _, _, _, equipLoc, icon, class = Instant(itemID)
+  local link = string.format("|cffffffff|Hitem:%d::::::::::::|h[%s]|h|r", itemID, data.n)
+  return data.n, link, data.q, 20 + itemID % 30, 1, "", "", 20, equipLoc, icon, data.v, class, 0,
+    itemID % 4 == 0 and 1 or 2
+end
+GetItemInfo, GetItemInfoInstant = Info, Instant
+C_Item = {
+  GetItemInfo = Info, GetItemInfoInstant = Instant,
+  IsItemDataCachedByID = function() return false end, -- vendor prices from the data
+  GetItemIconByID = function(itemID) return 1000 + itemID % 100 end,
+  RequestLoadItemDataByID = function() end,
+  GetItemCount = function(itemID, bank) return itemID % 5 == 0 and (bank and 5 or 3) or 0 end,
+}
+C_Spell = { GetSpellInfo = function(spellID)
+  return { name = "Spell " .. spellID, castTime = 1000 + spellID % 4 * 500 }
+end }
+
+-- Auctionator ---------------------------------------------------------------------------------------------------
+-- A price for most items, from the vendor's: none for one in 17; half the gear goes cheap, so some is worth
+-- disenchanting, and half dear.
+local function Price(itemID)
+  if itemID % 17 == 0 then return nil end
+  local item = Data().Items[itemID]
+  local base = item and item.b and item.b > 0 and item.b or (1000 + itemID % 997)
+  local factor = (itemID % 5 + 3) / 4
+  if Gear()[itemID] then factor = itemID % 2 == 0 and (itemID % 4 + 1) / 10 or (itemID % 5 + 6) / 2 end
+  return math.max(1, math.floor(base * factor))
+end
+local function Age(itemID) return itemID % 3 == 1 and 2 or 0 end -- days since seen
+S.Price = Price
+S.bus = {}
+S.lists = {}
+local db = {} -- Auctionator's price database, filled by S.Setup
+Auctionator = {
+  API = { v1 = {
+    GetAuctionPriceByItemID = function(_, itemID) return Price(itemID) end,
+    GetAuctionAgeByItemID = function(_, itemID) return Price(itemID) and Age(itemID) or nil end,
+    RegisterForDBUpdate = function(_, fn) S.dbUpdate = fn end,
+    CreateShoppingList = function(_, name, terms) S.lists[name] = terms end,
+    ConvertToSearchString = function(_, term) return term.searchString .. ";" .. tostring(term.quantity or "") end,
+    MultiSearch = function() end,
+    MultiSearchExact = function() end,
+  } },
+  Config = { Options = { AUCTION_DURATION = "duration" }, Get = function() return 24 end },
+  SavedState = { TimeOfLastGetAllScan = NOW - 86400 },
+  Database = {
+    db = db,
+    GetPrice = function(_, key)
+      local id = tonumber(key:match("^gr:(%d+):"))
+      return id and Price(id) and math.floor(Price(id) * (#key % 3 + 2) / 2)
+    end,
+    GetPriceAge = function(_, key) return #key % 2 end,
+  },
+  EventBus = { Register = function(_, listener, events)
+    for _, event in ipairs(events) do table.insert(S.bus, { event = event, listener = listener }) end
+  end },
+  FullScan = { Events = { ScanComplete = "FullScanComplete" } },
+  IncrementalScan = { Events = { ScanComplete = "IncrementalScanComplete" } },
+  AH = { Events = { CommoditySearchResultsReady = "CommodityReady", ItemSearchResultsReady = "ItemReady" } },
+  Utilities = { SuffixBonusIDs = { [1101] = 1, [1102] = 2, [1103] = 2 }, SuffixLabels = { "of the Bear", "of Stamina" } },
+}
+-- Sends an Auctionator event to Profit's listeners.
+function S.Bus(event, ...)
+  for _, entry in ipairs(S.bus) do
+    if entry.event == event then entry.listener:ReceiveEvent(event, ...) end
+  end
+end
+
+-- AHledger: a pace and medians for three items in four.
+AHledgerAPI = {
+  CREDIT = "Prices from AHledger (test data)",
+  GetPrice = function(itemID)
+    local p = Price(itemID)
+    if itemID % 4 == 0 or not p then return nil end
+    return { quantity = itemID % 40, soldPerDay = (itemID % 9) / 2, median7d = math.floor(p * 0.9),
+      median30d = math.floor(p * 1.1), low30d = math.floor(p * 0.7) }
+  end,
+}
+
+-- Journalator: a few postings, sales, purchases, a return and vendor trades on this realm, filled by S.Setup.
+local journal = { Posting = {}, Invoices = {}, Failures = {}, Vendoring = {} }
+Journalator = {
+  State = { Archive = {}, Source = { realm = "Testrealm" } },
+  Archiving = { GetRange = function(since, section)
+    local list = {}
+    for _, e in ipairs(journal[section] or {}) do if e.time >= since then table.insert(list, e) end end
+    return list
+  end },
+}
+
+-- SkillUp Forever: trainers for a recipe in three, pattern sources, and an Enchanting and a Tailoring route.
+local routes
+SkillUpForever = { API = {
+  RecipeRequirement = function(spellID)
+    if spellID % 3 ~= 0 then return nil end
+    return { source = "trainer", skill = 50 + spellID % 100, trainerFee = 100 * (spellID % 50) }
+  end,
+  RecipeSources = function(spellID)
+    return { vendors = { { name = "Vendor Vel", zone = "Elwynn Forest" } },
+      drops = spellID % 2 == 0 and { { zone = "Westfall", name = "Defias Looter", chance = 1.5 } } or nil }
+  end,
+  Professions = function() return routes end,
+  SubComponents = function(spellID, count)
+    if spellID % 2 == 0 then return {} end
+    return { { recipeID = spellID + 1, crafts = count } }
+  end,
+} }
+
+-- Forever Leveling BiS (API version 2): a gain for about half the gear, more with a suffix.
+ForeverLevelingBiSDB = { classArmorOnly = true }
+ForeverLevelingBiS_API = {
+  version = 2,
+  GetGain = function(item)
+    local itemID = ItemID(item)
+    if not (itemID and Gear()[itemID]) then return nil end
+    local gain = (itemID % 23) / 4 - 2
+    local bonus = type(item) == "string" and tonumber(item:match(":1:(%d+)$"))
+    if bonus then gain = gain + bonus % 5 / 10 end
+    if ForeverLevelingBiSDB.classArmorOnly and itemID % 7 == 0 then return nil end -- lighter armor
+    return gain > 0 and gain or nil, false
+  end,
+  ScoreItem = function(item) return 10 + (ItemID(item) or 0) % 13 end,
+  GetSpec = function() return "Arcane", "twohand" end,
+  OnChanged = function(fn) S.bisChanged = fn end,
+}
+
+-- Loading -------------------------------------------------------------------------------------------------------
+
+-- Runs the .lua files of a .toc (`only`: just these), as the game does: each gets the addon's name and table.
+function S.Load(folder, toc, name, ns, only)
+  for line in io.lines(folder .. toc) do
+    line = line:gsub("\r$", ""):gsub("\\", "/")
+    if line:match("%.lua$") and not line:match("^Libs/") and (not only or only[line]) then
+      assert(loadfile(folder .. line))(name, ns)
+    end
+  end
+end
+
+-- Sorted keys of `t` that `keep` accepts (all by default).
+function S.Keys(t, keep)
+  local keys = {}
+  for k, v in pairs(t) do if not keep or keep(k, v) then keys[#keys + 1] = k end end
+  table.sort(keys, function(a, b)
+    if type(a) ~= type(b) then return type(a) < type(b) end
+    return a < b
+  end)
+  return keys
+end
+
+-- The saved variables and the other addons' data, from the loaded data (S.ns); call between loading the files and
+-- S.Login. Known recipes: this character's first Tailoring and Enchanting ones, an alt's Blacksmithing ones.
+function S.Setup(ns)
+  S.ns = ns
+  local function First(profession, count, most)
+    local list = {}
+    for _, spellID in ipairs(S.Keys(ns.Recipes, function(_, r) return r.p == profession and not r.x and (r.l or 1) <= most end)) do
+      if #list < count then list[#list + 1] = spellID end
+    end
+    return list
+  end
+  local function Set(list)
+    local set = {}
+    for _, spellID in ipairs(list) do set[spellID] = true end
+    return set
+  end
+  local tailoring = First("Tailoring", 14, 125)
+  local enchanting = First("Enchanting", 10, 110)
+  local smithing = First("Blacksmithing", 12, 150)
+  S.tailoring, S.enchanting, S.smithing = tailoring, enchanting, smithing
+  ProfitCharDB = { known = { Tailoring = Set(tailoring), Enchanting = Set(enchanting) }, skills = {},
+    favorites = { [tailoring[2]] = true, [tailoring[5]] = true, [smithing[1]] = true } }
+  local altGains = {}
+  local gearIDs = S.Keys(Gear(), function(itemID) return ns.Items[itemID] ~= nil end)
+  for i = 1, 30 do
+    local itemID = gearIDs[i * 7]
+    altGains[itemID] = { (itemID % 11) / 2 + 0.5, itemID % 3 == 0 and false or (itemID % 40), itemID % 5 == 0 or nil }
+  end
+  ProfitDB = {
+    changelogSeen = "0.0.1",
+    characters = { ["Testrealm-Alliance"] = { ["Altone"] = {
+      skills = { Blacksmithing = 150, Tailoring = 60 }, known = { Blacksmithing = Set(smithing) },
+      items = { [2589] = { 20, 40 }, [2840] = { 10, 0 } }, gearGains = altGains, gearScanned = NOW - 3 * 86400,
+    } } },
+    flow = { ["Testrealm-Alliance"] = { since = NOW - 10 * 86400 } },
+  }
+  -- Auctionator's database: some gear seen today and before, the materials of the known recipes, two suffixes.
+  for i = 1, 60 do
+    local itemID = gearIDs[i * 5]
+    db[tostring(itemID)] = { a = { ["300"] = itemID % 6 + 1 } }
+  end
+  for _, list in ipairs({ tailoring, enchanting, smithing }) do
+    for _, spellID in ipairs(list) do
+      local r = ns.Recipes[spellID].r
+      for i = 1, #r, 2 do db[tostring(r[i])] = { a = { ["299"] = 5, ["300"] = 10 + r[i] % 50 } } end
+    end
+  end
+  for _, itemID in ipairs({ gearIDs[40], gearIDs[80] }) do
+    db["gr:" .. itemID .. ":of the Bear"] = { a = { ["300"] = 1 } }
+    db["gr:" .. itemID .. ":of Stamina"] = { a = { ["300"] = 1 } }
+  end
+  -- The flow ledger: crafts of the first known Tailoring recipes, bought materials, sales and a disenchant.
+  local log = ProfitDB.flow["Testrealm-Alliance"]
+  local t = NOW - 9 * 86400
+  for k = 1, 4 do
+    local spellID = tailoring[k]
+    local recipe = ns.Recipes[spellID]
+    local used = {}
+    for i = 1, #recipe.r, 2 do
+      local itemID = recipe.r[i]
+      table.insert(used, itemID)
+      table.insert(used, recipe.r[i + 1])
+      table.insert(used, Price(itemID) or 0)
+      table.insert(journal.Invoices, { time = t, invoiceType = "buyer", itemName = ns.Items[itemID] and ns.Items[itemID].n,
+        itemLink = "item:" .. itemID, count = recipe.r[i + 1] * 2, value = (Price(itemID) or 10) * recipe.r[i + 1] * 2,
+        source = { realm = "Testrealm", faction = "Alliance" } })
+    end
+    if recipe.m then
+      table.insert(log, { t = t + 60, s = spellID, n = 3, i = recipe.m[1], y = recipe.m[2], r = used })
+      local name = ns.Items[recipe.m[1]] and ns.Items[recipe.m[1]].n
+      local price = (Price(recipe.m[1]) or 500) * 2
+      table.insert(journal.Posting, { time = t + 120, itemName = name, count = 2, buyout = price,
+        source = { realm = "Testrealm", faction = "Alliance" } })
+      table.insert(journal.Invoices, { time = t + 3600, invoiceType = "seller", itemName = name, count = k % 2 + 1,
+        value = price * (k % 2 + 1), consignment = math.floor(price * 0.05),
+        source = { realm = "Testrealm", faction = "Alliance" } })
+      if k == 2 then
+        table.insert(journal.Failures, { time = t + 7200, itemName = name, count = 1, failedType = "expired",
+          source = { realm = "Testrealm", faction = "Alliance" } })
+      end
+    end
+    t = t + 86400
+  end
+  table.insert(journal.Vendoring, { time = t, vendorType = "sell", itemName = ns.Items[2589] and ns.Items[2589].n,
+    itemLink = "item:2589", count = 5, unitPrice = 10, source = { realm = "Testrealm", faction = "Alliance" } })
+  local deItem = gearIDs[25]
+  table.insert(log, { t = t + 30, d = deItem, p = Price(deItem) or 0, r = { 10940, 2, 10938, 1 } })
+  table.insert(journal.Invoices, { time = t + 600, invoiceType = "seller", itemName = ns.Items[10940] and ns.Items[10940].n,
+    count = 1, value = 300, consignment = 15, source = { realm = "Testrealm", faction = "Alliance" } })
+  -- SkillUp's routes: Enchanting's and Tailoring's first known recipes, in skill order.
+  local function Route(name, rank, list)
+    local recipes, from, reagents = {}, rank, {}
+    for k, spellID in ipairs(list) do
+      local recipe = ns.Recipes[spellID]
+      if k <= 5 then
+        table.insert(recipes, { spellID = spellID, fromRank = from, toRank = from + 5, count = 5,
+          itemID = recipe.m and recipe.m[1], name = recipe.n, learned = k % 3 ~= 0 })
+        from = from + 5
+        for i = 1, #recipe.r, 2 do
+          table.insert(reagents, { itemID = recipe.r[i], need = recipe.r[i + 1] * 5, have = recipe.r[i] % 3 })
+        end
+      end
+    end
+    return { name = name, rank = rank, recipes = recipes, reagents = reagents }
+  end
+  routes = { Route("Enchanting", 110, enchanting), Route("Tailoring", 125, tailoring) }
+end
+
+-- The login, as the game runs it: ADDON_LOADED, PLAYER_LOGIN, then what was put off.
+function S.Login(name)
+  S.Fire("ADDON_LOADED", name)
+  S.Fire("PLAYER_LOGIN")
+  S.Drain()
+end
+
+return S
