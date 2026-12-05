@@ -3248,4 +3248,91 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
     |cffa0a0a031: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t), profit 15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 81|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   |cffa0a0a0Stops at 30: the next craft costs 24% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
 flow source: "Journalator", upgrades: false
+# Shopping lists
+## Profit: Brown Linen Vest, 3 crafts
+  Bolt of Linen Cloth;3
+  Brown Linen Vest;
+  printed: |cffffd100Profit:|r Auctionator list "Profit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
+  printed: |cffffd100Profit:|r The list also searches Brown Linen Vest, to refresh its price.
+  printed: |cffffd100Profit:|r You already have: 3x Coarse Thread (Tester 3)
+## Profit: Linen Boots, 2 crafts, disenchant
+  Bolt of Linen Cloth;6
+  Light Leather;2
+  Linen Boots;
+  Strange Dust;
+  Lesser Magic Essence;
+  printed: |cffffd100Profit:|r Auctionator list "Profit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
+  printed: |cffffd100Profit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
+  printed: |cffffd100Profit:|r You already have: 2x Coarse Thread (Tester 3)
+## Profit: Enchant Chest - Inferior Stamina, 4 crafts
+  Strange Dust;1
+  printed: |cffffd100Profit:|r Auctionator list "Profit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
+  printed: |cffffd100Profit:|r You already have: 3x Strange Dust (Tester 3)
+# Item searches (material scan)
+can scan, auction house closed: false
+can scan, auction house open: true
+progress after the first search: 1 4
+searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
+  2996 listed=34
+  2589 listed=-
+  2318 listed=34
+  2934 listed=-
+## known, Sell: AH, 12 crafts, after the searches: 15 rows
+  2385 name="Brown Linen Vest" crafts=12 cost=210.5000 revenue=222.3000 soldTo="auction" profit=11.8000 margin=5.6057 perHour=22163.4783 seconds=23 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=222.3000 vendorValue=31
+  2386 name="Linen Boots" noBatch="listed" mostCrafts=11 cost=926.5000 revenue=2075.7500 soldTo="auction" profit=1149.2500 margin=124.0421 seconds=29 short=true stock=5 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=2075.7500 vendorValue=87 deValue=1026.0000 deProfit=99.5000
+  2387 name="Linen Cloak" crafts=12 cost=210.5000 revenue=38.9500 soldTo="auction" profit=-171.5500 margin=-81.4964 perHour=-211741.7143 seconds=35 short=false stock=4.4000 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=38.9500 vendorValue=11
+  2389 name="Red Linen Robe" noBatch="listed" mostCrafts=11 cost=924 revenue=46.5500 soldTo="auction" profit=-877.4500 margin=-94.9621 seconds=23 short=true confidence=0 color="grey" known=true canLearn=true belowVendor=true ahRevenue=46.5500 vendorValue=99 deValue=1026.0000 deProfit=102.0000
+  2392 name="Red Linen Shirt" crafts=12 cost=542 revenue=71.2500 soldTo="auction" profit=-470.7500 margin=-86.8542 perHour=-1196258.8235 seconds=17 short=false stock=32 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=71.2500 vendorValue=25
+  2393 name="White Linen Shirt" crafts=12 cost=235.5000 revenue=285 soldTo="auction" profit=49.5000 margin=21.0191 perHour=92973.9130 seconds=23 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=285 vendorValue=75
+  2394 name="Blue Linen Shirt" crafts=12 cost=542 revenue=356.2500 soldTo="auction" profit=-185.7500 margin=-34.2712 perHour=-276703.4483 seconds=29 short=false stock=12 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=356.2500 vendorValue=75
+  2395 name="Barbaric Linen Vest" noBatch="listed" mostCrafts=8 cost=1338.5000 revenue=319.2000 soldTo="auction" profit=-1019.3000 margin=-76.1524 seconds=35 short=true stock=9.5000 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=319.2000 vendorValue=224 deValue=1026.0000 deProfit=-312.5000
+  2396 name="Green Linen Shirt" noBatch="listed" mostCrafts=11 cost=1004 revenue=248.9000 soldTo="auction" profit=-755.1000 margin=-75.2092 seconds=17 short=true stock=8 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=248.9000 vendorValue=37
+  2397 name="Reinforced Linen Cape" crafts=12 cost=512 revenue=31.3500 soldTo="auction" profit=-480.6500 margin=-93.8770 perHour=-902786.0870 seconds=23 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=true ahRevenue=31.3500 vendorValue=67 deValue=1026.0000 deProfit=514.0000
+  2399 name="Green Woolen Vest" crafts=12 cost=1300 revenue=307.8000 soldTo="auction" profit=-992.2000 margin=-76.3231 perHour=-1224658.2857 seconds=35 short=false stock=5.7500 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=307.8000 vendorValue=216 deValue=1069.0825 deProfit=-230.9175
+  2401 name="Woolen Boots" crafts=12 cost=2470 revenue=7677.9000 soldTo="auction" profit=5207.9000 margin=210.8462 perHour=9781794.7826 seconds=23 short=false stock=inf confidence=0 color="green" known=true canLearn=true belowVendor=false ahRevenue=7677.9000 vendorValue=359 deValue=1069.0825 deProfit=-1400.9175
+  2402 name="Woolen Cape" crafts=12 cost=600 seconds=29 short=false color="grey" known=true canLearn=true vendorValue=142 deValue=1069.0825 deProfit=469.0825 missing=2584
+  2403 name="Gray Woolen Robe" crafts=12 cost=2650 revenue=9100.0500 soldTo="auction" profit=6450.0500 margin=243.3981 perHour=7961204.5714 seconds=35 short=false stock=26 confidence=0 color="green" known=true canLearn=true belowVendor=false ahRevenue=9100.0500 vendorValue=638 deValue=2137.8087 deProfit=-512.1913
+  7421 name="Runed Copper Rod" crafts=12 cost=134 revenue=176.7000 soldTo="auction" profit=42.7000 margin=31.8657 perHour=80201.7391 seconds=23 short=false stock=4.7500 confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=176.7000 vendorValue=24
+  by profit: 2403 2401 2386 2393 7421 2385 2387 2394 2392 2397 2396 2389 2399 2395 2402
+## 2385 default, 12 crafts
+  |cffffd100Brown Linen Vest|r (Tailoring)
+  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 60% chance it sells, worth the risk above 94%: no sales data|r
+  Cost per craft: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid, |cffff404019% less|r  |cffa0a0a0(Bolt of Linen Cloth)|r
+   
+  |cffffd100Profit, 12 crafts|r
+  Profit: |cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 42|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (6% of the cost)
+  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 23s crafting)
+  Sells on the auction house: 26|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
+    Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  Materials: 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 26|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 72|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h), profit |cffff4040-22|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 28|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffffd100Will it sell?|r
+  Suggested price: list at |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
+    |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 8 days ago
+   
+  |cffffd100Materials, per craft: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffff4040+25%|r|cffffd100 paid|r
+  1x Bolt of Linen Cloth: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffff4040+25%|r paid
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 3 of 12 Coarse Thread (Tester 3). The shopping list leaves them out.
+   
+  |cffffd100Batch sizes: worth buying up to 4 crafts|r
+  |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
+  |cffffd100How many will sell isn't known (AHledger has no sales of it): this is only how far the materials are worth buying.|r
+    |cff40c0401-4: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, profit 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 9|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (up to here)|r
+    |cffff40405: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t), more than the 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
+  |cffa0a0a0Stops at 4: the next craft costs 32% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
+can scan, auction house closed again: false
 # Printed after loading
+  |cffffd100Profit:|r Auctionator list "Profit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
+  |cffffd100Profit:|r The list also searches Brown Linen Vest, to refresh its price.
+  |cffffd100Profit:|r You already have: 3x Coarse Thread (Tester 3)
+  |cffffd100Profit:|r Auctionator list "Profit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
+  |cffffd100Profit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
+  |cffffd100Profit:|r You already have: 2x Coarse Thread (Tester 3)
+  |cffffd100Profit:|r Auctionator list "Profit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
+  |cffffd100Profit:|r You already have: 3x Strange Dust (Tester 3)

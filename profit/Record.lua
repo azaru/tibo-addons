@@ -163,7 +163,7 @@ function ns.TestNextDisenchant()
 end
 
 -- The flow ledger's events: crafts and disenchants, which no other addon logs. What was bought and sold comes
--- from Journalator's logs when the ledger is read, so nothing else is kept here.
+-- from the ledger addon's log (Adapters/Ledger.lua) when the ledger is read, so nothing else is kept here.
 local function Flow()
   ProfitDB.flow = ProfitDB.flow or {}
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")

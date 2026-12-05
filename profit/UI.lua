@@ -6,6 +6,7 @@ local addonName, ns = ...
 -- The Profit window (/prof): a sortable, filterable list of recipes with a detail pane,
 -- and the export window (/prof export). Drawn with TiboKit's window, header and controls.
 local Kit = TiboKit
+local Market = ns.Adapters.Market -- the auction addon's shopping lists and search
 local MUTED = string.format("|cff%02x%02x%02x", math.floor(Kit.C_MUTED[1] * 255 + 0.5),
   math.floor(Kit.C_MUTED[2] * 255 + 0.5), math.floor(Kit.C_MUTED[3] * 255 + 0.5)) -- the kit's grey, in text
 
@@ -23,17 +24,18 @@ local FILTERS = {
 }
 local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
--- Safe needs AHledger's sales and usual prices (ns.Evaluate), so it's listed only while Profit uses AHledger.
+-- Safe needs the sales addon's sales and usual prices (ns.Evaluate), so it's listed only while Profit uses one
+-- (ns.Uses("pace")).
 -- The Disenchant tab sells by disenchanting instead (SellFor).
 local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" },
   { "safe", "Sell: Safe" } }
 local function SellChoices()
-  if ns.Uses("AHledger") then return SELL_TO end
+  if ns.Uses("pace") then return SELL_TO end
   return { SELL_TO[1], SELL_TO[2], SELL_TO[3] }
 end
--- The Disenchant tab's: the materials at their lowest auction, or as Sell: Safe counts them (needs AHledger).
+-- The Disenchant tab's: the materials at their lowest auction, or as Sell: Safe counts them (needs the sales addon).
 local DE_SELL_TO = { { "disenchant", "Sell: AH" }, { "desafe", "Sell: Safe" } }
-local function DeSellChoices() return ns.Uses("AHledger") and DE_SELL_TO or { DE_SELL_TO[1] } end
+local function DeSellChoices() return ns.Uses("pace") and DE_SELL_TO or { DE_SELL_TO[1] } end
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
 local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" },
@@ -58,7 +60,7 @@ local COLUMNS = {
     return e.confidence and string.format("|cff%s%d|r", ns.ConfidenceColors[e.confidence + 1], e.confidence) or "" end,
     tip = "Confidence, 0 to 10: how far to trust this profit. It weighs the chance the item sells against what " ..
       "you lose if it doesn't. Green (7 or more) is a safe bet, red a gamble. Select the recipe for why." },
-  -- days for what's listed of the item plus the batch to sell, from AHledger (ns.Pace); "" without it
+  -- days for what's listed of the item plus the batch to sell, from the sales addon (ns.Pace); "" without it
   { "stock", "Stock", 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end,
     tip = "Days for what's listed of the item, plus your batch, to sell, from AHledger's sales. Green: fast. " ..
       "White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold." },
@@ -265,7 +267,7 @@ local function HeaderText(col)
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
   if col[1] == "enchanting" then return state.tab == "disenchant" and "Enchanting" or "" end
-  if col[1] == "stock" and not ns.Uses("AHledger") then return "" end
+  if col[1] == "stock" and not ns.Uses("pace") then return "" end
   if not col.batch then return col[2] end
   if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
   if Each(col[1]) then return col[2] .. " each" end
@@ -340,7 +342,7 @@ end
 
 -- "Sells for": "v" marks an auction price below vendor value; with Sell: Highest, "(vendor)" marks
 -- rows where the vendor pays more (and with Sell: Safe, "none" where neither counts); "^" marks an auction price
--- far above AHledger's usual one (ns.UsualPrice), except with Safe, which counts the usual one.
+-- far above the usual one (ns.UsualPrice), except with Safe, which counts the usual one.
 function RevenueText(e)
   if e.soldTo == "nothing" then return "|cffa0a0a0none|r" end
   if e.soldTo == "disenchant" then return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(DE)|r" end
@@ -585,7 +587,7 @@ end
 local BOOK = " |TInterface\\Icons\\INV_Misc_Book_09:0:0:2:0:64:64:5:59:5:59%s|t"
 local TRAINER_ICONS = { now = BOOK:format(""), later = BOOK:format(":90:90:90") }
 -- Then a coin for its patterns on the auction house (ns.PatternState): bright
--- when one was in Auctionator's latest full scan, dim when one was only seen before.
+-- when one was in the auction addon's latest full scan, dim when one was only seen before.
 local AH_ICONS = {
   listed = " |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t",
   seen = " |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0:16:16:0:16:0:16:90:90:90|t",
@@ -611,7 +613,7 @@ local function SkillText(e)
     .. (pattern and AH_ICONS[pattern] or "")
 end
 
--- What a new player still has to do, each nil once done: a first Auctionator scan (no material has a price), and
+-- What a new player still has to do, each nil once done: a first price scan (no material has a price), and
 -- opening the profession windows Profit hasn't read. The status line says the one the list is empty or unpriced
 -- for; the details say both until a recipe is selected.
 local function ScanHint()
@@ -661,8 +663,7 @@ local function ShowDetail(key)
   state.selected = key
   local itemID = type(key) == "string" and tonumber(key:match("^item:(%d+)"))
   window.favorite:SetShown(key ~= nil and not itemID)
-  local canList = key ~= nil and not itemID and Auctionator and Auctionator.API and Auctionator.API.v1
-    and Auctionator.API.v1.CreateShoppingList ~= nil
+  local canList = key ~= nil and not itemID and Market.CanMakeLists()
   window.shopping:SetShown(canList)
   local crafts = key and not itemID and SelectedCrafts()
   if key and not itemID then
@@ -883,8 +884,8 @@ function Update()
   if not ns.ShowDisenchant() then -- turned off in Options
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
   end
-  if state.sellTo == "safe" and not ns.Uses("AHledger") then state.sellTo = "auction" end -- AHledger is off
-  if state.deSellTo == "desafe" and not ns.Uses("AHledger") then state.deSellTo = "disenchant" end
+  if state.sellTo == "safe" and not ns.Uses("pace") then state.sellTo = "auction" end -- the sales addon is off
+  if state.deSellTo == "desafe" and not ns.Uses("pace") then state.deSellTo = "disenchant" end
   -- Sorted by a column hidden in Options: by Profit instead, or by name when that's hidden too.
   if RecipeTab() and state.sortKey ~= "name" and (not ns.ColumnShown(state.sortKey)
     or state.sortKey == "deProfit") then -- the Disenchant column, removed: saved sorts by it
@@ -1082,13 +1083,14 @@ function Update()
   -- The step a new player is missing, when the list has nothing to show for lack of it.
   local todo = #list == 0 and filter[1] ~= "all" and filter[1] ~= "favorites" and state.search == "" and ProfessionHint()
     or priced == 0 and ScanHint()
-  local fromScan = "seen by Auctionator today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
+  local fromScan = "seen by " .. Market.name .. " today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
   if FlowTab() then
     window.status:SetText(ledger and string.format("Since %s: %d crafts and %d disenchants recorded. Sold for %s, " ..
       "which cost %s: %s. In stock, materials too: %s at cost.%s%s", date("%b %d", ledger.since), ledger.crafts,
       ledger.disenchants, Money(ledger.got), Money(ledger.cost), Money(ledger.profit, true), Money(ledger.held),
       ledger.used > 0 and " Spent on crafts that make no item: " .. Money(ledger.used) .. "." or "",
-      ledger.source and "" or " |cffffd100Purchases and sales come from Journalator, which isn't loaded.|r")
+      ledger.source and "" or " |cffffd100Purchases and sales come from " .. ns.Adapters.Ledger.provider.name ..
+      ", which isn't loaded.|r")
       or "Recording starts at your next login.")
   elseif UpgradesTab() then
     local names = {}
@@ -1105,7 +1107,7 @@ function Update()
     window.status:SetText(string.format("%d items worth more disenchanted than their auction price, %s%s.%s", #list,
       fromScan,
       tooHigh > 0 and string.format(" (%d more need more Enchanting skill)", tooHigh) or "",
-      ns.Uses("SkillUpForever") and " Gives: green, your SkillUp Forever Enchanting route still needs it." or ""))
+      ns.Uses("crafting") and " Gives: green, your SkillUp Forever Enchanting route still needs it." or ""))
   elseif #list == 0 and filter[1] == "favorites" then
     window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
   elseif todo then
@@ -1360,7 +1362,7 @@ local function CreateWindow()
       if not RecipeTab() then GameTooltip:Hide() end
     end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
-    -- searches the auction house (through Auctionator, when it's open) for an item to disenchant.
+    -- searches the auction house (through the auction addon, when it's open) for an item to disenchant.
     -- Right-click adds or removes a favorite.
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", function(self, button)
@@ -1378,8 +1380,7 @@ local function CreateWindow()
         if self.e.known and self.e.crafter == ns.MyName() then ns.OpenRecipe(self.e.spellID) end
       elseif self.e.itemID and not FlowTab() then
         -- An item with random suffixes is listed as "<name> of the Bear", which an exact search for its own name misses.
-        local search = self.e.random and Auctionator.API.v1.MultiSearch or Auctionator.API.v1.MultiSearchExact
-        pcall(search, addonName, { self.e.name })
+        Market.Search({ self.e.name }, self.e.random)
       elseif self.e.known then
         ns.OpenRecipe(self.e.spellID)
       end
@@ -1443,7 +1444,7 @@ local function CreateWindow()
     local count = SelectedCrafts()
     if not count then return end
     -- Prices may have changed since the details were drawn (Profit hears of some changes late, or not at
-    -- all, like AHledger's), and buying or making a material can be a close call: redraw them from the
+    -- all, like the sales addon's), and buying or making a material can be a close call: redraw them from the
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
     local ok, err = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
@@ -1522,8 +1523,8 @@ local function CreateWindow()
     f.tabs[i] = Kit.Tab(f, t[2], 0, ns.BAND_HEIGHT, function() SelectTab(t[1]) end)
     f.tabs[i]:Hide()
   end
-  if ns.Installed("ForeverLevelingBiS") and ForeverLevelingBiS_API.OnChanged then
-    ForeverLevelingBiS_API.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
+  if ns.Installed("scores") then
+    Kit.Data.Scores.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
       if UpgradesTab() then ns.Refresh() end
     end)
   end

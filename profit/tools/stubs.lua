@@ -224,7 +224,13 @@ Auctionator = {
   end },
   FullScan = { Events = { ScanComplete = "FullScanComplete" } },
   IncrementalScan = { Events = { ScanComplete = "IncrementalScanComplete" } },
-  AH = { Events = { CommoditySearchResultsReady = "CommodityReady", ItemSearchResultsReady = "ItemReady" } },
+  AH = { Events = { CommoditySearchResultsReady = "CommodityReady", ItemSearchResultsReady = "ItemReady" },
+    -- Its search queue: the server answers a second later (S.Answer), as the game's event and Auctionator's.
+    SendSearchQueryByItemKey = function(itemKey)
+      table.insert(S.searches, itemKey.itemID)
+      C_Timer.After(1, function() S.Answer(itemKey.itemID) end)
+    end },
+  Constants = { CommodityResultsSorts = { { sortOrder = 0, reverseSort = false } } },
   Utilities = { SuffixBonusIDs = { [1101] = 1, [1102] = 2, [1103] = 2 }, SuffixLabels = { "of the Bear", "of Stamina" } },
 }
 -- Sends an Auctionator event to Profit's listeners.
@@ -232,6 +238,27 @@ function S.Bus(event, ...)
   for _, entry in ipairs(S.bus) do
     if entry.event == event then entry.listener:ReceiveEvent(event, ...) end
   end
+end
+
+-- The modern auction house's commodity search results: S.results[itemID] = { { unitPrice, quantity }, ... }, set
+-- by S.Answer from the price; every third item gets none. All of an item's results have loaded for even item IDs.
+S.searches, S.results = {}, {}
+C_AuctionHouse = {
+  MakeItemKey = function(itemID) return { itemID = itemID } end,
+  GetNumCommoditySearchResults = function(itemID) return #(S.results[itemID] or {}) end,
+  GetCommoditySearchResultInfo = function(itemID, i) return S.results[itemID] and S.results[itemID][i] end,
+  HasFullCommoditySearchResults = function(itemID) return itemID % 2 == 0 end,
+}
+function S.Answer(itemID)
+  local list, low = {}, Price(itemID)
+  if low and itemID % 3 ~= 0 then
+    for k = 0, 3 do
+      table.insert(list, { unitPrice = low + k * math.ceil(low / 3), quantity = 4 + k * 3 })
+    end
+  end
+  S.results[itemID] = list
+  S.Fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemID)
+  S.Bus("CommodityReady")
 end
 
 -- AHledger: a pace and medians for three items in four.

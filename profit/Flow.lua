@@ -9,34 +9,33 @@ local addonName, ns = ...
 -- Not counted: deposits lost on auctions that didn't sell, Cooking's extra items, and what leaves without a sale
 -- (traded, mailed away, used or destroyed), which stays in stock. A sale counts when its mail is opened.
 
--- Ledger addons Profit can read, the first one in use (ns.Uses) wins: two would count everything twice.
--- read(since) -> { { t time, buy (else a sale), id itemID or nil, name, n count, money copper paid or received
--- after the auction house's cut } }.
+-- Ledger addons Profit can read, the first one in use (ns.Uses(use)) wins: two would count everything twice. key:
+-- the addon's. read(since) -> { { t time, buy (else a sale), id itemID or nil, name, n count, money copper paid or
+-- received after the auction house's cut } }.
+local Ledger = ns.Adapters.Ledger
 ns.FlowSources = {
-  { key = "Journalator", read = function(since)
+  { key = Ledger.provider.key, use = "ledger", read = function(since)
     local list = {}
     local function Add(e, buy, money)
-      if e.time and e.time >= since and (e.count or 0) > 0 and money then
-        table.insert(list, { t = e.time, buy = buy, id = e.itemLink and tonumber(e.itemLink:match("item:(%d+)")),
-          name = e.itemName, n = e.count, money = money })
+      if e.t and e.t >= since and (e.n or 0) > 0 and money then
+        table.insert(list, { t = e.t, buy = buy, id = e.id, name = e.name, n = e.n, money = money })
       end
     end
-    for _, e in ipairs(ns.JournalatorLog(since, "Invoices")) do
-      if e.invoiceType == "buyer" then
-        Add(e, true, e.value)
-      elseif e.invoiceType == "seller" then
-        Add(e, false, e.value and e.value - (e.consignment or 0))
+    for _, e in ipairs(Ledger.Log(since)) do
+      if e.kind == "buy" then
+        Add(e, true, e.money)
+      elseif e.kind == "sell" then
+        Add(e, false, e.money - e.cut)
+      elseif e.kind == "vendorBuy" or e.kind == "vendorSell" then
+        Add(e, e.kind == "vendorBuy", e.money)
       end
-    end
-    for _, e in ipairs(ns.JournalatorLog(since, "Vendoring")) do -- "sell", "purchase" or "buyback"
-      if e.vendorType then Add(e, e.vendorType ~= "sell", e.unitPrice and e.unitPrice * (e.count or 0)) end
     end
     return list
   end },
 }
 local function Source()
   for _, source in ipairs(ns.FlowSources) do
-    if ns.Uses(source.key) then return source end
+    if ns.Uses(source.use) then return source end
   end
 end
 

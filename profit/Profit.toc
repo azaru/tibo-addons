@@ -18,6 +18,9 @@ Libs\LibDBIcon-1.0\lib.xml
 Data\Items.lua
 Data\Recipes.lua
 Data\Disenchant.lua
+Adapters\Market.lua
+Adapters\Pace.lua
+Adapters\Ledger.lua
 Core.lua
 Path.lua
 Record.lua
