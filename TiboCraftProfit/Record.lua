@@ -223,9 +223,9 @@ local function RecordDisenchant(itemID)
   end
   table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave })
   if #surprises > 0 then
-    StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format("%sProfit: disenchanting %s gave %s, which " ..
-      "Profit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues with your " ..
-      "/prof export so we can add it.", test and "(Test) " or "", link or ns.ItemName(itemID), table.concat(surprises, ", "),
+    StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format("%sTiboCraftProfit: disenchanting %s gave %s, which " ..
+      "TiboCraftProfit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues with your " ..
+      "/tcp export so we can add it.", test and "(Test) " or "", link or ns.ItemName(itemID), table.concat(surprises, ", "),
       outcomes and "" or " (it didn't know this item could be disenchanted)"))
   end
 end
