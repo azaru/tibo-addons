@@ -696,6 +696,50 @@ do
     db.overrides, db.macros, db.talentSet, db.talentSets = savedOverrides, savedMacros, savedSet, savedSets
 end
 
+-- The highlight marks (ns.Glow, Integrations.lua), with a stand-in for
+-- LibCustomGlow-1.0: the same calls as before, and the plain ring for good
+-- after the first failure, reported once.
+do
+    local calls, errors = {}, 0
+    local function Record(name) return function(...) calls[#calls + 1] = { name, ... } end end
+    local lib = { PixelGlow_Start = Record("PixelGlow_Start"), PixelGlow_Stop = Record("PixelGlow_Stop"),
+        ButtonGlow_Start = Record("ButtonGlow_Start"), ButtonGlow_Stop = Record("ButtonGlow_Stop"),
+        ProcGlow_Start = Record("ProcGlow_Start"), ProcGlow_Stop = Record("ProcGlow_Stop") }
+    local savedPrint, savedStyle = print, RoleBindDB.hintStyle
+    print = function(text) errors = errors + (tostring(text):find("RoleBind error", 1, true) and 1 or 0) end
+    Check(ns.HintStyle() == "ring", "a highlight style other than the ring without the library")
+    LibStub = function(name) return name == "LibCustomGlow-1.0" and lib or nil end
+    Check(ns.HintStyle() == "pixel" and table.concat(ns.HINT_STYLES, ",") == "pixel,glow,proc,ring", "highlight styles")
+    local shown = RoleBindCharDB.hud.shown
+    RoleBindCharDB.hud.shown = true
+    ns.UpdateHUD(ns.Plan())
+    local spell = api.GetRoleAction("test", "builder").spells[1]
+    api.SetHint("glow test", spell, 1, 0, 0)
+    local start = calls[#calls]
+    Check(start and start[1] == "PixelGlow_Start" and start[3][1] == 1 and start[3][4] == 1 and start[4] == 8
+        and start[11] == "RoleBind", "the pixel mark is not drawn as before")
+    local box = start and start[2]
+    ns.SetHintStyle("proc")
+    local stop, proc = calls[#calls - 1], calls[#calls]
+    Check(stop[1] == "PixelGlow_Stop" and stop[2] == box and stop[3] == "RoleBind", "the pixel mark is not taken away")
+    Check(proc[1] == "ProcGlow_Start" and proc[2] == box and proc[3].key == "RoleBind" and proc[3].startAnim == false,
+        "the proc mark is not drawn as before")
+    lib.ButtonGlow_Start = function() error("broken") end
+    ns.SetHintStyle("glow")
+    Check(errors == 1 and ns.HintStyle() == "ring", "a failing mark is not reported once and replaced by the ring")
+    local ringShown = false
+    for _, w in ipairs(all) do
+        if w.glowBox == box then ringShown = w.ring:IsShown() end
+    end
+    Check(ringShown, "the key has no ring after the mark failed")
+    local count = #calls
+    api.SetHint("glow test", api.GetRoleAction("test", "finisher").spells[1])
+    Check(#calls == count and errors == 1, "the failed library is still called")
+    api.ClearHint("glow test")
+    LibStub, print, RoleBindDB.hintStyle, RoleBindCharDB.hud.shown = nil, savedPrint, savedStyle, shown
+    ns.UpdateHUD(ns.Plan())
+end
+
 -- The rotation helper (Adapters/Hekili.lua, Recommendations.lua), with a
 -- stand-in for Hekili Forever that keeps its contract: a method call that
 -- returns true, five displays, payload[1].actionID.

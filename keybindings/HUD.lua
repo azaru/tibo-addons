@@ -112,10 +112,10 @@ local function Icon(index)
         icon.bg:SetPoint("BOTTOMRIGHT", 1, -1)
         icon.bg:SetColorTexture(0.059, 0.063, 0.078, 0.9)
         -- The plain "ring" mark of a recommended key: 2px in the gap between
-        -- cells. The other marks are drawn by LibCustomGlow (ShowHint).
+        -- cells. The other marks are drawn by ns.Glow (ShowHint).
         icon.ring = icon:CreateTexture(nil, "BORDER")
         icon.ring:Hide()
-        -- What LibCustomGlow draws around: a box a little larger than the
+        -- What ns.Glow draws around: a box a little larger than the
         -- icon, so the effect runs along the border and not over the icon.
         -- StyleIcon sizes both.
         icon.glowBox = CreateFrame("Frame", nil, icon)
@@ -170,7 +170,7 @@ local function Icon(index)
         rightEdge:SetWidth(2)
         pool[index] = icon
         if ns.SkinIcon then
-            ns.SkinIcon(icon) -- Masque, when installed (Integrations.lua)
+            ns.SkinIcon(icon) -- by a skinning addon, when installed (Integrations.lua)
         end
     end
     return icon
@@ -568,20 +568,16 @@ local function HintLevel(icon, name)
 end
 
 -- How a recommended key is marked. "ring" is RoleBind's own plain border; the
--- others come from LibCustomGlow-1.0 when some addon has loaded it (Hekili
--- Forever ships it). Calls as read in that library (v1.0, MIT):
--- PixelGlow_Start(frame, color, N, frequency, length, thickness, xOffset,
--- yOffset, border, key), ButtonGlow_Start(frame, color, frequency),
--- ProcGlow_Start(frame, { color, key, startAnim }), and their _Stop.
-local STYLES = { "pixel", "glow", "proc", "ring" }
-local glowFailed = false
-
-local function GlowLib()
-    return not glowFailed and LibStub and LibStub("LibCustomGlow-1.0", true) or nil
+-- others are drawn by ns.Glow (Integrations.lua) while it is available.
+local Glow = ns.Glow
+local STYLES = {}
+for index, style in ipairs(Glow.STYLES) do
+    STYLES[index] = style
 end
+STYLES[#STYLES + 1] = "ring"
 
 local function HintStyle()
-    if not GlowLib() then
+    if not Glow.Available() then
         return "ring"
     end
     for _, style in ipairs(STYLES) do
@@ -600,19 +596,6 @@ local function NextStyle(current)
     end
 end
 
-local START = {
-    pixel = function(glow, icon, color) glow.PixelGlow_Start(icon.glowBox, color, 8, 0.25, nil, 2, 0, 0, false, "RoleBind") end,
-    glow = function(glow, icon, color) glow.ButtonGlow_Start(icon.glowBox, color, 0.125) end,
-    proc = function(glow, icon, color)
-        glow.ProcGlow_Start(icon.glowBox, { color = color, key = "RoleBind", startAnim = false })
-    end,
-}
-local STOP = {
-    pixel = function(glow, icon) glow.PixelGlow_Stop(icon.glowBox, "RoleBind") end,
-    glow = function(glow, icon) glow.ButtonGlow_Stop(icon.glowBox) end,
-    proc = function(glow, icon) glow.ProcGlow_Stop(icon.glowBox, "RoleBind") end,
-}
-
 -- Puts the mark of `hint` (an entry of HINTS, or nil for none) on the icon.
 -- Nothing is redrawn while the same mark is already there.
 local function ShowHint(icon, hint, style)
@@ -620,23 +603,19 @@ local function ShowHint(icon, hint, style)
     if icon.hintShown == wanted then
         return
     end
-    local glow = GlowLib()
-    if icon.hintStyle and STOP[icon.hintStyle] and glow then
-        pcall(STOP[icon.hintStyle], glow, icon)
+    if icon.hintStyle then
+        Glow.Stop(icon.glowBox, icon.hintStyle)
     end
     icon.ring:Hide()
     icon.hintShown, icon.hintStyle = wanted, hint and style or nil
     if not hint then
         return
     end
-    if START[style] then
-        local ok, message = pcall(START[style], glow, icon, { hint[2], hint[3], hint[4], 1 })
-        if ok then
+    if style ~= "ring" then
+        if Glow.Start(icon.glowBox, style, { hint[2], hint[3], hint[4], 1 }) then
             return
         end
-        glowFailed = true -- the plain ring from here on
-        ns.ReportError("glow", message)
-        icon.hintShown, icon.hintStyle = nil, nil
+        icon.hintShown, icon.hintStyle = nil, nil -- failed: the plain ring from here on
     end
     icon.ring:SetColorTexture(hint[2], hint[3], hint[4], 1)
     icon.ring:Show()
