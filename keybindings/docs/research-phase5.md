@@ -1,4 +1,4 @@
-# RoleBind — Fase 5: ergonomía, habilidades sin rol y huecos libres
+# TiboRoleBind — Fase 5: ergonomía, habilidades sin rol y huecos libres
 
 Fecha: 2026-11-25. Continúa [research-phase4.md](research-phase4.md).
 

@@ -1,5 +1,5 @@
 -- Minimap button: opens the window, toggles the overlay, can be dragged
--- around the minimap and hidden (RoleBindDB.minimap, account-wide). The
+-- around the minimap and hidden (TiboRoleBindDB.minimap, account-wide). The
 -- button itself is TiboKit's (Kit.MinimapButton).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
@@ -20,7 +20,7 @@ local function OnClick(mouseClick)
 end
 
 local function Tooltip(tip)
-    tip:AddLine("RoleBind", unpack(C_GOLD))
+    tip:AddLine("TiboRoleBind", unpack(C_GOLD))
     tip:AddLine(L["Left-click: settings"], 1, 1, 1)
     tip:AddLine(L["Right-click: overlay on or off"], 1, 1, 1)
     tip:AddLine(L["Drag: move around the minimap"], 1, 1, 1)
@@ -31,8 +31,8 @@ function ns.UpdateMinimapButton()
     if not Minimap then
         return
     end
-    if RoleBindDB.minimap.shown and not button then
-        button = TiboKit.MinimapButton("RoleBindMinimapButton", ICON, RoleBindDB.minimap, OnClick, Tooltip)
+    if TiboRoleBindDB.minimap.shown and not button then
+        button = TiboKit.MinimapButton("TiboRoleBindMinimapButton", ICON, TiboRoleBindDB.minimap, OnClick, Tooltip)
     end
     if button then
         button:Refresh()
@@ -40,10 +40,10 @@ function ns.UpdateMinimapButton()
 end
 
 function ns.ToggleMinimapButton()
-    RoleBindDB.minimap.shown = not RoleBindDB.minimap.shown
+    TiboRoleBindDB.minimap.shown = not TiboRoleBindDB.minimap.shown
     ns.UpdateMinimapButton()
     if ns.RefreshUI then
         ns.RefreshUI()
     end
-    return RoleBindDB.minimap.shown
+    return TiboRoleBindDB.minimap.shown
 end

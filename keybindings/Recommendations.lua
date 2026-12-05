@@ -17,7 +17,7 @@ function ns.HelperState()
     if not Recommender.IsAvailable() then
         return "missing"
     end
-    return RoleBindDB[Recommender.OFF_SETTING] and "off" or "on"
+    return TiboRoleBindDB[Recommender.OFF_SETTING] and "off" or "on"
 end
 
 local function OnRecommendation(display, spellID)
@@ -26,7 +26,7 @@ local function OnRecommendation(display, spellID)
     local tree = ns.DetectSpec()
     if tree ~= lastTree then
         lastTree = tree
-        if not RoleBindCharDB.spec then
+        if not TiboRoleBindCharDB.spec then
             ns.RequestApply()
         end
     end
@@ -51,14 +51,14 @@ local function Sync()
 end
 
 function ns.ToggleHelper()
-    RoleBindDB[Recommender.OFF_SETTING] = not RoleBindDB[Recommender.OFF_SETTING] or nil
+    TiboRoleBindDB[Recommender.OFF_SETTING] = not TiboRoleBindDB[Recommender.OFF_SETTING] or nil
     Sync()
 end
 
 -- Passes a tree picked by hand to the helper.
 function ns.TellHelperSpec(index)
     local _, class = UnitClass("player")
-    local data = RoleBindClassData[class]
+    local data = TiboRoleBindClassData[class]
     if not (data and data.specs and data.specs[index]) or ns.HelperState() ~= "on" then
         return
     end
@@ -66,8 +66,8 @@ function ns.TellHelperSpec(index)
     if taken == nil then
         return -- the helper offers no way to set one
     end
-    ns.Say((taken and L["RoleBind: Hekili Forever now uses %s too."]
-        or L["RoleBind: Hekili Forever has nothing for %s and was left as it was."]):format(ns.SpecName(index)))
+    ns.Say((taken and L["TiboRoleBind: Hekili Forever now uses %s too."]
+        or L["TiboRoleBind: Hekili Forever has nothing for %s and was left as it was."]):format(ns.SpecName(index)))
 end
 
 -- At login every addon that loads at start is there; one that loads later

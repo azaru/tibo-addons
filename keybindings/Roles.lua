@@ -1,4 +1,4 @@
--- RoleBind - role-based keybinds. License: GPL-3.0-or-later.
+-- TiboRoleBind - role-based keybinds. License: GPL-3.0-or-later.
 local _, ns = ...
 
 -- Fixed, ordered list of roles. The template maps each role to a key once,
@@ -46,10 +46,10 @@ ns.ROLES = {
     "zoom_out",
 }
 
--- Game keybind commands, as roles: a key that RoleBind takes does only what
+-- Game keybind commands, as roles: a key that TiboRoleBind takes does only what
 -- the overlay shows for it, so the camera zoom is a role the player can see
 -- and move like any other. CAMERAZOOMIN / CAMERAZOOMOUT are the game's
--- binding names (seen in game, /rolebind check).
+-- binding names (seen in game, /trb check).
 -- TODO: the icon paths are from memory of the classic icon set; a missing
 -- one draws blank.
 ns.KEY_COMMANDS = {
@@ -77,7 +77,7 @@ for _, role in ipairs(ns.ROLES) do
 end
 -- A layout shared by a hunter must import on any class, so the pet roles are
 -- always valid; only the classes with a pet list them.
--- Seen in game (/rolebind check, 2026-11-26): UnitClass answers while
+-- Seen in game (/trb check, 2026-11-26): UnitClass answers while
 -- the addon files load.
 do
     local _, class = UnitClass("player")

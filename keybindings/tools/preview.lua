@@ -159,7 +159,7 @@ GetCVarBool = function() return false end
 local MOVE_KEYS = { MOVEFORWARD = { "W", "UP" }, MOVEBACKWARD = { "S", "DOWN" }, TURNLEFT = { "A", "LEFT" },
     TURNRIGHT = { "D", "RIGHT" }, STRAFELEFT = { "Q" }, STRAFERIGHT = { "E" } }
 GetBindingKey = function(command) return unpack(MOVE_KEYS[command] or {}) end
--- The player's own keybinds under RoleBind's keys (the Share tab lists them).
+-- The player's own keybinds under TiboRoleBind's keys (the Share tab lists them).
 local OWN_KEYS = { Q = "Strafe Left", E = "Strafe Right", ["1"] = "Action Button 1", ["2"] = "Action Button 2",
     ["3"] = "Action Button 3", ["4"] = "Action Button 4", ["5"] = "Action Button 5", R = "Reply to Whisper",
     C = "Toggle Character Pane", V = "Show Nameplates", X = "Sit / Stand", Z = "Sheathe Weapon",
@@ -175,16 +175,16 @@ for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kitNs) end
 end
 local ns = {}
-for line in io.lines("RoleBind.toc") do
-    if line:match("%.lua$") then assert(loadfile(line))("RoleBind", ns) end
+for line in io.lines("TiboRoleBind.toc") do
+    if line:match("%.lua$") then assert(loadfile(line))("TiboRoleBind", ns) end
 end
 for _, w in ipairs(all) do
-    if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, "ADDON_LOADED", "RoleBind") end
+    if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, "ADDON_LOADED", "TiboRoleBind") end
 end
-RoleBindDB.mouse = MOUSE
-RoleBindDB.keyboard = KEYBOARD or RoleBindDB.keyboard
+TiboRoleBindDB.mouse = MOUSE
+TiboRoleBindDB.keyboard = KEYBOARD or TiboRoleBindDB.keyboard
 ns.ApplyBindings()
-SlashCmdList.ROLEBIND("")
+SlashCmdList.TIBOROLEBIND("")
 local L = ns.L
 
 -- Layout: a rect is { left, bottom, right, top } in WoW coordinates (y up).
@@ -260,7 +260,7 @@ end
 
 -- `root`: the frame to draw (the window by default); `zoom`: output scale.
 local function Render(file, root, zoom)
-    root, zoom = root or RoleBindFrame, zoom or 1
+    root, zoom = root or TiboRoleBindFrame, zoom or 1
     local window = Rect(root)
     local ox, oy = window[1] - 10, window[4] + 10
     local width, height = window[3] - window[1] + 20, window[4] - window[2] + 20
@@ -353,7 +353,7 @@ end
 
 local function Button(text)
     for _, w in ipairs(all) do
-        if w._frame and w.text and w.text._text == text and w._scripts.OnClick and Inside(w, RoleBindFrame) then return w end
+        if w._frame and w.text and w.text._text == text and w._scripts.OnClick and Inside(w, TiboRoleBindFrame) then return w end
     end
     error("no button labelled " .. text)
 end
@@ -397,7 +397,7 @@ do
         return state[name] == nil or state[name] == "range", state[name] == "nopower"
     end
     C_Spell.IsSpellInRange = function(name) return state[name] ~= "range" end
-    RoleBind.API.v1.SetHint("preview", icons[4].spell)
+    TiboRoleBind.API.v1.SetHint("preview", icons[4].spell)
     -- And one recommended on the Shift layer, when the class has such a key.
     local plain = {}
     for _, row in ipairs(ns.Plan()) do
@@ -408,7 +408,7 @@ do
     for _, row in ipairs(ns.Plan()) do
         local name = row.action and row.action.kind == "spell" and (row.action.clauses or { row.action })[1].name
         if row.key and row.key:find("^SHIFT%-") and name and not plain[name] then
-            RoleBind.API.v1.SetHint("preview shift", name, 0.35, 1, 0.45)
+            TiboRoleBind.API.v1.SetHint("preview shift", name, 0.35, 1, 0.45)
             break
         end
     end
@@ -419,5 +419,5 @@ do
             break
         end
     end
-    Render(OUT .. "/overlay.svg", RoleBindHUD, 3)
+    Render(OUT .. "/overlay.svg", TiboRoleBindHUD, 3)
 end

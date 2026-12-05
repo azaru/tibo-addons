@@ -27,9 +27,9 @@
 -- Death and Vampiric Embrace are every-fight Shadow spells and go to the
 -- free slots. Shadow Word: Death hurts the caster when the target survives.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.PRIEST = {
+TiboRoleBindClassData.PRIEST = {
     -- Tree names in talent tab order, as Hekili_Priest v0.11.0 lists them. A
     -- candidate with `spec` is only used in that tree, and only where that
     -- tree's Hekili priorities never ask for the spell it pushes down

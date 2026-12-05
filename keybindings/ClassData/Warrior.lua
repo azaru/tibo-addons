@@ -24,9 +24,9 @@
 -- 2026-11-25 (docs/research-phase5.md): Slam's two IDs are ranks of one
 -- spell (1240193 = rank 1, 1464 = rank 2), so it is listed now.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.WARRIOR = {
+TiboRoleBindClassData.WARRIOR = {
     -- Tree names in talent tab order, as Hekili_Warrior v0.11.0 lists them. No
     -- candidate depends on the tree here: the selector only feeds Hekili.
     specs = { "Arms", "Fury", "Protection" },

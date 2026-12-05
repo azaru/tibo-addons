@@ -1,6 +1,6 @@
 # Packages a release when a tag is pushed, after the example in the
 # BigWigsMods packager wiki. Not run yet: uploads to CurseForge and Wago need
-# their project IDs in RoleBind.toc (X-Curse-Project-ID, X-Wago-ID) and the
+# their project IDs in TiboRoleBind.toc (X-Curse-Project-ID, X-Wago-ID) and the
 # tokens below as repository secrets.
 name: Package and release
 

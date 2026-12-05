@@ -24,9 +24,9 @@
 -- method.gg); not listed until a second source shows it. It would be a talent
 -- (31 points, Blizzard) in front of Lightning Bolt in builder.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.SHAMAN = {
+TiboRoleBindClassData.SHAMAN = {
     -- Tree names in talent tab order, as Hekili_Shaman v0.11.0 lists them. A
     -- candidate with `spec` is only used in that tree, and only where that
     -- tree's Hekili priorities never ask for the spell it pushes down

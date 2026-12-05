@@ -85,7 +85,7 @@ local function GameCommand(slot)
     if not ok or type(command) ~= "string" or command == "" then
         return nil
     end
-    -- Seen in game (/rolebind check, 2026-11-26): the names exist.
+    -- Seen in game (/trb check, 2026-11-26): the names exist.
     return _G["BINDING_NAME_" .. command] or command
 end
 UI.GameCommand = GameCommand
@@ -672,7 +672,7 @@ local function UpdateInspector()
     end
 
     local game = GameCommand(slot)
-    inspector.game:SetText(game and L["In the game: %s (covered while RoleBind uses this key)"]:format(game) or "")
+    inspector.game:SetText(game and L["In the game: %s (covered while TiboRoleBind uses this key)"]:format(game) or "")
 
     -- Scope switch and discard button, under the drawing.
     local char, count = UI.scope == "char", ns.CharDiffCount()
@@ -741,7 +741,7 @@ local function CreateBindBar(parent)
     UI.dropButton = FlatButton(scope, 170, "", function()
         if UI.templateArmed then
             ns.DropCharDiffs()
-            ns.Say(L["RoleBind: this character's key differences were discarded."] .. " "
+            ns.Say(L["TiboRoleBind: this character's key differences were discarded."] .. " "
                 .. L["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."])
             ns.RequestApply()
         end

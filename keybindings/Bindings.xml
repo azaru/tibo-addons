@@ -1,8 +1,8 @@
-<!-- Adds "Open or close RoleBind" to the game's Key Bindings screen. The game
+<!-- Adds "Open or close TiboRoleBind" to the game's Key Bindings screen. The game
      loads this file by its name; it is not listed in the .toc.
      License: GPL-3.0-or-later. -->
 <Bindings>
-	<Binding name="ROLEBIND_TOGGLE" header="ROLEBIND" category="ADDONS">
-		RoleBind_ToggleWindow()
+	<Binding name="TIBOROLEBIND_TOGGLE" header="TIBOROLEBIND" category="ADDONS">
+		TiboRoleBind_ToggleWindow()
 	</Binding>
 </Bindings>

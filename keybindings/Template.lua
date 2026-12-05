@@ -6,8 +6,8 @@ local _, ns = ...
 --   key   = <WoW key name, modifiers as ALT-CTRL-SHIFT-KEY>
 -- Optional: target = unit for a generated "/cast [@unit]" macro.
 -- Optional: mod = "SHIFT-" | "CTRL-" | "ALT-" | "META-" for a mouse entry.
--- The saved copy lives in RoleBindDB.template (account-wide). A character can
--- differ from it on single slots: RoleBindCharDB.keys[<slot id>] is either a
+-- The saved copy lives in TiboRoleBindDB.template (account-wide). A character can
+-- differ from it on single slots: TiboRoleBindCharDB.keys[<slot id>] is either a
 -- replacement entry or { none = true, <slot> } ("nothing here"); the slot id
 -- is "k:<WoW key>" or "m:<mod><mouse button id>". Read the layout in effect
 -- through ns.Template() (read-only for callers); every change goes through
@@ -95,12 +95,12 @@ end
 -- out). A profile whose letters sit elsewhere names, in `swap`, the key that
 -- is at the physical place the template meant.
 function ns.DefaultTemplate(keyboard)
-    local swap = (ns.KEYBOARDS[keyboard or RoleBindDB.keyboard] or EMPTY).swap or EMPTY
+    local swap = (ns.KEYBOARDS[keyboard or TiboRoleBindDB.keyboard] or EMPTY).swap or EMPTY
     local template = CopyTable(ns.DEFAULT_TEMPLATE)
     -- A mouse without one of the buttons: the entry goes to its `alt` key,
     -- and the entry that had that key to its own.
     local has, taken = {}, {}
-    for _, def in ipairs((ns.MICE[RoleBindDB.mouse] or EMPTY).buttons or EMPTY) do
+    for _, def in ipairs((ns.MICE[TiboRoleBindDB.mouse] or EMPTY).buttons or EMPTY) do
         has[def.id] = true
     end
     for _, entry in ipairs(template) do
@@ -129,9 +129,9 @@ function ns.DefaultTemplate(keyboard)
 end
 
 -- The modifier of the second layer of keys (the default template's Shift
--- keys): RoleBindDB.layerMod, "SHIFT-" when unset.
+-- keys): TiboRoleBindDB.layerMod, "SHIFT-" when unset.
 function ns.LayerModifier()
-    return RoleBindDB.layerMod or "SHIFT-"
+    return TiboRoleBindDB.layerMod or "SHIFT-"
 end
 
 local function SameTemplate(a, b)
@@ -151,10 +151,10 @@ end
 -- Switches the keyboard profile. A layout still at the old keyboard's
 -- default follows to the new one's; a layout the player changed stays.
 function ns.SetKeyboard(id)
-    local untouched = SameTemplate(RoleBindDB.template, ns.DefaultTemplate())
-    RoleBindDB.keyboard = id
+    local untouched = SameTemplate(TiboRoleBindDB.template, ns.DefaultTemplate())
+    TiboRoleBindDB.keyboard = id
     if untouched then
-        RoleBindDB.template = ns.DefaultTemplate()
+        TiboRoleBindDB.template = ns.DefaultTemplate()
     end
 end
 
@@ -177,7 +177,7 @@ end
 -- with a role that no longer exists is ignored; one on a mouse button the
 -- active profile lacks is kept, like the same entry in the account template.
 local function Build(template, keys)
-    local s = { template = template, keys = keys, mouse = RoleBindDB.mouse, wheel = RoleBindDB.invertWheel,
+    local s = { template = template, keys = keys, mouse = TiboRoleBindDB.mouse, wheel = TiboRoleBindDB.invertWheel,
         version = version, diffs = {}, byKey = {}, count = 0, list = template }
     for id, diff in pairs(keys or EMPTY) do
         if (diff.none or ns.ROLE_SET[diff.role]) and (diff.key or diff.mouse) then
@@ -222,10 +222,10 @@ end
 -- Cached until the account template, the differences, the mouse profile or
 -- the wheel setting change (the last two change which entries share a key).
 local function State()
-    local keys = RoleBindCharDB.keys
-    if not (state and state.template == RoleBindDB.template and state.keys == keys and state.version == version
-        and state.mouse == RoleBindDB.mouse and state.wheel == RoleBindDB.invertWheel) then
-        state = Build(RoleBindDB.template, keys)
+    local keys = TiboRoleBindCharDB.keys
+    if not (state and state.template == TiboRoleBindDB.template and state.keys == keys and state.version == version
+        and state.mouse == TiboRoleBindDB.mouse and state.wheel == TiboRoleBindDB.invertWheel) then
+        state = Build(TiboRoleBindDB.template, keys)
     end
     return state
 end
@@ -244,7 +244,7 @@ function ns.CharDiff(slot)
 end
 
 function ns.AccountEntry(slot)
-    local _, entry = Find(RoleBindDB.template, slot)
+    local _, entry = Find(TiboRoleBindDB.template, slot)
     return entry
 end
 
@@ -258,16 +258,16 @@ end
 
 local function DropDiff(slot)
     local id, wanted = SlotId(slot), ns.ResolvedKey(slot)
-    for key, diff in pairs(RoleBindCharDB.keys or EMPTY) do
+    for key, diff in pairs(TiboRoleBindCharDB.keys or EMPTY) do
         if key == id or (wanted and ns.ResolvedKey(diff) == wanted) then
-            RoleBindCharDB.keys[key] = nil
+            TiboRoleBindCharDB.keys[key] = nil
         end
     end
 end
 
 -- Whether `entry` (nil = nothing) is what the account has on the slot.
 local function IsAccountKey(slot, entry)
-    local _, base = Find(RoleBindDB.template, slot)
+    local _, base = Find(TiboRoleBindDB.template, slot)
     if entry then
         return base ~= nil and base.role == entry.role and base.target == entry.target and base.rank == entry.rank
     end
@@ -280,8 +280,8 @@ local function SetCharSlot(slot, entry)
     local same = IsAccountKey(slot, entry)
     DropDiff(slot)
     if not same then
-        RoleBindCharDB.keys = RoleBindCharDB.keys or {}
-        RoleBindCharDB.keys[SlotId(slot)] = entry or { none = true, key = slot.key, mouse = slot.mouse, mod = slot.mod }
+        TiboRoleBindCharDB.keys = TiboRoleBindCharDB.keys or {}
+        TiboRoleBindCharDB.keys[SlotId(slot)] = entry or { none = true, key = slot.key, mouse = slot.mouse, mod = slot.mod }
     end
     version = version + 1
 end
@@ -298,12 +298,12 @@ function ns.SetSlot(slot, role, perChar)
         SetCharSlot(slot, role and Fresh(slot, role, shown and shown.target))
         return false
     end
-    local index, old = Find(RoleBindDB.template, slot)
+    local index, old = Find(TiboRoleBindDB.template, slot)
     if index then
-        table.remove(RoleBindDB.template, index)
+        table.remove(TiboRoleBindDB.template, index)
     end
     if role then
-        table.insert(RoleBindDB.template, Fresh(slot, role, old and old.target))
+        table.insert(TiboRoleBindDB.template, Fresh(slot, role, old and old.target))
     end
     version = version + 1
     return ns.CharDiff(slot) ~= nil
@@ -316,7 +316,7 @@ function ns.CycleTarget(slot, perChar)
     -- own key, it changes there whatever the scope (the account may have
     -- nothing on the slot).
     perChar = perChar or ns.CharDiff(slot) ~= nil
-    local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
+    local _, entry = Find(perChar and ns.Template() or TiboRoleBindDB.template, slot)
     if entry then
         local target = entry.target == nil and "player" or NEXT_TARGET[entry.target]
         if perChar then
@@ -335,7 +335,7 @@ end
 function ns.CycleRank(slot, perChar, top)
     ns.BackupTemplate()
     perChar = perChar or ns.CharDiff(slot) ~= nil
-    local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
+    local _, entry = Find(perChar and ns.Template() or TiboRoleBindDB.template, slot)
     if entry then
         local rank = (entry.rank or 0) + 1
         if rank >= (top or 0) then
@@ -357,7 +357,7 @@ end
 local function SetField(slot, perChar, field, value)
     ns.BackupTemplate()
     perChar = perChar or ns.CharDiff(slot) ~= nil
-    local _, entry = Find(perChar and ns.Template() or RoleBindDB.template, slot)
+    local _, entry = Find(perChar and ns.Template() or TiboRoleBindDB.template, slot)
     if entry then
         if perChar then
             local target, rank = entry.target, entry.rank
@@ -393,34 +393,34 @@ end
 -- Replaces the account template (after the old one is saved for undo).
 function ns.SetAccountTemplate(template)
     ns.BackupTemplate()
-    RoleBindDB.template = template
+    TiboRoleBindDB.template = template
     -- A difference that now equals the account's key is no difference.
-    for id, diff in pairs(RoleBindCharDB.keys or EMPTY) do
+    for id, diff in pairs(TiboRoleBindCharDB.keys or EMPTY) do
         if IsAccountKey(diff, not diff.none and diff or nil) then
-            RoleBindCharDB.keys[id] = nil
+            TiboRoleBindCharDB.keys[id] = nil
         end
     end
     version = version + 1
 end
 
--- Undo: one level. The account template goes to RoleBindDB, this
--- character's differences to RoleBindCharDB; the serial tells which
+-- Undo: one level. The account template goes to TiboRoleBindDB, this
+-- character's differences to TiboRoleBindCharDB; the serial tells which
 -- character's differences belong to the saved account template.
 function ns.BackupTemplate()
-    RoleBindDB.templateBackup = CopyTable(RoleBindDB.template)
-    RoleBindDB.backupSerial = (RoleBindDB.backupSerial or 0) + 1
-    RoleBindCharDB.keysBackup = CopyTable(RoleBindCharDB.keys or EMPTY)
-    RoleBindCharDB.keysBackupSerial = RoleBindDB.backupSerial
-    RoleBindDB.layerModBackup = ns.LayerModifier()
+    TiboRoleBindDB.templateBackup = CopyTable(TiboRoleBindDB.template)
+    TiboRoleBindDB.backupSerial = (TiboRoleBindDB.backupSerial or 0) + 1
+    TiboRoleBindCharDB.keysBackup = CopyTable(TiboRoleBindCharDB.keys or EMPTY)
+    TiboRoleBindCharDB.keysBackupSerial = TiboRoleBindDB.backupSerial
+    TiboRoleBindDB.layerModBackup = ns.LayerModifier()
 end
 
 function ns.HasBackup()
-    return RoleBindDB.templateBackup ~= nil
+    return TiboRoleBindDB.templateBackup ~= nil
 end
 
 -- Swaps the current layout and the saved one, so doing it twice comes back.
 function ns.RestoreTemplate()
-    local backup = RoleBindDB.templateBackup
+    local backup = TiboRoleBindDB.templateBackup
     if not backup then
         return false
     end
@@ -430,13 +430,13 @@ function ns.RestoreTemplate()
             table.remove(backup, index)
         end
     end
-    RoleBindDB.templateBackup, RoleBindDB.template = RoleBindDB.template, backup
+    TiboRoleBindDB.templateBackup, TiboRoleBindDB.template = TiboRoleBindDB.template, backup
     -- The second layer's modifier goes with the layout it was saved with.
-    local layer = RoleBindDB.layerModBackup or ns.LayerModifier()
-    RoleBindDB.layerModBackup = ns.LayerModifier()
-    RoleBindDB.layerMod = layer ~= "SHIFT-" and layer or nil
-    if RoleBindCharDB.keysBackup and RoleBindCharDB.keysBackupSerial == RoleBindDB.backupSerial then
-        RoleBindCharDB.keysBackup, RoleBindCharDB.keys = RoleBindCharDB.keys or {}, RoleBindCharDB.keysBackup
+    local layer = TiboRoleBindDB.layerModBackup or ns.LayerModifier()
+    TiboRoleBindDB.layerModBackup = ns.LayerModifier()
+    TiboRoleBindDB.layerMod = layer ~= "SHIFT-" and layer or nil
+    if TiboRoleBindCharDB.keysBackup and TiboRoleBindCharDB.keysBackupSerial == TiboRoleBindDB.backupSerial then
+        TiboRoleBindCharDB.keysBackup, TiboRoleBindCharDB.keys = TiboRoleBindCharDB.keys or {}, TiboRoleBindCharDB.keysBackup
     end
     version = version + 1
     return true
@@ -445,7 +445,7 @@ end
 -- Drops every difference of this character (after saving them for undo).
 function ns.DropCharDiffs()
     ns.BackupTemplate()
-    RoleBindCharDB.keys = {}
+    TiboRoleBindCharDB.keys = {}
     version = version + 1
 end
 
@@ -475,13 +475,13 @@ function ns.SetLayerModifier(mod)
         end
         return copy
     end
-    local template = Moved(RoleBindDB.template)
+    local template = Moved(TiboRoleBindDB.template)
     ns.BackupTemplate()
-    if RoleBindCharDB.keys then
-        RoleBindCharDB.keys = Moved(RoleBindCharDB.keys)
+    if TiboRoleBindCharDB.keys then
+        TiboRoleBindCharDB.keys = Moved(TiboRoleBindCharDB.keys)
     end
-    RoleBindDB.layerMod = mod ~= "SHIFT-" and mod or nil
-    RoleBindDB.template = template
+    TiboRoleBindDB.layerMod = mod ~= "SHIFT-" and mod or nil
+    TiboRoleBindDB.template = template
     version = version + 1
 end
 
@@ -496,7 +496,7 @@ local OLD_PLACES = { extra_2 = "5", defensive_major = "V", potion = "m:G7", extr
 -- something else there (then it stays, and so does whatever was to take its
 -- place).
 function ns.FollowDefaultMoves()
-    local swap = (ns.KEYBOARDS[RoleBindDB.keyboard] or EMPTY).swap or EMPTY
+    local swap = (ns.KEYBOARDS[TiboRoleBindDB.keyboard] or EMPTY).swap or EMPTY
     local target = {}
     for _, entry in ipairs(ns.DefaultTemplate()) do
         if OLD_PLACES[entry.role] and not target[entry.role] then
@@ -504,7 +504,7 @@ function ns.FollowDefaultMoves()
         end
     end
     local moves, occupied = {}, {}
-    for _, entry in ipairs(RoleBindDB.template) do
+    for _, entry in ipairs(TiboRoleBindDB.template) do
         local old, key, mouse = OLD_PLACES[entry.role], nil, nil
         if old and old:sub(1, 2) == "m:" then
             mouse = old:sub(3)
@@ -552,7 +552,7 @@ function ns.CastOnSlot(slot, value)
         end
         for number = 15, 1, -1 do
             local name = "extra_" .. number
-            if not RoleBindCharDB.overrides[name] and not RoleBindCharDB.macros[name] and not ns.ResolveRole(name) then
+            if not TiboRoleBindCharDB.overrides[name] and not TiboRoleBindCharDB.macros[name] and not ns.ResolveRole(name) then
                 role = role or name
                 if not used[name] then
                     role = name -- one no key uses at all is the best choice
@@ -565,7 +565,7 @@ function ns.CastOnSlot(slot, value)
         end
         ns.SetSlot(slot, role, true)
     end
-    RoleBindCharDB.overrides[role] = value
-    RoleBindCharDB.macros[role] = nil
+    TiboRoleBindCharDB.overrides[role] = value
+    TiboRoleBindCharDB.macros[role] = nil
     return role
 end

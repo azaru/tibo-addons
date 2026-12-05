@@ -1,6 +1,6 @@
--- Record.lua: an opt-in recording (`/rolebind record`) of what Hekili Forever asked for, what the player cast and
+-- Record.lua: an opt-in recording (`/trb record`) of what Hekili Forever asked for, what the player cast and
 -- when the game took control away, for reviewing a fight outside the game next to the combat log.
--- Kept in RoleBindCharDB.record as plain strings, "<wall clock seconds>|<kind>|<fields>":
+-- Kept in TiboRoleBindCharDB.record as plain strings, "<wall clock seconds>|<kind>|<fields>":
 --   C|spell                  the player cast it (UNIT_SPELLCAST_SUCCEEDED)
 --   R|display|spell          the first recommendation of a Hekili display changed (empty spell: none)
 --   L|type|spell|seconds     a loss of control began (C_LossOfControl)
@@ -15,7 +15,7 @@ local shown = {} -- display -> spell recorded last
 local lost = {} -- start time of the losses of control already recorded
 
 local function Add(at, kind, fields)
-    local log = RoleBindCharDB and RoleBindCharDB.record
+    local log = TiboRoleBindCharDB and TiboRoleBindCharDB.record
     if log then
         log[#log + 1] = ("%.2f|%s|%s"):format(base + at, kind, fields)
     end
@@ -32,9 +32,9 @@ end
 
 -- Turns the recording on or off for this character; returns the new state.
 function ns.ToggleRecord()
-    RoleBindCharDB.record = not RoleBindCharDB.record and {} or nil
+    TiboRoleBindCharDB.record = not TiboRoleBindCharDB.record and {} or nil
     wipe(shown)
-    return RoleBindCharDB.record ~= nil
+    return TiboRoleBindCharDB.record ~= nil
 end
 
 local function OnLossOfControl()
@@ -55,19 +55,19 @@ end
 
 local frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", function(_, event, unit, _, spellID)
-    if not (RoleBindCharDB and RoleBindCharDB.record) then
+    if not (TiboRoleBindCharDB and TiboRoleBindCharDB.record) then
         return
     end
     if event == "PLAYER_LOGIN" then
         -- Trimmed here only, never in combat.
-        local log = RoleBindCharDB.record
+        local log = TiboRoleBindCharDB.record
         local extra = #log - MAX
         if extra > 0 then
             local kept = {}
             for index = extra + 1, #log do
                 kept[#kept + 1] = log[index]
             end
-            RoleBindCharDB.record = kept
+            TiboRoleBindCharDB.record = kept
         end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local name = unit == "player" and spellID and ns.SpellName(spellID)

@@ -39,9 +39,9 @@
 -- Hammer of Wrath an execute: the roles follow that now. The class mounts
 -- fill the mount role.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.PALADIN = {
+TiboRoleBindClassData.PALADIN = {
     gear = { "shield" },
     autoAttack = true,
     specs = { "Holy", "Protection", "Retribution" },

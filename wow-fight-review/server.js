@@ -13,13 +13,13 @@ const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), "public");
 const LOG_NAME = /^WoWCombatLog-[\w-]+\.txt$/;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 
-const GAME = dirname(LOGS); // RoleBind's files are looked for next to the logs folder
+const GAME = dirname(LOGS); // TiboRoleBind's files are looked for next to the logs folder
 const cache = new Map(); // log name -> { stamp, fights }
 
-// Lower-case names of the spells RoleBind's macros try on their own before the key's spell (`first = ...` in its
+// Lower-case names of the spells TiboRoleBind's macros try on their own before the key's spell (`first = ...` in its
 // class data): their failures are the macro's doing, not a wrong press. A `sequence` spell is a real press.
 async function macroSpells() {
-    const dir = join(GAME, "Interface", "AddOns", "RoleBind", "ClassData");
+    const dir = join(GAME, "Interface", "AddOns", "TiboRoleBind", "ClassData");
     const names = new Set();
     for (const file of await readdir(dir).catch(() => [])) {
         const text = await readFile(join(dir, file), "utf8");
@@ -30,14 +30,14 @@ async function macroSpells() {
     return names;
 }
 
-// RoleBind's recording of each character (WTF/Account/<account>/<n>/<Name-Realm>/SavedVariables/RoleBind.lua).
+// TiboRoleBind's recording of each character (WTF/Account/<account>/<n>/<Name-Realm>/SavedVariables/TiboRoleBind.lua).
 async function recordings() {
     const found = []; // [character folder name, rows, stamp]
     const accounts = join(GAME, "WTF", "Account");
     for (const account of await readdir(accounts).catch(() => [])) {
         for (const group of await readdir(join(accounts, account)).catch(() => [])) {
             for (const character of await readdir(join(accounts, account, group)).catch(() => [])) {
-                const path = join(accounts, account, group, character, "SavedVariables", "RoleBind.lua");
+                const path = join(accounts, account, group, character, "SavedVariables", "TiboRoleBind.lua");
                 const info = await stat(path).catch(() => null);
                 if (info) found.push({ character, path, stamp: `${info.size}:${info.mtimeMs}` });
             }

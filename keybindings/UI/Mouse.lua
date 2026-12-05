@@ -73,7 +73,7 @@ local function Segment(page, index, x1, y1, x2, y2)
 end
 
 local function UpdateMouse(page)
-    local mouse = ns.MICE[RoleBindDB.mouse]
+    local mouse = ns.MICE[TiboRoleBindDB.mouse]
     local lines = 0
     for index, def in ipairs(mouse.buttons) do
         local mark = mouseMarks[index]
@@ -153,17 +153,17 @@ UI.UpdateMouse = UpdateMouse
 local function MouseItems()
     local items = {}
     for id, mouse in pairs(ns.MICE) do
-        items[#items + 1] = { id, L[mouse.name], id == RoleBindDB.mouse }
+        items[#items + 1] = { id, L[mouse.name], id == TiboRoleBindDB.mouse }
     end
     table.sort(items, function(a, b) return a[1] < b[1] end)
     return items
 end
 
 local function PickMouse(id)
-    if id == RoleBindDB.mouse then
+    if id == TiboRoleBindDB.mouse then
         return
     end
-    RoleBindDB.mouse = id
+    TiboRoleBindDB.mouse = id
     UI.selected = nil
     ns.RequestApply()
     UI.Refresh()

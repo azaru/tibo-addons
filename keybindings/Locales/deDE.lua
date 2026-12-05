@@ -108,18 +108,18 @@ ns.LOCALES.deDE = {
     ["Share"] = "Teilen",
     ["General"] = "Allgemein",
     ["In combat: key changes apply when combat ends."] = "Im Kampf: Tastenänderungen werden nach dem Kampf übernommen.",
-    ["RoleBind: waiting for combat to end"] = "RoleBind: Warte auf das Kampfende",
+    ["TiboRoleBind: waiting for combat to end"] = "TiboRoleBind: Warte auf das Kampfende",
     ["This character"] = "Dieser Charakter",
     ["Whole account"] = "Ganzer Account",
     ["Keybinds"] = "Tastenbelegung",
-    ["RoleBind's keys work on this character. Off gives every key back to your own bindings."] =
-        "Die Tasten von RoleBind sind auf diesem Charakter aktiv. Aus gibt jede Taste an deine eigene Belegung zurück.",
+    ["TiboRoleBind's keys work on this character. Off gives every key back to your own bindings."] =
+        "Die Tasten von TiboRoleBind sind auf diesem Charakter aktiv. Aus gibt jede Taste an deine eigene Belegung zurück.",
     ["On-screen overlay"] = "Bildschirmanzeige",
     ["The icons that show what each key casts while you play."] =
         "Die Symbole, die beim Spielen zeigen, was jede Taste wirkt.",
     ["Overlay position"] = "Position der Anzeige",
-    ["Puts the overlay back under the middle of the screen. You move it by dragging its \"RoleBind\" label."] =
-        "Setzt die Anzeige zurück unter die Bildschirmmitte. Verschieben kannst du sie, indem du ihr Label \"RoleBind\" ziehst.",
+    ["Puts the overlay back under the middle of the screen. You move it by dragging its \"TiboRoleBind\" label."] =
+        "Setzt die Anzeige zurück unter die Bildschirmmitte. Verschieben kannst du sie, indem du ihr Label \"TiboRoleBind\" ziehst.",
     ["Overlay order"] = "Reihenfolge der Anzeige",
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Welche Gruppe links angezeigt wird. Maus zuerst passt zu einer Linkshänder-Maus.",
@@ -156,33 +156,33 @@ ns.LOCALES.deDE = {
     ["Reset to default"] = "Auf Standard zurücksetzen",
     ["Click again to confirm"] = "Zum Bestätigen erneut klicken",
     ["Left-click: settings"] = "Linksklick: Einstellungen",
-    ["RoleBind has its own window. Type /rolebind or use the button below."] =
-        "RoleBind hat ein eigenes Fenster. Gib /rolebind ein oder nutze den Button unten.",
+    ["TiboRoleBind has its own window. Type /trb or use the button below."] =
+        "TiboRoleBind hat ein eigenes Fenster. Gib /trb ein oder nutze den Button unten.",
     ["Right-click: overlay on or off"] = "Rechtsklick: Anzeige ein- oder ausblenden",
     ["Drag: move around the minimap"] = "Ziehen: um die Minikarte bewegen",
     ["Role on another layer"] = "Rolle auf anderer Ebene",
-    ["An overlay on screen shows what each key casts. Drag its \"RoleBind\" label to move it."] =
-        "Eine Anzeige auf dem Bildschirm zeigt, was jede Taste wirkt. Ziehe sie an ihrem \"RoleBind\"-Schriftzug.",
+    ["An overlay on screen shows what each key casts. Drag its \"TiboRoleBind\" label to move it."] =
+        "Eine Anzeige auf dem Bildschirm zeigt, was jede Taste wirkt. Ziehe sie an ihrem \"TiboRoleBind\"-Schriftzug.",
     ["Holding %s gives a second set of keys. The General tab can move it to another modifier."] =
         "Mit gehaltenem %s gibt es eine zweite Tastenebene. Der Reiter Allgemein kann sie auf eine andere Zusatztaste legen.",
-    ["A key RoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."] =
-        "Eine von RoleBind genutzte Taste tut nur, was die Anzeige zeigt: nichts, solange ihre Rolle auf diesem Charakter keinen Zauber hat, und nichts mit einer Zusatztaste, auf der sie keinen Zauber hat.",
-    ["Your own game keybinds on those keys do nothing while RoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."] =
-        "Deine eigenen Spielbelegungen auf diesen Tasten tun nichts, solange RoleBind an ist. Der Reiter Allgemein listet sie, und \"Leere Tasten\" gibt sie dort zurück.",
+    ["A key TiboRoleBind uses does only what the overlay shows: nothing while its role has no spell on this character, and nothing with a modifier it has no spell on."] =
+        "Eine von TiboRoleBind genutzte Taste tut nur, was die Anzeige zeigt: nichts, solange ihre Rolle auf diesem Charakter keinen Zauber hat, und nichts mit einer Zusatztaste, auf der sie keinen Zauber hat.",
+    ["Your own game keybinds on those keys do nothing while TiboRoleBind is on. The General tab lists them, and \"Empty keys\" there gives them back."] =
+        "Deine eigenen Spielbelegungen auf diesen Tasten tun nichts, solange TiboRoleBind an ist. Der Reiter Allgemein listet sie, und \"Leere Tasten\" gibt sie dort zurück.",
     ["Empty keys"] = "Leere Tasten",
     ["Where the overlay shows a used key empty, it does nothing. Left to the game, your own keybind or the key's plain spell runs there."] =
         "Wo die Anzeige eine genutzte Taste leer zeigt, tut sie nichts. Dem Spiel überlassen, wirkt dort deine Belegung oder der Zauber der Taste allein.",
     ["Left to the game"] = "Dem Spiel überlassen",
     ["Do nothing"] = "Tun nichts",
     ["Keys with the overlay"] = "Tasten mit der Anzeige",
-    ["On, hiding the overlay also turns RoleBind's keys off on that character, and showing it turns them on again."] =
-        "An: Das Ausblenden der Anzeige schaltet auf diesem Charakter auch RoleBinds Tasten ab, das Einblenden schaltet sie wieder ein.",
+    ["On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again."] =
+        "An: Das Ausblenden der Anzeige schaltet auf diesem Charakter auch TiboRoleBinds Tasten ab, das Einblenden schaltet sie wieder ein.",
     ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
         "Bei dieser Maus müssen einige Tasten zuerst in ihrer eigenen Software belegt werden: Der Reiter Maus sagt, welche.",
     ["Undo"] = "Rückgängig",
     ["Also on: %s"] = "Auch auf: %s",
     ["Now casts: %s"] = "Wirkt jetzt: %s",
-    ["RoleBind: the second layer is now on %s."] = "RoleBind: Die zweite Ebene liegt jetzt auf %s.",
+    ["TiboRoleBind: the second layer is now on %s."] = "TiboRoleBind: Die zweite Ebene liegt jetzt auf %s.",
     ["Modifier:"] = "Zusatztaste:",
     ["Rotation"] = "Rotation",
     ["Reaction"] = "Reaktion",
@@ -217,8 +217,8 @@ ns.LOCALES.deDE = {
     ["German (QWERTZ)"] = "Deutsch (QWERTZ)",
     ["Press the physical key labelled  %s  (Esc cancels)."] =
         "Drücke die physische Taste mit der Beschriftung  %s  (Esc bricht ab).",
-    ["RoleBind: calibration is not available in combat."] =
-        "RoleBind: Im Kampf ist keine Kalibrierung möglich.",
+    ["TiboRoleBind: calibration is not available in combat."] =
+        "TiboRoleBind: Im Kampf ist keine Kalibrierung möglich.",
 
     -- Legend and tooltips
     ["Assigned"] = "Zugewiesen",
@@ -264,9 +264,9 @@ ns.LOCALES.deDE = {
     -- Roles tab
     ["Now casts:"] = "Wirkt jetzt:",
     ["Not installed"] = "Nicht installiert",
-    ["RoleBind: Hekili Forever now uses %s too."] = "RoleBind: Hekili Forever verwendet jetzt auch %s.",
-    ["RoleBind: Hekili Forever has nothing for %s and was left as it was."] =
-        "RoleBind: Hekili Forever hat nichts für %s und wurde unverändert gelassen.",
+    ["TiboRoleBind: Hekili Forever now uses %s too."] = "TiboRoleBind: Hekili Forever verwendet jetzt auch %s.",
+    ["TiboRoleBind: Hekili Forever has nothing for %s and was left as it was."] =
+        "TiboRoleBind: Hekili Forever hat nichts für %s und wurde unverändert gelassen.",
     ["The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
         "Die Anzeige umrandet die Taste, die Hekili Forever empfiehlt: blau Rotation, rot Unterbrechen, grün Verteidigung. Benötigt dieses Addon.",
     ["Level %d: %s"] = "Stufe %d: %s",
@@ -274,8 +274,8 @@ ns.LOCALES.deDE = {
     ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
         "Eine Taste kann vor ihrem Zauber einen ohne globale Abklingzeit wirken (Judgement vor Holy Strike). Aus: jeder hat seine eigene Taste.",
     ["Chat messages"] = "Chatnachrichten",
-    ["RoleBind's own notices in the chat: a key that casts another spell, roles without a key, confirmations. Errors always show."] =
-        "RoleBinds Hinweise im Chat: eine Taste mit neuem Zauber, Rollen ohne Taste, Bestätigungen. Fehler erscheinen immer.",
+    ["TiboRoleBind's own notices in the chat: a key that casts another spell, roles without a key, confirmations. Errors always show."] =
+        "TiboRoleBinds Hinweise im Chat: eine Taste mit neuem Zauber, Rollen ohne Taste, Bestätigungen. Fehler erscheinen immer.",
     ["Upcoming spells"] = "Kommende Zauber",
     ["The Roles tab says which spell takes a role over next and at what level."] =
         "Der Reiter Rollen zeigt, welcher Zauber als Nächstes eine Rolle übernimmt und ab welcher Stufe.",
@@ -292,10 +292,10 @@ ns.LOCALES.deDE = {
     ["Your macro"] = "Dein Makro",
     ["Save macro"] = "Makro speichern",
     ["Macro for this role, this character only (yours):"] = "Makro dieser Rolle, nur dieser Charakter (deins):",
-    ["Macro for this role, this character only (written by RoleBind; edit it to make it yours):"] =
-        "Makro dieser Rolle, nur dieser Charakter (von RoleBind geschrieben; ändere es, um es zu deinem zu machen):",
-    ["Your macro replaces everything RoleBind writes for this role. Up to 255 characters."] =
-        "Dein Makro ersetzt alles, was RoleBind für diese Rolle schreibt. Bis zu 255 Zeichen.",
+    ["Macro for this role, this character only (written by TiboRoleBind; edit it to make it yours):"] =
+        "Makro dieser Rolle, nur dieser Charakter (von TiboRoleBind geschrieben; ändere es, um es zu deinem zu machen):",
+    ["Your macro replaces everything TiboRoleBind writes for this role. Up to 255 characters."] =
+        "Dein Makro ersetzt alles, was TiboRoleBind für diese Rolle schreibt. Bis zu 255 Zeichen.",
     ["* = your own choice for this character"] = "* = deine eigene Wahl für diesen Charakter",
 
     -- Share tab
@@ -307,12 +307,12 @@ ns.LOCALES.deDE = {
         "Was mitkommt: welche Rolle auf welcher Taste liegt. Was nicht: gewählte Zauber, Makros, Kalibrierung und Aussehen der Anzeige.",
     ["Export"] = "Exportieren",
     ["Import"] = "Importieren",
-    ["RoleBind: imported %d entries."] = "RoleBind: %d Einträge importiert.",
-    ["RoleBind: import failed, template unchanged: %s."] =
-        "RoleBind: Import fehlgeschlagen, Vorlage unverändert: %s.",
-    ["Welcome to RoleBind"] = "Willkommen bei RoleBind",
-    ["RoleBind now handles a set of your keys by role: interrupt, stun, builder and so on. Your own keybinds are not modified and come back if you turn RoleBind off."] =
-        "RoleBind verwaltet jetzt eine Reihe deiner Tasten nach Rolle: Unterbrechen, Betäubung, Aufbauer und so weiter. Deine eigenen Tastenbelegungen werden nicht verändert und kehren zurück, wenn du RoleBind ausschaltest.",
+    ["TiboRoleBind: imported %d entries."] = "TiboRoleBind: %d Einträge importiert.",
+    ["TiboRoleBind: import failed, template unchanged: %s."] =
+        "TiboRoleBind: Import fehlgeschlagen, Vorlage unverändert: %s.",
+    ["Welcome to TiboRoleBind"] = "Willkommen bei TiboRoleBind",
+    ["TiboRoleBind now handles a set of your keys by role: interrupt, stun, builder and so on. Your own keybinds are not modified and come back if you turn TiboRoleBind off."] =
+        "TiboRoleBind verwaltet jetzt eine Reihe deiner Tasten nach Rolle: Unterbrechen, Betäubung, Aufbauer und so weiter. Deine eigenen Tastenbelegungen werden nicht verändert und kehren zurück, wenn du TiboRoleBind ausschaltest.",
     ["Pick the keyboard and mouse you have, so the keys match your hardware:"] =
         "Wähle deine Tastatur und Maus, damit die Tasten zu deiner Hardware passen:",
     ["Wheel up now casts %s and wheel down casts %s. To zoom, hold Shift and turn the wheel."] =
@@ -325,7 +325,7 @@ ns.LOCALES.deDE = {
     ["Done"] = "Fertig",
     ["Close"] = "Schließen",
     ["Open settings"] = "Einstellungen öffnen",
-    ["Type /rolebind to come back."] = "Gib /rolebind ein, um hierher zurückzukehren.",
+    ["Type /trb to come back."] = "Gib /trb ein, um hierher zurückzukehren.",
     ["Overlay size"] = "Größe der Anzeige",
     ["How big the overlay is drawn on screen."] = "Wie groß die Anzeige auf dem Bildschirm dargestellt wird.",
     ["Overlay opacity"] = "Deckkraft der Anzeige",
@@ -342,12 +342,12 @@ ns.LOCALES.deDE = {
     ["Changed on this character. Account: %s."] = "Auf diesem Charakter geändert. Account: %s.",
     ["nothing"] = "nichts",
     ["Use the account key"] = "Account-Taste verwenden",
-    ["In the game: %s (covered while RoleBind uses this key)"] = "Im Spiel: %s (überdeckt, solange RoleBind diese Taste nutzt)",
+    ["In the game: %s (covered while TiboRoleBind uses this key)"] = "Im Spiel: %s (überdeckt, solange TiboRoleBind diese Taste nutzt)",
     ["This character keeps its own key here; the change applies to the others."] =
         "Dieser Charakter behält hier seine eigene Taste; die Änderung gilt für die anderen.",
     ["Undo last key change"] = "Letzte Tastenänderung rückgängig",
-    ["RoleBind: previous layout restored. Press the button again to go back."] =
-        "RoleBind: Vorherige Vorlage wiederhergestellt. Klicke den Button erneut, um dies rückgängig zu machen.",
+    ["TiboRoleBind: previous layout restored. Press the button again to go back."] =
+        "TiboRoleBind: Vorherige Vorlage wiederhergestellt. Klicke den Button erneut, um dies rückgängig zu machen.",
     ["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."] =
         "Das lässt sich mit Rückgängig in den Reitern Tastatur, Maus und Teilen zurücknehmen.",
     ["This character still has its own key changes on top of it (%d)."] =
@@ -356,9 +356,9 @@ ns.LOCALES.deDE = {
         "Der Export enthält die eigenen Tastenänderungen dieses Charakters. Der Import ersetzt nur die Account-Vorlage.",
     ["An import can be undone with the button on the right, Undo last key change."] =
         "Ein Import lässt sich mit der Schaltfläche rechts zurücknehmen, Letzte Tastenänderung rückgängig.",
-    ["RoleBind: this character's key differences were discarded."] =
-        "RoleBind: Die Tastenabweichungen dieses Charakters wurden verworfen.",
-    ["RoleBind: key template reset to the default."] = "RoleBind: Tastenvorlage auf den Standard zurückgesetzt.",
+    ["TiboRoleBind: this character's key differences were discarded."] =
+        "TiboRoleBind: Die Tastenabweichungen dieses Charakters wurden verworfen.",
+    ["TiboRoleBind: key template reset to the default."] = "TiboRoleBind: Tastenvorlage auf den Standard zurückgesetzt.",
     ["Talent tree"] = "Talentbaum",
     ["Arms"] = "Waffen",
     ["Fury"] = "Furor",
@@ -386,22 +386,22 @@ ns.LOCALES.deDE = {
     ["Retribution"] = "Vergeltung",
     ["%s (%s) now casts %s."] = "%s (%s) wirkt jetzt %s.",
     ["%s (%s) now has no spell."] = "%s (%s) hat jetzt keinen Zauber.",
-    ["Game keybinds covered by RoleBind"] = "Von RoleBind überdeckte Spieltastenbelegungen",
-    ["None of the keys RoleBind uses has a game keybind of yours."] = "Keine der von RoleBind genutzten Tasten hat eine Spieltastenbelegung von dir.",
-    ["These do nothing on these keys while RoleBind is on, and come back when it is off."] =
-        "Diese bewirken auf diesen Tasten nichts, solange RoleBind an ist, und kehren zurück, wenn es aus ist.",
+    ["Game keybinds covered by TiboRoleBind"] = "Von TiboRoleBind überdeckte Spieltastenbelegungen",
+    ["None of the keys TiboRoleBind uses has a game keybind of yours."] = "Keine der von TiboRoleBind genutzten Tasten hat eine Spieltastenbelegung von dir.",
+    ["These do nothing on these keys while TiboRoleBind is on, and come back when it is off."] =
+        "Diese bewirken auf diesen Tasten nichts, solange TiboRoleBind an ist, und kehren zurück, wenn es aus ist.",
     ["%d more not shown."] = "%d weitere nicht angezeigt.",
-    ["RoleBind check"] = "RoleBind-Prüfung",
-    ["Open or close RoleBind"] = "RoleBind öffnen oder schließen",
+    ["TiboRoleBind check"] = "TiboRoleBind-Prüfung",
+    ["Open or close TiboRoleBind"] = "TiboRoleBind öffnen oder schließen",
     ["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."] =
         "Klicke in den Text, dann Strg+A und Strg+C (Cmd unter macOS), um alles zu kopieren.",
-    ["RoleBind: run the check out of combat."] = "RoleBind: Führe die Prüfung außerhalb des Kampfes aus.",
+    ["TiboRoleBind: run the check out of combat."] = "TiboRoleBind: Führe die Prüfung außerhalb des Kampfes aus.",
     ["This character still has wheel keys of its own: change them in the Mouse tab."] =
         "Dieser Charakter hat noch eigene Tasten auf dem Mausrad: Ändere sie im Reiter Maus.",
     ["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."] =
         "Kalibrierung: Klicke auf eine dunkle Taste der Zeichnung und drücke dann diese Taste auf deiner Tastatur. Klicke zum Schluss auf Kalibrierung beenden.",
-    ["For keys RoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
-        "Für Tasten, die RoleBind nicht benennen kann (Ñ, Satzzeichen): Sie sind dunkel. Öffnet die Tastatur zum Anlernen.",
+    ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
+        "Für Tasten, die TiboRoleBind nicht benennen kann (Ñ, Satzzeichen): Sie sind dunkel. Öffnet die Tastatur zum Anlernen.",
     ["Key calibration"] = "Tastenkalibrierung",
     ["Finish calibration"] = "Kalibrierung beenden",
     ["Key highlight"] = "Tastenhinweis",
@@ -419,8 +419,8 @@ ns.LOCALES.deDE = {
         "Tasten ohne Zauber",
     ["Keys whose role has nothing to cast on this character, drawn as dim empty cells."] =
         "Tasten, deren Rolle auf diesem Charakter nichts wirkt, als blasse leere Felder.",
-    ["\"RoleBind\" label"] =
-        "Label \"RoleBind\"",
+    ["\"TiboRoleBind\" label"] =
+        "Label \"TiboRoleBind\"",
     ["The small text above the overlay. Hidden, you can still drag the overlay from that spot."] =
         "Der kleine Text über der Anzeige. Ausgeblendet lässt sich die Anzeige weiterhin an dieser Stelle ziehen.",
     ["Key names"] =

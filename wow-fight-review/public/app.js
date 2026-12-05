@@ -76,7 +76,7 @@ function describe(e) {
             return s + (e.target ? ` → ${esc(e.target)}` : "") + (bits.length ? ` <span class="sub">${bits.join(" · ")}</span>` : "");
         }
         case "caststart": return `empieza a lanzar ${s}`;
-        case "fail": return `falla ${s}: ${esc(e.reason)}${e.macro ? ' <span class="sub">(macro de RoleBind)</span>' : ""}`;
+        case "fail": return `falla ${s}: ${esc(e.reason)}${e.macro ? ' <span class="sub">(macro de TiboRoleBind)</span>' : ""}`;
         case "miss": return `no entra ${s}: ${esc(e.reason)}`;
         case "payout": return `<b>${s} paga ${e.amount}</b>`;
         case "heal": return `${s} cura ${e.amount}`;
@@ -182,7 +182,7 @@ function drawTimeline() {
         svg += cross(x(e.t), me.base + 14, e.count, e.macro);
     }
 
-    // What Hekili showed, when RoleBind recorded it.
+    // What Hekili showed, when TiboRoleBind recorded it.
     if (f.hekili) {
         const top = lane("Hekili", 30, "lo que pedía");
         for (const s of f.hekili.primary) {
@@ -314,7 +314,7 @@ function failures(f) {
         ? `<table>${rows.map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td></tr>`).join("")}</table>`
         : '<p class="sub">Ninguna.</p>';
     if (macro.size) {
-        html += `<p class="sub">Aparte, ${[...macro].map(([k, n]) => `${n} de ${esc(k)}`).join(", ")}: los intenta una macro de RoleBind en cada pulsación de otra tecla, así que no cuentan como error.</p>`;
+        html += `<p class="sub">Aparte, ${[...macro].map(([k, n]) => `${n} de ${esc(k)}`).join(", ")}: los intenta una macro de TiboRoleBind en cada pulsación de otra tecla, así que no cuentan como error.</p>`;
     }
     return html;
 }
@@ -342,11 +342,11 @@ function render(f) {
         [f.dealt.total, "daño hecho", ""],
         [f.taken.total, "daño recibido", ""],
         [presses, "pulsaciones", `${(presses / Math.max(f.duration, 1)).toFixed(2)} por segundo`],
-        [real, "pulsaciones fallidas", macro ? `más ${macro} de macros de RoleBind` : ""],
+        [real, "pulsaciones fallidas", macro ? `más ${macro} de macros de TiboRoleBind` : ""],
         [flags, "avisos", "huecos y golpes que no entran"],
         f.hekili
             ? [`${f.hekili.matched}/${f.hekili.judged}`, "siguen a Hekili", "pulsaciones que eran lo que pedía"]
-            : ["—", "Hekili", "sin grabación: /rolebind record"],
+            : ["—", "Hekili", "sin grabación: /trb record"],
     ];
     const scale = Math.max(1, ...f.dealt.rows.map((r) => r.amount), ...f.taken.rows.map((r) => r.amount));
     let html = `<header class="top"><div><h2>${esc(f.owner)} <span class="sub">vs</span> ${esc(f.opponents.join(", "))} ${pill(result(f.owner, f.died))}</h2>`;

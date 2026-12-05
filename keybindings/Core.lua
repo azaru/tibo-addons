@@ -1,18 +1,18 @@
--- Events, out-of-combat queue and the /rolebind command.
+-- Events, out-of-combat queue and the /trb command.
 -- License: GPL-3.0-or-later.
 local ADDON, ns = ...
 
 local L = ns.L
-local PREFIX = "|cff66ccffRoleBind|r: "
+local PREFIX = "|cff66ccffTiboRoleBind|r: "
 local function Print(msg)
     print(PREFIX .. msg)
 end
 
 -- What nobody asked for (a notice, the confirmation of a click) only goes to
--- the chat with the "Chat messages" setting on. Replies to a /rolebind
+-- the chat with the "Chat messages" setting on. Replies to a /trb
 -- command, refusals and internal errors always do.
 function ns.Say(text)
-    if RoleBindDB.chat then
+    if TiboRoleBindDB.chat then
         print(text)
     end
 end
@@ -54,7 +54,7 @@ function ns.ReportError(where, message)
         end
     end
     errors[#errors + 1] = message
-    print("|cffff5555RoleBind error|r " .. message)
+    print("|cffff5555TiboRoleBind error|r " .. message)
 end
 
 local function RowText(row)
@@ -115,7 +115,7 @@ local function WarnEmpty(rows)
     if text ~= lastWarning then
         lastWarning = text
         if text ~= "" then
-            ns.Say(PREFIX .. "roles without a bind: " .. text .. ". Type /rolebind list for details.")
+            ns.Say(PREFIX .. "roles without a bind: " .. text .. ". Type /trb list for details.")
         end
     end
 end
@@ -154,11 +154,11 @@ local function ApplyNow()
     everApplied = true
     applied = 0
     for _, row in ipairs(rows) do
-        if RoleBindCharDB.enabled and row.key and row.action then
+        if TiboRoleBindCharDB.enabled and row.key and row.action then
             applied = applied + 1
         end
     end
-    NoticeChanges(rows, spellTrigger and not otherTrigger and RoleBindCharDB.enabled and GetTime() >= quietUntil,
+    NoticeChanges(rows, spellTrigger and not otherTrigger and TiboRoleBindCharDB.enabled and GetTime() >= quietUntil,
         talentTrigger)
     spellTrigger, talentTrigger, otherTrigger = false, false, false
     WarnEmpty(rows)
@@ -192,11 +192,11 @@ local function CopyTable(source)
 end
 
 -- Some systems report the wheel the other way round (macOS with natural
--- scrolling): with RoleBindDB.invertWheel the two wheel buttons of every
+-- scrolling): with TiboRoleBindDB.invertWheel the two wheel buttons of every
 -- mouse profile swap the key they listen to.
 function ns.ApplyWheelSetting()
     local up, down = "MOUSEWHEELUP", "MOUSEWHEELDOWN"
-    if RoleBindDB.invertWheel then
+    if TiboRoleBindDB.invertWheel then
         up, down = down, up
     end
     for _, mouse in pairs(ns.MICE) do
@@ -213,47 +213,47 @@ end
 -- Replaces the saved template with the default one.
 function ns.ResetTemplate()
     ns.SetAccountTemplate(ns.DefaultTemplate()) -- keeps a backup for undo
-    ns.Say(ns.L["RoleBind: key template reset to the default."] .. " "
+    ns.Say(ns.L["TiboRoleBind: key template reset to the default."] .. " "
         .. ns.L["You can undo this with Undo, in the Keyboard, Mouse and Share tabs."])
     RequestApply()
 end
 
 local function InitDB()
-    RoleBindDB = RoleBindDB or {}
-    local fresh = RoleBindDB.template == nil
-    RoleBindDB.template = RoleBindDB.template or CopyTable(ns.DEFAULT_TEMPLATE)
+    TiboRoleBindDB = TiboRoleBindDB or {}
+    local fresh = TiboRoleBindDB.template == nil
+    TiboRoleBindDB.template = TiboRoleBindDB.template or CopyTable(ns.DEFAULT_TEMPLATE)
     -- Entries of a role that no longer exists (e.g. the old "racial") go.
-    for index = #RoleBindDB.template, 1, -1 do
-        if not ns.ROLE_SET[RoleBindDB.template[index].role] then
-            table.remove(RoleBindDB.template, index)
+    for index = #TiboRoleBindDB.template, 1, -1 do
+        if not ns.ROLE_SET[TiboRoleBindDB.template[index].role] then
+            table.remove(TiboRoleBindDB.template, index)
         end
     end
-    if not ns.MICE[RoleBindDB.mouse or ""] then
-        RoleBindDB.mouse = "G502X" -- none yet, or one this version no longer has
+    if not ns.MICE[TiboRoleBindDB.mouse or ""] then
+        TiboRoleBindDB.mouse = "G502X" -- none yet, or one this version no longer has
     end
-    if not ns.KEYBOARDS[RoleBindDB.keyboard or ""] then
+    if not ns.KEYBOARDS[TiboRoleBindDB.keyboard or ""] then
         local locale = GetLocale()
-        RoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO"
+        TiboRoleBindDB.keyboard = (locale == "esES" or locale == "esMX") and "ES_ISO"
             or locale == "frFR" and "FR_AZERTY" or locale == "deDE" and "DE_QWERTZ" or "US_ANSI"
     end
     if fresh then
-        RoleBindDB.template = ns.DefaultTemplate() -- the default for that keyboard
+        TiboRoleBindDB.template = ns.DefaultTemplate() -- the default for that keyboard
     end
-    RoleBindDB.calibration = RoleBindDB.calibration or {}
-    RoleBindDB.minimap = RoleBindDB.minimap or { shown = true, angle = 200 }
-    if RoleBindDB.mouseover == nil then
-        RoleBindDB.mouseover = true
+    TiboRoleBindDB.calibration = TiboRoleBindDB.calibration or {}
+    TiboRoleBindDB.minimap = TiboRoleBindDB.minimap or { shown = true, angle = 200 }
+    if TiboRoleBindDB.mouseover == nil then
+        TiboRoleBindDB.mouseover = true
     end
-    if RoleBindDB.hudMovement == nil then
-        RoleBindDB.hudMovement = true
+    if TiboRoleBindDB.hudMovement == nil then
+        TiboRoleBindDB.hudMovement = true
     end
     ns.ApplyWheelSetting()
     -- Once: the old default "interrupt on focus" entry leaves Shift + wheel
     -- up, which zooms now, for Ctrl + wheel up when that one is free.
-    if not RoleBindDB.zoomFreed then
-        RoleBindDB.zoomFreed = true
+    if not TiboRoleBindDB.zoomFreed then
+        TiboRoleBindDB.zoomFreed = true
         local old, taken
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             if entry.mouse == "WHEEL_UP" and entry.mod == "SHIFT-" and entry.role == "interrupt" and entry.target == "focus" then
                 old = entry
             elseif entry.mouse == "WHEEL_UP" and entry.mod == "CTRL-" then
@@ -267,10 +267,10 @@ local function InitDB()
     -- Once: the zoom became two roles on Shift + wheel. They are added where
     -- the wheel is in use and those two keys are free, the other way round
     -- when the player's own game keybinds there zoom that way.
-    if not RoleBindDB.zoomRoles then
-        RoleBindDB.zoomRoles = true
+    if not TiboRoleBindDB.zoomRoles then
+        TiboRoleBindDB.zoomRoles = true
         local wheel, taken = false, false
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             local onWheel = entry.mouse == "WHEEL_UP" or entry.mouse == "WHEEL_DOWN"
             wheel = wheel or onWheel
             taken = taken or (onWheel and entry.mod == "SHIFT-") or entry.role == "zoom_in" or entry.role == "zoom_out"
@@ -278,25 +278,25 @@ local function InitDB()
         if wheel and not taken then
             local ok, own = pcall(GetBindingAction, "SHIFT-MOUSEWHEELUP")
             local swapped = ok and own == "CAMERAZOOMOUT"
-            table.insert(RoleBindDB.template, { role = swapped and "zoom_out" or "zoom_in", mouse = "WHEEL_UP", mod = "SHIFT-" })
-            table.insert(RoleBindDB.template, { role = swapped and "zoom_in" or "zoom_out", mouse = "WHEEL_DOWN", mod = "SHIFT-" })
+            table.insert(TiboRoleBindDB.template, { role = swapped and "zoom_out" or "zoom_in", mouse = "WHEEL_UP", mod = "SHIFT-" })
+            table.insert(TiboRoleBindDB.template, { role = swapped and "zoom_in" or "zoom_out", mouse = "WHEEL_DOWN", mod = "SHIFT-" })
         end
     end
     -- Once: a template saved before the free slots existed gets them on
     -- their default keys, when those keys are still free. Only once, so a
     -- slot the player removes later stays removed.
     -- Again when free slots 7 to 15 (the Shift layer) were added.
-    if not RoleBindDB.extrasAdded or not RoleBindDB.shiftSlotsAdded then
-        RoleBindDB.extrasAdded, RoleBindDB.shiftSlotsAdded = true, true
+    if not TiboRoleBindDB.extrasAdded or not TiboRoleBindDB.shiftSlotsAdded then
+        TiboRoleBindDB.extrasAdded, TiboRoleBindDB.shiftSlotsAdded = true, true
         local hasRole, usedKey = {}, {}
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             hasRole[entry.role] = true
             usedKey[ns.ResolvedKey(entry) or ""] = true
         end
         for _, entry in ipairs(ns.DefaultTemplate()) do
             local key = ns.ResolvedKey(entry)
             if not hasRole[entry.role] and entry.role:find("^extra_") and key and not usedKey[key] then
-                table.insert(RoleBindDB.template, CopyTable(entry))
+                table.insert(TiboRoleBindDB.template, CopyTable(entry))
             end
         end
     end
@@ -305,10 +305,10 @@ local function InitDB()
     -- the two swaps of the default (builder / finisher on the thumb buttons,
     -- free slot 1 / utility on F and 4). A layout the player changed by hand
     -- does not match and is left alone.
-    if not RoleBindDB.layout2 then
-        RoleBindDB.layout2 = true
+    if not TiboRoleBindDB.layout2 then
+        TiboRoleBindDB.layout2 = true
         local at = {}
-        for _, entry in ipairs(RoleBindDB.template) do
+        for _, entry in ipairs(TiboRoleBindDB.template) do
             at[entry.role .. ":" .. (entry.mod or "") .. (entry.mouse or entry.key)] = entry
         end
         local builder, finisher = at["builder:THUMB_FRONT"], at["finisher:THUMB_BACK"]
@@ -324,18 +324,18 @@ local function InitDB()
     -- Once: the default layout gave the two buttons by the left click to the
     -- emergency defensive and free slot 2, and renumbered the free slots
     -- after them; a saved layout follows where it still had the old places.
-    if not RoleBindDB.layout3 then
-        RoleBindDB.layout3 = true
+    if not TiboRoleBindDB.layout3 then
+        TiboRoleBindDB.layout3 = true
         ns.FollowDefaultMoves()
     end
 
-    RoleBindCharDB = RoleBindCharDB or {}
-    RoleBindCharDB.overrides = RoleBindCharDB.overrides or {}
-    RoleBindCharDB.macros = RoleBindCharDB.macros or {}
-    RoleBindCharDB.gear = RoleBindCharDB.gear or {}
-    RoleBindCharDB.hud = RoleBindCharDB.hud or { shown = true }
-    if RoleBindCharDB.enabled == nil then
-        RoleBindCharDB.enabled = true
+    TiboRoleBindCharDB = TiboRoleBindCharDB or {}
+    TiboRoleBindCharDB.overrides = TiboRoleBindCharDB.overrides or {}
+    TiboRoleBindCharDB.macros = TiboRoleBindCharDB.macros or {}
+    TiboRoleBindCharDB.gear = TiboRoleBindCharDB.gear or {}
+    TiboRoleBindCharDB.hud = TiboRoleBindCharDB.hud or { shown = true }
+    if TiboRoleBindCharDB.enabled == nil then
+        TiboRoleBindCharDB.enabled = true
     end
 end
 
@@ -373,7 +373,7 @@ end
 -- one's in place (a set seen for the first time starts with none). True
 -- when the set changed.
 function ns.SyncTalentSet()
-    local db, set = RoleBindCharDB, ns.TalentSet()
+    local db, set = TiboRoleBindCharDB, ns.TalentSet()
     if not set or set == db.talentSet then
         return false
     end
@@ -397,7 +397,7 @@ function ns.SyncTalentSet()
 end
 
 core:SetScript("OnEvent", function(_, event, arg1)
-    if event ~= "ADDON_LOADED" and RoleBindCharDB then
+    if event ~= "ADDON_LOADED" and TiboRoleBindCharDB then
         local ok, message = pcall(ns.SyncTalentSet)
         if not ok then
             ns.ReportError("talent set", message)
@@ -469,10 +469,10 @@ end
 
 local function List()
     local _, class = UnitClass("player")
-    local mouse = ns.MICE[RoleBindDB.mouse]
+    local mouse = ns.MICE[TiboRoleBindDB.mouse]
     Print(("%s, mouse: %s%s"):format(class, mouse and mouse.name or "?",
-        RoleBindCharDB.enabled and "" or "  |cffff5555(disabled)|r"))
-    if not RoleBindClassData[class] then
+        TiboRoleBindCharDB.enabled and "" or "  |cffff5555(disabled)|r"))
+    if not TiboRoleBindClassData[class] then
         Print("no spell data for this class yet.")
     end
     for _, row in ipairs(ns.Plan()) do
@@ -481,7 +481,7 @@ local function List()
 end
 
 local function ExternalSetup()
-    local mouse = ns.MICE[RoleBindDB.mouse]
+    local mouse = ns.MICE[TiboRoleBindDB.mouse]
     local any = false
     for _, button in ipairs(mouse.buttons) do
         if button.ghub then
@@ -502,15 +502,15 @@ local function SetOverride(role, value)
         return
     end
     if value == "none" then
-        RoleBindCharDB.overrides[role] = nil
-        RoleBindCharDB.macros[role] = nil
+        TiboRoleBindCharDB.overrides[role] = nil
+        TiboRoleBindCharDB.macros[role] = nil
     elseif value and (value:match("^spell:%d+$") or value:match("^item:%d+$")) then
-        RoleBindCharDB.overrides[role] = value
+        TiboRoleBindCharDB.overrides[role] = value
     else
-        Print("usage: /rolebind set <role> spell:<id> | item:<id> | none")
+        Print("usage: /trb set <role> spell:<id> | item:<id> | none")
         return
     end
-    Print(role .. " = " .. (RoleBindCharDB.overrides[role] or "class default"))
+    Print(role .. " = " .. (TiboRoleBindCharDB.overrides[role] or "class default"))
     RequestApply()
 end
 
@@ -525,13 +525,14 @@ local function SetMouse(id)
         Print("mouse profiles: " .. table.concat(ids, ", "))
         return
     end
-    RoleBindDB.mouse = id
+    TiboRoleBindDB.mouse = id
     Print("mouse: " .. ns.MICE[id].name)
     RequestApply()
 end
 
-SLASH_ROLEBIND1 = "/rolebind"
-SlashCmdList.ROLEBIND = function(msg)
+SLASH_TIBOROLEBIND1 = "/trb"
+SLASH_TIBOROLEBIND2 = "/tiborolebind"
+SlashCmdList.TIBOROLEBIND = function(msg)
     local cmd, a, b = msg:lower():match("^(%S*)%s*(%S*)%s*(%S*)")
     if cmd == "" then
         ns.ToggleUI()
@@ -543,7 +544,7 @@ SlashCmdList.ROLEBIND = function(msg)
         end
     elseif cmd == "apply" then
         -- The reply to the command; WaitForCombat says it itself when it may.
-        local said = RoleBindDB.chat and not pending
+        local said = TiboRoleBindDB.chat and not pending
         RequestApply()
         if not InCombatLockdown() then
             Print("applying binds.")
@@ -551,8 +552,8 @@ SlashCmdList.ROLEBIND = function(msg)
             Print(COMBAT_NOTICE)
         end
     elseif cmd == "on" or cmd == "off" then
-        RoleBindCharDB.enabled = (cmd == "on")
-        Print("binds " .. (RoleBindCharDB.enabled and "enabled" or "disabled") .. " for this character.")
+        TiboRoleBindCharDB.enabled = (cmd == "on")
+        Print("binds " .. (TiboRoleBindCharDB.enabled and "enabled" or "disabled") .. " for this character.")
         RequestApply()
     elseif cmd == "set" then
         SetOverride(a, b)
@@ -562,9 +563,9 @@ SlashCmdList.ROLEBIND = function(msg)
         ns.ShowCheck()
     elseif cmd == "debug" then
         Print(("enabled=%s combat=%s pending=%s scheduled=%s binds=%d template=%d"):format(
-            tostring(RoleBindCharDB.enabled), tostring(InCombatLockdown()), tostring(pending), tostring(scheduled),
+            tostring(TiboRoleBindCharDB.enabled), tostring(InCombatLockdown()), tostring(pending), tostring(scheduled),
             applied, #ns.Template()))
-        Print(("overlay: setting=%s %s"):format(tostring(RoleBindCharDB.hud.shown), ns.HUDStatus()))
+        Print(("overlay: setting=%s %s"):format(tostring(TiboRoleBindCharDB.hud.shown), ns.HUDStatus()))
         Print(#errors == 0 and "no internal errors this session." or (#errors .. " internal error(s):"))
         for _, message in ipairs(errors) do
             print("  " .. message)
@@ -581,6 +582,6 @@ SlashCmdList.ROLEBIND = function(msg)
     elseif cmd == "ghub" or cmd == "setup" then
         ExternalSetup()
     else
-        Print("/rolebind opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, check, debug, record")
+        Print("/trb (or /tiborolebind) opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, check, debug, record")
     end
 end

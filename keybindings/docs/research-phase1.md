@@ -1,4 +1,4 @@
-# RoleBind — Fase 1: investigación de API y hechizos
+# TiboRoleBind — Fase 1: investigación de API y hechizos
 
 Fecha: 2026-11-24. Nada de esto se ha probado dentro del juego: son lecturas de código de addons publicados, de la wiki y de Wowhead.
 

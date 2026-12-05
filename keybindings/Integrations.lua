@@ -1,5 +1,5 @@
 -- Hooks into the game's own addon places and into optional addons. Nothing
--- here is needed for RoleBind to work, and no library is embedded: each part
+-- here is needed for TiboRoleBind to work, and no library is embedded: each part
 -- runs only when its target exists.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
@@ -12,7 +12,7 @@ local ICON = "Interface\\Icons\\INV_Misc_Key_03"
 -- Blizzard's UI source for 1.60.1 loads the compartment for Forever and reads
 -- `AddonCompartmentFunc` from the .toc; it calls the function with the addon
 -- name and the mouse button (docs/research-phase8.md, part 7).
-function RoleBind_OnAddonCompartmentClick()
+function TiboRoleBind_OnAddonCompartmentClick()
     ns.ToggleUI()
 end
 
@@ -20,9 +20,9 @@ end
 -- runs. Blizzard's own modules for 1.60.1 use the same file and globals
 -- (docs/research-phase8.md, part 1).
 -- TODO: the `category="ADDONS"` attribute was not seen in a Forever source.
-BINDING_HEADER_ROLEBIND = "RoleBind"
-BINDING_NAME_ROLEBIND_TOGGLE = L["Open or close RoleBind"]
-function RoleBind_ToggleWindow()
+BINDING_HEADER_TIBOROLEBIND = "TiboRoleBind"
+BINDING_NAME_TIBOROLEBIND_TOGGLE = L["Open or close TiboRoleBind"]
+function TiboRoleBind_ToggleWindow()
     ns.ToggleUI()
 end
 
@@ -37,10 +37,10 @@ local function AddSettingsPage()
     local panel = CreateFrame("Frame")
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("RoleBind")
+    title:SetText("TiboRoleBind")
     local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-    text:SetText(L["RoleBind has its own window. Type /rolebind or use the button below."])
+    text:SetText(L["TiboRoleBind has its own window. Type /trb or use the button below."])
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     open:SetSize(180, 24)
     open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
@@ -50,7 +50,7 @@ local function AddSettingsPage()
             ns.ToggleUI()
         end
     end)
-    local category = Settings.RegisterCanvasLayoutCategory(panel, "RoleBind")
+    local category = Settings.RegisterCanvasLayoutCategory(panel, "TiboRoleBind")
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -68,7 +68,7 @@ function ns.SkinIcon(icon)
     end
     if not masqueGroup then
         local masque = LibStub and LibStub("Masque", true)
-        masqueGroup = masque and masque:Group("RoleBind", "Overlay") or false
+        masqueGroup = masque and masque:Group("TiboRoleBind", "Overlay") or false
         if not masqueGroup then
             return
         end
@@ -101,16 +101,16 @@ local function GlowLib()
 end
 
 local START = {
-    pixel = function(glow, frame, color) glow.PixelGlow_Start(frame, color, 8, 0.25, nil, 2, 0, 0, false, "RoleBind") end,
+    pixel = function(glow, frame, color) glow.PixelGlow_Start(frame, color, 8, 0.25, nil, 2, 0, 0, false, "TiboRoleBind") end,
     glow = function(glow, frame, color) glow.ButtonGlow_Start(frame, color, 0.125) end,
     proc = function(glow, frame, color)
-        glow.ProcGlow_Start(frame, { color = color, key = "RoleBind", startAnim = false })
+        glow.ProcGlow_Start(frame, { color = color, key = "TiboRoleBind", startAnim = false })
     end,
 }
 local STOP = {
-    pixel = function(glow, frame) glow.PixelGlow_Stop(frame, "RoleBind") end,
+    pixel = function(glow, frame) glow.PixelGlow_Stop(frame, "TiboRoleBind") end,
     glow = function(glow, frame) glow.ButtonGlow_Stop(frame) end,
-    proc = function(glow, frame) glow.ProcGlow_Stop(frame, "RoleBind") end,
+    proc = function(glow, frame) glow.ProcGlow_Stop(frame, "TiboRoleBind") end,
 }
 
 function Glow.Available()
@@ -145,9 +145,9 @@ local function AddBroker()
     if not broker then
         return
     end
-    broker:NewDataObject("RoleBind", {
+    broker:NewDataObject("TiboRoleBind", {
         type = "launcher",
-        text = "RoleBind",
+        text = "TiboRoleBind",
         icon = ICON,
         OnClick = function(_, mouseClick)
             if mouseClick == "RightButton" then
@@ -157,7 +157,7 @@ local function AddBroker()
             end
         end,
         OnTooltipShow = function(tooltip)
-            tooltip:AddLine("RoleBind", unpack(TiboKit.C_GOLD))
+            tooltip:AddLine("TiboRoleBind", unpack(TiboKit.C_GOLD))
             tooltip:AddLine(L["Left-click: settings"], 1, 1, 1)
             tooltip:AddLine(L["Right-click: overlay on or off"], 1, 1, 1)
         end,

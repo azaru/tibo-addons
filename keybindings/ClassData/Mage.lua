@@ -21,9 +21,9 @@
 -- "Forever's window"); check with the selector and in game. Frostfire Bolt
 -- 401502 is the guides' alternative Fire main spell: not bound.
 
-RoleBindClassData = RoleBindClassData or {}
+TiboRoleBindClassData = TiboRoleBindClassData or {}
 
-RoleBindClassData.MAGE = {
+TiboRoleBindClassData.MAGE = {
     specs = { "Arcane", "Fire", "Frost" },
     spells = {
         SHOOT = { id = 5019 }, -- wand; ID from the wiki's Wowhead link, not opened

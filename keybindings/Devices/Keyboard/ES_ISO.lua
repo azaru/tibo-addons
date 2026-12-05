@@ -8,7 +8,7 @@ ns.KEYBOARDS = ns.KEYBOARDS or {}
 --   wowKey: key name WoW reports. false = unknown: WoW reports the layout
 --           character for these keys and there is no official list, so the
 --           name must be captured in game (calibration, stored in
---           RoleBindDB.calibration[layout][label]).
+--           TiboRoleBindDB.calibration[layout][label]).
 --   width:  key width in units (default 1), for the on-screen diagram.
 ns.KEYBOARDS.ES_ISO = {
     name = "Español (ISO)",

@@ -1,14 +1,14 @@
 ## Interface: 16001
-## Title: RoleBind
+## Title: TiboRoleBind
 ## Notes: Role-based keybinds for every class, applied as override bindings.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\Icons\INV_Misc_Key_03
-## AddonCompartmentFunc: RoleBind_OnAddonCompartmentClick
+## AddonCompartmentFunc: TiboRoleBind_OnAddonCompartmentClick
 ## Dependencies: TiboKit
 ## OptionalDeps: Masque
-## SavedVariables: RoleBindDB
-## SavedVariablesPerCharacter: RoleBindCharDB
+## SavedVariables: TiboRoleBindDB
+## SavedVariablesPerCharacter: TiboRoleBindCharDB
 
 Roles.lua
 Locales/enUS.lua
