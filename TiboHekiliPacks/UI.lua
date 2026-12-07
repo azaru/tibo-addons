@@ -6,7 +6,7 @@
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local Kit, L = TiboKit, ns.L
-local WIDTH, HEIGHT, PAD, HEADER, FOOTER = 640, 480, 14, 52, 28
+local WIDTH, HEIGHT, PAD = 640, 480, 14
 local COLUMN = WIDTH - 2 * PAD - 14 -- the cards' width, clear of the scroll bar
 local INSET, TOP = 14, 42 -- a card's side margin, and where its lines start under its title
 local LONGEST = 260 -- characters of a line shown
@@ -62,22 +62,22 @@ local function Describe(item)
 end
 
 local function Build()
-    frame = Kit.Window("TiboHekiliPacksFrame", WIDTH, HEIGHT)
-    frame:Hide()
-    Kit.Header(frame, L["Hekili priorities"], "Interface\\Icons\\INV_Misc_Book_09", HEADER)
-    -- The close button of the Tibo windows.
-    local close = Kit.FlatButton(frame, 26, "X", function() frame:Hide() end, "danger")
-    close:SetPoint("TOPRIGHT", -14, -14)
+    frame = Kit.Shell("TiboHekiliPacksFrame", {
+        width = WIDTH,
+        height = HEIGHT,
+        title = L["Hekili priorities"],
+        icon = "Interface\\Icons\\INV_Misc_Book_09",
+        status = true,
+    })
+    frame.line, frame.notice = frame.statusLine, frame.statusNotice
     local scroll = Kit.Scroll(frame, 48)
-    scroll:SetPoint("TOPLEFT", PAD, -HEADER - PAD)
-    scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, FOOTER + PAD)
+    scroll:SetPoint("TOPLEFT", PAD, -Kit.HEADER - PAD)
+    scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, Kit.FOOTER + PAD)
     scroll.content:SetWidth(COLUMN)
     frame.scroll = scroll
     frame.empty = Kit.Text(frame, "GameFontHighlight", Kit.C_MUTED)
     frame.empty:SetPoint("CENTER", scroll, "CENTER")
     frame.empty:SetText(L["No priority of this character is managed here."])
-    local _, line, notice = Kit.StatusBar(frame, FOOTER)
-    frame.line, frame.notice = line, notice
     -- Closing it, with Esc too, is having seen the reports.
     frame:SetScript("OnHide", function()
         local _, store = ns.Context()
