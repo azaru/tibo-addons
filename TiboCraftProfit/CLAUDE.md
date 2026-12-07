@@ -96,10 +96,10 @@ the data pipeline and the recording workflow.
 There's no game client here. Syntax-check with `luac -p *.lua`. From `TiboCraftProfit/`, with LuaJIT (both use the
 stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/tools/preview.lua`):
 
-- `luajit tools/golden.lua | diff - tools/golden.txt`: the logic's output (ranking, pricing, details, disenchant
+- `luajit tools/golden.lua | diff -u tools/golden.expected -`: the logic's output (ranking, pricing, details, disenchant
   deals, upgrades, flow, path, shopping lists, item searches) for fixed data, read through the real adapters
   (`../TiboKit/Data` and `Adapters/`; the stubs stand in for the other addons' globals). A change that should leave the logic alone leaves it empty; when the
-  logic changes on purpose, check the diff and write the new output to `tools/golden.txt`.
+  logic changes on purpose, check the diff and write the new output to `tools/golden.expected`.
 - `luajit tools/ui_smoke.lua`: loads TiboKit and TiboCraftProfit, opens every window and tab and runs every widget's
   handlers; exits non-zero on any error, or on a widget made from a game template.
 

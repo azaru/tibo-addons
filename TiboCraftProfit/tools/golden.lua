@@ -1,7 +1,7 @@
 -- Development tool, not part of the addon: prints what TiboCraftProfit's logic makes of fixed, made-up prices and saved data
--- (tools/stubs.lua), so a change that should keep the logic as it is can be checked against tools/golden.txt.
+-- (tools/stubs.lua), so a change that should keep the logic as it is can be checked against tools/golden.expected.
 -- From TiboCraftProfit/, with LuaJIT:
---   luajit tools/golden.lua | diff - tools/golden.txt
+--   luajit tools/golden.lua | diff -u tools/golden.expected -
 -- Only the data and logic files are loaded (no windows): TiboKit's data adapters (TiboKit/Data, which read the
 -- stand-ins of the other addons), then TiboCraftProfit's Data/*.lua, Adapters/*.lua, Core, Path, Record, Known and Flow.
 local S = dofile("tools/stubs.lua")
