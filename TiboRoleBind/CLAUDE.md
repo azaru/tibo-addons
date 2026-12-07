@@ -1,0 +1,51 @@
+# TiboRoleBind
+
+Role-based keybinds for every class, applied as override bindings, with an on-screen overlay (`/trb`,
+`/tiborolebind`). `README.md` is the player's guide (hardware, commands, limits). The repository's rules and map
+are in [../CLAUDE.md](../CLAUDE.md).
+
+## Where things are
+
+`TiboRoleBind.toc` is the load order; each file's header says what it holds. The parts:
+
+- `Roles.lua`: the fixed list of roles. `ClassData/<Class>.lua`: the spells each class fills each role with.
+  `Template.lua`: the default role -> key layout and how saved layouts differ from it.
+- `Devices/Keyboard/*`, `Devices/Mouse/*`: one file per keyboard layout and mouse.
+- `Apply.lua`: resolves roles to actions and owns every override binding. `Core.lua`: events, the out-of-combat
+  queue and `/trb`.
+- `HUD.lua`: the overlay. `Recommendations.lua` and `Adapters/Hekili.lua`: what the rotation helper asks for.
+- `UI/`: the window, one file per tab, on TiboKit's widgets (`UI/Common.lua` wires them).
+- `Locales/<code>.lua`, `Locale.lua`: an English sentence is its own key, so `enUS.lua` only holds the keys that
+  are not sentences (`role.<id>`, `desc.<id>`); the other languages translate every key.
+- `API.lua`: `TiboRoleBind.API.v1`, for other addons. `Check.lua`: `/trb check`. `Record.lua`: `/trb record`.
+- `docs/`: `api.md` (the public API), `manual.es.md`, `test-checklist.es.md` (what to try in game),
+  `research-phase*.md` (the sources behind the class tables and the game calls, with how sure each is),
+  `preview/` (the README's images, made by `tools/preview.lua`).
+
+## Rules of this addon
+
+- Nothing changes in combat: the game forbids it. Changes are queued and applied when combat ends.
+- Override bindings only, owned by one frame, so turning the addon off gives the player's own binds back
+  untouched. Never write the player's real keybinds.
+- Hekili Forever is read only in `Adapters/Hekili.lua`; Masque only in `Integrations.lua`. Both are optional.
+- A new text goes into `esES.lua`, `frFR.lua` and `deDE.lua` with the same `%s`/`%d` placeholders (the tests fail
+  when French or German lacks a Spanish key); a new spell into `ClassData/` with its numeric ID.
+- `API.v1` functions keep their meaning; a breaking change goes into a `v2`. Update `docs/api.md` with it.
+- What a game call answers is settled with `/trb check`, not from memory: add the call there, and mark in a
+  comment whether it was seen in game.
+- `wow-fight-review` (in this repository) reads `ClassData`'s `first = ...` and `Record.lua`'s rows: change it
+  with them.
+- Player-facing changes go into `CHANGELOG.md`.
+
+## Checks
+
+From `TiboRoleBind/` (the tools' headers call it "the project root"; details in
+[../docs/checking.md](../docs/checking.md)):
+
+```bash
+luajit tools/test.lua
+```
+
+Runs `tools/test_cases.lua` for every class in every language; add a case there for a behaviour change.
+`tools/preview.lua` is also the game mock of every other addon's tools: after changing it, run their checks too.
+`tools/build.sh` writes the release zip to `dist/` (ignored) from the files the `.toc` lists.

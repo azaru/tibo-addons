@@ -1,0 +1,71 @@
+# Tibo addons
+
+World of Warcraft addons for the **WoW Forever** client (`## Interface: 16001`, a Classic-era client), all in one
+repository, plus a local viewer of combat logs. Lua 5.1 as the game runs it; there is no game client to run here.
+
+## Map
+
+| Folder | What it is | Slash | Its own notes |
+|---|---|---|---|
+| `TiboKit/` | The shared look, widgets and data adapters. Every other addon depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
+| `TiboCraftProfit/` | Ranks profession crafts by profit from Auctionator prices | `/tcp` | [TiboCraftProfit/CLAUDE.md](TiboCraftProfit/CLAUDE.md) |
+| `TiboGearRoute/` | Plans a character's gear with as few swaps as possible | `/tgr` | [TiboGearRoute/CLAUDE.md](TiboGearRoute/CLAUDE.md) |
+| `TiboRoleBind/` | Role-based keybinds for every class, and an on-screen overlay | `/trb` | [TiboRoleBind/CLAUDE.md](TiboRoleBind/CLAUDE.md) |
+| `TiboHekiliPacks/` | Keeps personal Hekili priorities rebuilt on Hekili's built-in ones | `/tibo hekili` | [TiboHekiliPacks/CLAUDE.md](TiboHekiliPacks/CLAUDE.md) |
+| `wow-fight-review/` | Node web viewer of PvP fights from the game's combat logs (not an addon) | | its `README.md` |
+| `tools/` | `check.sh`: every offline check in one command. `migrate-saved-variables.sh`: saved variables from the addons' old names to the new ones | | each script's header |
+| `.git-old/` | The histories of the two repositories merged into this one (ignored) | | |
+
+What spans more than one folder is in `docs/`:
+
+- [docs/architecture.md](docs/architecture.md): who depends on whom, the one file that reads each outside addon, saved
+  variables, old names.
+- [docs/checking.md](docs/checking.md): every offline check, where to run it from, and which checks a change in one
+  folder owes to the others.
+- [docs/game.md](docs/game.md): where the game is on this machine and how the addons get into it.
+- [docs/style-ui.md](docs/style-ui.md): what the kit's colours mean and which widget to use, before touching a
+  window.
+- [docs/style-code.md](docs/style-code.md): how the Lua, its comments and the player's texts are written.
+
+## Who does the work
+
+The session on Fable orchestrates: it reads, decides the approach, splits the work and checks the result. It does
+not write the change itself: it launches subagents on Opus (`model: "opus"`) to execute, each with a brief that
+names the files, the rule or doc that applies and the checks to run, and it runs those checks again on what comes
+back before saying it is done. Two subagents never write the same files at once.
+
+Research goes to Opus subagents too whenever it can: reading across several files, finding how something is done
+in each addon, checking another addon's installed code or an outside source. The brief says what to find and what
+is already known; the session keeps the conclusion and checks the facts it will build on.
+
+## Finding things
+
+- An addon's `.toc` is its load order and its list of files. Every Lua file starts with a comment that says what it
+  holds and the shape of its data: read the header before the code, and keep it true when the file changes.
+- Player-facing documentation is each addon's `README.md`. `CLAUDE.md` files and `docs/` are for whoever changes
+  the code; don't repeat one in the other.
+
+## Rules for every addon
+
+- TiboKit never names an addon that uses it. A widget or adapter two addons need goes into the kit; what only one
+  needs stays in that addon.
+- Another addon's globals are read in one file per addon read (an adapter or provider, listed in
+  [docs/architecture.md](docs/architecture.md)), and every one but the `## Dependencies` of the `.toc` is optional:
+  the addon must load and work without it, with fewer features.
+- Each file of an addon other than the kit starts `local <name>, ns = ...` and shares through `ns`. Globals are only what the game needs by name
+  (saved variables, slash commands, named frames, a public API) and carry the addon's name.
+- Check that a game function exists before calling it, or `pcall` it. What was only read in documentation and not
+  seen in the game is marked so in a comment (`TODO`, "Not tested in game"); what was seen says so ("Seen in game").
+- Comments are short and say why, or the data's shape. No comment that repeats the code.
+
+## Checking a change
+
+Nothing here shows how a window looks or proves a game call works: say what needs an in-game check. What can run
+offline runs with `tools/check.sh` (every check, about 25 seconds; `tools/check.sh <folder>` for one folder's):
+run it whole after a change to TiboKit or to the shared mock, and read its skips as not checked. What each check
+is, and what it cannot show, is in [docs/checking.md](docs/checking.md).
+
+## Commits
+
+One subject line, prefixed with the addon when the change is in one (`TiboKit: open a drop-down list at its
+window's scale`), no prefix when it spans several.

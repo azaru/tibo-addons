@@ -96,7 +96,7 @@ the data pipeline and the recording workflow.
 
 ## Checking changes
 
-There's no game client here. Syntax-check with `luac -p *.lua`. From `TiboCraftProfit/`, with LuaJIT (both use the
+There's no game client here. Syntax-check with `luajit -bl <file> > /dev/null` (`luac` isn't installed). From `TiboCraftProfit/`, with LuaJIT (both use the
 stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/tools/preview.lua`):
 
 - `luajit tools/golden.lua | diff -u tools/golden.expected -`: the logic's output (ranking, pricing, details, disenchant
@@ -110,7 +110,8 @@ Neither shows how anything looks: anything in the UI needs an in-game check, so 
 
 ## Releases
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which packages the addon with the
-BigWigs packager (`.pkgmeta`) and uploads it to CurseForge and GitHub Releases. Tags containing
-`beta` or `alpha` are uploaded with that release type. `@project-version@` in the .toc is filled
-in from the tag. Issues are tracked at github.com/ExcEssIv3/profit.
+`.github/workflows/release.yml` and `.pkgmeta` are from when this addon was its own repository
+(github.com/ExcEssIv3/profit): on a `v*` tag the workflow packaged it with the BigWigs packager and uploaded it to
+CurseForge and GitHub Releases (`beta` or `alpha` in the tag set the release type; `@project-version@` in the .toc
+came from the tag). In this repository the workflow sits in a subfolder, where GitHub doesn't run it, and there is
+no remote: a release from here needs that set up again first.
