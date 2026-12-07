@@ -218,6 +218,8 @@ for _, id in ipairs(IDS) do
         "auction=" .. Show({ price, age }))
 end
 P("item string", ns.Sources.ItemString(1402, 12722))
+-- (1207 is not loaded yet: the first run loads it)
+Of(ns, "crafted, before the game loads 1207", ns.db, { 1205, 1206, 1207 })
 
 Run(ns, "run: defaults (Arms)")
 local defaults = Copy(ns.db)
@@ -232,9 +234,10 @@ P(Show(ids), priced, last, Show(counts))
 for _, id in ipairs({ 1401, 1402, 1404, 1001 }) do P("variants", id, Show(BySuffix(ns.Sources.AuctionVariants(id)))) end
 Of(ns, "everything", everything)
 
-local CRAFTED = { 1201, 1202, 1203, 1204 }
+local CRAFTED = { 1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208 }
 for _, c in ipairs({ { "known" }, { "known", false }, { "known", true, 5 }, { "mine" }, { "anyone" } }) do
     local db = Copy(defaults)
+    db.professions.Alt = { [165] = 300 } -- (could learn 1208's recipe, which nobody knows; it binds when picked up)
     db.craftBy, db.craftLearnable, db.craftSkillAhead = c[1], c[2] ~= false, c[3] or 0
     Of(ns, ("crafted by %s, learnable %s, ahead %d"):format(c[1], tostring(db.craftLearnable), db.craftSkillAhead), db, CRAFTED)
 end
@@ -378,5 +381,44 @@ ns.db.auction = true
 Addons(ns, "Forever Leveling BiS and Dungeon Journal only")
 Run(ns, "run: BiS and Dungeon Journal only, auction house on")
 Keys(ns.db, "BiS and Dungeon Journal only")
+
+---------------------------------------------------------------- recipes to learn: whether they can be had
+
+-- Tester could learn every blacksmithing and leatherworking recipe nobody
+-- knows: 1203's a trainer teaches; 1204's 3004 only drops, and its second
+-- recipe 3009 a vendor of Tester's faction sells; 1205's only the other
+-- faction's vendor sells; 1208's was seen at the auction house a day ago.
+-- 1205 and 1208 bind when picked up: Tester's skill is the one that counts.
+-- A fresh session whose run has the auction house off as a gear source, and
+-- "only my last scan" on: the run still finds the last scan's day.
+Fake.All()
+Fake.addons.QuestieDB, Fake.addons.Auctionator = { "4.2.1" }, { "11.0.5" }
+Fake.Unload()
+ns = Load(nil)
+ns.db.auctionLastScan = true
+ns.Core.Refresh()
+Pump()
+Errors()
+local function Patterns(title, changes)
+    local db = Copy(ns.db)
+    db.auctionLastScan = false
+    db.professions = { Tester = { [164] = 300, [165] = 300 } }
+    for k, v in pairs(changes or {}) do db[k] = v end
+    Of(ns, "patterns, " .. title, db, { 1203, 1204, 1205, 1208 })
+end
+Patterns("this SkillUp lacks RecipeSources")
+Fake.SkillUp(true)
+Fake.skillUpLoading = true
+Patterns("RecipeSources still loading")
+Fake.skillUpLoading = false
+Patterns("RecipeSources loaded")
+Patterns("switch off", { craftObtainable = false })
+Patterns("seen today only", { auctionMaxAge = 0 })
+Patterns("whatever the gear price caps", { auctionMaxPrice = 1, auctionPerLevel = 0.5 })
+Patterns("last scan only (seen a day before it)", { auctionLastScan = true })
+Auctionator.Database.db["4008"].age = 0
+Patterns("last scan only (seen that day)", { auctionLastScan = true })
+Auctionator, Fake.addons.Auctionator = nil, nil
+Patterns("Auctionator absent")
 
 io.write(table.concat(out, "\n"), "\n")

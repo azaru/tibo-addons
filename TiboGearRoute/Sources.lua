@@ -6,7 +6,8 @@ local addonName, ns = ...
 --     ns.QuestSource, ns.VendorSource (Data/QuestieDB.lua);
 --   * boss loot and dungeon quest rewards: ns.DungeonSource
 --     (Data/DungeonJournal.lua);
---   * crafted gear: TiboKit.Data.Crafting;
+--   * crafted gear, and where its recipes' patterns come from:
+--     TiboKit.Data.Crafting;
 --   * what the auction house scans saw: TiboKit.Data.Prices.
 -- Each is used if it is there (Sources.Addons says which are).
 -- Nothing is copied into this addon. Which kinds count, and from what level,
@@ -36,10 +37,16 @@ local ADDONS = {
         gives = "dungeon loot, dungeon quests and the list of dungeons", without = "no dungeon loot is planned" },
     { key = "skillup", surface = Crafting,
         gives = "crafted gear and profession quests", without = "no crafted gear is planned" },
-    -- (only wanted while the auction house is a source or its prices show)
+    -- (only wanted while the auction house is a source, its prices show, or
+    -- recipes to learn count patterns seen there)
     { key = "auctionator", surface = Prices,
-        gives = "the prices its scans saw at the auction house", without = "nothing is planned from the auction house",
-        wanted = function() return ns.db and (ns.db.auction or ns.db.auctionHint) or false end },
+        gives = "the prices its scans saw at the auction house",
+        without = "nothing is planned from the auction house and no pattern counts as sold there",
+        wanted = function()
+            local db = ns.db
+            return db and (db.auction or db.auctionHint
+                or (db.crafting and db.craftBy == "known" and db.craftLearnable and db.craftObtainable)) or false
+        end },
 }
 
 local function Status(a)
@@ -94,8 +101,10 @@ local TRASH = DungeonSource.TRASH -- (a dungeon's ordinary enemies, as a boss)
 
 ---------------------------------------------------------------- crafting
 
--- Crafted items: item ID -> { { recipe, skillLine, skill } }; nil until
--- the crafting addon has loaded its data (without the addon: {}).
+-- Crafted items: item ID -> { { recipe, skillLine, skill, source, recipeItem } };
+-- nil until the crafting addon has loaded its data (without the addon: {}).
+-- source: where the recipe is learned ("trainer" or "item"); recipeItem: the
+-- item ID of its pattern, with "item".
 local crafted
 local function Crafted()
     if crafted then return crafted end
@@ -115,7 +124,8 @@ local function Crafted()
         if id then
             local need = Crafting.RecipeRequirement(recipe)
             crafted[id] = crafted[id] or {}
-            table.insert(crafted[id], { recipe = recipe, skillLine = details.skillLineID, skill = need and need.skill })
+            table.insert(crafted[id], { recipe = recipe, skillLine = details.skillLineID, skill = need and need.skill,
+                source = need and need.source, recipeItem = need and need.recipeItem })
         end
     end
     return crafted
@@ -135,12 +145,26 @@ local function MyProfessions()
     return mine
 end
 
+-- Whether character key `key` (the crafting addon's) is this character's.
+-- The crafting surface doesn't give this character's key, so it is matched
+-- by name: what comes before the first "-" is "Name" or "Name Surname"
+-- (SkillUp Forever's keys, ForeverCore's Core/Character.lua). One
+-- character's saved data holds both shapes, so the surname isn't asked of
+-- UnitName. A character of the same name on another realm or server, or
+-- with another surname, matches too. Not tested in game.
+local function IsMe(key)
+    local name = UnitName("player")
+    local who = key:match("^[^-]+")
+    if not (name and who) then return false end
+    return who == name or who:sub(1, #name + 1) == name .. " "
+end
+
 -- The first of the account's characters that knows recipe `recipe` now (its
 -- key as the crafting addon records it, when that character opens its
--- profession), or nil.
-local function KnownBy(recipe)
+-- profession), or nil. `onlyMe`: this character or nil.
+local function KnownBy(recipe, onlyMe)
     for _, key in ipairs(Crafting.Characters() or {}) do
-        if Crafting.Knows(key, recipe) then return key end
+        if (not onlyMe or IsMe(key)) and Crafting.Knows(key, recipe) then return key end
     end
 end
 
@@ -160,11 +184,14 @@ end
 
 -- The first character (db.professions) with the profession of crafted entry
 -- `c` whose skill is high enough to learn its recipe, or within
--- db.craftSkillAhead points of it; nil when none is.
-local function LearnableBy(c, db)
+-- db.craftSkillAhead points of it; nil when none is. `onlyMe`: this
+-- character or nil.
+local function LearnableBy(c, db, onlyMe)
     if not c.skill then return nil end
+    local me = onlyMe and UnitName("player")
     for name, skills in pairs(type(db.professions) == "table" and db.professions or {}) do
-        if skills[c.skillLine] and skills[c.skillLine] + db.craftSkillAhead >= c.skill then return name end
+        if (not me or name == me) and skills[c.skillLine]
+            and skills[c.skillLine] + db.craftSkillAhead >= c.skill then return name end
     end
 end
 
@@ -260,12 +287,18 @@ end
 -- of the player's last scan (Sources.AuctionIds finds it; nil before).
 local lastScan
 
--- Whether a sighting (`price`, `age`) passes settings `db`: how old (the
--- last scan's day only, or a number of days) and how dear (gold; 0: any price).
-local function Passes(price, age, db)
-    if db.auctionMaxPrice > 0 and price > db.auctionMaxPrice * 10000 then return false end
+-- Whether a sighting `age` days old is recent enough for settings `db`: the
+-- last scan's day only, or a number of days.
+local function Recent(age, db)
     if db.auctionLastScan then return age == lastScan end
     return age <= db.auctionMaxAge
+end
+
+-- Whether a sighting (`price`, `age`) passes settings `db`: how old (Recent)
+-- and how dear (gold; 0: any price).
+local function Passes(price, age, db)
+    if db.auctionMaxPrice > 0 and price > db.auctionMaxPrice * 10000 then return false end
+    return Recent(age, db)
 end
 
 -- Sources.Auction, if it passes settings `db`.
@@ -325,6 +358,50 @@ function Sources.AuctionIds(ids, db, tick)
         if Auctioned(id, db) then out[#out + 1] = id end
     end
     return out, #seen, newest, counts
+end
+
+---------------------------------------------------------------- recipes to learn
+
+-- Where a recipe's pattern comes from, as far as it matters here: recipe ->
+-- { item (its item ID), vendor (true: a vendor this character's faction can
+-- use sells it) }, or false when the crafting addon has no answer. Read once
+-- a session; not kept while the crafting addon is still reading it (it starts
+-- on the first ask): the next run asks again.
+local patterns = {}
+
+-- (the crafting addon's RecipeSources: an older version lacks it. Not tested in game)
+local function Pattern(recipe)
+    if patterns[recipe] ~= nil then return patterns[recipe] or nil end
+    if not Crafting.Supports("RecipeSources") then return nil end
+    local ok, where, why = pcall(Crafting.RecipeSources, recipe)
+    if not ok or why == "loading" then return nil end
+    local p = false
+    if type(where) == "table" then
+        p = { item = where.itemID, vendor = false }
+        for _, v in ipairs(type(where.vendors) == "table" and where.vendors or {}) do
+            if v.usable ~= false then p.vendor = true end
+        end
+    end
+    patterns[recipe] = p
+    return p or nil
+end
+
+-- Whether pattern item `item` was seen at the auction house as recently as
+-- settings `db` ask, at any price.
+local function Seen(item, db)
+    if not item then return false end
+    local price, age = Sources.Auction(item)
+    return price ~= nil and Recent(age, db)
+end
+
+-- Whether crafted entry `c`'s recipe can be had now (always, with
+-- db.craftObtainable off): a trainer teaches it, a vendor this character's
+-- faction can use sells its pattern, or the auction house had the pattern.
+-- Patterns that only drop or come from quests don't count.
+local function Obtainable(c, db)
+    if not db.craftObtainable or c.source == "trainer" or Seen(c.recipeItem, db) then return true end
+    local p = Pattern(c.recipe)
+    return p and (p.vendor or (p.item ~= c.recipeItem and Seen(p.item, db))) or false
 end
 
 ---------------------------------------------------------------- bags and bank
@@ -399,7 +476,8 @@ local function Raw(id, player)
         list[#list + 1] = { type = "dungeon", dungeon = s.dungeon, boss = s.boss, from = s.from, bossLevel = s.bossLevel }
     end
     for _, c in ipairs((Crafted() or {})[id] or {}) do
-        list[#list + 1] = { type = "craft", recipe = c.recipe, skillLine = c.skillLine, skill = c.skill }
+        list[#list + 1] = { type = "craft", recipe = c.recipe, skillLine = c.skillLine, skill = c.skill,
+            source = c.source, recipeItem = c.recipeItem }
     end
     local seen = {}
     for _, quest in ipairs(QuestSource.Rewarding(id) or {}) do
@@ -427,7 +505,7 @@ end
 
 -- Forgets what was read (for /tgr reset).
 function Sources.Forget()
-    raw, vendorOf = {}, {}
+    raw, vendorOf, patterns = {}, {}, {}
 end
 
 -- The ways `player` ({ faction = "A"|"H", raceMask, classMask }) can still get
@@ -437,7 +515,10 @@ end
 -- (auction: price in copper, age in days; an item seen with random suffixes
 -- has a source per suffix instead, each with `suffix`: another item for its
 -- score, which is the caller's to work out).
--- Also returns true when a vendor's answer waits for the game to load the item.
+-- A crafted item that binds when picked up is only this character's craft.
+-- A recipe to learn counts only if it can be had now (Obtainable).
+-- Also returns true when a vendor's or a craft's answer waits for the game to
+-- load the item.
 function Sources.Of(id, reqLevel, player, db)
     local out, loading, off = {}, false, db.dungeonsOff
     local crafted, mine = false, nil
@@ -449,17 +530,30 @@ function Sources.Of(id, reqLevel, player, db)
             end
         elseif r.type == "craft" then
             if db.crafting and not crafted then
+                -- (an item that binds when picked up is only worn by its crafter and
+                -- is never at the auction house: only this character's craft counts.
+                -- Also while the game hasn't loaded it (bind nil). Not tested in game)
+                local bind = db.craftBy ~= "mine" and select(14, Info(id))
+                local onlyMe = bind == 1 or bind == nil
                 local by, learn
                 if db.craftBy == "known" then
-                    by = KnownBy(r.recipe)
+                    by = KnownBy(r.recipe, onlyMe)
                     if not by and db.craftLearnable then
-                        by = LearnableBy(r, db)
+                        by = LearnableBy(r, db, onlyMe)
+                        if by and not Obtainable(r, db) then by = nil end
                         learn = by ~= nil
                     end
-                elseif db.craftBy == "mine" then
+                elseif db.craftBy == "mine" or onlyMe then
                     mine = mine or MyProfessions()
                 end
-                if (db.craftBy == "known" and by) or (mine and mine[r.skillLine]) or db.craftBy == "anyone" then
+                if bind == nil and not ((db.craftBy == "known" and by) or (mine and mine[r.skillLine]))
+                    and (db.craftBy == "anyone" or KnownBy(r.recipe)
+                        or (db.craftLearnable and LearnableBy(r, db) and Obtainable(r, db))) then
+                    -- (another character makes it, unless it binds when picked up: ask again once it has loaded)
+                    loading = true
+                end
+                if (db.craftBy == "known" and by) or (mine and mine[r.skillLine])
+                    or (db.craftBy == "anyone" and not onlyMe) then
                     crafted = true
                     out[#out + 1] = { type = "craft", level = reqLevel, recipe = r.recipe, skill = r.skill, by = by,
                         learn = learn, -- (the recipe isn't known yet: its skill is there to learn it)
@@ -489,7 +583,9 @@ function Sources.Of(id, reqLevel, player, db)
             kind, npc = known[1], known[2]
         end
         -- (an item the game hasn't loaded: its kind may still change)
-        loading = unsure and not (db.vendorReputation == db.vendorOrdinary and db.vendorOrdinary == db.vendorLimited) or false
+        loading = loading
+            or (unsure and not (db.vendorReputation == db.vendorOrdinary and db.vendorOrdinary == db.vendorLimited))
+            or false
         if kind and db[VENDOR_SETTING[kind]] then
             local zone = VendorSource.Zone(npc)
             out[#out + 1] = { type = "vendor", level = reqLevel, name = VendorSource.Name(npc), kind = kind,

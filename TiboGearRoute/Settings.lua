@@ -287,9 +287,11 @@ local function Build()
     }, craft)
     local known = { indent = 2, needs = function() return ns.db.crafting and ns.db.craftBy == "known" end }
     Switch("craftLearnable", "and recipes they can learn", "Also recipes none of your characters knows yet, when one has the skill to learn it. Each character's skill is noted when you play it.", known)
+    local learnable = { indent = 2, needs = function() return ns.db.crafting and ns.db.craftBy == "known" and ns.db.craftLearnable end }
     Stepper("craftSkillAhead", "or are %d skill points short of", "at the skill they have now",
         "Recipes to learn count too when a character is this many skill points short of them: gear you could make after a little skilling up.", 0, 75, 5,
-        { indent = 2, needs = function() return ns.db.crafting and ns.db.craftBy == "known" and ns.db.craftLearnable end })
+        learnable)
+    Switch("craftObtainable", "only patterns you can get now", "A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction house settings ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever.", learnable)
 
     Section("vendors", "Vendors")
     Switch("vendors", "Vendor gear", "Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone.")

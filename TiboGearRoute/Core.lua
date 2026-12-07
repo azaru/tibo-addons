@@ -41,6 +41,7 @@ Core.DEFAULTS = {
     craftBy = "known",    -- ...made by: "known" (recipes any of your characters knows now),
                           -- "mine" (this character's professions, at any skill) or "anyone"
     craftLearnable = true, -- with "known": also recipes a character's skill is already high enough to learn
+    craftObtainable = true, -- ...only those a trainer teaches, or whose pattern a vendor or the auction house has
     tolerance = 15,       -- hold an item while the best you can get is within this % of it
     weaponTolerance = 15, -- ...the same, for weapons, shields and off-hand items
     minLast = 3,          -- skip an item that a better one would replace within this many levels
@@ -253,15 +254,21 @@ end
 -- player's scans (the scan cache never holds them). The items come from
 -- the item catalog's list of item IDs; without it only items with another
 -- source are looked up. What it added stays for the session; Sources.Of filters it.
+-- With the auction house off as a source it still finds the last scan's day
+-- when "only my last scan" applies to recipe patterns (Sources.Of).
 local function ScanAuction()
     Core.auction = nil
-    if not (ns.db.auction and ns.Sources.Has("auctionator")) then return end
+    local db = ns.db
+    local patterns = db.auctionLastScan and db.crafting and db.craftBy == "known" and db.craftLearnable
+        and db.craftObtainable
+    if not ((db.auction or patterns) and ns.Sources.Has("auctionator")) then return end
     local all = ns.Catalog.Ids()
     if not all then
         all = {}
         for i, item in ipairs(items) do all[i] = item.id end
     end
-    local ids, priced, lastScan, suffixes = ns.Sources.AuctionIds(all, ns.db, Breathe)
+    local ids, priced, lastScan, suffixes = ns.Sources.AuctionIds(all, db, Breathe)
+    if not db.auction then return end
     local added, sample = 0, {}
     for _, id in ipairs(ids) do
         if not itemById[id] then
@@ -399,7 +406,7 @@ local pending = {} -- item ID -> true: still loading
 local tries = {}   -- item ID -> times it arrived and still couldn't be scored
 local gaveUp = {}  -- item ID -> true: set aside this session; scored if it loads after all (ItemEvent)
 local arrived = {} -- item ID -> true: was loading, and the game now has it
-local asked = {}   -- item ID -> true: its data was asked for once, to tell its vendor's kind (Build)
+local asked = {}   -- item ID -> true: its data was asked for once, to tell its vendor's kind or binding (Build)
 
 -- Whether line `n` can wear item `id` now or at a higher level: true, false,
 -- or nil when the BiS addon can't tell yet. (It answers nil without
@@ -717,8 +724,9 @@ local function Build(line, level, maxLevel, quests)
         -- (a quality the game hasn't told yet passes)
         if (entry or offEntry) and not veto[item.id] and (select(3, Info(item.id)) or 0) <= db.maxQuality then
             local sources, loading = ns.Sources.Of(item.id, ReqLevel(item.id), player, db)
-            -- (its vendor's kind isn't known until the game has the item: the
-            -- job's batches build the route again when it arrives; asked once)
+            -- (its vendor's kind, or whether a craft binds when picked up, isn't
+            -- known until the game has the item: the job's batches build the
+            -- route again when it arrives; asked once)
             if loading and not asked[item.id] and not missing[item.id] then
                 asked[item.id], pending[item.id] = true, true
                 if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item.id) end
@@ -891,8 +899,9 @@ local function Work()
         if not next(pending) then break end
         while next(pending) and not next(arrived) and GetTime() - quiet < QUIET do coroutine.yield() end
         if not next(arrived) then
-            -- (one only waited for to tell its vendor's kind is remembered as
-            -- missing, so that later sessions don't wait for it again)
+            -- (one only waited for to tell its vendor's kind or binding is
+            -- remembered as missing, so that later sessions don't wait for it
+            -- again)
             for id in pairs(pending) do
                 pending[id] = nil
                 if asked[id] then Missing()[id] = true else gaveUp[id] = true end

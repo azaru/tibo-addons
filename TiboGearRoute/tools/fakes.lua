@@ -64,6 +64,10 @@ local ITEMS = {
     [1202] = { "Linen Robe", 1, 10, "INVTYPE_ROBE", 4, 1, 2 },
     [1203] = { "Runed Copper Bracers", 2, 18, "INVTYPE_WRIST", 4, 3, 2 },
     [1204] = { "Bronze Greaves", 2, 26, "INVTYPE_FEET", 4, 3, 2 },
+    [1205] = { "Skulker's Shoes", 2, 20, "INVTYPE_FEET", 4, 2, 1 },
+    [1206] = { "Bound Copper Bracers", 2, 18, "INVTYPE_WRIST", 4, 3, 1 },
+    [1207] = { "Late Bronze Belt", 2, 20, "INVTYPE_WAIST", 4, 3, 2 },
+    [1208] = { "Bound Leather Belt", 2, 16, "INVTYPE_WAIST", 4, 2, 1 },
     -- vendors (QuestieDB)
     [1301] = { "Footman Boots", 1, 15, "INVTYPE_FEET", 4, 3, 0 },
     [1302] = { "Fine Gloves", 2, 19, "INVTYPE_HAND", 4, 3, 2 },
@@ -90,7 +94,7 @@ local SUFFIXES = { [12722] = { 7, "of the Bear" }, [12691] = { 4, "of the Owl" }
 
 -- Items the game hasn't loaded: GetItemInfo answers nothing until it has
 -- (RequestLoadItemDataByID loads them a second later). `never`: never loads.
-local unloaded = { [1306] = true }
+local unloaded = { [1306] = true, [1207] = true }
 local never = { [1601] = true }
 local loads = {} -- { at, id }
 Fake.loaded = function(id) return not unloaded[id] and not never[id] end
@@ -281,13 +285,30 @@ end
 
 ---------------------------------------------------------------- SkillUp Forever
 
--- recipe -> { skill line, output item, required skill }
+-- recipe -> { skill line, output item, required skill, pattern item (nil: a trainer teaches it) }
+-- (1205, 1206 and 1208 bind when picked up; 1207 doesn't, and the game loads it late;
+-- 3009 is a second recipe for 1204, listed after 3004)
 local RECIPES = { [3001] = { 164, 1201, 35 }, [3002] = { 197, 1202, 70 }, [3003] = { 164, 1203, 125 },
-    [3004] = { 164, 1204, 160 } }
-local KNOWS = { ["Tester-Realm"] = { [3001] = true }, ["Alt-Realm"] = { [3002] = true } }
+    [3004] = { 164, 1204, 160, 4004 }, [3005] = { 165, 1205, 90, 4005 }, [3006] = { 164, 1206, 100 },
+    [3007] = { 164, 1207, 150 }, [3008] = { 165, 1208, 80, 4008 }, [3009] = { 164, 1204, 200, 4009 } }
+local KNOWS = { ["Tester-Realm"] = { [3001] = true }, ["Tester Surname-6950"] = { [3006] = true },
+    ["Alt-Realm"] = { [3002] = true, [3005] = true, [3007] = true } }
+-- recipe -> where its pattern comes from (RecipeSources): 3004's only drops,
+-- 3005's only the other faction's vendor sells, 3008's is a world drop (and
+-- at the auction house: PRICES), 3009's a vendor of the player's faction sells.
+local PATTERNS = {
+    [3004] = { itemID = 4004, vendors = {}, quests = {}, world = false,
+        drops = { { npcID = 901, name = "Defias Smith", zone = "Westfall", usable = true, chance = 2 } } },
+    [3005] = { itemID = 4005, quests = {}, drops = {}, world = false,
+        vendors = { { npcID = 806, name = "Horde Smith", zone = "Westfall", usable = false } } },
+    [3008] = { itemID = 4008, vendors = {}, quests = {}, drops = {}, world = true },
+    [3009] = { itemID = 4009, quests = {}, drops = {}, world = false,
+        vendors = { { npcID = 801, name = "Smith Argus", zone = "Elwynn Forest", usable = true } } },
+}
 Fake.skillUpLoading = false
 
-function Fake.SkillUp()
+-- `sources`: a SkillUp recent enough to have RecipeSources.
+function Fake.SkillUp(sources)
     local api = { version = 1, minor = 16 }
     function api.Recipes()
         if Fake.skillUpLoading then return nil, "loading" end
@@ -302,12 +323,20 @@ function Fake.SkillUp()
     end
     function api.RecipeRequirement(id)
         local r = RECIPES[id]
+        if r and r[4] then return { skill = r[3], source = "item", recipeItem = r[4] } end
         return r and { skill = r[3], source = "trainer", trainerFee = 100 } or nil, "none"
+    end
+    if sources then
+        function api.RecipeSources(id)
+            if Fake.skillUpLoading then return nil, "loading" end
+            if PATTERNS[id] then return PATTERNS[id] end
+            return nil, "none"
+        end
     end
     function api.Professions()
         return { { skillLineID = 164, name = "Blacksmithing", rank = 120, reagents = {} } }
     end
-    function api.Characters() return { "Alt-Realm", "Tester-Realm" } end
+    function api.Characters() return { "Alt-Realm", "Tester-Realm", "Tester Surname-6950" } end
     function api.Knows(key, id) return KNOWS[key] and KNOWS[key][id] == true or false end
     SkillUpForever = { API = api }
 end
@@ -319,6 +348,7 @@ local PRICES = {
     ["1401"] = { 24000, 0 }, ["1402"] = { 9000, 1 }, ["gr:1402:7"] = { 15000, 1 }, ["gr:1402:4"] = { 9000, 3 },
     ["gr:1402:99"] = { 100, 0 }, ["1001"] = { 52000, 2 }, ["1404"] = { 3000 }, ["1302"] = { 90000, 0 },
     ["1103"] = { 12000, 9 },
+    ["4008"] = { 250000, 1 }, -- (a recipe's pattern: no gear)
 }
 
 function Fake.Auctionator()
@@ -360,7 +390,7 @@ local SCORE = {
     [1001] = 9.5, [1002] = 9.7, [1003] = 18.5, [1004] = 11.25, [1005] = 7.5, [1006] = 4.75, [1007] = 14,
     [1008] = 6, [1009] = 6.6,
     [1101] = 16.5, [1102] = 6.25, [1103] = 3.5, [1104] = 10.5, [1105] = 30, [1106] = 3.25, [1107] = 8.8,
-    [1201] = 4.5, [1202] = 3.75, [1203] = 5.25, [1204] = 8.25,
+    [1201] = 4.5, [1202] = 3.75, [1203] = 5.25, [1204] = 8.25, [1207] = 3,
     [1301] = 4.25, [1302] = 6.75, [1303] = 5.5, [1304] = 6.5, [1305] = 7.25, [1306] = 5.75,
     [1401] = 9.25, [1402] = 7.75, [1404] = 5.4,
     [1502] = 4.4, [1503] = 6.9, [1601] = 5,
@@ -457,7 +487,7 @@ end
 
 -- Puts the items that load back as they were before the first run.
 function Fake.Unload()
-    unloaded = { [1306] = true }
+    unloaded = { [1306] = true, [1207] = true }
     scoreLoading = { [1009] = true }
     loads = {}
 end

@@ -6,8 +6,8 @@ skillup ok 1.16.0 false has=true
 auctionator ok 11.0.5 false has=true
 == Sources: lists
 dungeons {[1]={from=10,level="10-14",name="Old Mine"},[2]={from=15,level="15-25",name="Wailing Caverns"},[3]={from=17,level="17-26",name="The Deadmines"},[4]={from=52,level="52-60",name="Blackrock Depths"}}
-ready true counts {crafted=4,dungeonQuests=2,loot=6}
-extra ids {[1101]=true,[1102]=true,[1103]=true,[1104]=true,[1105]=true,[1106]=true,[1107]=true,[1201]=true,[1202]=true,[1203]=true,[1204]=true}
+ready true counts {crafted=8,dungeonQuests=2,loot=6}
+extra ids {[1101]=true,[1102]=true,[1103]=true,[1104]=true,[1105]=true,[1106]=true,[1107]=true,[1201]=true,[1202]=true,[1203]=true,[1204]=true,[1205]=true,[1206]=true,[1207]=true,[1208]=true}
 1001 any=true vendor={} auction={[1]=52000,[2]=2}
 1002 any=true vendor={} auction={}
 1003 any=true vendor={} auction={}
@@ -28,6 +28,10 @@ extra ids {[1101]=true,[1102]=true,[1103]=true,[1104]=true,[1105]=true,[1106]=tr
 1202 any=true vendor={} auction={}
 1203 any=true vendor={} auction={}
 1204 any=true vendor={} auction={}
+1205 any=true vendor={} auction={}
+1206 any=true vendor={} auction={}
+1207 any=true vendor={} auction={}
+1208 any=true vendor={} auction={}
 1301 any=true vendor={[1]="ordinary",[2]=801} auction={}
 1302 any=true vendor={[1]="limited",[2]=802} auction={[1]=90000,[2]=0}
 1303 any=true vendor={[1]="reputation",[2]=803,[3]=false} auction={}
@@ -46,6 +50,10 @@ extra ids {[1101]=true,[1102]=true,[1103]=true,[1104]=true,[1105]=true,[1106]=tr
 2004 any=false vendor={} auction={}
 9001 any=false vendor={} auction={}
 item string item:1402::::::::::::1:12722
+== Sources.Of: crafted, before the game loads 1207
+1205 {} false
+1206 {[1]={by="Tester Surname-6950",level=18,recipe=3006,skill=100,type="craft"}} false
+1207 {} true
 == run: defaults (Arms)
 status done 
 result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
@@ -65,15 +73,15 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
-dump.itemsWithSource 27
-dump.judged 26
-dump.wearable 24
+dump.itemsWithSource 31
+dump.judged 30
+dump.wearable 25
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -133,6 +141,10 @@ dump.route
 1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
 1203 {} false
 1204 {} false
+1205 {} false
+1206 {[1]={by="Tester Surname-6950",level=18,recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={by="Alt-Realm",level=20,recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 1301 {} false
 1302 {} false
 1303 {} false
@@ -177,6 +189,10 @@ variants 1001 nil
 1202 {[1]={level=10,recipe=3002,skill=70,type="craft"}} false
 1203 {[1]={level=18,recipe=3003,skill=125,type="craft"}} false
 1204 {[1]={level=26,recipe=3004,skill=160,type="craft"}} false
+1205 {} false
+1206 {[1]={level=18,profession="Blacksmithing",recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={level=20,recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 1301 {[1]={kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"}} false
 1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"},[2]={age=0,level=19,minLast=0,price=90000,type="auction"}} false
 1303 {[1]={kind="reputation",level=20,name="Quartermaster Miranda",title="Argent Dawn",type="vendor",zone="Westfall"}} false
@@ -199,26 +215,46 @@ variants 1001 nil
 1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
 1203 {} false
 1204 {} false
+1205 {} false
+1206 {[1]={by="Tester Surname-6950",level=18,recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={by="Alt-Realm",level=20,recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 == Sources.Of: crafted by known, learnable false, ahead 0
 1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
 1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
 1203 {} false
 1204 {} false
+1205 {} false
+1206 {[1]={by="Tester Surname-6950",level=18,recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={by="Alt-Realm",level=20,recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 == Sources.Of: crafted by known, learnable true, ahead 5
 1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
 1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
 1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
 1204 {} false
+1205 {} false
+1206 {[1]={by="Tester Surname-6950",level=18,recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={by="Alt-Realm",level=20,recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 == Sources.Of: crafted by mine, learnable true, ahead 0
 1201 {[1]={level=12,profession="Blacksmithing",recipe=3001,skill=35,type="craft"}} false
 1202 {} false
 1203 {[1]={level=18,profession="Blacksmithing",recipe=3003,skill=125,type="craft"}} false
 1204 {[1]={level=26,profession="Blacksmithing",recipe=3004,skill=160,type="craft"}} false
+1205 {} false
+1206 {[1]={level=18,profession="Blacksmithing",recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={level=20,profession="Blacksmithing",recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 == Sources.Of: crafted by anyone, learnable true, ahead 0
 1201 {[1]={level=12,recipe=3001,skill=35,type="craft"}} false
 1202 {[1]={level=10,recipe=3002,skill=70,type="craft"}} false
 1203 {[1]={level=18,recipe=3003,skill=125,type="craft"}} false
 1204 {[1]={level=26,recipe=3004,skill=160,type="craft"}} false
+1205 {} false
+1206 {[1]={level=18,profession="Blacksmithing",recipe=3006,skill=100,type="craft"}} false
+1207 {[1]={level=20,recipe=3007,skill=150,type="craft"}} false
+1208 {} false
 == Sources.Of: auction, last scan only
 1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"}} false
 1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}} false
@@ -388,15 +424,15 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -455,15 +491,15 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -525,16 +561,16 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default non
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
   Protection:shield:Protection default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -597,16 +633,16 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default in 
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
   Protection:shield:Protection default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -670,16 +706,16 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default in 
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
   Protection:shield:Protection default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -739,16 +775,16 @@ cache Arms:twohand:Arms default other weights; Protection:shield:Protection defa
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
   Protection:shield:Protection default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -807,15 +843,15 @@ cache Protection:shield:Protection default other weights
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Protection:shield:Protection default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 27
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 28
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -874,15 +910,15 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
-dump.itemsWithSource 29
-dump.judged 28
-dump.wearable 25
+dump.itemsWithSource 33
+dump.judged 32
+dump.wearable 26
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -940,19 +976,19 @@ L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=50
 L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=510,type="quest"}
 L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
 L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
-cache Arms:twohand:Arms default used, 25 checked
+cache Arms:twohand:Arms default used, 29 checked
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
-dump.itemsWithSource 27
-dump.judged 26
-dump.wearable 24
+dump.itemsWithSource 31
+dump.judged 30
+dump.wearable 25
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -1056,7 +1092,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
 dump.sources {crafted=0,dungeonQuests=2,loot=6}
@@ -1122,15 +1158,15 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.bisApi 5
-dump.questieItems 38
+dump.questieItems 42
 dump.dungeonJournal true
 dump.skillUp true
-dump.sources {crafted=4,dungeonQuests=2,loot=6}
+dump.sources {crafted=8,dungeonQuests=2,loot=6}
 dump.specs
   Arms:twohand:Arms default
-dump.itemsWithSource 27
-dump.judged 26
-dump.wearable 24
+dump.itemsWithSource 31
+dump.judged 30
+dump.wearable 25
 dump.loading 0
 dump.setAside 1
 dump.missing 0
@@ -1230,3 +1266,48 @@ dump.route
 == cache keys: BiS and Dungeon Journal only
 scan 60001|?|2.0.3|1.16.0|false|true|false
 sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.12.0|60001|light
+== Sources.Of: patterns, this SkillUp lacks RecipeSources
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {} false
+1205 {} false
+1208 {[1]={by="Tester",learn=true,level=16,recipe=3008,skill=80,type="craft"}} false
+== Sources.Of: patterns, RecipeSources still loading
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {} false
+1205 {} false
+1208 {[1]={by="Tester",learn=true,level=16,recipe=3008,skill=80,type="craft"}} false
+== Sources.Of: patterns, RecipeSources loaded
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {[1]={by="Tester",learn=true,level=16,recipe=3008,skill=80,type="craft"}} false
+== Sources.Of: patterns, switch off
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3004,skill=160,type="craft"}} false
+1205 {[1]={by="Tester",learn=true,level=20,recipe=3005,skill=90,type="craft"}} false
+1208 {[1]={by="Tester",learn=true,level=16,recipe=3008,skill=80,type="craft"}} false
+== Sources.Of: patterns, seen today only
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {} false
+== Sources.Of: patterns, whatever the gear price caps
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {[1]={by="Tester",learn=true,level=16,recipe=3008,skill=80,type="craft"}} false
+== Sources.Of: patterns, last scan only (seen a day before it)
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {} false
+== Sources.Of: patterns, last scan only (seen that day)
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {[1]={by="Tester",learn=true,level=16,recipe=3008,skill=80,type="craft"}} false
+== Sources.Of: patterns, Auctionator absent
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {} false
