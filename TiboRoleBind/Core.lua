@@ -1,6 +1,6 @@
 -- Events, out-of-combat queue and the /trb command.
 -- License: GPL-3.0-or-later.
-local ADDON, ns = ...
+local addonName, ns = ...
 
 local L = ns.L
 local PREFIX = "|cff66ccffTiboRoleBind|r: "
@@ -404,7 +404,7 @@ core:SetScript("OnEvent", function(_, event, arg1)
         end
     end
     if event == "ADDON_LOADED" then
-        if arg1 == ADDON then
+        if arg1 == addonName then
             InitDB()
         end
     elseif event == "PLAYER_LOGIN" then

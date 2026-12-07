@@ -1,4 +1,4 @@
-local NAME, ns = ...
+local addonName, ns = ...
 
 -- Where items come from, read at run time from other addons' public data,
 -- each through an adapter:
@@ -251,8 +251,8 @@ end
 -- keeps the cheapest of the item's "of the ..." variants.
 function Sources.Auction(id)
     if not Sources.Has("auctionator") then return end
-    local price = Prices.Price(NAME, id)
-    local age = price and Prices.Age(NAME, id)
+    local price = Prices.Price(addonName, id)
+    local age = price and Prices.Age(addonName, id)
     if age then return price, age end
 end
 
