@@ -3,11 +3,13 @@
 -- and faction.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
-local Text, FlatButton = Kit.Text, Kit.FlatButton
+local Text = Kit.Text
 
--- Account-wide, in TiboKitDB (the kit's SavedVariables):
+-- Account-wide, in TiboKitDB (the kit's SavedVariables; `scale` and
+-- `windows` are Window.lua's):
 --   characters["realm-faction"][name] = { class = "MAGE", rested = ... }
 --   wellRested = the Well Rested rank, 1 to 5 (nil: none)
+--   importedTiboCraftProfit = true once the import below has run
 -- rested is { xp, bar (the level's XP), level, resting, at (time()) }, or
 -- { max = true } at the top level. It's saved while you play (at logout the
 -- game no longer says: no XP bar), so other characters' can be worked out.
@@ -148,16 +150,13 @@ end
 
 -- The window -----------------------------------------------------------------
 
-local WIDTH, HEADER, ROW, MAX_ROWS = 760, 52, 18, 14
+local WIDTH, HEADER, ROW, MAX_ROWS = 760, Kit.HEADER, 18, 14
 local PAD = 34 -- above and below the list, with 2px to spare so no scroll bar shows when every line fits
 local frame
 
 local function CreateWindow()
-    frame = Kit.Window("TiboKitRestedFrame", WIDTH, HEADER + PAD + ROW)
-    frame:Hide()
-    Kit.Header(frame, "Rested XP", "Interface\\Icons\\Spell_Nature_Sleep", HEADER)
-    local close = FlatButton(frame, 26, "X", function() frame:Hide() end, "danger")
-    close:SetPoint("TOPRIGHT", -14, -14)
+    frame = Kit.Shell("TiboKitRestedFrame", { width = WIDTH, height = HEADER + PAD + ROW, title = "Rested XP",
+        icon = "Interface\\Icons\\Spell_Nature_Sleep" })
     frame.list = Kit.Scroll(frame, ROW * 3)
     frame.list:SetPoint("TOPLEFT", 20, -(HEADER + 16))
     frame.list:SetPoint("BOTTOMRIGHT", -30, 16)

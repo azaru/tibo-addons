@@ -78,6 +78,10 @@ local function Widget(kind, parent, layer)
     function m.SetDesaturated(s, v) s._grey = v end
     function m.SetCooldown(s, start, duration) s._cd = { start, duration } end
     function m.SetAlpha(s, v) s._alpha = v end
+    -- Scale: the layout below draws everything at 1, whatever is set.
+    function m.SetScale(s, v) s._scale = v end
+    function m.GetScale(s) return s._scale or 1 end
+    function m.GetEffectiveScale(s) return (s._scale or 1) * (s._parent and s._parent:GetEffectiveScale() or 1) end
     -- A slider: the thumb sits where the value is.
     function m.SetMinMaxValues(s, low, high) s._low, s._high = low, high end
     function m.SetThumbTexture(s, thumb) s._thumb = thumb end

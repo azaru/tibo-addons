@@ -9,3 +9,4 @@ First version: the look and the widgets the Tibo addons share, taken out of Tibo
 - One minimap button for every Tibo addon, in the game's own round look.
 - Auction prices, item scores and profession routes are read from Auctionator, Forever Leveling BiS and SkillUp Forever in one place for every Tibo addon.
 - A drop-down list opens at the size of the window it belongs to.
+- Every Tibo window shrinks to fit a small screen and stays on it; `/tibo scale 70-150` sets how big they are all drawn, and a window you drag opens there again next time.
