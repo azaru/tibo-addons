@@ -1,34 +1,28 @@
--- Builds Hekili Forever priorities for the rogue that switch to a stunlock
--- list while the target is an enemy player, from the priorities the
--- installed Hekili ships, and a Death Mark burst for Subtlety. Nothing of
--- Hekili is modified: the result is four import strings (one per talent tree,
--- and the Death Mark one) written to a Markdown file.
--- Usage (from the project root, needs LuaJIT or Lua 5.1):
---   luajit tools/hekili_pvp.lua "<path to Interface/AddOns>" docs/hekili/rogue-pvp-stunlock.md
+-- The personal priorities, each as a recipe: a built-in priority of Hekili
+-- Forever (`source`) and what to change in a copy of it (`build`). Core.lua
+-- rebuilds a recipe's priority whenever its built-in changes version or
+-- REVISION below changes, so raise REVISION after editing anything here.
 -- License: GPL-3.0-or-later.
-local ADDONS, OUT = assert(arg[1], "path to Interface/AddOns"):gsub("/*$", "/"), assert(arg[2], "output file")
+local _, ns = ...
 
--- Hekili's own serialization libraries, loaded as they are.
-strmatch, strfind, strsub, strlen, strbyte, strchar, format, gsub, tinsert, tconcat =
-    string.match, string.find, string.sub, string.len, string.byte, string.char, string.format, string.gsub,
-    table.insert, table.concat
-geterrorhandler = function() return print end
-dofile(ADDONS .. "Hekili/Libs/LibStub/LibStub.lua")
-dofile(ADDONS .. "Hekili/Libs/LibDeflate/LibDeflate.lua")
-dofile(ADDONS .. "Hekili/Libs/AceSerializer-3.0/AceSerializer-3.0.lua")
-local Deflate, Serializer = LibStub("LibDeflate"), LibStub("AceSerializer-3.0")
+ns.REVISION = 2
 
--- The format of Hekili's "share" strings (Options.lua, TableToString with
--- forChat): "Hekili:" + print-encoded deflate of the serialized table.
-local function Decode(text)
-    local ok, value = Serializer:Deserialize(Deflate:DecompressDeflate(Deflate:DecodeForPrint(text:sub(8))))
-    assert(ok, value)
-    return value
+local function Copy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local copy = {}
+    for k, v in pairs(value) do
+        copy[k] = Copy(v)
+    end
+    return copy
 end
-local function Encode(value)
-    return "Hekili:" .. Deflate:EncodeForPrint(Deflate:CompressDeflate(Serializer:Serialize(value), { level = 9 }))
-end
+ns.Copy = Copy
 
+---------------------------------------------------------------------------
+-- Rogue: a PvP list while the target is an enemy player.
+-- tools/pvp_sim.lua runs these lists dry.
+---------------------------------------------------------------------------
 -- Every term below is one the shipped priorities use or one read in Hekili's
 -- State.lua / Hekili_Rogue (target.is_player, target.is_friendly, stealthed.all).
 local PVP = "target.is_player&!target.is_friendly"
@@ -78,6 +72,10 @@ end
 -- categories, Gouge and Sap together, and Blind in none, which is what this
 -- order assumes. No official statement was found.
 local STUNLOCK = {
+    -- A target that casts is not under a control: Kick first. Not from
+    -- stealth, where Cheap Shot stops the cast as well. As in the built-in
+    -- lists, it needs Hekili's interrupts toggle on.
+    { action = "kick", criteria = "target.casting&!stealthed.all" },
     { action = "premeditation", use_off_gcd = 1, criteria = "stealthed.all&combo_points.current<=3" },
     { action = "cheap_shot", criteria = "stealthed.all" },
     -- At three points or more, once the action after Cheap Shot is done and
@@ -137,6 +135,8 @@ local STUNLOCK = {
 -- checked in Forever.
 local DECURSER = "(target.class='mage')"
 local DEATHMARK = {
+    -- As in the stunlock list.
+    { action = "kick", criteria = "target.casting&!stealthed.all" },
     { action = "premeditation", use_off_gcd = 1, criteria = "stealthed.all&combo_points.current<=3" },
     { action = "cheap_shot", criteria = "stealthed.all" },
     { action = "death_mark", criteria = DECURSER .. "&combo_points.current>=5&prev_gcd.1.cheap_shot" },
@@ -163,162 +163,102 @@ local DEATHMARK = {
 -- walks before `default` and drops once combat starts.
 local OPENER = { action = "stealth", criteria = PVP .. "&action.cheap_shot.known&!stealthed.all" }
 
--- For a dry run of the list (tools use): the entries as written; the
--- pre-pull line first, with the fight's clock standing in for "precombat".
-if arg[3] == "list" then
-    print(OPENER.action .. "\t0\t" .. OPENER.criteria .. "&time=0")
-    for _, entry in ipairs(arg[4] == "deathmark" and DEATHMARK or STUNLOCK) do
-        print(entry.action .. "\t" .. (entry.use_off_gcd and "1" or "0") .. "\t" .. entry.criteria)
-    end
-    return
-end
+-- For tools/pvp_sim.lua.
+ns.lists = { stunlock = STUNLOCK, deathmark = DEATHMARK, opener = OPENER }
 
-local function Copy(value)
-    if type(value) ~= "table" then
-        return value
-    end
-    local copy = {}
-    for k, v in pairs(value) do
-        copy[k] = Copy(v)
-    end
-    return copy
-end
-
-local function Same(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then
-        return a == b
-    end
-    for k, v in pairs(a) do
-        if not Same(v, b[k]) then
-            return false
+-- `pack` (a copy of the built-in) with its `default` list moved to `pve` and
+-- `list` run instead against an enemy player.
+local function PvP(list)
+    return function(pack)
+        local lists = pack.lists
+        local pvp = {}
+        -- The built-in's own defensive lines (Evasion, healthstone, potion) open the PvP list too.
+        for _, entry in ipairs(lists.default) do
+            local criteria = entry.criteria or ""
+            if criteria:find("settings.", 1, true) and criteria:find("health.pct", 1, true) then
+                pvp[#pvp + 1] = Copy(entry)
+            end
         end
-    end
-    for k in pairs(b) do
-        if a[k] == nil then
-            return false
+        for _, entry in ipairs(list) do
+            entry = Copy(entry)
+            entry.enabled = true
+            pvp[#pvp + 1] = entry
         end
+        lists.pve = lists.default
+        -- Vanish stays out of the PvE list: only the PvP list recommends it.
+        for _, entry in ipairs(lists.pve) do
+            if entry.action == "vanish" then
+                entry.enabled = false
+            end
+        end
+        lists.pvp = pvp
+        -- The engine keeps walking a list after a called one returns nothing,
+        -- so `default` holds only the two calls and each has its own condition.
+        lists.default = {
+            { action = "call_action_list", list_name = "pvp", criteria = PVP, enabled = true },
+            { action = "call_action_list", list_name = "pve", criteria = PVE, enabled = true },
+        }
+        -- The built-in's pre-pull lines belong to PvE.
+        lists.precombat = lists.precombat or {}
+        for _, entry in ipairs(lists.precombat) do
+            entry.criteria = (entry.criteria and entry.criteria ~= "") and ("(" .. entry.criteria .. ")&(" .. PVE .. ")") or PVE
+        end
+        local opener = Copy(OPENER)
+        opener.enabled = true
+        table.insert(lists.precombat, 1, opener)
     end
-    return true
 end
 
--- The SimC-style text Hekili keeps next to the lists (payload.profile).
-local function Profile(lists)
-    local lines, names = {}, {}
-    for name in pairs(lists) do
-        names[#names + 1] = name
-    end
-    table.sort(names)
-    for _, name in ipairs(names) do
-        for index, entry in ipairs(lists[name]) do
-            local parts, keys = { entry.action }, {}
-            for key in pairs(entry) do
-                if key ~= "action" and key ~= "criteria" and key ~= "enabled" then
-                    keys[#keys + 1] = key
+---------------------------------------------------------------------------
+-- Tanks: lines that only run in a group or under a solo exception.
+---------------------------------------------------------------------------
+-- Each gate adds `&(when)` to the entries of `list` whose action is `action`
+-- (and whose criteria contains `match`, when given). It must find exactly
+-- `count` entries (1 when omitted): a built-in that changed shape fails the
+-- rebuild, and Core.lua keeps the previous priority and says so.
+local function Gates(gates)
+    return function(pack)
+        for _, gate in ipairs(gates) do
+            local found = 0
+            for _, entry in ipairs(pack.lists[gate.list] or {}) do
+                local criteria = entry.criteria or ""
+                if entry.action == gate.action and (not gate.match or criteria:find(gate.match, 1, true)) then
+                    entry.criteria = (criteria ~= "" and ("(" .. criteria .. ")&") or "") .. "(" .. gate.when .. ")"
+                    found = found + 1
                 end
             end
-            table.sort(keys)
-            for _, key in ipairs(keys) do
-                parts[#parts + 1] = (key == "list_name" and "name" or key) .. "=" .. tostring(entry[key])
+            local count = gate.count or 1
+            if found ~= count then
+                error(("the gate on %s found %d lines in %s, expected %d"):format(gate.action, found, gate.list, count), 0)
             end
-            if entry.criteria and entry.criteria ~= "" then
-                parts[#parts + 1] = "if=" .. entry.criteria:gsub("||", "|")
-            end
-            lines[#lines + 1] = "actions" .. (name == "default" and "" or ("." .. name))
-                .. (index == 1 and "=" or "+=/") .. table.concat(parts, ",")
         end
     end
-    return table.concat(lines, "\n")
 end
 
-local file = assert(io.open(ADDONS .. "Hekili_Rogue/Rogue.lua"))
-local source = file:read("*a")
-file:close()
-local out = { "# Hekili Forever: rogue priorities with a PvP stunlock list", "",
-    "Generated by `tools/hekili_pvp.lua` from the priorities of the installed Hekili Forever. Import the one of your",
-    "talent tree in Hekili (Priorities, Import), then choose it as the priority of that tree.", "",
-    "Against an enemy player the `pvp` list runs: Cheap Shot from stealth, builders, Kidney Shot at three or more",
-    "points as Cheap Shot ends, Gouge between stuns, then Blind, Vanish and Cheap Shot again. Everything else runs the",
-    "shipped list (`pve`), with its Vanish line off. Vanish, Premeditation, Preparation and Cold Blood need Hekili's",
-    "cooldowns toggle on. Not tested in game.", "" }
-local count = 0
--- One pack: the shipped priority `pack` (named `name`) against everything
--- else, and `list` against an enemy player.
-local function AddPack(pack, name, date, list, label, desc)
-    local lists = pack.payload.lists
-    local pvp = {}
-    -- The shipped priority's own defensive lines (Evasion, healthstone, potion) open the PvP list too.
-    for _, entry in ipairs(lists.default) do
-        if (entry.criteria or ""):find("settings.", 1, true) and (entry.criteria or ""):find("health.pct", 1, true) then
-            pvp[#pvp + 1] = Copy(entry)
-        end
-    end
-    for _, entry in ipairs(list) do
-        entry = Copy(entry)
-        entry.enabled = true
-        pvp[#pvp + 1] = entry
-    end
-    lists.pve = lists.default
-    -- Vanish stays out of the PvE list, at the player's request: with the
-    -- ability enabled in Hekili, only the PvP list recommends it.
-    for _, entry in ipairs(lists.pve) do
-        if entry.action == "vanish" then
-            entry.enabled = false
-        end
-    end
-    lists.pvp = pvp
-    -- The engine keeps walking a list after a called one returns nothing, so
-    -- `default` holds only the two calls and each has its own condition.
-    lists.default = {
-        { action = "call_action_list", list_name = "pvp", criteria = PVP, enabled = true },
-        { action = "call_action_list", list_name = "pve", criteria = PVE, enabled = true },
-    }
-    -- The shipped pre-pull lines belong to PvE; against a player the
-    -- pre-pull is Stealth and the opener Cheap Shot.
-    lists.precombat = lists.precombat or {}
-    for _, entry in ipairs(lists.precombat) do
-        entry.criteria = (entry.criteria and entry.criteria ~= "") and ("(" .. entry.criteria .. ")&(" .. PVE .. ")") or PVE
-    end
-    local opener = Copy(OPENER)
-    opener.enabled = true
-    table.insert(lists.precombat, 1, opener)
-    pack.name = name:match("^(%a+)") .. " + " .. label
-    pack.date = tonumber(date) + 1
-    pack.payload.date, pack.payload.version = pack.date, pack.date
-    pack.payload.desc = name .. " against everything else, and " .. desc .. " while the target is an enemy player."
-    pack.payload.author = "TiboRoleBind tools/hekili_pvp.lua, from " .. tostring(pack.payload.author)
-    pack.payload.profile = Profile(lists)
-    out[#out + 1] = "## " .. pack.name
-    out[#out + 1] = ""
-    out[#out + 1] = "```text"
-    out[#out + 1] = Encode(pack)
-    out[#out + 1] = "```"
-    out[#out + 1] = ""
-end
-
-local DEATHMARK_NOTE = { "Subtlety + PvP Death Mark: against an enemy player, Cheap Shot, Rupture, Shank, Ghostly Strike,",
-    "Garrote and Death Mark with both bleeds ticking; Preparation brings Premeditation and Shank back for a Kidney",
-    "Shot that holds the target while the mark pays out. Against a mage (it removes curses) the mark goes right",
-    "after Cheap Shot and Kidney Shot follows Cheap Shot. If Ghostly Strike does not land, the mark goes with Rupture",
-    "alone. Preparation and Premeditation need Hekili's cooldowns toggle on. Not tested in game.", "" }
-
-local count = 0
-for name, date, text in source:gmatch('RegisterPack%(%s*"([^"]+)",%s*(%d+),%s*%[%[(Hekili:.-)%]%]') do
-    local pack = Decode(text)
-    -- The encoding must give back what it was given before anything is built on it.
-    assert(Same(Decode(Encode(pack)), pack), "round trip of " .. name)
-    local plain = Copy(pack)
-    AddPack(pack, name, date, STUNLOCK, "PvP stunlock", "a stunlock list")
-    count = count + 1
-    if name:match("^Subtlety") then
-        for _, line in ipairs(DEATHMARK_NOTE) do
-            out[#out + 1] = line
-        end
-        AddPack(plain, name, date, DEATHMARK, "PvP Death Mark", "a Death Mark burst")
-        count = count + 1
-    end
-end
-assert(count > 0, "no priorities found in Hekili_Rogue/Rogue.lua")
-local result = assert(io.open(OUT, "w"))
-result:write(table.concat(out, "\n"))
-result:close()
-print(count .. " priorities written to " .. OUT)
+ns.recipes = {
+    { class = "ROGUE", source = "Combat (wowsims.com)", name = "Combat + PvP stunlock", build = PvP(STUNLOCK),
+        desc = "%s against everything else, and a stunlock list while the target is an enemy player." },
+    { class = "ROGUE", source = "Assassination (wowsims.com)", name = "Assassination + PvP stunlock", build = PvP(STUNLOCK),
+        desc = "%s against everything else, and a stunlock list while the target is an enemy player." },
+    { class = "ROGUE", source = "Subtlety (wowsims.com)", name = "Subtlety + PvP stunlock", build = PvP(STUNLOCK),
+        desc = "%s against everything else, and a stunlock list while the target is an enemy player." },
+    { class = "ROGUE", source = "Subtlety (wowsims.com)", name = "Subtlety + PvP Death Mark", build = PvP(DEATHMARK),
+        desc = "%s against everything else, and a Death Mark burst while the target is an enemy player." },
+    {
+        class = "PALADIN", source = "Protection (wowsims.com)", name = "Paladin Protection (contextual)",
+        desc = "Context-aware copy of %s: identical in a group.",
+        build = Gates({
+            -- hekili-sim: solo, Righteous Fury only changes damage taken, and only through these two talents
+            { list = "precombat", action = "righteous_fury", match = "!buff.righteous_fury.up",
+                when = "group||talent.improved_righteous_fury.enabled||talent.iron_creed.enabled" },
+        }),
+    },
+    {
+        class = "WARRIOR", source = "Protection (wowsims.com)", name = "Warrior Protection (contextual)",
+        desc = "Context-aware copy of %s: identical in a group.",
+        build = Gates({
+            -- hekili-sim (apls/warrior_protection/ttd_sunder): no Sunder Armor on a target about to die
+            { list = "default", action = "sunder_armor", count = 3, when = "group||target.time_to_die>10" },
+        }),
+    },
+}

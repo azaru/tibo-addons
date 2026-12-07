@@ -1,6 +1,6 @@
--- Dry run of the PvP lists of tools/hekili_pvp.lua: energy, combo points, cooldowns and the target's debuffs
+-- Dry run of the rogue's PvP lists of Recipes.lua: energy, combo points, cooldowns and the target's debuffs
 -- modelled, one action a second. Prints the sequence of the first 34 seconds.
--- Usage: luajit tools/hekili_pvp_sim.lua <level> [stealth] [deathmark <target class>] [gsmiss] [noprep]
+-- Usage (from the addon's folder): luajit tools/pvp_sim.lua <level> [stealth] [deathmark <target class>] [gsmiss] [noprep]
 -- `gsmiss`: the first Ghostly Strike does not land (energy back, no point, no Garrote; on cooldown all the same, as in
 -- the combat log of 2026-12-03). `noprep`: Preparation is on cooldown.
 -- The stunlock list runs without talents; the Death Mark list runs with the player's Subtlety build (Initiative 3/3,
@@ -17,11 +17,12 @@ end
 local LEVEL, STEALTH = tonumber(arg[1]), arg[2] == "stealth"
 local DEATHMARK = arg[2] == "deathmark" or arg[3] == "deathmark"
 local CLASS = DEATHMARK and (arg[#arg] ~= "deathmark" and arg[#arg] or "warrior") or nil
-local list = {}
-for line in io.popen('luajit tools/hekili_pvp.lua "/Applications/World of Warcraft/_forever_/Interface/AddOns" x list'
-    .. (DEATHMARK and " deathmark" or "")):lines() do
-    local a, off, c = line:match("^(%S+)\t(%d)\t(.+)$")
-    list[#list + 1] = { action = a, off = off == "1", criteria = c }
+local ns = {}
+assert(loadfile("Recipes.lua"))("TiboHekiliPacks", ns)
+-- The pre-pull line first, with the fight's clock standing in for "precombat".
+local list = { { action = ns.lists.opener.action, off = false, criteria = ns.lists.opener.criteria .. "&time=0" } }
+for _, entry in ipairs(DEATHMARK and ns.lists.deathmark or ns.lists.stunlock) do
+    list[#list + 1] = { action = entry.action, off = entry.use_off_gcd == 1, criteria = entry.criteria }
 end
 local TALENT = DEATHMARK and 40 or 99 -- talents: 99 = not taken
 local A = { -- cost, cooldown, level learned

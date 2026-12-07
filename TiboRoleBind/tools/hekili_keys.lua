@@ -1,6 +1,5 @@
 -- Development tool, not part of the addon: walks the priorities of the
--- installed Hekili Forever (and the rogue's PvP lists of tools/hekili_pvp.lua)
--- and reports every spell they ask for that no TiboRoleBind key casts in the
+-- installed Hekili Forever and reports every spell they ask for that no TiboRoleBind key casts in the
 -- state the line asks for it. The addon is loaded against the game mock of
 -- tools/preview.lua, as the tests do, with every spell known.
 -- Usage (from the project root, needs LuaJIT or Lua 5.1):
@@ -65,7 +64,7 @@ end
 GetNumShapeshiftForms = function() return #forms end
 GetShapeshiftFormInfo = function(index) return nil, nil, nil, forms[index] end
 
--- Hekili's serialization libraries, as tools/hekili_pvp.lua loads them.
+-- Hekili's own serialization libraries, loaded as they are.
 strmatch, strfind, strsub, strlen, strbyte, strchar, format, gsub, tinsert, tconcat =
     string.match, string.find, string.sub, string.len, string.byte, string.char, string.format, string.gsub,
     table.insert, table.concat
@@ -316,22 +315,6 @@ for name, text in source:gmatch('RegisterPack%(%s*"([^"]+)",%s*%d+,%s*%[%[(Hekil
         for _, entry in ipairs(entries) do
             Look(name, list, entry)
         end
-    end
-end
-if CLASS == "ROGUE" then
-    -- The PvP lists, as tools/hekili_pvp.lua prints them: the pre-pull line first.
-    for _, which in ipairs({ { "", "PvP stunlock", nil }, { " deathmark", "PvP Death Mark", 3 } }) do
-        local pipe = assert(io.popen(HEKILI_KEYS.interpreter .. ' tools/hekili_pvp.lua "' .. ADDONS .. '" - list' .. which[1]))
-        local index = 0
-        TiboRoleBindCharDB.spec = which[3]
-        for line in pipe:lines() do
-            local action, criteria = line:match("^([%w_]+)\t%d\t(.*)$")
-            index = index + 1
-            if action then
-                Look(which[2], index == 1 and "precombat" or "pvp", { action = action, criteria = criteria })
-            end
-        end
-        pipe:close()
     end
 end
 TiboRoleBindCharDB.spec = nil

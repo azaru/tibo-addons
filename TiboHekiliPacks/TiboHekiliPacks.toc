@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: TiboHekiliPacks
+## Notes: Keeps personal Hekili Forever priorities (rogue PvP lists, solo gates for tanks) rebuilt on top of the priorities Hekili ships, with your own edits to them put back.
+## Version: 0.2.0
+## X-License: GPL-3.0-or-later
+## Dependencies: Hekili, TiboKit
+## SavedVariables: TiboHekiliPacksDB
+
+Locale.lua
+Recipes.lua
+Edits.lua
+Core.lua
+UI.lua
