@@ -366,16 +366,11 @@ end
 
 local function Create()
     local frame = ns.UI.Frame()
-    -- (the kit's window surface and header, as the window's, docked beside it)
-    panel = CreateFrame("Frame", nil, frame)
-    panel:SetWidth(WIDTH)
-    panel:EnableMouse(true)
-    panel:Hide()
-    Kit.Skin(panel, Kit.C_WINDOW, Kit.C_EDGE_STRONG)
-    Kit.Header(panel, "Route settings", W.ICON, W.HEADER)
-    W.Close(panel, function() Settings.Hide() end)
+    -- (the kit's side panel: the window's surface and header, docked beside
+    -- it and counted when the window is fitted to the screen)
+    panel = Kit.SidePanel(frame, WIDTH, "Route settings", W.ICON, Kit.HEADER, W.Safe(function() Settings.Hide() end))
     panel.scroll = Kit.Scroll(panel, 60)
-    panel.scroll:SetPoint("TOPLEFT", PAD, -(W.HEADER + 10))
+    panel.scroll:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 10))
     panel.scroll:SetPoint("BOTTOMRIGHT", -(PAD + 10), 40)
     panel.scroll.content:SetWidth(INNER)
     local defaults = W.Button(panel, "Reset to defaults", nil, 22, function()
@@ -386,21 +381,6 @@ local function Create()
     defaults:SetPoint("BOTTOMLEFT", PAD, 9)
     W.Tip(defaults, "Reset to defaults", "Puts every setting back to its default, the specs included.", "Vetoed items and saved scores stay.")
     Build()
-end
-
--- Docks the panel on the window's right, or on its left when the screen has
--- no room there.
-local function Dock()
-    local frame = ns.UI.Frame()
-    panel:ClearAllPoints()
-    local right, screen = frame:GetRight(), UIParent:GetWidth()
-    if right and screen and right + WIDTH + 4 > screen then
-        panel:SetPoint("TOPRIGHT", frame, "TOPLEFT", -4, 0)
-        panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -4, 0)
-    else
-        panel:SetPoint("TOPLEFT", frame, "TOPRIGHT", 4, 0)
-        panel:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 4, 0)
-    end
 end
 
 -- Redraws every control from its setting and lays the sections out again.
@@ -441,7 +421,7 @@ end
 function Settings.Show()
     if not ns.UI.Frame() then return end
     if not panel then Create() end
-    Dock()
+    panel:Dock() -- (on the window's right, or its left with no room there)
     panel:Show()
     ns.db.panelOpen = true -- (open again next time)
     ns.UI.Frame().settings:SetActive(true)

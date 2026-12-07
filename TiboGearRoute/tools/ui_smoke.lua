@@ -1,7 +1,8 @@
 -- Development tool, not part of the addon: loads TiboKit and the addon
 -- against the widget mock of TiboRoleBind's preview tool and tools/fakes.lua,
--- opens the window and its settings, runs the slash commands and fires every
--- script of every frame. Exits non-zero if anything raised an error.
+-- opens the window and its settings, runs the slash commands, checks the
+-- window's old saved place is handed to TiboKit and fires every script of
+-- every frame. Exits non-zero if anything raised an error.
 -- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
 --   luajit tools/ui_smoke.lua        (every addon it reads there)
 --   luajit tools/ui_smoke.lua few    (only Forever Leveling BiS and QuestieDB)
@@ -90,6 +91,9 @@ end
 Send("ADDON_LOADED", "TiboGearRoute")
 Send("PLAYER_LOGIN")
 ns.db.auction, ns.db.vendors = true, true
+-- (a place saved by this addon before TiboKit kept it: handed to the kit
+-- when the window is made)
+ns.db.window = { "TOPLEFT", "TOPLEFT", 40, -60 }
 
 local fired = 0
 local function Check(what)
@@ -115,6 +119,11 @@ for _, command in ipairs({ "", "", "refresh", "debug", "shot", "reset" }) do
     Pump()
     Check("/tgr " .. command)
 end
+local at = TiboKitDB and TiboKitDB.windows and TiboKitDB.windows.TiboGearRouteFrame
+assert(ns.db.window == nil and at and at[1] == "TOPLEFT" and at[2] == "TOPLEFT" and at[3] == 40 and at[4] == -60,
+    "the window's old place was not handed to TiboKit")
+local point = ns.UI.Frame()._points[1]
+assert(point and point.point == "TOPLEFT" and point.x == 40 and point.y == -60, "the window doesn't open at its old place")
 Open()
 Pump()
 Check("opening")

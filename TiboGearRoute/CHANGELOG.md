@@ -7,3 +7,4 @@
 - Prices, item scores and crafted gear are read through TiboKit.
 - A switch for open world quests in the settings' Quests section.
 - The item list is only taken as complete once its scan has ended.
+- The window and its settings fit the screen and follow `/tibo scale`; the window still opens where you left it.

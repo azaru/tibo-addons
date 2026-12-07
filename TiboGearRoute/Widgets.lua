@@ -4,7 +4,7 @@ local _, ns = ...
 -- header, buttons, switches, chips, rows and scroll areas. This file wires
 -- them to the addon's settings and keeps what is this addon's own.
 --   palette    W.SOURCE (a colour per kind of source); the rest is TiboKit's
---   frames     W.HEADER (the kit header's height), W.ICON, W.Close
+--   frames     W.ICON (the windows' header icon)
 --   controls   W.Button, W.Chip, W.Segmented, W.Switch, W.Stepper, W.Radio
 --   helpers    W.On (scripts that record their errors), W.Text, W.Fill,
 --              W.Highlight, W.Tip, W.Hex, W.Cross
@@ -21,7 +21,6 @@ W.SOURCE = {
     auction = { 0.78, 0.58, 1 }, owned = { 0.88, 0.9, 0.94 },
 }
 
-W.HEADER = 52 -- (the kit's header: room for its icon)
 W.ICON = "Interface\\Icons\\INV_Misc_Map_01"
 
 -- "|cffrrggbb" for colour `c`.
@@ -99,16 +98,6 @@ function W.Cross(parent, size)
     return function(c, alpha)
         for _, bar in ipairs(bars) do bar:SetVertexColor(c[1], c[2], c[3], alpha or 1) end
     end
-end
-
----------------------------------------------------------------- frames
-
--- The close button of a window: the kit's danger button, in its header's
--- corner.
-function W.Close(frame, run)
-    local b = Kit.FlatButton(frame, 26, "X", W.Safe(run or function() frame:Hide() end), "danger")
-    b:SetPoint("TOPRIGHT", -14, -14)
-    return b
 end
 
 ---------------------------------------------------------------- controls

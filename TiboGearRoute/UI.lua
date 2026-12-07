@@ -14,6 +14,8 @@ local _, ns = ...
 --   footer       the state: working, loading (the list may change), complete
 -- /tgr debug | reset | refresh | shot (a screenshot of the window, for
 -- checking how it looks).
+-- Where the window opens is TiboKit's to keep (TiboKitDB); an ns.db.window
+-- of this addon's is handed to it the first time the window is made.
 
 local UI = {}
 ns.UI = UI
@@ -392,8 +394,8 @@ local SOURCE_NEEDS = {
 
 local function CreateBar()
     local bar = Kit.Card(frame, WIDTH - 2 * PAD, 60)
-    bar:SetPoint("TOPLEFT", PAD, -(W.HEADER + 9))
-    bar:SetPoint("TOPRIGHT", -PAD, -(W.HEADER + 9))
+    bar:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 9))
+    bar:SetPoint("TOPRIGHT", -PAD, -(Kit.HEADER + 9))
     frame.bar = bar
     bar.sourcesLabel = BarLine(bar, 1, "Sources")
     bar.sources = {}
@@ -475,31 +477,22 @@ end
 ---------------------------------------------------------------- the window
 
 local function Create()
-    -- (the kit's window: movable, closed by Esc, fades in when it opens)
-    frame = Kit.Window("TiboGearRouteFrame", WIDTH, HEIGHT)
-    frame:ClearAllPoints()
-    frame:SetPoint("TOP", UIParent, "TOP", -150, -120)
-    frame:SetFrameStrata("HIGH")
-    frame:SetClampedToScreen(true)
-    W.On(frame, "OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, relative, x, y = self:GetPoint()
-        ns.db.window = { point, relative, x, y } -- (where it opens next time)
-    end)
-    local at = ns.db.window
-    if type(at) == "table" and type(at[1]) == "string" and type(at[2]) == "string"
-        and type(at[3]) == "number" and type(at[4]) == "number" then
-        frame:ClearAllPoints()
-        frame:SetPoint(at[1], UIParent, at[2], at[3], at[4])
+    -- (ns.db.window: where the window was left, { point, relativePoint, x, y },
+    -- as this addon kept it before the kit did)
+    if ns.db.window ~= nil then
+        Kit.AdoptPlace("TiboGearRouteFrame", ns.db.window)
+        ns.db.window = nil
     end
-    frame:Hide()
+    -- (the kit's window: movable, closed by Esc, fitted to the screen, opens
+    -- where it was left, fades in when it opens)
+    frame = Kit.Shell("TiboGearRouteFrame", { width = WIDTH, height = HEIGHT, title = "TiboGearRoute",
+        icon = W.ICON, strata = "HIGH", status = true, place = { "TOP", "TOP", -150, -120 },
+        onClose = W.Safe(function() frame:Hide() end) })
 
-    frame.title = Kit.Header(frame, "TiboGearRoute", W.ICON, W.HEADER)
     frame.subtitle = W.Text(frame, "small")
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)
-    local close = W.Close(frame)
     local settings = W.Button(frame, "Settings", nil, 24, function() ns.Settings.Toggle() end)
-    settings:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    settings:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
     W.Tip(settings, "Settings", "Every kind of source in detail, how eagerly to swap, which slots and dungeons count.")
     frame.settings = settings
     local vetoed = W.Button(frame, "Vetoed", nil, 24, function()
@@ -531,8 +524,7 @@ local function Create()
     frame.message:SetTextColor(C_MUTED[1], C_MUTED[2], C_MUTED[3])
 
     -- (the kit's status bar: the state on the left, Undo veto on the right)
-    local _, note = Kit.StatusBar(frame, 28)
-    frame.note = note
+    frame.note = frame.statusLine
     frame.undo = W.Button(frame, "Undo veto", nil, 18, function()
         if undo then Accept(undo) end
     end)
