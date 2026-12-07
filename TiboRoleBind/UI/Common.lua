@@ -8,8 +8,8 @@ local UI = {}
 ns.UI = UI
 
 local WIDTH, HEIGHT = 960, 680
-local HEADER = 52
-local FOOTER = 28          -- status bar at the bottom of the window
+local HEADER = Kit.HEADER
+local FOOTER = Kit.FOOTER  -- status bar at the bottom of the window
 local UNIT = 46            -- size of a 1u keyboard key
 local GAP = 3
 local AREA_W = 15 * UNIT   -- width of the keyboard / mouse drawing area

@@ -12,12 +12,13 @@ local settingRows, tabButtons = UI.settingRows, UI.tabButtons
 local CreateBindBar, CreateGeneralPage = UI.CreateBindBar, UI.CreateGeneralPage
 local CreateInspector, CreateKeyboardPage = UI.CreateInspector, UI.CreateKeyboardPage
 local CreateMousePage, CreateRolesPage = UI.CreateMousePage, UI.CreateRolesPage
-local CreateSharePage, FindEntry, FlatButton = UI.CreateSharePage, UI.FindEntry, UI.FlatButton
+local CreateSharePage, FindEntry = UI.CreateSharePage, UI.FindEntry
 local SetState, SlotOf = UI.SetState, UI.SlotOf
 local StopCalibration, Text, UpdateDiagramButton = UI.StopCalibration, UI.Text, UI.UpdateDiagramButton
 local UpdateInspector, UpdateMouse, UpdateRolesPage = UI.UpdateInspector, UI.UpdateMouse, UI.UpdateRolesPage
 
 local TABS = { "Keyboard", "Mouse", "Roles", "Visuals", "Share", "General" }
+local ICON = "Interface\\Icons\\INV_Misc_Key_03" -- the minimap button's
 
 local Refresh
 
@@ -123,16 +124,20 @@ UI.Refresh = Refresh
 
 UI.PaintTab = Kit.PaintTab
 
--- The header of a window: TiboKit's, with the key icon of the minimap
--- button. Shared with the welcome panel and the check box.
+-- The header of the welcome panel and the check box: TiboKit's, with the
+-- key icon of the minimap button, as on the main window.
 function UI.Header(frame, text)
-    return Kit.Header(frame, text, "Interface\\Icons\\INV_Misc_Key_03", HEADER)
+    return Kit.Header(frame, text, ICON, HEADER)
 end
 
 local function CreateUI()
     -- Movable, closed by Esc, fades in; the spellbook and bags can sit on
-    -- top, to drag spells and items into the Roles tab.
-    local frame = Kit.Window("TiboRoleBindFrame", WIDTH, HEIGHT)
+    -- top, to drag spells and items into the Roles tab. The shell draws the
+    -- header (icon, title, close) and the status bar; the tabs go in the
+    -- header below.
+    local frame = Kit.Shell("TiboRoleBindFrame", {
+        width = WIDTH, height = HEIGHT, title = "TiboRoleBind", icon = ICON, status = true,
+    })
     UI.frame = frame
     frame:SetScript("OnHide", function()
         UI.CloseMenu()
@@ -140,14 +145,7 @@ local function CreateUI()
             StopCalibration()
         end
     end)
-
-    -- Header bar: icon, title, tabs, close.
-    local title = UI.Header(frame, "TiboRoleBind")
-
-    -- Own button instead of Blizzard's close template: it only hides the
-    -- window, with no panel management in between.
-    local close = FlatButton(frame, 26, "X", function() frame:Hide() end, "danger")
-    close:SetPoint("TOPRIGHT", -14, -14)
+    local title = frame.title
 
     -- This character's keys on or off, at hand on every tab (the same
     -- setting as "Keybinds" in the General tab).
@@ -156,7 +154,7 @@ local function CreateUI()
         ns.RequestApply()
         Refresh()
     end)
-    power:SetPoint("RIGHT", close, "LEFT", -16, 0)
+    power:SetPoint("RIGHT", frame.close, "LEFT", -16, 0)
     power.tipTitle = L["Keybinds"]
     power.tipText = L["TiboRoleBind's keys work on this character. Off gives every key back to your own bindings."]
     power.tipAnchor = "ANCHOR_BOTTOMLEFT"
@@ -191,7 +189,7 @@ local function CreateUI()
 
     -- Status bar: what to do next, or the help of the control under the
     -- mouse (UI.SetStatus); on its right, the combat notice.
-    UI.statusDot, UI.hintText, UI.combatNotice = Kit.StatusBar(frame, FOOTER)
+    UI.statusDot, UI.hintText, UI.combatNotice = frame.statusDot, frame.statusLine, frame.statusNotice
 
     CreateBindBar(frame)
     CreateInspector(frame)

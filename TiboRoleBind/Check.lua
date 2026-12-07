@@ -4,6 +4,7 @@
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
+local Kit = TiboKit
 local UI = ns.UI
 
 -- Asked while the addon files load: Roles.lua needs the class that early.
@@ -195,13 +196,11 @@ local function Report()
 end
 
 local function Create()
-    frame = CreateFrame("Frame", "TiboRoleBindCheckFrame", UIParent)
-    frame:SetSize(640, 520)
-    frame:SetPoint("CENTER")
+    -- A kit window (dragged, closed by Esc, kept on the screen and where it
+    -- was left), above the main window.
+    frame = Kit.Window("TiboRoleBindCheckFrame", 640, 520)
     frame:SetFrameStrata("DIALOG")
-    frame:EnableMouse(true)
-    tinsert(UISpecialFrames, "TiboRoleBindCheckFrame") -- Esc closes it
-    UI.Skin(frame, UI.C_WINDOW, UI.C_EDGE_STRONG)
+    frame:Hide() -- so it fades in when shown, as every kit window
     UI.Header(frame, L["TiboRoleBind check"])
     local hint = UI.Text(frame, "GameFontHighlightSmall", UI.C_MUTED)
     hint:SetPoint("TOPLEFT", 16, -(UI.HEADER + 10))

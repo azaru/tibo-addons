@@ -3,10 +3,10 @@
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
+local Kit = TiboKit
 local UI = ns.UI
-local C_EDGE_STRONG, C_GOLD = UI.C_EDGE_STRONG, UI.C_GOLD
-local C_MUTED, C_WINDOW, HEADER = UI.C_MUTED, UI.C_WINDOW, UI.HEADER
-local FlatButton, SetState, Skin, Text = UI.FlatButton, UI.SetState, UI.Skin, UI.Text
+local C_GOLD, C_MUTED, HEADER = UI.C_GOLD, UI.C_MUTED, UI.HEADER
+local FlatButton, SetState, Text = UI.FlatButton, UI.SetState, UI.Text
 
 local WIDTH = 540
 local BASE_HEIGHT = 400  -- without the mouse wheel block
@@ -142,13 +142,11 @@ function Update()
 end
 
 local function Create()
-    frame = CreateFrame("Frame", "TiboRoleBindWelcomeFrame", UIParent)
-    frame:SetSize(WIDTH, BASE_HEIGHT + WHEEL_HEIGHT)
-    frame:SetPoint("CENTER")
+    -- A kit window (dragged, closed by Esc, kept on the screen and where it
+    -- was left), above the main window.
+    frame = Kit.Window("TiboRoleBindWelcomeFrame", WIDTH, BASE_HEIGHT + WHEEL_HEIGHT)
     frame:SetFrameStrata("DIALOG")
-    frame:EnableMouse(true)
-    tinsert(UISpecialFrames, "TiboRoleBindWelcomeFrame") -- Esc closes it
-    Skin(frame, C_WINDOW, C_EDGE_STRONG)
+    frame:Hide() -- so it fades in when shown, as every kit window
     -- Any way of closing it counts as seen.
     frame:SetScript("OnHide", function()
         TiboRoleBindDB.welcomed = true

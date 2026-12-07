@@ -933,4 +933,26 @@ do
     Check(report:find("class: " .. CLASS, 1, true) and not report:find("check failed", 1, true), "the check report failed")
 end
 
+-- The window, the welcome panel and the check box are kit windows: fitted
+-- to the screen, closed by Esc once, and where the player left them is kept.
+do
+    InCombatLockdown = function() return false end
+    ns.ShowWelcome()
+    ns.ShowCheck()
+    for _, name in ipairs({ "TiboRoleBindFrame", "TiboRoleBindWelcomeFrame", "TiboRoleBindCheckFrame" }) do
+        local frame = _G[name]
+        Check(frame and type(rawget(frame, "Fit")) == "function", name .. " is not a kit window")
+        local listed = 0
+        for _, special in ipairs(UISpecialFrames) do
+            listed = listed + (special == name and 1 or 0)
+        end
+        Check(listed == 1, name .. " is listed " .. listed .. " times for Esc")
+        if frame then
+            frame:StopMovingOrSizing()
+        end
+        Check(TiboKitDB and TiboKitDB.windows and type(TiboKitDB.windows[name]) == "table",
+            name .. " did not keep its place")
+    end
+end
+
 return failures
