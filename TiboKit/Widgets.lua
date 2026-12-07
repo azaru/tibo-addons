@@ -422,6 +422,8 @@ Kit.Segments = Segments
 --   toggles = { { read, click }, ... }   buttons side by side
 --   choices = { items, pick, read }      a drop-down list (see Dropdown)
 --   slider = { low, high, step, format, get, set }
+--   boxes = { { read, commit, color }, ... }   typed values side by side
+--                          (Kit.ValueBox), each written in `color` if given
 -- Any row may add `swatches = { { title, get, set }, ... }`, drawn at its
 -- right end. Every text is shown as given. `options`, from the window the
 -- card sits in:
@@ -511,6 +513,23 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
             end)
             Place(list, 190)
             redraw[#redraw + 1] = function() list.text:SetText(def.choices[3]()) end
+        elseif def.boxes then
+            for number = #def.boxes, 1, -1 do
+                local b = def.boxes[number]
+                local box = Kit.ValueBox(row, 52, b[1], function(text)
+                    b[2](text)
+                    onChanged()
+                end)
+                if b[3] then
+                    box:SetTextColor(b[3][1], b[3][2], b[3][3])
+                end
+                Place(box, 52)
+                redraw[#redraw + 1] = function()
+                    if not box:HasFocus() then
+                        box:SetText(b[1]())
+                    end
+                end
+            end
         elseif def.action then
             local button = FlatButton(row, 190, "", function()
                 def[4]()

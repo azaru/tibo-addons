@@ -1,5 +1,5 @@
--- TiboKit window parts: the window frame, its header, header tabs and the
--- status bar along its bottom.
+-- TiboKit window parts: the window frame, its header, header tabs, the
+-- panel docked beside it and the status bar along its bottom.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local Color, Text, Skin, Shadow, Fade = Kit.Color, Kit.Text, Kit.Skin, Kit.Shadow, Kit.Fade
@@ -85,6 +85,35 @@ function Kit.Header(frame, text, icon, height)
     title:SetPoint("LEFT", rim, "RIGHT", 10, 0)
     title:SetText(text)
     return title
+end
+
+-- A panel docked beside `window`, `width` wide and as tall as it: the
+-- window's surface, a header (`title`, `icon` and `height` as Kit.Header's)
+-- and a close button that runs `onClose`. It starts hidden. panel:Dock()
+-- puts it on the window's right, or on its left when the screen has no room
+-- there: call it before showing the panel.
+function Kit.SidePanel(window, width, title, icon, height, onClose)
+    local panel = CreateFrame("Frame", nil, window)
+    panel:SetWidth(width)
+    panel:EnableMouse(true)
+    panel:Hide()
+    Skin(panel, C_WINDOW, C_EDGE_STRONG)
+    panel.title = Kit.Header(panel, title, icon, height)
+    local close = Kit.FlatButton(panel, 26, "X", onClose, "danger")
+    close:SetPoint("TOPRIGHT", -14, -14)
+    function panel:Dock()
+        self:ClearAllPoints()
+        -- (the window's edge is in its own scale, the screen's width is not)
+        local right, screen, scale = window:GetRight(), UIParent:GetWidth(), window:GetScale() or 1
+        if right and screen and (right + width + 4) * scale > screen then
+            self:SetPoint("TOPRIGHT", window, "TOPLEFT", -4, 0)
+            self:SetPoint("BOTTOMRIGHT", window, "BOTTOMLEFT", -4, 0)
+        else
+            self:SetPoint("TOPLEFT", window, "TOPRIGHT", 4, 0)
+            self:SetPoint("BOTTOMLEFT", window, "BOTTOMRIGHT", 4, 0)
+        end
+    end
+    return panel
 end
 
 -- A tab of the header: gold with a line under it when it is the one shown
