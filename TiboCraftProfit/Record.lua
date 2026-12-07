@@ -282,6 +282,11 @@ frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
     TiboCraftProfitDB.trainer = TiboCraftProfitDB.trainer or {}
     TiboCraftProfitDB.merchant = TiboCraftProfitDB.merchant or {}
     TiboCraftProfitDB.disenchant = TiboCraftProfitDB.disenchant or {}
+    -- The window's size from before TiboKit drew every Tibo window at one: the kit's, unless it has its own.
+    if TiboCraftProfitDB.scale then
+      TiboKit.AdoptScale(TiboCraftProfitDB.scale)
+      TiboCraftProfitDB.scale = nil
+    end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     if arg1 == "player" and arg3 == DISENCHANT then
       local clicked = clickedItem and GetTime() - clickedItem.time < 10 and clickedItem.itemID

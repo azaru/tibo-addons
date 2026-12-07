@@ -38,13 +38,15 @@ the data pipeline and the recording workflow.
 - `Theme.lua`: TiboCraftProfit's windows are drawn with TiboKit (`../TiboKit`, a dependency): its palette, window, header
   and controls. This file keeps TiboCraftProfit's own part: the window every TiboCraftProfit window starts from (`ns.Window`, the
   kit's with its header and a close button), laying the header's tabs out after the title (`ns.PlaceTabs`) and the
-  dropdown the window and Options share (`ns.CreateDropdown`). Widgets the kit lacks belong in a new kit file, not
+  window's dropdown (`ns.CreateDropdown`). Widgets the kit lacks belong in a new kit file, not
   here; the kit never names TiboCraftProfit.
-- `UI.lua`: the `/tcp` window (its size from `TiboCraftProfitDB.scale`; the search, Filters and Options in its title band; the filter
-  bar under it, which Filters folds, `TiboCraftProfitDB.foldFilters`, and whose Reset sets back the controls marked `reset`; dropdowns, sortable columns, detail pane; the "Disenchant from AH"
+- `UI.lua`: the `/tcp` window (its size the kit's, one for every Tibo window): the tabs, the search and Settings in its header;
+  under it the filter card, the tab's controls (`ns.WindowControls`) on labelled lines (`BAR_LINES`), whose Reset sets
+  back the controls marked `reset`; the list, `LIST_WIDTH` wide, with sortable columns of which the fitted ones take
+  what they need and the name the rest; the details' card; the kit's status bar. The "Disenchant from AH"
   filter lists items from `ns.DisenchantDeals` instead of recipes; the Upgrades tab, shown with Forever
-  Leveling BiS, lists `ns.Upgrades`: buying or crafting each upgrade, each character's gains scored at its login),
-  the copyable text window, and the Create All time at the bottom of the
+  Leveling BiS, lists `ns.Upgrades`: buying or crafting each upgrade, each character's gains scored at its login.
+  Also the copyable text window, and the Create All time at the bottom of the
   recipe's details in the game's Professions window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
   an update. Add an entry at the top for every release, written for players.
@@ -52,12 +54,13 @@ the data pipeline and the recording workflow.
   `TiboCraftProfitDB.minimap` (LibDBIcon's shape, from when TiboCraftProfit used that library).
 - `CURSEFORGE.md`: the CurseForge project description, pasted into CurseForge by hand (not packaged).
   Update it when adding player-facing features.
-- `Options.lua`: TiboCraftProfit's options window (`/tcp config`; pages General; Columns & details, which hides the
-  Crafts tab's columns, `ns.WindowColumns`, and parts of a recipe's details, `ns.DetailParts`; and Filters, each of
-  the window's controls, `ns.WindowControls` in UI.lua, with its choice, set there through `ns.ControlSet`, and
-  whether the window shows it), plus a page in
-  the game's options that opens it
-  (opening those closes every other window). Settings live in `TiboCraftProfitDB`; the window's filters and batch in `TiboCraftProfitCharDB.window`.
+- `Options.lua`: the settings, a panel docked beside the `/tcp` window (TiboKit's `Kit.SidePanel`; the window's
+  Settings button, `/tcp config`, a right-click on the minimap button), its pages made of `Kit.SettingsCard`: Prices,
+  Selling, Layout (which hides the Crafts tab's columns, `ns.WindowColumns`, parts of a recipe's details,
+  `ns.DetailParts`, and the window's controls, `ns.WindowControls`) and General; plus a page in the game's options
+  that opens it (opening those closes every other window). Settings live in `TiboCraftProfitDB` (`panelOpen` and
+  `settingsPage` are the panel's own), the window's size in TiboKit's; the window's filters and batch in
+  `TiboCraftProfitCharDB.window`.
 - `Tooltip.lua`: disenchant value in item tooltips (`/tcp tooltip` toggles it).
 - `tools/`: Python scripts that build the data from wago.tools DB2 CSVs and merge recordings
   into `export/recorded.json`. `tools/disenchant.py` holds the disenchant results by hand

@@ -1,23 +1,20 @@
 local addonName, ns = ...
 
 -- TiboCraftProfit's windows are drawn with TiboKit, the shared look of the Tibo addons: its palette, window, header and
--- controls. This file keeps what is TiboCraftProfit's own: the header's height, the window every TiboCraftProfit window starts from,
--- and the dropdown the window and Options share.
+-- controls. This file keeps what is TiboCraftProfit's own: the window every TiboCraftProfit window starts from,
+-- and the window's dropdown.
 local Kit = TiboKit
-ns.BAND_HEIGHT = 52 -- the kit's header: room for its icon
+ns.BAND_HEIGHT = Kit.HEADER -- the kit's header: room for its icon
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01" -- the minimap button's
 
--- A window: the kit's (dragged, closed with Escape, fading in as it opens) with its header, the coin and `title`, and
--- a close button in the corner; `strata` is the game's frame strata. It starts hidden. f.title is the header's text,
--- which the header's tabs line up after (ns.PlaceTabs).
-function ns.Window(name, width, height, title, strata)
-  local f = Kit.Window(name, width, height)
-  f:SetFrameStrata(strata)
-  f:Hide()
-  f.title = Kit.Header(f, title, ICON, ns.BAND_HEIGHT)
-  f.close = Kit.FlatButton(f, 26, "X", function() f:Hide() end, "danger")
-  f.close:SetPoint("TOPRIGHT", -14, -14)
-  return f
+-- A window: the kit's shell (dragged, closed with Escape, fading in as it opens, drawn at the scale of every Tibo
+-- window) with its header, the coin and `title`, and a close button in the corner; `strata` is the game's frame
+-- strata, `place` where it opens until the player drags it and `status` its status bar (true, or "tall" for two
+-- lines; Kit.Shell's). It starts hidden. f.title is the header's text, which the header's tabs line up after
+-- (ns.PlaceTabs).
+function ns.Window(name, width, height, title, strata, place, status)
+  return Kit.Shell(name, { width = width, height = height, title = title, icon = ICON, strata = strata,
+    place = place, status = status })
 end
 
 -- Lays the header's tabs (Kit.Tab) out after the title, the shown ones only; tab.on is the one in gold.

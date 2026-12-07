@@ -42,7 +42,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **All your characters:** what your other characters on the realm can craft, and the materials each one holds in bags and bank, so the details say what you already have and shopping lists leave it out.
 *   **Skill color** at your skill. Grey recipes are listed too: they can still be profitable.
 *   **Where to learn it:** the trainer (with the skill needed and the cost), the pattern (with its vendor or auction price), the drop or the quest. SkillUp Forever fills in what TiboCraftProfit hasn't recorded.
-*   **Options** (`/tcp config`, right-click the minimap button, or Options > AddOns > TiboCraftProfit): which columns, details and filters the window shows, the Stock colors, what counts as an inflated price, your Master Chef and Bartering ranks (Legacy perks), tooltips, the window's size and the minimap button. The window remembers its filters, sort and batch for each character.
+*   **Settings**, in a panel beside the window (its Settings button, `/tcp config`, right-click the minimap button, or Options > AddOns > TiboCraftProfit): which columns, details and filters the window shows, the Stock colors, what counts as an inflated price, your Master Chef and Bartering ranks (Legacy perks), tooltips, the window's size and the minimap button. The window remembers its filters, sort and batch for each character.
 
 ## Other tabs
 

@@ -1,12 +1,12 @@
 # TiboCraftProfit commands
 
-Everything but `top`, `<recipe>`, `path`, `rested`, `help` and `testdisenchant` is also in the options window
+Everything but `top`, `<recipe>`, `path`, `rested`, `help` and `testdisenchant` is also in the settings panel
 (`/tcp config`). `/tibocraftprofit` is the long form of `/tcp`.
 
 | Command| Command | Does |
 |---|---|
 | `/tcp` | Open the window |
-| `/tcp config` | Options (also right-click the minimap button) |
+| `/tcp config` | Settings, beside the window (also its Settings button, or right-click the minimap button) |
 | `/tcp top [count] [profession]` | Most profitable crafts, in chat |
 | `/tcp <recipe>` | One recipe's breakdown, in chat |
 | `/tcp path` | Level Enchanting and another profession together, from SkillUp Forever's routes |

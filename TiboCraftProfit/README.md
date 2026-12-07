@@ -22,8 +22,9 @@ ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboCra
 
 ## Usage
 
-Run an Auctionator scan, then `/tcp` (or click the minimap button). Settings are in the options window: the
-window's **Options** button, a right-click on the minimap button, or Options > AddOns > TiboCraftProfit. Besides what's
+Run an Auctionator scan, then `/tcp` (or click the minimap button). Settings are in a panel docked beside
+the window: its **Settings** button, `/tcp config`, a right-click on the minimap button, or Options > AddOns >
+TiboCraftProfit. Besides what's
 named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
 days), your Master Chef and Bartering ranks and the window's size, and forget the saved auctions. The slash commands are in
 [COMMANDS.md](COMMANDS.md).

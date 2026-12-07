@@ -94,6 +94,11 @@ X.GetChecked = function(s) Strict(s, "GetChecked", s._kind == "CheckButton") ret
 X.SetScale = function(s, scale) s._scale = scale end
 X.GetScale = function(s) return s._scale or 1 end
 X.GetEffectiveScale = function(s) return s._scale or 1 end
+X.GetNumPoints = function(s) return #s._points end
+X.GetPoint = function(s, i)
+  local p = s._points[i or 1]
+  if p then return p.point, p.rel, p.relPoint, p.x, p.y end
+end
 X.GetLeft = function() return 200 end
 X.GetTop = function() return 700 end
 X.GetRight = function() return 1100 end
@@ -140,7 +145,11 @@ S.ns = ns
 assert(Run("loading TiboKit", S.Load, "../TiboKit/", "TiboKit.toc", "TiboKit", kit))
 assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCraftProfit", ns))
 S.Setup(ns)
+TiboCraftProfitDB.scale = 120 -- the window's size as TiboCraftProfit kept it before TiboKit: the kit's from the login
 assert(Run("login", S.Login, "TiboCraftProfit"))
+Run("the old window size handed to TiboKit", function()
+  assert(TiboKit.WindowScale() == 1.2 and TiboCraftProfitDB.scale == nil, "TiboKit's scale is " .. TiboKit.WindowScale())
+end)
 
 -- Runs every handler of every widget shown under `roots` (all of them when nil), clicks last; a window a click
 -- closes is shown again, so the clicks after it still find their widgets.
@@ -210,6 +219,10 @@ Exercise("changelog", { TiboCraftProfitChangelogWindow })
 -- The main window, each tab, and the Disenchant from AH list.
 Run("open /tcp", SlashCmdList.TIBOCRAFTPROFIT, "")
 local main = TiboCraftProfitWindow
+Run("the window's first place", function()
+  local p = main._points[1]
+  assert(#main._points == 1 and p.point == "TOP" and p.relPoint == "CENTER", "not held by its top at the middle")
+end)
 for _, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do
   main:Show()
   Run("tab " .. tab, function() Button(main, tab)._scripts.OnClick(Button(main, tab), "LeftButton") end)
@@ -224,19 +237,26 @@ for _, mode in ipairs({ "spend", "earn", "best" }) do
 end
 Run("filter Disenchant from AH", ns.ControlSet, "filter", 6)
 Exercise("main window, Disenchant from AH", { main })
-Run("fold the filters", function() Button(main, "Filters")._scripts.OnClick(Button(main, "Filters"), "LeftButton") end)
-Exercise("main window, filters folded", { main })
-Run("scale", function() TiboCraftProfitDB.scale = 120 ns.ApplyScale() end)
+-- Another size for every Tibo window; a drag leaves the window held by its top left corner, kept by the kit.
+Run("scale and place", function()
+  assert(TiboKit.SetWindowScale(80) and TiboKit.WindowScale() == 0.8, "the size wasn't set")
+  main._scripts.OnDragStop(main)
+  local at = TiboKitDB.windows.TiboCraftProfitWindow
+  assert(at[1] == "TOPLEFT" and at[2] == "BOTTOMLEFT", "kept by its " .. tostring(at[1]))
+end)
 Run("timers", S.Drain)
 
--- Options, each page.
+-- The settings panel, docked beside the main window: each page's controls on their own, since a click on another
+-- page's button or on the panel's close button hides them; then the window with the panel.
 Run("open /tcp config", SlashCmdList.TIBOCRAFTPROFIT, "config")
-local options = TiboCraftProfitOptionsPanel
-for _, page in ipairs({ "General", "Columns & details", "Filters" }) do
-  options:Show()
-  Run("page " .. page, function() Button(options, page)._scripts.OnClick(Button(options, page), "LeftButton") end)
-  Exercise("options, " .. page, { options })
+local panel = Button(main, "Prices")._parent
+assert(panel._shown and #panel.pages == 4, "the settings panel didn't open with its four pages")
+for _, page in ipairs(panel.pages) do
+  Run("page " .. page.key, page.button._scripts.OnClick, page.button, "LeftButton")
+  assert(page._shown, "page " .. page.key .. " didn't show")
+  Exercise("settings, " .. page.key, { page })
 end
+Exercise("main window with its settings", { main, panel })
 Run("forget saved auctions", function() StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET.OnAccept() end)
 
 -- /tcp path, the debug and export text window, the changelog again, and /tcp rested (TiboKit's window).

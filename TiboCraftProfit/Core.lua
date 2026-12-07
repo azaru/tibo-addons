@@ -2596,7 +2596,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)), e.soldTo == "vendor" and "" or ", after the cut")
     end
     if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
-      add("  Master Chef %d: %.1f made per craft on average (set in Options)", ns.MasterChefRanks(), ns.Yield(r))
+      add("  Master Chef %d: %.1f made per craft on average (set in Settings)", ns.MasterChefRanks(), ns.Yield(r))
     end
     -- The price addon keeps an item's last price after the listings are gone, so an old one may no longer be there.
     local age = sells and e.soldTo == "auction" and AuctionAge(r.m[1])
@@ -3169,7 +3169,7 @@ local function DebugText()
     end
     if using then
       add("  %s: %s%s", feature[1], using, feature.integration and ns.SwitchedOff(feature.integration)
-        and " (switched off in Options)" or "")
+        and " (switched off in Settings)" or "")
     else
       add("  %s: %s%s", feature[1], feature.optional and "not available, " or "MISSING, ", table.concat(missing, "; "))
     end
