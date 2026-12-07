@@ -2,9 +2,9 @@
 -- widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover, click, drag,
 -- scroll and text handler of every widget shown. Exits non-zero on any error. From TiboCraftProfit/, with LuaJIT:
 --   luajit tools/ui_smoke.lua
--- The mock takes any method name, so it is stricter than the game where a leftover from the game's templates would
--- go unnoticed: text and enabling go through the kit on its buttons, checks only on check buttons, and no widget may
--- be made from a template.
+-- The mock answers only the widget methods on its list. On top of that this is stricter than the game, where a
+-- leftover from the game's templates would go unnoticed: text and enabling go through the kit on its buttons, checks
+-- only on check buttons, and no widget may be made from a template.
 local S = dofile("tools/stubs.lua")
 local errors, fired, widgets = {}, 0, {}
 
@@ -127,11 +127,6 @@ X.ClearFocus = function(s)
   Script(s, "OnEditFocusLost")
 end
 X.GetNumLetters = function(s) return #(s._text or "") end
--- Methods the kit's widgets (and ns.CreateDropdown) carry themselves: one reaching the mock is called on a widget
--- that hasn't it, such as a tab left with the old SetSelected.
-for _, name in ipairs({ "SetSelected", "SetOn", "SetLabel", "Fit", "Commit", "Refresh" }) do
-  X[name] = function(s) error(string.format("%s on a %s the kit didn't make with it", name, s._kind), 2) end
-end
 
 -- The minimap, for the minimap button (TiboKit's); the cursor, for dragging it, is below and left of its center.
 Minimap = CreateFrame("Frame", "Minimap")

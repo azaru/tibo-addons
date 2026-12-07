@@ -18,7 +18,7 @@ local cut = assert(preview:find("\n-- Stand-in for the game API", 1, true), "moc
 local Base, all = assert(loadstring(preview:sub(1, cut) .. "\nreturn Widget, all", "=mock"))()
 S.all = all
 -- S.extras: methods that take the mock's place (ui_smoke.lua adds its own), on every widget, textures and font
--- strings included.
+-- strings included; only for a name the mock answers, so a method the game lacks stays nil.
 local Widget
 S.extras = {
   CreateTexture = function(s, _, layer) return Widget("Texture", s, layer) end,
@@ -31,7 +31,11 @@ S.extras = {
 function Widget(kind, parent, layer)
   local w = Base(kind, parent, layer)
   local mock = getmetatable(w).__index
-  return setmetatable(w, { __index = function(t, k) return S.extras[k] or mock(t, k) end })
+  return setmetatable(w, { __index = function(t, k)
+    local answer = mock(t, k)
+    if answer ~= nil and S.extras[k] then return S.extras[k] end
+    return answer
+  end })
 end
 S.Widget = Widget
 

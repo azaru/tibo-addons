@@ -33,6 +33,147 @@ local function Clean(text)
     return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 
+-- The widget methods the mock answers, by name: a name not here reads nil,
+-- as in the game, so a guard (`if frame.X then`) takes its fallback and a
+-- call fails with Lua's own "attempt to call method". Each name carries where
+-- this client is shown to have it:
+--   a  called, outside any guard, pcall or other client's branch, by an
+--      installed addon whose .toc declares only `## Interface: 16001` (or by
+--      Questie's Forever .toc): its file:line under Interface/AddOns
+--   b  seen in game, or documented for 1.60.1, as this repository notes it
+--   c  unverified: still answered, and written to the file that
+--      $TIBO_UNVERIFIED_METHODS names when read (tools/check.sh lists them)
+-- Flat by name: it does not tell which widget type has a method, and script
+-- names (SetScript("OnX")) and events are not checked. A method a tool sets
+-- on a frame itself is a field of that frame and never asked here.
+local METHODS = {
+    AddLine = "a LFGForever/core/minimap.lua:104",
+    ClearAllPoints = "a LFGForever/core/raidmanager_grid.lua:590",
+    ClearFocus = "a ForeverDungeonJournal/Systems/SettingsPanel.lua:1336",
+    CreateFontString = "a LFGForever/core/filterpanel_shared.lua:247",
+    CreateTexture = "a LFGForever/core/filterpanel.lua:1113",
+    Disable = "a ForeverLevelingBiS/Widgets.lua:3687",
+    Enable = "a ForeverLevelingBiS/Widgets.lua:3687",
+    EnableMouse = "a LFGForever/core/raidmanager_grid.lua:846",
+    EnableMouseWheel = "a SkillUpForever/UI/Buffs.lua:546",
+    GetBottom = "a ForeverFishing/JournalStyle.lua:334",
+    GetCenter = "a LFGForever/core/minimap.lua:202",
+    GetChecked = "a ForeverDungeonJournal/Systems/SettingsPanel.lua:1193",
+    GetEffectiveScale = "a LFGForever/core/minimap.lua:203",
+    GetFont = "a ForeverLevelingBiS/QuestWindow.lua:74",
+    GetFontString = "a ForeverLevelingBiS/Options.lua:192",
+    GetFrameLevel = "a ForeverLevelingBiS/UI.lua:5112",
+    GetHeight = "a LFGForever/core/minimap.lua:173",
+    GetHighlightTexture = "a ForeverLevelingBiS/Widgets.lua:3674",
+    GetItem = "a Questie/Modules/Tooltips/TooltipHandler.lua:73",
+    GetLeft = "a ForeverLevelingBiS/Widgets.lua:2063",
+    GetLineHeight = "a ForeverCore/UI/Report.lua:635",
+    GetMinMaxValues = "a ForeverDungeonJournal/Systems/SettingsPanel.lua:1574",
+    GetName = "a ForeverFishing/GuideMap.lua:176",
+    GetNormalTexture = "a ForeverLevelingBiS/Widgets.lua:3674",
+    GetNumLetters = "a RareScanner/ExternalLibs/AceGUI-3.0/widgets/AceGUIWidget-MultiLineEditBox.lua:122",
+    GetNumPoints = "a ForeverDungeonJournal/Systems/WorldMapOverlay.lua:106",
+    GetObjectType = "a SkillUpForever/UI/RecipePreview.lua:139",
+    GetParent = "a ForeverLevelingBiS/CharacterPanel.lua:313",
+    GetPoint = "a ForeverDungeonJournal/Systems/RunLogUI.lua:3408",
+    GetRight = "a ForeverLevelingBiS/UI.lua:204",
+    GetScale = "a ForeverDungeonJournal/Systems/SettingsPanel.lua:1674",
+    GetScript = "a ForeverLevelingBiS/Widgets.lua:3663",
+    GetSize = "a LFGForever/core/window.lua:522",
+    GetStringHeight = "a LFGForever/core/filterpanel_shared.lua:256",
+    GetStringWidth = "a LFGForever/core/filterpanel.lua:1179",
+    GetText = "a ForeverLevelingBiS/Widgets.lua:669",
+    GetThumbTexture = "a ForeverLevelingBiS/Widgets.lua:3618",
+    GetTop = "a ForeverDungeonJournal/Systems/SettingsPanel.lua:1656",
+    GetValue = "a ForeverDungeonJournal/Systems/SettingsPanel.lua:1571",
+    GetVerticalScroll = "a ForeverLevelingBiS/UI.lua:4875",
+    GetVerticalScrollRange = "a ForeverLevelingBiS/WeightsPanel.lua:431",
+    GetWidth = "a LFGForever/core/filterpanel.lua:1041",
+    HasFocus = "a ForeverDungeonJournal/Core/Journal.lua:16589",
+    Hide = "a LFGForever/core/filterpanel.lua:1073",
+    HighlightText = "a SkillUpForever/UI/ShoppingList.lua:92",
+    HookScript = "a LFGForever/core/filterpanel_miscellaneous.lua:405",
+    IsEnabled = "a ForeverLevelingBiS/Widgets.lua:523",
+    IsMouseOver = "a ForeverLevelingBiS/EnchantsView.lua:497",
+    IsShown = "a ForeverDungeonJournal/Core/Journal.lua:16802",
+    IsVisible = "a ForeverFishing/BlizzardUIVisibility.lua:340",
+    RegisterEvent = "a LFGForever/core/blizzardlisting.lua:80",
+    RegisterForClicks = "a LFGForever/core/minimap.lua:240",
+    RegisterForDrag = "a LFGForever/core/minimap.lua:241",
+    SetAllPoints = "a LFGForever/core/playerratings.lua:537",
+    SetAlpha = "a LFGForever/core/filterpanel.lua:1117",
+    SetAttribute = "a ForeverLevelingBiS/Widgets.lua:2862",
+    SetAutoFocus = "a SkillUpForever/UI/AuctionSearch.lua:493",
+    SetChecked = "a LFGForever/core/blizzardtab.lua:111",
+    SetClampedToScreen = "a SkillUpForever/UI/ShoppingList.lua:292",
+    SetColorTexture = "a LFGForever/core/main.lua:1769",
+    SetCooldown = "a ForeverFishing/FishingBar.lua:58",
+    SetCooldownFromDurationObject = "b TiboRoleBind/HUD.lua:128, seen in game (/trb check)",
+    SetDesaturated = "a ForeverLevelingBiS/QuestsTab.lua:438",
+    SetEnabled = "a ForeverDungeonJournal/Systems/LootFilter.lua:1159",
+    SetFocus = "a SkillUpForever/UI/ShoppingList.lua:91",
+    SetFont = "a SkillUpForever/UI/RecipePreview.lua:201",
+    SetFontObject = "a SkillUpForever/UI/RecipePreview.lua:196",
+    SetFontString = "a LFGForever/core/filterpanel_shared.lua:249",
+    SetFrameLevel = "a LFGForever/core/filterpanel_search.lua:1103",
+    SetFrameStrata = "a LFGForever/core/minimap.lua:236",
+    SetHeight = "a LFGForever/core/filterpanel.lua:1024",
+    SetHideCountdownNumbers = "a ForeverFishing/FishingBar.lua:72",
+    SetHighlightTexture = "a LFGForever/core/main.lua:2225",
+    SetHyperlink = "a ForeverLevelingBiS/BlacklistUI.lua:263",
+    SetJustifyH = "a LFGForever/core/listpanel.lua:936",
+    SetJustifyV = "a SkillUpForever/UI/Buffs.lua:383",
+    SetMaxLetters = "a SkillUpForever/UI/AuctionSearch.lua:495",
+    SetMinMaxValues = "a ForeverDungeonJournal/Systems/LootFilter.lua:2317",
+    SetMovable = "a LFGForever/core/window.lua:976",
+    SetMultiLine = "a SkillUpForever/UI/ShoppingList.lua:66",
+    SetNonSpaceWrap = "a RareScanner/RareScanner.lua:201",
+    SetObeyStepOnDrag = "a ForeverFishing/Settings.lua:578",
+    SetOrientation = "a ForeverLevelingBiS/Widgets.lua:3610",
+    SetOwner = "a LFGForever/core/filterpanel_miscellaneous.lua:560",
+    SetPoint = "a LFGForever/core/blizzardtab.lua:107",
+    SetRotation = "a ForeverLevelingBiS/UI.lua:5478",
+    SetScale = "a ForeverLevelingBiS/UI.lua:5114",
+    SetScript = "a LFGForever/core/blizzardlisting.lua:82",
+    SetScrollChild = "a LFGForever/core/raidmanager.lua:534",
+    SetShown = "a LFGForever/core/filterpanel_shared.lua:927",
+    SetSize = "a LFGForever/core/filterpanel.lua:1107",
+    SetSpacing = "a ForeverLevelingBiS/WeightsPanel.lua:522",
+    SetTexCoord = "a SkillUpForever/UI/Buffs.lua:415",
+    SetText = "a LFGForever/core/filterpanel.lua:1178",
+    SetTextColor = "a SkillUpForever/Integrations/Trainer.lua:387",
+    SetTextInsets = "a ForeverLevelingBiS/Widgets.lua:1011",
+    SetTexture = "a LFGForever/core/filterpanel.lua:773",
+    SetThumbTexture = "a ForeverLevelingBiS/Widgets.lua:3617",
+    SetToplevel = "a LFGForever/core/window.lua:974",
+    SetValue = "a ForeverDungeonJournal/Systems/LootFilter.lua:2318",
+    SetValueStep = "a ForeverLevelingBiS/Widgets.lua:3612",
+    SetVertexColor = "a LFGForever/core/main.lua:1784",
+    SetVerticalScroll = "a ForeverLevelingBiS/QuestsTab.lua:844",
+    SetWidth = "a LFGForever/core/filterpanel.lua:1334",
+    SetWordWrap = "a LFGForever/core/listpanel.lua:450",
+    Show = "a LFGForever/core/filterpanel_miscellaneous.lua:566",
+    StartMoving = "a ForeverLevelingBiS/WishList.lua:1881",
+    StopMovingOrSizing = "a ForeverLevelingBiS/WishList.lua:1883",
+    UnregisterEvent = "a ForeverDungeonJournal/Systems/ClientNames.lua:243",
+}
+-- Reads `name` from the list: nil when the game lacks it; notes an unverified
+-- name once per run.
+local Method
+do
+    local noted, file = {}, os.getenv("TIBO_UNVERIFIED_METHODS")
+    function Method(name)
+        local evidence = METHODS[name]
+        if evidence and evidence:sub(1, 1) == "c" and file and not noted[name] then
+            noted[name] = true
+            local handle = assert(io.open(file, "a"))
+            handle:write(name, "\n")
+            handle:close()
+        end
+        return evidence
+    end
+end
+
 local function Widget(kind, parent, layer)
     order = order + 1
     local w = { _kind = kind, _parent = parent, _layer = LAYER[layer or ""] or 0, _order = order,
@@ -94,8 +235,8 @@ local function Widget(kind, parent, layer)
     function m.GetFrameLevel() return 1 end
     function m.GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
     return setmetatable(w, { __index = function(_, k)
-        if m[k] then return m[k] end
-        if type(k) == "string" and k:match("^%u") then return function() end end
+        if not Method(k) then return nil end
+        return m[k] or function() end
     end })
 end
 
