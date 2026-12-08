@@ -56,7 +56,7 @@ dependency).
 
 | Addon | Account | Character |
 |---|---|---|
-| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places; the last `/tibo check`) | |
+| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places; the theme, `theme`; the last `/tibo check`) | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` |

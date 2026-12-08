@@ -7,20 +7,26 @@ local C_CONTROL, C_DISABLED, C_EDGE, C_EDGE_STRONG = Kit.C_CONTROL, Kit.C_DISABL
 local C_GOLD, C_GOLD_BG, C_TEXT, C_FAINT = Kit.C_GOLD, Kit.C_GOLD_BG, Kit.C_TEXT, Kit.C_FAINT
 
 -- A check box and its label, as wide as both: a small box, gold with a gold
--- square in it when on. check:SetOn(on, disabled) draws it; a disabled one is
--- grey and takes no clicks. A click runs onClick(self, not on): the caller
--- keeps the setting and draws the box again. It explains itself on hover
--- (tipTitle, see ShowTip). check:SetLabel(text) changes the label.
+-- square in it when on; in the classic theme the game's check box.
+-- check:SetOn(on, disabled) draws it; a disabled one is grey and takes no
+-- clicks. A click runs onClick(self, not on): the caller keeps the setting
+-- and draws the box again. It explains itself on hover (tipTitle, see
+-- ShowTip). check:SetLabel(text) changes the label.
 function Kit.Check(parent, text, onClick)
     local check = CreateFrame("Button", nil, parent)
     check.box = CreateFrame("Frame", nil, check)
     check.box:SetSize(12, 12)
     check.box:SetPoint("LEFT")
-    Skin(check.box, C_CONTROL, C_EDGE_STRONG)
-    check.mark = check.box:CreateTexture(nil, "ARTWORK")
-    Color(check.mark, C_GOLD)
-    check.mark:SetSize(6, 6)
-    check.mark:SetPoint("CENTER")
+    if Kit.Theme() == "classic" then
+        check.look = "check"
+        check.art, check.mark = Kit.CheckArt(check, 20, check.box)
+    else
+        Skin(check.box, C_CONTROL, C_EDGE_STRONG)
+        check.mark = check.box:CreateTexture(nil, "ARTWORK")
+        Color(check.mark, C_GOLD)
+        check.mark:SetSize(6, 6)
+        check.mark:SetPoint("CENTER")
+    end
     check.label = Text(check)
     check.label:SetPoint("LEFT", check.box, "RIGHT", 6, 0)
     function check:SetLabel(label)
@@ -30,7 +36,10 @@ function Kit.Check(parent, text, onClick)
     end
     function check:SetOn(on, disabled)
         self.on = on and true or false
-        if disabled then
+        if self.look then
+            self.art:SetDesaturated(disabled and true or false)
+            self.mark:SetDesaturated(disabled and true or false)
+        elseif disabled then
             SetSkin(self.box, C_DISABLED, C_EDGE)
         elseif on then
             SetSkin(self.box, C_GOLD_BG, C_GOLD)
@@ -42,7 +51,9 @@ function Kit.Check(parent, text, onClick)
         else
             self.mark:Hide()
         end
-        Color(self.mark, disabled and C_FAINT or C_GOLD)
+        if not self.look then
+            Color(self.mark, disabled and C_FAINT or C_GOLD)
+        end
         local color = disabled and C_FAINT or C_TEXT
         self.label:SetTextColor(color[1], color[2], color[3])
         self:EnableMouse(not disabled)

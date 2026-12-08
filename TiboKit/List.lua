@@ -4,7 +4,7 @@
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local Color, Text, ShowTip, HideTip = Kit.Color, Kit.Text, Kit.ShowTip, Kit.HideTip
-local C_CONTROL, C_EDGE_STRONG, C_GOLD = Kit.C_CONTROL, Kit.C_EDGE_STRONG, Kit.C_GOLD
+local C_CONTROL, C_GOLD = Kit.C_CONTROL, Kit.C_GOLD
 local C_TEXT, C_MUTED, C_WHITE = Kit.C_TEXT, Kit.C_MUTED, Kit.C_WHITE
 
 local function Paint(text, color)
@@ -35,17 +35,26 @@ function Kit.ColumnTitle(parent, width, height, onClick)
 end
 
 -- A row of a list, `width` by `height`: lighter under the mouse, and tinted
--- gold with a gold bar on its left while selected (row:SetSelected(on)).
+-- gold with a gold bar on its left while selected (row:SetSelected(on));
+-- lit as the game's quest log in the classic theme.
 -- Its scripts are the caller's.
 function Kit.ListRow(parent, width, height)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(width, height)
     local hover = row:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
-    Color(hover, C_WHITE, 0.035)
     row.tint = row:CreateTexture(nil, "BACKGROUND")
     row.tint:SetAllPoints()
-    Color(row.tint, C_GOLD, 0.08)
+    if Kit.Theme() == "classic" then
+        -- The quest log's light, and tinted gold for the selected row.
+        row.look = "row"
+        Kit.Light(hover)
+        Kit.Light(row.tint)
+        row.tint:SetVertexColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+    else
+        Color(hover, C_WHITE, 0.035)
+        Color(row.tint, C_GOLD, 0.08)
+    end
     row.mark = row:CreateTexture(nil, "BORDER")
     Color(row.mark, C_GOLD)
     row.mark:SetPoint("TOPLEFT")
@@ -65,9 +74,9 @@ function Kit.ListRow(parent, width, height)
 end
 
 -- The scroll bar of such a list, `height` tall: a thin track with a thumb,
--- as Kit.Scroll's. Set its range and place with SetMinMaxValues and
--- SetValue; onChange(value) gets the value, whole, as it moves. The mouse
--- wheel over the list is the caller's.
+-- as Kit.Scroll's (Kit.ScrollThumb). Set its range and place with
+-- SetMinMaxValues and SetValue; onChange(value) gets the value, whole, as it
+-- moves. The mouse wheel over the list is the caller's.
 function Kit.ListScrollBar(parent, height, onChange)
     local bar = CreateFrame("Slider", nil, parent)
     bar:SetOrientation("VERTICAL")
@@ -75,10 +84,7 @@ function Kit.ListScrollBar(parent, height, onChange)
     local track = bar:CreateTexture(nil, "BACKGROUND")
     Color(track, C_CONTROL)
     track:SetAllPoints()
-    local thumb = bar:CreateTexture(nil, "OVERLAY")
-    Color(thumb, C_EDGE_STRONG)
-    thumb:SetSize(6, 24)
-    bar:SetThumbTexture(thumb)
+    bar:SetThumbTexture(Kit.ScrollThumb(bar))
     bar:SetMinMaxValues(0, 0)
     bar:SetValueStep(1)
     bar:SetValue(0)

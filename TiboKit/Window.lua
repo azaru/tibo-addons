@@ -1,10 +1,11 @@
 -- TiboKit window parts: the window frame, which fits the screen and opens
 -- where the player left it; the whole shell of a Tibo window (Kit.Shell);
 -- its header, close button, header tabs, the panel docked beside it and the
--- status bar along its bottom; and /tibo scale, how big every window is.
+-- status bar along its bottom; /tibo scale, how big every window is, and
+-- /tibo theme, how every window is drawn (Theme.lua).
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
--- Rested.lua's and Check.lua's):
+-- Theme.lua's, Rested.lua's and Check.lua's):
 --   scale = how big every Tibo window is drawn, in percent, 70 to 150
 --     (nil: 100)
 --   windows[name] = { point, relativePoint, x, y }: where the player left
@@ -14,6 +15,7 @@
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local Color, Text, Skin, Shadow, Fade = Kit.Color, Kit.Text, Kit.Skin, Kit.Shadow, Kit.Fade
+local Art, Glow, Framed, Divider, Slice = Kit.Art, Kit.Glow, Kit.Framed, Kit.Divider, Kit.Slice
 local C_WINDOW, C_HEADER, C_EDGE, C_EDGE_STRONG = Kit.C_WINDOW, Kit.C_HEADER, Kit.C_EDGE, Kit.C_EDGE_STRONG
 local C_GOLD, C_EMPTY, C_TEXT, C_MUTED, C_WHITE = Kit.C_GOLD, Kit.C_EMPTY, Kit.C_TEXT, Kit.C_MUTED, Kit.C_WHITE
 
@@ -272,6 +274,19 @@ Kit.AddCommand("scale", "[70-150]",
         print("TiboKit: Tibo windows are drawn at " .. math.floor(Kit.WindowScale() * 100 + 0.5) .. "%")
     end)
 
+-- A window keeps the parts it was made of: a new theme shows in full on the
+-- windows opened after it, and on every window after a /reload.
+Kit.AddCommand("theme", "[dark|classic]",
+    "how every Tibo window is drawn: dark, or classic as the game's own windows",
+    function(rest)
+        if rest ~= "" and not Kit.SetTheme(rest:lower()) then
+            print("TiboKit: /tibo theme dark or /tibo theme classic sets how every Tibo window is drawn")
+            return
+        end
+        print("TiboKit: Tibo windows are drawn in the " .. Kit.Theme() .. " theme"
+            .. (rest ~= "" and "; a window opened before changes after /reload" or ""))
+    end)
+
 -- UI_SCALE_CHANGED and DISPLAY_SIZE_CHANGED: not tested in game. Without
 -- them a window still fits the screen each time it opens.
 local events = CreateFrame("Frame")
@@ -348,7 +363,11 @@ function Kit.Window(name, width, height, place)
     end)
     frame:SetScript("OnSizeChanged", Fit)
     tinsert(UISpecialFrames, name) -- Esc closes it
-    Skin(frame, C_WINDOW, C_EDGE_STRONG)
+    if Kit.Theme() == "classic" then
+        Framed(frame, "dialog", C_WINDOW)
+    else
+        Skin(frame, C_WINDOW, C_EDGE_STRONG)
+    end
     windows[frame] = true
     if Saved() then
         Place(frame)
@@ -361,25 +380,34 @@ end
 
 -- The header of a window, `height` pixels tall: a bar a little lighter at
 -- the top, a gold line on it, `icon` in a thin gold frame and a gold title.
--- Returns the title.
+-- On a classic window (`look`), a plain bar under the game's border, ruled
+-- off with the game's divider. Returns the title.
 function Kit.Header(frame, text, icon, height)
-    Shadow(frame, 6)
+    if not frame.look then
+        Shadow(frame, 6)
+    end
     local header = frame:CreateTexture(nil, "BORDER")
     Color(header, C_HEADER)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(height - 1)
-    Fade(frame, "ARTWORK", 1, 24, C_WHITE, 0.05, 0, 1)
-    local accent = frame:CreateTexture(nil, "OVERLAY")
-    Color(accent, C_GOLD, 0.9)
-    accent:SetPoint("TOPLEFT", 1, -1)
-    accent:SetPoint("TOPRIGHT", -1, -1)
-    accent:SetHeight(1)
+    if not frame.look then
+        Fade(frame, "ARTWORK", 1, 24, C_WHITE, 0.05, 0, 1)
+        local accent = frame:CreateTexture(nil, "OVERLAY")
+        Color(accent, C_GOLD, 0.9)
+        accent:SetPoint("TOPLEFT", 1, -1)
+        accent:SetPoint("TOPRIGHT", -1, -1)
+        accent:SetHeight(1)
+    end
     local rule = frame:CreateTexture(nil, "ARTWORK")
-    Color(rule, C_EDGE)
-    rule:SetPoint("TOPLEFT", 1, -height)
-    rule:SetPoint("TOPRIGHT", -1, -height)
-    rule:SetHeight(1)
+    if frame.look then
+        Divider(rule, "TOP", 1, -height)
+    else
+        Color(rule, C_EDGE)
+        rule:SetPoint("TOPLEFT", 1, -height)
+        rule:SetPoint("TOPRIGHT", -1, -height)
+        rule:SetHeight(1)
+    end
 
     local rim = frame:CreateTexture(nil, "ARTWORK")
     Color(rim, C_GOLD, 0.55)
@@ -398,8 +426,28 @@ function Kit.Header(frame, text, icon, height)
 end
 
 -- The close button in the top right corner of `frame`, red under the
--- mouse: runs `onClose`, or hides `frame` without one. Returns the button.
+-- mouse (the game's, lit, in the classic theme): runs `onClose`, or hides
+-- `frame` without one. Returns the button.
 function Kit.CloseButton(frame, onClose)
+    if Kit.Theme() == "classic" then
+        local close = CreateFrame("Button", nil, frame)
+        close.look = "close"
+        close:SetSize(26, 24)
+        close:SetPoint("TOPRIGHT", -14, -14)
+        local art, light = close:CreateTexture(nil, "ARTWORK"), close:CreateTexture(nil, "HIGHLIGHT")
+        for _, texture in ipairs({ art, light }) do
+            texture:SetSize(32, 32)
+            texture:SetPoint("CENTER")
+        end
+        Art(art, "close")
+        Art(light, "closeLight")
+        Glow(light)
+        -- (no pressed art with a path seen on this client: it sinks a pixel)
+        close:SetScript("OnMouseDown", function() art:SetPoint("CENTER", 1, -1) end)
+        close:SetScript("OnMouseUp", function() art:SetPoint("CENTER") end)
+        close:SetScript("OnClick", onClose or function() frame:Hide() end)
+        return close
+    end
     local close = Kit.FlatButton(frame, 26, "X", onClose or function() frame:Hide() end, "danger")
     close:SetPoint("TOPRIGHT", -14, -14)
     return close
@@ -422,7 +470,11 @@ function Kit.SidePanel(window, width, title, icon, height, onClose)
     panel:SetWidth(width)
     panel:EnableMouse(true)
     panel:Hide()
-    Skin(panel, C_WINDOW, C_EDGE_STRONG)
+    if Kit.Theme() == "classic" then
+        Framed(panel, "dialog", C_WINDOW)
+    else
+        Skin(panel, C_WINDOW, C_EDGE_STRONG)
+    end
     panel.title = Kit.Header(panel, title, icon, height)
     panel.close = Kit.CloseButton(panel, onClose)
     panels[window] = panel
@@ -435,11 +487,19 @@ function Kit.SidePanel(window, width, title, icon, height, onClose)
 end
 
 -- A tab of the header: gold with a line under it when it is the one shown
--- (`button.on`), white under the mouse, grey otherwise.
+-- (`button.on`), white under the mouse, grey otherwise; a classic tab shows
+-- the game's open tab when it is the one shown.
 local function PaintTab(button, hover)
     local color = button.on and C_GOLD or hover and C_TEXT or C_MUTED
     button.text:SetTextColor(color[1], color[2], color[3])
-    SetShown(button.underline, button.on)
+    if button.look then
+        for index = 1, 3 do
+            SetShown(button.face[index], not button.on)
+            SetShown(button.faceOn[index], button.on)
+        end
+    else
+        SetShown(button.underline, button.on)
+    end
 end
 Kit.PaintTab = PaintTab
 
@@ -453,11 +513,26 @@ function Kit.Tab(parent, text, x, height, onClick)
     local width = (button.text:GetStringWidth() or 60) + 26
     button:SetSize(width, height - 2)
     button:SetPoint("TOPLEFT", x, -2)
-    button.underline = button:CreateTexture(nil, "OVERLAY")
-    Color(button.underline, C_GOLD)
-    button.underline:SetPoint("BOTTOMLEFT", 4, -1)
-    button.underline:SetPoint("BOTTOMRIGHT", -4, -1)
-    button.underline:SetHeight(2)
+    if Kit.Theme() == "classic" then
+        -- The options window's tabs, 24 tall on the header's rule, the open
+        -- one 3 lower (cut and placed as Ace's tab groups do, see Theme.lua).
+        button.look = "tab"
+        button.face = Slice(button, "BORDER", "tab", 128, 1, { 0, 128, 0, 1 }, 20, 16, 24, 0)
+        button.faceOn = Slice(button, "BORDER", "tabOn", 128, 1, { 0, 128, 0, 1 }, 20, 16, 24, -3)
+        local light = button:CreateTexture(nil, "HIGHLIGHT")
+        Art(light, "tabLight")
+        light:SetPoint("BOTTOMLEFT", 10, 0)
+        light:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", -10, 20)
+        Glow(light)
+        button.text:ClearAllPoints()
+        button.text:SetPoint("CENTER", button, "BOTTOM", 0, 10)
+    else
+        button.underline = button:CreateTexture(nil, "OVERLAY")
+        Color(button.underline, C_GOLD)
+        button.underline:SetPoint("BOTTOMLEFT", 4, -1)
+        button.underline:SetPoint("BOTTOMRIGHT", -4, -1)
+        button.underline:SetHeight(2)
+    end
     button:SetScript("OnClick", onClick)
     button:SetScript("OnEnter", function(self) PaintTab(self, true) end)
     button:SetScript("OnLeave", function(self) PaintTab(self, false) end)
@@ -476,10 +551,14 @@ function Kit.StatusBar(frame, height, wrap)
     footer:SetPoint("BOTTOMRIGHT", -1, 1)
     footer:SetHeight(height - 1)
     local rule = frame:CreateTexture(nil, "ARTWORK")
-    Color(rule, C_EDGE)
-    rule:SetPoint("BOTTOMLEFT", 1, height)
-    rule:SetPoint("BOTTOMRIGHT", -1, height)
-    rule:SetHeight(1)
+    if frame.look then
+        Divider(rule, "BOTTOM", 1, height)
+    else
+        Color(rule, C_EDGE)
+        rule:SetPoint("BOTTOMLEFT", 1, height)
+        rule:SetPoint("BOTTOMRIGHT", -1, height)
+        rule:SetHeight(1)
+    end
     local dot = frame:CreateTexture(nil, "ARTWORK")
     Color(dot, C_GOLD)
     dot:SetSize(4, 4)

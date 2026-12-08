@@ -5,6 +5,7 @@
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local Color, Text, Skin, SetSkin, Shadow, Card = Kit.Color, Kit.Text, Kit.Skin, Kit.SetSkin, Kit.Shadow, Kit.Card
+local Art, Glow, Light, Each, Slice, SliceArt = Kit.Art, Kit.Glow, Kit.Light, Kit.Each, Kit.Slice, Kit.SliceArt
 local C_WINDOW, C_HEADER, C_CONTROL, C_HOVER, C_DISABLED = Kit.C_WINDOW, Kit.C_HEADER, Kit.C_CONTROL, Kit.C_HOVER, Kit.C_DISABLED
 local C_EDGE, C_EDGE_STRONG, C_GOLD, C_GOLD_LIGHT, C_GOLD_BG = Kit.C_EDGE, Kit.C_EDGE_STRONG, Kit.C_GOLD, Kit.C_GOLD_LIGHT, Kit.C_GOLD_BG
 local C_GOLD_HOVER, C_INK, C_EMPTY, C_DANGER_BG = Kit.C_GOLD_HOVER, Kit.C_INK, Kit.C_EMPTY, Kit.C_DANGER_BG
@@ -48,8 +49,9 @@ function Kit.HelpCard(parent, width, height, idle)
     local card = Card(parent, width, height)
     local bar = card:CreateTexture(nil, "ARTWORK")
     Color(bar, C_GOLD)
-    bar:SetPoint("TOPLEFT", 1, -1)
-    bar:SetPoint("BOTTOMLEFT", 1, 1)
+    local inset = card.look and 5 or 1 -- (inside the classic border)
+    bar:SetPoint("TOPLEFT", inset, -inset)
+    bar:SetPoint("BOTTOMLEFT", inset, inset)
     bar:SetWidth(3)
     card.name = Text(card, "GameFontNormal", C_MUTED)
     card.name:SetPoint("TOPLEFT", 16, -14)
@@ -72,11 +74,44 @@ end
 
 -- Buttons --------------------------------------------------------------------
 
+-- A button in the classic theme: the game's panel button, pressed while
+-- held or "active", lit for "primary", darkened under a red text for
+-- "danger"; a drop-down's frame does not change, its arrow greys out. The
+-- text is in the dark theme's colours.
+local function PaintArt(button, hover)
+    local state, kind = button.state, button.kind
+    local key, shade, text = "button", 1, (button.dim and not hover) and C_MUTED or C_TEXT
+    if state == "disabled" then
+        key, text = "buttonOff", C_FAINT
+    elseif state == "active" then
+        key, text = "buttonDown", C_GOLD
+    elseif kind == "primary" then
+        text = hover and C_GOLD_LIGHT or C_GOLD
+    elseif kind == "danger" and hover then
+        shade, text = 0.5, C_EMPTY
+    end
+    if button.look == "dropdown" then
+        Art(button.arrow, state == "disabled" and "arrowOff" or "arrow")
+    else
+        SliceArt(button.face, button.down and state ~= "disabled" and "buttonDown" or key)
+        Each(button.face, "SetVertexColor", shade, shade, shade)
+        if kind == "primary" and state ~= "disabled" then
+            button.lit:Show()
+        else
+            button.lit:Hide()
+        end
+    end
+    button.text:SetTextColor(text[1], text[2], text[3])
+end
+
 -- Flat text button. `button.state` is "normal", "active" (gold) or
 -- "disabled"; `button.kind` is nil, "primary" (the main action of a panel,
 -- filled gold) or "danger" (turns red under the mouse). `button.dim` writes
 -- a normal button's text in grey.
 local function PaintButton(button, hover)
+    if button.look then
+        return PaintArt(button, hover)
+    end
     local state, kind = button.state, button.kind
     local background, edge, text
     if state == "disabled" then
@@ -103,17 +138,51 @@ local function SetState(button, state)
 end
 Kit.SetState = SetState
 
--- The label sinks one pixel while the button is held down.
+-- The label sinks one pixel while the button is held down; a classic
+-- button shows its pressed art.
 local function Press(button, down)
     if button.text and not button.noPress then
         button.text:SetPoint("CENTER", button.textX or 0, down and -1 or 0)
+        if button.look then
+            button.down = down
+            PaintButton(button, button:IsMouseOver())
+        end
     end
 end
 
-local function FlatButton(parent, width, text, onClick, kind)
+-- The classic theme's parts of a button, as `look` is: "button", the
+-- panel button and its light; "dropdown", the drop-down's frame and arrow.
+local function Dress(button, look)
+    button.look = look
+    local light = button:CreateTexture(nil, "HIGHLIGHT")
+    if look == "dropdown" then
+        button.face = Slice(button, "BACKGROUND", "dropdown", 128, 64, { 17, 112, 16, 43 }, 8, 7)
+        button.arrow = button:CreateTexture(nil, "ARTWORK")
+        button.arrow:SetSize(22, 22)
+        button.arrow:SetPoint("RIGHT", -1, 0)
+        Art(light, "arrowLight")
+        light:SetAllPoints(button.arrow)
+    else
+        button.face = Slice(button, "BACKGROUND", "button", 128, 32, { 0, 80, 0, 22 }, 12, 10)
+        button.lit = button:CreateTexture(nil, "ARTWORK")
+        for _, texture in ipairs({ light, button.lit }) do
+            Art(texture, "buttonLight", 0, 0.625, 0, 0.6875)
+            texture:SetAllPoints()
+        end
+        Glow(button.lit)
+    end
+    Glow(light)
+end
+
+-- `look` is the kit's own: Dropdown's "dropdown" in the classic theme.
+local function FlatButton(parent, width, text, onClick, kind, look)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(width, 24)
-    Skin(button, C_CONTROL, C_EDGE)
+    if Kit.Theme() == "classic" then
+        Dress(button, look or "button")
+    else
+        Skin(button, C_CONTROL, C_EDGE)
+    end
     button.text = Text(button)
     button.text:SetPoint("CENTER")
     button.text:SetText(text)
@@ -144,14 +213,31 @@ end
 Kit.SetLabel = SetLabel
 
 -- An on/off switch: a track with a knob that sits right and turns gold when
--- on. SetOn(on, disabled) draws it.
+-- on; in the classic theme the game's check box, its mark the knob, grey
+-- when disabled. SetOn(on, disabled) draws it.
 local function Switch(parent, onClick)
     local switch = CreateFrame("Button", nil, parent)
     switch:SetSize(36, 18)
-    Skin(switch, C_CONTROL, C_EDGE)
-    switch.knob = switch:CreateTexture(nil, "ARTWORK")
-    switch.knob:SetSize(12, 12)
+    if Kit.Theme() == "classic" then
+        switch.look = "check"
+        switch.box, switch.knob = Kit.CheckArt(switch, 24)
+    else
+        Skin(switch, C_CONTROL, C_EDGE)
+        switch.knob = switch:CreateTexture(nil, "ARTWORK")
+        switch.knob:SetSize(12, 12)
+    end
     function switch:SetOn(on, disabled)
+        if self.look then
+            if on then
+                self.knob:Show()
+            else
+                self.knob:Hide()
+            end
+            self.box:SetDesaturated(disabled and true or false)
+            self.knob:SetDesaturated(disabled and true or false)
+            self:EnableMouse(not disabled)
+            return
+        end
         self.knob:ClearAllPoints()
         self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -3 or 3, 0)
         if disabled then
@@ -187,20 +273,34 @@ local function FlatSlider(parent, width, low, high, step, format, onChange)
         slider:SetObeyStepOnDrag(true)
     end
     slider:EnableMouse(true)
-    local track = slider:CreateTexture(nil, "BACKGROUND")
-    Color(track, C_EDGE_STRONG)
-    track:SetPoint("LEFT")
-    track:SetPoint("RIGHT")
-    track:SetHeight(4)
-    local thumb = slider:CreateTexture(nil, "OVERLAY")
-    Color(thumb, C_GOLD_LIGHT)
-    thumb:SetSize(8, 16)
-    slider:SetThumbTexture(thumb)
-    local fill = slider:CreateTexture(nil, "ARTWORK")
-    Color(fill, C_GOLD)
-    fill:SetPoint("LEFT")
-    fill:SetPoint("RIGHT", thumb, "CENTER")
-    fill:SetHeight(4)
+    if Kit.Theme() == "classic" then
+        -- The game's options slider: its bar and knob, no gold fill.
+        slider.look = "slider"
+        local track = slider:CreateTexture(nil, "BACKGROUND")
+        Art(track, "sliderFill")
+        track:SetPoint("TOPLEFT", 3, -6)
+        track:SetPoint("BOTTOMRIGHT", -3, 6)
+        Kit.Border(slider, "slider", 8, 0, false, "BORDER")
+        local thumb = slider:CreateTexture(nil, "OVERLAY")
+        Art(thumb, "sliderThumb")
+        thumb:SetSize(32, 32)
+        slider:SetThumbTexture(thumb)
+    else
+        local track = slider:CreateTexture(nil, "BACKGROUND")
+        Color(track, C_EDGE_STRONG)
+        track:SetPoint("LEFT")
+        track:SetPoint("RIGHT")
+        track:SetHeight(4)
+        local thumb = slider:CreateTexture(nil, "OVERLAY")
+        Color(thumb, C_GOLD_LIGHT)
+        thumb:SetSize(8, 16)
+        slider:SetThumbTexture(thumb)
+        local fill = slider:CreateTexture(nil, "ARTWORK")
+        Color(fill, C_GOLD)
+        fill:SetPoint("LEFT")
+        fill:SetPoint("RIGHT", thumb, "CENTER")
+        fill:SetHeight(4)
+    end
     slider.text = Text(slider)
     slider.text:SetPoint("LEFT", slider, "RIGHT", 10, 0)
     function slider:SetShownValue(value)
@@ -293,7 +393,11 @@ local function MenuRow(index)
         row:SetHeight(MENU_ROW)
         row.hover = row:CreateTexture(nil, "BACKGROUND")
         row.hover:SetAllPoints()
-        Color(row.hover, C_HOVER)
+        if menu.look then
+            Light(row.hover)
+        else
+            Color(row.hover, C_HOVER)
+        end
         row.hover:Hide()
         row.mark = row:CreateTexture(nil, "ARTWORK")
         Color(row.mark, C_GOLD)
@@ -326,14 +430,20 @@ local function OpenMenu(owner, items, pick)
         menu:SetFrameStrata("FULLSCREEN_DIALOG")
         menu:SetClampedToScreen(true) -- a list opened near the bottom of the screen
         menu:EnableMouse(true)
-        Skin(menu, C_HEADER, C_EDGE_STRONG)
-        Shadow(menu, 4)
+        if Kit.Theme() == "classic" then
+            Kit.Framed(menu, "tooltip", C_HEADER)
+        else
+            Skin(menu, C_HEADER, C_EDGE_STRONG)
+            Shadow(menu, 4)
+        end
         menu.rows = {}
     end
     menu.owner, menu.pick = owner, pick
     -- (the list hangs from UIParent: follow a window that has its own scale)
     menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
     local width = owner:GetWidth() or 120
+    -- (the rows stay inside the classic border)
+    local side, top = menu.look and 5 or 1, menu.look and 6 or 4
     for index, item in ipairs(items) do
         local row = MenuRow(index)
         row.value = item[1]
@@ -347,15 +457,15 @@ local function OpenMenu(owner, items, pick)
         end
         row.hover:Hide()
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 1, -(4 + (index - 1) * MENU_ROW))
-        row:SetPoint("TOPRIGHT", -1, -(4 + (index - 1) * MENU_ROW))
+        row:SetPoint("TOPLEFT", side, -(top + (index - 1) * MENU_ROW))
+        row:SetPoint("TOPRIGHT", -side, -(top + (index - 1) * MENU_ROW))
         row:Show()
-        width = math.max(width, (row.text:GetStringWidth() or 60) + 24)
+        width = math.max(width, (row.text:GetStringWidth() or 60) + 22 + 2 * side)
     end
     for index = #items + 1, #menu.rows do
         menu.rows[index]:Hide()
     end
-    menu:SetSize(width, #items * MENU_ROW + 8)
+    menu:SetSize(width, #items * MENU_ROW + 2 * top)
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
     catcher:Show()
@@ -373,19 +483,22 @@ local function Dropdown(parent, width, items, pick)
         else
             OpenMenu(self, items(), pick)
         end
-    end)
+    end, nil, "dropdown")
     button.noPress = true
     button.text:ClearAllPoints()
     button.text:SetPoint("LEFT", 10, 0)
     button.text:SetPoint("RIGHT", -22, 0)
     button.text:SetJustifyH("LEFT")
     button.text:SetWordWrap(false)
-    -- A small arrowhead on the right, drawn with three bars.
-    for step = 0, 2 do
-        local bar = button:CreateTexture(nil, "ARTWORK")
-        Color(bar, C_MUTED)
-        bar:SetSize(7 - step * 2, 1)
-        bar:SetPoint("RIGHT", -(9 + step), 1 - step)
+    -- A small arrowhead on the right, drawn with three bars (a classic
+    -- drop-down has the game's, see Dress).
+    if not button.look then
+        for step = 0, 2 do
+            local bar = button:CreateTexture(nil, "ARTWORK")
+            Color(bar, C_MUTED)
+            bar:SetSize(7 - step * 2, 1)
+            bar:SetPoint("RIGHT", -(9 + step), 1 - step)
+        end
     end
     -- A list left open goes away with its button (a tab change, Esc).
     button:SetScript("OnHide", function(self)
@@ -446,7 +559,11 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
         row:EnableMouse(true)
         row.hover = row:CreateTexture(nil, "BACKGROUND")
         row.hover:SetAllPoints()
-        Color(row.hover, C_WHITE, 0.035)
+        if card.look then
+            Light(row.hover)
+        else
+            Color(row.hover, C_WHITE, 0.035)
+        end
         row.hover:Hide()
         row.tipTitle, row.tipText, row.tipAnchor, row.onTip = def[1], def[2], "ANCHOR_TOPLEFT", onTip
         row:SetScript("OnEnter", function(self)
@@ -563,14 +680,29 @@ end
 
 -- Edit boxes -----------------------------------------------------------------
 
+-- Classic: an edit box's border, gold while it has the focus.
+local function Lit(box, on)
+    local color = on and C_GOLD or box.look == "input" and C_WHITE or C_EDGE_STRONG
+    Each(box.border, "SetVertexColor", color[1], color[2], color[3])
+end
+
 -- A plain edit box in the kit's skin; its edge turns gold while it has the
--- focus. The caller places it and sets its insets and lines. Escape, and a
--- fight starting or the focus taken in one, call box:Cancel(): here it
--- only clears the focus, the text kept; Kit.ValueBox's puts its value back.
+-- focus. In the classic theme a box of one line (32 pixels tall at most)
+-- has the game's input frame, a taller one the tooltip's border. The caller
+-- places it and sets its insets and lines. Escape, and a fight starting or
+-- the focus taken in one, call box:Cancel(): here it only clears the focus,
+-- the text kept; Kit.ValueBox's puts its value back.
 function Kit.EditBox(parent, width, height)
     local box = CreateFrame("EditBox", nil, parent)
     box:SetSize(width, height)
-    Skin(box, C_WINDOW, C_EDGE_STRONG)
+    if Kit.Theme() ~= "classic" then
+        Skin(box, C_WINDOW, C_EDGE_STRONG)
+    elseif height > 32 then
+        Kit.Framed(box, "tooltip", C_WINDOW)
+    else
+        box.look = "input"
+        box.border = Slice(box, "BACKGROUND", "input", 128, 32, { 0, 128, 0, 20 }, 8, 6)
+    end
     box:SetFontObject(GameFontHighlightSmall)
     box:SetAutoFocus(false)
     box.Cancel = box.ClearFocus
@@ -584,11 +716,19 @@ function Kit.EditBox(parent, width, height)
     box:SetScript("OnEditFocusGained", function(self)
         if InCombatLockdown() then
             self:Cancel()
+        elseif self.look then
+            Lit(self, true)
         else
             SetSkin(self, C_WINDOW, C_GOLD)
         end
     end)
-    box:SetScript("OnEditFocusLost", function(self) SetSkin(self, C_WINDOW, C_EDGE_STRONG) end)
+    box:SetScript("OnEditFocusLost", function(self)
+        if self.look then
+            Lit(self, false)
+        else
+            SetSkin(self, C_WINDOW, C_EDGE_STRONG)
+        end
+    end)
     return box
 end
 
@@ -629,7 +769,11 @@ local function Row(kind, parent, width)
     row:EnableMouse(true)
     row.hover = row:CreateTexture(nil, "BACKGROUND")
     row.hover:SetAllPoints()
-    Color(row.hover, C_WHITE, 0.035)
+    if Kit.Theme() == "classic" then
+        Light(row.hover)
+    else
+        Color(row.hover, C_WHITE, 0.035)
+    end
     row.hover:Hide()
     row:SetScript("OnEnter", function(self)
         self.hover:Show()
@@ -643,17 +787,32 @@ local function Row(kind, parent, width)
 end
 
 -- One line of a pick-one list: a small box, gold with a dot when picked, and
--- a label. row:SetOn(picked) draws it.
+-- a label; in the classic theme the game's radio button, its dot lit when
+-- picked. row:SetOn(picked) draws it.
 function Kit.Radio(parent, width, text, onClick)
     local row = Row("Button", parent, width)
     row.box = CreateFrame("Frame", nil, row)
     row.box:SetSize(10, 10)
     row.box:SetPoint("LEFT", 6, 0)
-    Skin(row.box, C_CONTROL, C_EDGE_STRONG)
-    row.dot = row.box:CreateTexture(nil, "ARTWORK")
-    Color(row.dot, C_GOLD)
-    row.dot:SetSize(4, 4)
-    row.dot:SetPoint("CENTER")
+    if Kit.Theme() == "classic" then
+        -- The file's four parts: the button, its dot, its light, unused.
+        row.look = "radio"
+        local art, light = row.box:CreateTexture(nil, "ARTWORK"), row:CreateTexture(nil, "HIGHLIGHT")
+        row.dot = row.box:CreateTexture(nil, "OVERLAY")
+        for index, texture in ipairs({ art, row.dot, light }) do
+            Art(texture, "radio", (index - 1) / 4, index / 4, 0, 1)
+            texture:SetSize(16, 16)
+            texture:SetPoint("CENTER", row.box)
+        end
+        Glow(row.dot)
+        Glow(light)
+    else
+        Skin(row.box, C_CONTROL, C_EDGE_STRONG)
+        row.dot = row.box:CreateTexture(nil, "ARTWORK")
+        Color(row.dot, C_GOLD)
+        row.dot:SetSize(4, 4)
+        row.dot:SetPoint("CENTER")
+    end
     row.label = Text(row)
     row.label:SetPoint("LEFT", row.box, "RIGHT", 8, 0)
     row.label:SetPoint("RIGHT", -4, 0)
@@ -661,7 +820,13 @@ function Kit.Radio(parent, width, text, onClick)
     row.label:SetWordWrap(false)
     row.label:SetText(text)
     function row:SetOn(on)
-        if on then
+        if self.look then
+            if on then
+                self.dot:Show()
+            else
+                self.dot:Hide()
+            end
+        elseif on then
             SetSkin(self.box, C_GOLD_BG, C_GOLD)
             self.dot:Show()
         else
@@ -706,6 +871,22 @@ end
 
 -- Scroll areas ----------------------------------------------------------------
 
+-- The thumb of a thin scroll bar `bar`: a bar of the edge's colour, or the
+-- game's knob in the classic theme (with `look`).
+local function ScrollThumb(bar)
+    local thumb = bar:CreateTexture(nil, "OVERLAY")
+    if Kit.Theme() == "classic" then
+        thumb.look = "knob"
+        Art(thumb, "knob", 0.2, 0.8, 0.125, 0.875)
+        thumb:SetSize(12, 16)
+    else
+        Color(thumb, C_EDGE_STRONG)
+        thumb:SetSize(6, 24)
+    end
+    return thumb
+end
+Kit.ScrollThumb = ScrollThumb
+
 -- A scrolling column with a thin bar at its right, 4 pixels out. Returns the
 -- scroll frame, with `content` (the caller gives it its width and fills it)
 -- and Fit(height), which sizes the content and the bar to it; the bar only
@@ -725,9 +906,7 @@ function Kit.Scroll(parent, step)
     local track = bar:CreateTexture(nil, "BACKGROUND")
     Color(track, C_CONTROL)
     track:SetAllPoints()
-    local thumb = bar:CreateTexture(nil, "OVERLAY")
-    Color(thumb, C_EDGE_STRONG)
-    thumb:SetSize(6, 24)
+    local thumb = ScrollThumb(bar)
     bar:SetThumbTexture(thumb)
     bar:SetMinMaxValues(0, 0)
     bar:SetValueStep(1)
@@ -750,7 +929,7 @@ function Kit.Scroll(parent, step)
         end
         if range > 0 then
             bar:Show()
-            if view > 0 then
+            if view > 0 and not thumb.look then -- (the game's knob keeps its size)
                 thumb:SetHeight(math.max(24, view * view / wanted))
             end
         else

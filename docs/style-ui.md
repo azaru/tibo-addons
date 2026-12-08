@@ -9,8 +9,18 @@ None of it can be seen from here. After a change to anything drawn, say what to 
 
 ## How it is drawn
 
-- Flat colour textures (`Kit.Color`, which is `SetColorTexture`) and the game's own fonts and icons. No image
+Two themes, for every Tibo window at once: **dark**, the default, and **classic**, the look of the game's own
+windows. The player picks one with `/tibo theme dark|classic`; an addon reads it with `Kit.Theme()` and should not
+set it (`Kit.SetTheme`). Classic is not tested in game.
+
+- Dark: flat colour textures (`Kit.Color`, which is `SetColorTexture`) and the game's own fonts and icons. No image
   files of the addons' own, and no widget made from a game template (TiboCraftProfit's smoke test fails on one).
+- Classic: the game's own textures, by path (`Kit.Art`; the list, and which installed addon shows each one on this
+  client, is in `Theme.lua`), still no image of our own and no template. Where the game has nothing fitting, the
+  same flat colours as dark, in classic's values.
+- A widget is built of its theme's parts when it is made, and keeps them: it carries `look` when it was made in
+  classic, and its paint functions follow that, not the theme. So a new theme shows on the windows opened after
+  it, and on all of them after a `/reload`; a window made before only repaints its colours.
 - A surface is `Kit.Skin(frame, background, edge)`: a flat fill, a 1px border and a faint light line under its
   top edge. `Kit.SetSkin` repaints it. Depth comes from stacked translucent layers: `Kit.Shadow` around a window,
   `Kit.Fade` for a vertical fade.
@@ -21,7 +31,11 @@ None of it can be seen from here. After a change to anything drawn, say what to 
 ## Palette
 
 Colours are `{ r, g, b }` tables on the kit, `Kit.C_*`. Use them by name; a new literal colour in an addon is
-only for that addon's own categories (below).
+only for that addon's own categories (below). The kit writes a theme's values into these same tables, so keep the
+table, not its numbers: read `color[1]` when painting, and a colour turned into text (`Kit.Hex`) is the theme's
+of that moment. Classic changes the surfaces and edges (warm darks under the game's art) and the golds (the gold
+of the game's fonts); the text colours, green, red, blue and `C_INK` are the same in both, and every colour means
+the same thing in both.
 
 Surfaces, darkest to lightest:
 
@@ -37,7 +51,8 @@ Surfaces, darkest to lightest:
 
 Text: `C_TEXT` (what is read), `C_MUTED` (labels, notes, what is not chosen), `C_FAINT` (disabled, hints).
 
-Colours that mean something. Keep each to its meaning:
+Colours that mean something. Keep each to its meaning (in classic the kit's own controls show some of these
+with the game's art instead, see below):
 
 | Colour | Means |
 |---|---|
@@ -49,6 +64,27 @@ Colours that mean something. Keep each to its meaning:
 | `C_EMPTY` (red) | missing or wrong: an addon that is not there, the status bar's notice, a danger button under the mouse |
 | `C_DANGER_BG` | the fill of a danger button under the mouse |
 | `C_DIFF` (blue) | changed from its default, or changed since last time |
+
+In classic the kit's controls are the game's: what the dark theme says with a colour, classic says with the art.
+The kit itself then paints no `C_GOLD_BG`, `C_GOLD_HOVER`, `C_INK` or `C_DANGER_BG`: a control that is on is the
+pressed or checked art, a primary button is lit with gold text, a danger one darkened with red text. They keep
+their meaning, in classic's values, on an addon's own surfaces.
+
+| Piece | Classic |
+|---|---|
+| Window, side panel | the dialog border, 6 pixels outside the frame and about as far in, over a dark fill; no shadow |
+| Header, status bar, card title | the header's and status bar's flat `C_HEADER` bar, ruled off with the tooltip divider, as a card's title is |
+| Card, drop-down list, tall edit box | the tooltip border tinted `C_EDGE_STRONG`, over `C_PANEL` (`C_HEADER`, `C_WINDOW`) |
+| Button | the red panel button: pressed while held and when "active" (gold text); "primary" lit, gold text; "danger" darkened under the mouse, red text |
+| Close button | the game's X |
+| Tab | the options window's tabs on the header's rule; the open one is the open tab, gold text |
+| Switch, `Kit.Check`, `Kit.Radio` | the game's check box and radio button; grey when disabled |
+| Drop-down | the character creation label frame and the chat's down arrow |
+| Slider | the options slider's bar and knob, no gold fill |
+| One-line edit box | the input frame, its border gold with the focus |
+| Row under the mouse, selected list row | the quest log's light; the selected one tinted gold, its gold bar kept |
+| Scroll bars | the game's knob on a flat `C_CONTROL` track |
+| Swatch, `Kit.Skin`, chip dot | flat colours, as in dark |
 
 An addon's own categories may have their own colours, kept in that addon (`GROUP_COLORS` in
 `TiboRoleBind/UI/Common.lua`, `W.SOURCE` in `TiboGearRoute/Widgets.lua`). Pick ones that cannot be taken for the
@@ -104,7 +140,9 @@ addon needs stays in that addon's own wiring file (`TiboGearRoute/Widgets.lua`, 
 A button is 24 high; a switch 36 by 18; a settings row 32. A card's title sits 14 in and 12 down, with a rule
 under it at 32. The header is `Kit.HEADER` (52) tall and its title 17 points; the status bar is `Kit.FOOTER` (28), or
 `Kit.FOOTER_TALL` (40) with two lines of text (`status = "tall"`);
-the close button sits 14 in from the top right corner. Borders and rules are 1 pixel. A window sets only its own
+the close button sits 14 in from the top right corner. Borders and rules are 1 pixel in dark; in classic a
+window's border covers about 6 pixels inside its edge and a rule is a 13-pixel divider centred on the same line, so
+keep content 8 or more in from a window's edge. A window sets only its own
 width and height (TiboRoleBind: 960 by 680). Match what is beside the thing being added before inventing a
 measure.
 
@@ -112,6 +150,8 @@ measure.
 
 - TiboRoleBind's welcome panel and check box are `Kit.Window` with the kit's header and a "Close" button at the
   bottom, without the shell's X.
+- In classic, an addon's own surfaces (`Kit.Skin` and `Kit.Color` on its own frames) stay flat, and what an addon
+  paints once or writes as a `|cff` code keeps the colour it had then.
 
 ## Words on screen
 

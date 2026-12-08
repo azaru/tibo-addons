@@ -6,7 +6,7 @@
 -- /reload writes the answers to disk.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
--- Window.lua's and Rested.lua's), replaced on every run:
+-- Theme.lua's, Window.lua's and Rested.lua's), replaced on every run:
 --   check.build = GetBuildInfo()'s answers joined with ", ", or "error: ..."
 --   check.at = time() of the run
 --   check.objects[i] = { label, type, live, meta, index, methods, levels,
