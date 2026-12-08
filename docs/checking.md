@@ -102,32 +102,157 @@ on a frame itself is not checked against it.
 - `TiboGearRoute/tools/fakes.lua`: a small fixed world (items, quests, vendors, dungeons, recipes, prices, scores).
 - TiboHekiliPacks' tools build their Hekili stand-in from the installed Hekili's own files.
 
-## In game: windows
+## In game
 
-What the offline checks cannot show about the kit's windows (`TiboKit/Window.lua`), to try after a change there.
-None of it has been seen in game yet.
+What the offline checks cannot show, as one script to follow from top to bottom. On 2026-12-08 none of it had
+been seen in game. Each step says what to do, what a pass looks like and what to report.
 
-- Each window (`/tcp`, `/tgr`, `/trb`, `/trb welcome`, `/trb check`, `/tibo hekili`, `/tibo rested`) opens, fades
-  in, closes with its X and with Esc, and looks as before.
-- `/tibo scale 70`, `/tibo scale 150`, `/tibo scale`: open windows change size at once and stay where they are.
-- With the game's UI scale raised, or a narrow resolution: every window shrinks to fit with a margin, and cannot
-  be dragged off the screen. Changing the UI scale with a window open refits it.
-- A settings panel docked beside a window (`/tcp`, `/tgr`): both fit the screen together, and the window grows
-  back when the panel closes.
-- Drag a window, `/reload`, open it: it is where it was left. TiboCraftProfit's stays held by its top when a tab
-  has fewer filter lines.
-- An install from before: TiboGearRoute's window opens where it was, and TiboCraftProfit's old window size is
-  what `/tibo scale` reports.
+- Report each step by its number: "ok", or what you saw instead.
+- A Lua error, at any step: the step's number, the error's first line (file and line) and what you had just done.
+  Then go on, unless the error names `TiboKit`: every Tibo window is the kit's, so stop there.
+- For a step about how something looks, `/run Screenshot()` saves the screen to `_forever_/Screenshots/`
+  ([game.md](game.md)). Say which step it is for.
+- A step for a class or a profession you are not playing waits until you play one: say it was skipped.
+- What a step writes to the saved variables is read from the files after a `/reload`: say only that it is done.
+- Texts are quoted in English; TiboRoleBind and TiboHekiliPacks show them in Spanish on a Spanish client.
+- A step that passes settles the code comments it names: they then say "Seen in game" with the date.
 
-Turn Lua errors on first (`/console scriptErrors 1`): an error in `Window.lua` takes every Tibo window with it.
-Every method it calls is used by other Forever addons; what is not known is how they behave here.
+### Setup
 
-`/tibo check` settles part of it, read from its dump after `/reload` (`TiboKitDB.check`, described in
-`TiboKit/Check.lua`; `tools/check.sh` compares only its methods): whether the events the kit registers under
-`pcall` (`UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED`, `Rested.lua`'s) register, beside a made-up control event that
-tells whether registering proves anything, and `C_EventUtils.IsEventValid` where it exists; `GetNumPoints` and
-`GetPoint`'s `relativeTo` for a kit window as the kit places it; its effective scale and `UIParent`'s; and that
-the kit's own `StopMovingOrSizing` and its `OnDragStop` are in place on the frame. The rest needs the player:
-everything in the list above (fitting the screen, a `/tibo scale` change keeping a window in place, reopening
-where it was left after a drag and `/reload`, Esc, the fade, the look), what `GetPoint` answers right after a real
-drag, and `OnSizeChanged` firing on a window.
+1. Log in on any character. `/console scriptErrors 1`: from now on a Lua error opens a window.
+2. `/tibo check` ([the mock's list of widget methods](#the-mocks-list-of-widget-methods) says what it records).
+   Pass: the chat says `TiboKit: /tibo check recorded <n> widget methods from 11 of 11 widgets; failed: none`, and
+   a movement key still moves the character (the check makes a hidden edit box, which must not take the
+   keyboard). Report: the chat line, when it says anything else.
+3. `/reload`. It writes the check to the account's `SavedVariables/TiboKit.lua`. This is the first load with
+   errors shown: an error now is an error while loading.
+4. From the repository: `tools/check.sh TiboKit`. Pass: the `methods_check` line says `ok` where it said `skip`,
+   and the summary `0 FAIL`. Report: a `FAIL` line and the output under it (the mock's methods that no widget of
+   the game has). The script judges the methods only; the rest of the dump, `TiboKitDB.check`, is read from the
+   file (its keys are in `TiboKit/Check.lua`'s header). It passes when the seven real events have
+   `registered = true` and `TIBOKIT_NO_SUCH_EVENT` has not (if it has, registering proves nothing), and its
+   `window` has `numPoints = 1`, `relativeTo` `"UIParent"` or `"nil"`, `ownStop = true` and `dragStop = true`.
+   Whether the two window events also fire is for steps 11 and 12. Settles: `TiboKit/Check.lua`, and the note in
+   `TiboKit/Window.lua` on the window's own `StopMovingOrSizing`.
+
+### Every window: the kit's shell
+
+Every Tibo window is built by `TiboKit/Window.lua`: what fails here fails in every addon. Every method it calls is
+used by other Forever addons; what is not known is how they behave here.
+
+5. `/tibo`. Pass: the list has `check`, `hekili`, `rested` and `scale`. Report: what is missing.
+6. `/tibo rested`. Pass: the window fades in, in the middle of the screen, and looks as before. Its X closes it;
+   opened again, Esc closes it. Report: which way of closing failed; a screenshot if it looks wrong.
+7. `/tibo rested`, drag it near a corner, then paste this into the chat:
+
+   ```
+   /run local f=TiboKitRestedFrame local p,r,q,x,y=f:GetPoint() print(f:GetNumPoints(),p,r==UIParent and "UIParent" or r and (r:GetName() or "?") or "nil",q,x,y)
+   ```
+
+   Pass: `1`, a point, `UIParent` or `nil`, a point and two numbers. Report: the line it printed. Settles: the
+   notes in `Window.lua` on what `GetPoint` answers after a drag (`KeepPlace`, the window's
+   `StopMovingOrSizing`).
+8. `/reload`, then `/tibo rested`. Pass: it opens where you left it. Report: where it opened instead.
+9. Drag it a little again, then `/tibo scale 70`, `/tibo scale 150` and `/tibo scale` alone. Pass: the window
+   changes size at once without leaving the place you dragged it to, and the chat says `TiboKit: Tibo windows are
+   drawn at 70%`, then `150%`, and `150%` again. Report: where the window went, if it moved.
+10. Still at 150%: `/trb`. Pass: the window grows only as far as the screen allows, with a margin all round, and
+    cannot be dragged off the screen at any edge. Open `/tibo rested` over it and click `/trb`'s window: it comes
+    to the front. On its Keyboard tab, open the keyboard drop-down list: the list is drawn at the window's size,
+    under its button. `/tibo scale 70` and open the list again: the same. Report: a screenshot of what is wrong.
+11. `/tibo scale 100`. With `/trb` open, note the game's UI scale (in its options), then raise it all the way.
+    Pass: the window fits again at once, whole on the screen. Put the UI scale back. Report: whether it fitted at
+    once, only when opened again, or not at all. Settles: the note in `Window.lua` on `UI_SCALE_CHANGED`.
+12. Playing in a window, not full screen: with `/trb` open, make the game's window much narrower and shorter.
+    Pass: `/trb` fits again at once. Report: as in step 11. Settles: the note in `Window.lua` on
+    `DISPLAY_SIZE_CHANGED`.
+13. Only on an install that still has `TiboGearRouteDB.window` or `TiboCraftProfitDB.scale` in its saved
+    variables, from before the kit kept places and the scale (on 2026-12-08 this machine had neither): `/tgr`
+    opens where the old window was, and `/tibo scale` reports TiboCraftProfit's old size.
+
+### TiboCraftProfit
+
+14. `/tcp`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Switch
+    through the tabs it shows: the window's top edge stays where it is while its height changes, and it stays
+    whole on the screen. Change a filter on the Recipes line, then press Reset after it: the filter goes back.
+    Report: a tab that moves the top or pushes the window off the screen; a filter Reset did not set back.
+15. The window's Settings button. Pass: the settings open beside the window, as tall as it, on its right; both
+    fit on the screen, the window smaller if it must be. The settings' X closes them and the window grows back.
+    Drag the window to the right edge and open the settings again: they open on its left. Report: a screenshot
+    with the settings open, and what overlaps or is cut.
+16. In the settings, the four pages (Prices, Selling, Layout, General) switch. On Layout, show the "Craft
+    materials" filter: it appears on the window's Batch line. On General, type 80 in "Window size, %" and press
+    Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200: the box shows 150. Then type 100. Report: a
+    filter that did not show; what the box showed, if it kept something else.
+17. With the settings open, `/reload`, then `/tcp`: the window opens where step 15 left it, with its settings.
+    Close the settings with their X, `/reload`, `/tcp`: the window opens alone. `/tcp config`, and a right click
+    on the minimap button, open the settings too. Report: what did not.
+18. The game's options, AddOns, TiboCraftProfit: one line of text and a button. The button closes the options and
+    opens the window with its settings. Report: what the page shows instead.
+19. `/tcp changelog`, `/tcp debug` and, on a character with Enchanting and a profession that makes gear,
+    `/tcp path` (elsewhere it says so in the chat): each window fades in above the main one, can be dragged,
+    closes with its X and with Esc, and after `/reload` opens where it was left. `/tcp path` lists the steps of
+    both professions. Report: which window, and what failed.
+20. What the tabs draw, which the golden run computes but nobody has seen. The Disenchant tab lists crafts with
+    what their materials sell for, its Enchanting column green where one of your characters can disenchant the
+    item. With Journalator, the Flow tab lists your sales. Point at a column's title, and at a drop-down list: a
+    tip says what it means. On a character whose professions were never opened, the window says which step is
+    missing. Report: a screenshot of a tab that looks wrong; a title with no tip.
+
+### TiboGearRoute
+
+21. `/tgr`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Its Settings
+    button docks the route settings beside it as in step 15, and their sections open one at a time. In Quests,
+    "Open world quests" off takes out the quests done outside dungeons; on, they come back. `/tgr shot` opens
+    both and takes a screenshot. Report: that the shot is taken, and what you saw wrong.
+22. On a character with a crafting profession: `/dump TiboKit.Data.Crafting.Supports("RecipeSources")`. Then in
+    the settings, Crafting: "Crafted gear" on, "Made by" on "Recipes my characters know". Pass: the dump says
+    `true`. Every Craft step names a character. A step whose item binds when picked up (its tooltip says so) names
+    this character, never another of yours, and a piece this character can make shows with this character's
+    name. With "only patterns you can get now" on, the steps "once the recipe is learned" are recipes a trainer
+    teaches or patterns from a vendor of your faction or the auction house; off, patterns that drop or come from
+    quests may show too. Report: what the dump said; a wrong step's item and the name it shows; whether the switch
+    changed the route. Settles: the notes in `TiboGearRoute/Sources.lua` on telling this character by its name and
+    on `RecipeSources`.
+
+### TiboRoleBind
+
+TiboRoleBind keeps its own list of what to try in game, in Spanish:
+[TiboRoleBind/docs/test-checklist.es.md](../TiboRoleBind/docs/test-checklist.es.md). Its "Ventana" part covers the
+window's new look. Here only what the kit's windows changed and what that list lacks.
+
+23. `/trb`: its X and Esc close it. Open it again, then `/trb welcome` and `/trb check`. Pass: each opens above
+    it, fades in, can be dragged, closes with Esc, and after `/reload` opens where it was left. Report: which one,
+    and what failed.
+24. With Hekili on: `/trb record` (the chat ends `... and your casts on`). Fight a few enemies, with `/combatlog`
+    on if the fight is to be reviewed. `/reload`, then `/run print(#TiboRoleBindCharDB.record)`. Pass: a number
+    above 0. `/trb record` again turns it off and erases it: leave it on until the rows are read. Report: the
+    number, and whether you were stunned or feared (those rows start with `L`). Settles: `TiboRoleBind/Record.lua`.
+25. On a priest, druid, shaman or paladin, with General, "Cursor first" on (the default), next to another player
+    (in your group, or a friendly one). Press a heal's key (Flash Heal, Renew, Regrowth, Healing Wave, Holy
+    Light...). Pass: with the cursor on the friend, or on their frame, it heals them; with nobody under the cursor
+    and the friend targeted, the target; with an enemy targeted, you. Paladin: Holy Shock goes to whoever is under
+    the cursor, friend or enemy, else to your target, else to you. Report: each case that went to the wrong unit.
+    Settles: the line on healers' heals in `TiboRoleBind/CHANGELOG.md`.
+
+### TiboHekiliPacks
+
+On a rogue, a paladin or a warrior, the classes its priorities are for; the window of another class says "No
+priority of this character is managed here." These steps settle what `TiboHekiliPacks/tools/test.lua` only
+imitates: the hook on Hekili's `RestoreDefaults`, Hekili reloading the priorities, the window opening by itself.
+
+26. `/tibo hekili`. Pass: the window fades in with one card per priority (a rogue has four, a paladin or a warrior
+    one), each saying `Your edits in this priority: <n>`, and the status bar says `<n> managed priorities`; its X
+    and Esc close it. In Hekili's options (`/hekili`), its priorities include them by the same names. Report: the
+    cards' titles, and any red line.
+27. In Hekili's options, turn off one line of one of those priorities. `/tibo hekili`: that card counts one edit
+    more and has a "Discard my edits" button. Report: the count.
+28. Make it rebuild. This rebuilds this class's priorities in your Hekili profile for real, as a Hekili update
+    does, and your edits are to come back: that is what is checked.
+    `/run for _,m in pairs(TiboHekiliPacksDB[Hekili.DB:GetCurrentProfile()]) do m.revision=0 end`, then `/reload`.
+    Pass: once loaded, the window opens by itself; each card says `Rebuilt on <Hekili's priority>, version <n>.`,
+    and the edited one `Your edits put back: <n>` with the count of step 27; in Hekili's options the line is
+    still off. Close the window and `/reload`: it does not open again. Report: whether it opened, and each card's
+    lines.
+29. "Discard my edits" on that card. Pass: its count goes to 0 and, in Hekili's options (opened again), the line is
+    back on. Report: whether the line came back.
