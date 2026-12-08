@@ -11,7 +11,9 @@
 -- pieces every window shares, in both themes: the header's title and tabs
 -- (Kit.PlaceTabs), the status bar's two lines and dot, a settings label
 -- kept clear of its controls,
--- the text window (Kit.TextWindow), the minimap button's tip, the page in
+-- the text window (Kit.TextWindow), a folding filter card's two toggles
+-- (Kit.FiltersButton's dot and Kit.MoreButton's count, shown and hidden),
+-- the minimap button's tip, the page in
 -- the game's options (Kit.OptionsPage) and the look card (Kit.LookCard)
 -- setting the window size and the theme. Last, the kit's French and German
 -- (Locale.lua): the Spanish keys, each with its key's placeholders, and the
@@ -392,6 +394,47 @@ local function Shared(theme)
     old._scripts.OnEnter(old)
     Check(filled == GameTooltip, "a minimap tip given as a function fills the tooltip as before" .. is)
     GameTooltip.AddLine = nil
+
+    -- A folding filter card's two toggles: Filters gold while the card
+    -- shows, its blue dot while a filter is not its default; the button of
+    -- the line of rarely used filters gold while the line is open, its label
+    -- followed by how many of them are not their default.
+    local clicks = 0
+    local function Click() clicks = clicks + 1 end
+    local filters = Kit.FiltersButton(window, "Filters", Click)
+    local more = Kit.MoreButton(window, "More", Click)
+    local dot = filters.dot
+    Check(filters.text._text == "Filters" and filters._w == filters.text:GetStringWidth() + 20
+        and more.text._text == "More" and more._w == more.text:GetStringWidth() + 20
+        and filters.state == "normal" and more.state == "normal" and not dot._shown,
+        "Kit.FiltersButton and Kit.MoreButton: flat buttons as wide as their labels, no dot" .. is)
+    Check(dot._kind == "Texture" and dot._w == 4 and dot._h == 4 and Point(dot).point == "TOPRIGHT"
+        and Point(dot).x == -3 and Point(dot).y == -3 and dot._c and dot._c[3] == Kit.C_DIFF[3],
+        "the dot: 4 pixels of the palette's blue, 3 in from the top right corner" .. is)
+    Check(theme ~= "classic" or (filters.look == "button" and more.look == "button"),
+        "both are the panel button in classic" .. is)
+    filters:SetOpen(true, 2)
+    more:SetOpen(true, 3)
+    local count = "More  " .. Kit.Hex(Kit.C_DIFF) .. "3|r"
+    Check(filters.state == "active" and dot._shown and more.state == "active" and more.text._text == count
+        and more._w == more.text:GetStringWidth() + 20,
+        "open and changed: both gold, the dot shows, the count follows More's label" .. is)
+    filters:SetOpen(false, 1)
+    more:SetOpen(false, 1)
+    Check(filters.state == "normal" and dot._shown and more.state == "normal"
+        and more.text._text == "More  " .. Kit.Hex(Kit.C_DIFF) .. "1|r",
+        "folded or shut: neither gold, the dot and the count still there" .. is)
+    filters:SetOpen(true, 0)
+    more:SetOpen(true, 0)
+    Check(filters.state == "active" and not dot._shown and more.text._text == "More"
+        and more._w == more.text:GetStringWidth() + 20, "nothing changed: no dot, no count" .. is)
+    filters._scripts.OnClick(filters)
+    more._scripts.OnClick(more)
+    Check(clicks == 2, "a click on either runs its creator's function" .. is)
+    local chevron = CreateFrame("Button", nil, window)
+    local mark = Kit.ChangedDot(chevron)
+    Check(not mark._shown and mark._w == 4 and Point(mark).point == "TOPRIGHT" and mark._parent == chevron,
+        "Kit.ChangedDot: the same dot, hidden, on any frame" .. is)
 
     -- A page in the game's options that opens the addon's own settings.
     local registered, added, closed, opened = nil, nil, nil, 0

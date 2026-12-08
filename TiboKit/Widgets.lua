@@ -1,6 +1,7 @@
 -- TiboKit widgets: hover help, buttons, switches, sliders, drop-down lists,
 -- settings cards (and the look card that ends every addon's settings), edit
--- boxes, chips, list rows and scroll areas. The kit keeps no state of its own
+-- boxes, chips, the toggles of a folding filter card and the dot that marks
+-- a change, list rows and scroll areas. The kit keeps no state of its own
 -- between uses: whatever a widget reports goes to callbacks its creator gives
 -- it.
 -- License: GPL-3.0-or-later.
@@ -11,7 +12,7 @@ local Art, Glow, Light, Each, Slice, SliceArt = Kit.Art, Kit.Glow, Kit.Light, Ki
 local C_WINDOW, C_HEADER, C_CONTROL, C_HOVER, C_DISABLED = Kit.C_WINDOW, Kit.C_HEADER, Kit.C_CONTROL, Kit.C_HOVER, Kit.C_DISABLED
 local C_EDGE, C_EDGE_STRONG, C_GOLD, C_GOLD_LIGHT, C_GOLD_BG = Kit.C_EDGE, Kit.C_EDGE_STRONG, Kit.C_GOLD, Kit.C_GOLD_LIGHT, Kit.C_GOLD_BG
 local C_GOLD_HOVER, C_INK, C_EMPTY, C_DANGER_BG = Kit.C_GOLD_HOVER, Kit.C_INK, Kit.C_EMPTY, Kit.C_DANGER_BG
-local C_TEXT, C_MUTED, C_FAINT, C_WHITE = Kit.C_TEXT, Kit.C_MUTED, Kit.C_FAINT, Kit.C_WHITE
+local C_TEXT, C_MUTED, C_FAINT, C_WHITE, C_DIFF = Kit.C_TEXT, Kit.C_MUTED, Kit.C_FAINT, Kit.C_WHITE, Kit.C_DIFF
 
 -- Help on hover --------------------------------------------------------------
 
@@ -789,6 +790,57 @@ function Kit.Chip(parent, text, color, onClick)
     chip:SetLabel(text)
     chip:SetOn(false)
     return chip
+end
+
+-- Folding filters ------------------------------------------------------------
+-- A card of filters above a list folds away under a button in the header,
+-- and its rarely used filters are on a line that a button on the card
+-- opens. The addon keeps whether the card is folded and the line open, and
+-- passes them in each time it draws these; it places them, gives their tips
+-- and shows the card, the line and the card's Reset.
+
+-- A small dot in the palette's blue (C_DIFF) in the top right corner of
+-- `owner`, hidden: shown, it says that something behind `owner` is not its
+-- default. Flat in both themes, as the kit's dots are. Returns the texture.
+local function ChangedDot(owner)
+    local dot = owner:CreateTexture(nil, "OVERLAY")
+    Color(dot, C_DIFF)
+    dot:SetSize(4, 4)
+    dot:SetPoint("TOPRIGHT", -3, -3)
+    dot:Hide()
+    return dot
+end
+Kit.ChangedDot = ChangedDot
+
+-- The header's button that folds the card away and back: a flat button as
+-- wide as its label `text`, that runs onClick. button:SetOpen(open,
+-- changed) draws it: gold while the card shows (`open`), with its dot
+-- (`button.dot`, ChangedDot) while `changed`, how many of the filters are
+-- not their default, is above 0.
+function Kit.FiltersButton(parent, text, onClick)
+    local button = FlatButton(parent, 40, "", onClick)
+    SetLabel(button, text)
+    button.dot = ChangedDot(button)
+    function button:SetOpen(open, changed)
+        SetState(self, open and "active" or "normal")
+        self.dot:SetShown(changed > 0)
+    end
+    return button
+end
+
+-- The card's button that opens the line of rarely used filters: a flat
+-- button labelled `text` that runs onClick. button:SetOpen(open, changed)
+-- draws it: gold while the line is open, its label followed by `changed`,
+-- how many of the line's filters are not their default (shown or not), in
+-- the palette's blue, and nothing after it at 0; it widens to fit.
+function Kit.MoreButton(parent, text, onClick)
+    local button = FlatButton(parent, 40, "", onClick)
+    function button:SetOpen(open, changed)
+        SetLabel(self, text .. (changed > 0 and "  " .. Kit.Hex(C_DIFF) .. changed .. "|r" or ""))
+        SetState(self, open and "active" or "normal")
+    end
+    button:SetOpen(false, 0)
+    return button
 end
 
 -- List rows ------------------------------------------------------------------

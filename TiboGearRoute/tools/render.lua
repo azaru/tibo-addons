@@ -1,7 +1,8 @@
 -- Development tool, not part of the addon: draws the window for the render
 -- tool (tools/render.sh at the repository root), in the small fixed world of
 -- tools/fakes.lua: the window in each view, with a chip's pop-up open (then
--- the longer pop-ups alone), with More's line and its slots' pop-up, with
+-- the longer pop-ups alone), with More's line (one of its filters changed,
+-- for its count) and its slots' pop-up, with
 -- the bar folded away, then with the route settings docked beside it, each
 -- section open in turn. Loads TiboKit and the addon
 -- against TiboRoleBind's game mock (the top of its tools/preview.lua) and its
@@ -114,8 +115,13 @@ for _, chip in ipairs(frame.bar.sources) do
         Click(chip.chevron)
     end
 end
+-- (More's line with one of its filters changed, for the count after More's
+-- name; only the bar is drawn again, the route stays the defaults')
+ns.db.maxQuality = 3
 Click(frame.bar.more)
 Shot("bar-more", "Window (/tgr)", "More's line open", { frame })
+ns.db.maxQuality = ns.Core.DEFAULTS.maxQuality
+ns.UI.UpdateSettings()
 Click(frame.bar.slots)
 Shot("bar-popup-slots", "Chip pop-up", "slots", { frame.bar.slots.popup })
 Click(frame.bar.slots)

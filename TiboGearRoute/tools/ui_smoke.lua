@@ -217,7 +217,7 @@ for _, chip in ipairs(bar.sources) do
     assert(ns.db[tick.key] == not before, chip.kind .. ": a tick doesn't change " .. tick.key)
     assert(chip.popup:IsShown(), chip.kind .. ": the pop-up closes on a tick")
     assert(chip.chevron.marked, chip.kind .. ": the chevron isn't marked with " .. tick.key .. " off its default")
-    assert(bar.reset:IsShown() and frame.filters.mark:IsShown(), chip.kind .. ": no Reset or no dot with a filter changed")
+    assert(bar.reset:IsShown() and frame.filters.dot:IsShown(), chip.kind .. ": no Reset or no dot with a filter changed")
     Click(tick.frame)
     Click(chip.chevron)
     assert(not chip.popup:IsShown(), chip.kind .. ": a second click doesn't close the pop-up")
@@ -256,11 +256,15 @@ assert(ns.db.advancedOpen == false and not bar.slots:IsShown() and not bar.slots
 -- grouping and the specs; the settings' Reset to defaults the other way round.
 ns.db.vendors, ns.db.slotsOff.HEAD, ns.db.tolerance, ns.db.view, ns.db.multiSpec = false, true, 40, "slot", true
 ns.UI.Update()
-assert(bar.reset:IsShown() and frame.filters.mark:IsShown() and bar.more.mark:IsShown(), "no Reset or dots with filters changed")
+-- (More's count: slotsOff is the one of its line off its default)
+local count = ns.L["More"] .. "  " .. TiboKit.Hex(TiboKit.C_DIFF) .. "1|r"
+assert(bar.reset:IsShown() and frame.filters.dot:IsShown() and bar.more.text:GetText() == count,
+    "no Reset, dot or More's count with filters changed")
 Click(bar.reset)
 assert(ns.db.vendors == DEFAULTS.vendors and next(ns.db.slotsOff) == nil, "the bar's Reset leaves a filter")
 assert(ns.db.tolerance == 40 and ns.db.view == "slot" and ns.db.multiSpec == true, "the bar's Reset changes a setting")
-assert(not bar.reset:IsShown() and not frame.filters.mark:IsShown(), "Reset or the dot shows with every filter at its default")
+assert(not bar.reset:IsShown() and not frame.filters.dot:IsShown() and bar.more.text:GetText() == ns.L["More"],
+    "Reset, the dot or More's count shows with every filter at its default")
 local defaults
 for _, f in ipairs(frames) do
     if f.tipTitle == ns.L["Reset to defaults"] then defaults = f end

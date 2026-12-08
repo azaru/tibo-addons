@@ -2,7 +2,7 @@
 
 ## 0.3.0 (unreleased)
 
-- Every filter is on the bar above the list. Each kind of source (Quests, Dungeons, Crafted, Vendors, Auction, Owned) has an arrow at the right of its chip that opens its own options, which were sections of the settings; a blue dot on the arrow says they are not the defaults. The specs are only picked on the bar. More opens a line with the slots planned, the best quality and the heaviest armor type. Not tested in game.
+- Every filter is on the bar above the list. Each kind of source (Quests, Dungeons, Crafted, Vendors, Auction, Owned) has an arrow at the right of its chip that opens its own options, which were sections of the settings; a blue dot on the arrow says they are not the defaults. The specs are only picked on the bar. More opens a line with the slots planned, the best quality and the heaviest armor type; the blue number after More says how many of them are not their defaults, as on TiboCraftProfit's Advanced. Not tested in game.
 - Filters, in the header, folds the bar away; its blue dot says a filter is not its default. Reset, on the bar while a filter differs, puts the filters back (not the view, the specs or the settings); Reset to defaults, in the settings, only puts back what the settings hold.
 - The settings keep Addons, Swapping and Display ("Show auction prices" moved there) and end with TiboKit's Look card: the size of every Tibo window (as `/tibo scale`) and the theme.
 - The Refresh button is gone: `/tgr refresh` does the same. The header shows the levels planned without the character's name, and the status bar counts the missing addons in red (the settings' Addons section says which).

@@ -376,12 +376,14 @@ end
 --     of them isn't its default and grey while none applies
 --   the specs, when Forever Leveling BiS has more than one spec line
 --   how the list is grouped and which levels show; at its right end More
---     and Reset, Reset only while a filter isn't its default
+--     (the kit's Kit.MoreButton), how many of its line's filters aren't
+--     their default after its name, and Reset, only while a filter isn't
 --   More's line (ns.db.advancedOpen): the slots (in a pop-up), the best
 --     quality, the heaviest armor type
 -- A line longer than the bar wraps, its right-hand controls staying on its
--- first row. The header's Filters button folds the bar away
--- (ns.db.filtersFolded), and has a dot while a filter isn't its default.
+-- first row. The header's Filters button (the kit's Kit.FiltersButton) folds
+-- the bar away (ns.db.filtersFolded), and has a dot while a filter isn't its
+-- default.
 local LINE, GAP, INSET, TOP = 26, 4, 8, 4
 local BAR_WIDTH = WIDTH - 2 * PAD
 
@@ -414,6 +416,15 @@ local function Differs(keys)
         if Core.Differs(key) then return true end
     end
     return false
+end
+
+-- How many of `keys` aren't their default.
+local function Changed(keys)
+    local count = 0
+    for _, key in ipairs(keys) do
+        if Core.Differs(key) then count = count + 1 end
+    end
+    return count
 end
 
 local function Rerun()
@@ -657,12 +668,12 @@ local function CreateBar()
         function() return ns.db.range end,
         function(value) ns.db.range = value UI.Update() end)
     bar.range:Tip(L["Levels shown"], L["Which steps the list shows: all of them, those for your level now, or those of the next five levels. The route stays the same."])
-    bar.more = W.Button(bar, L["More"], nil, 20, function()
+    bar.more = Kit.MoreButton(bar, L["More"], W.Safe(function()
         ns.db.advancedOpen = not ns.db.advancedOpen
         UpdateBar()
-    end)
-    bar.more.mark = W.Mark(bar.more)
-    W.Tip(bar.more, L["More filters"], L["A line with the slots the route plans, the best quality and the heaviest armor type. A blue dot: one of them isn't its default."])
+    end))
+    bar.more:SetHeight(20)
+    W.Tip(bar.more, L["More filters"], L["A line with the slots the route plans, the best quality and the heaviest armor type. The number after its name: how many of them aren't their default."])
     bar.reset = W.Button(bar, L["Reset"], nil, 20, function()
         W.ClosePopup()
         Core.Defaults(UI.FILTERS)
@@ -690,9 +701,8 @@ end
 function UpdateBar()
     local bar = frame.bar
     local lines = Core.Lines()
-    local changed, folded = Differs(UI.FILTERS), ns.db.filtersFolded and true or false
-    frame.filters:SetActive(not folded)
-    frame.filters.mark:SetShown(changed)
+    local changed, folded = Changed(UI.FILTERS), ns.db.filtersFolded and true or false
+    frame.filters:SetOpen(not folded, changed)
     W.Tip(frame.filters, L["Filters"], L["Shows or hides the filters above the list. A blue dot: one of them isn't its default."],
         #lines < 2 and L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."] or nil)
     bar:SetShown(not folded)
@@ -756,9 +766,8 @@ function UpdateBar()
 
     bar.view:Update()
     bar.range:Update()
-    bar.reset:SetShown(changed)
-    bar.more:SetActive(ns.db.advancedOpen)
-    bar.more.mark:SetShown(Differs(MORE))
+    bar.reset:SetShown(changed > 0)
+    bar.more:SetOpen(ns.db.advancedOpen, Changed(MORE))
     rows = rows + PlaceLine(bar, rows + 1, { bar.view, bar.range }, { bar.more, bar.reset })
 
     local more = ns.db.advancedOpen and true or false
@@ -812,12 +821,11 @@ local function Create()
     W.Tip(vetoed, L["Vetoed items"], L["Shows the items you vetoed instead of the route, to accept them again. Click again for the route."],
         L["Veto an item with the cross at its right."])
     frame.vetoed = vetoed
-    local filters = W.Button(frame, L["Filters"], nil, 24, function()
+    local filters = Kit.FiltersButton(frame, L["Filters"], W.Safe(function()
         ns.db.filtersFolded = not ns.db.filtersFolded
         UpdateBar()
-    end)
+    end))
     filters:SetPoint("RIGHT", vetoed, "LEFT", -4, 0)
-    filters.mark = W.Mark(filters)
     frame.filters = filters
     frame.subtitle:SetPoint("RIGHT", filters, "LEFT", -8, -1) -- (cut, not run under the buttons)
     Kit.TitleBefore(frame.title, filters)

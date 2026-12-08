@@ -135,7 +135,7 @@ if locale == "esES" or locale == "esMX" then
     L["Next 5"] = "Próximos 5"
     L["More"] = "Más"
     L["More filters"] = "Más filtros"
-    L["A line with the slots the route plans, the best quality and the heaviest armor type. A blue dot: one of them isn't its default."] = "Una línea con las ranuras que planea la ruta, la mejor calidad y el tipo de armadura más pesado. Un punto azul: alguno no está en su valor predeterminado."
+    L["A line with the slots the route plans, the best quality and the heaviest armor type. The number after its name: how many of them aren't their default."] = "Una línea con las ranuras que planea la ruta, la mejor calidad y el tipo de armadura más pesado. El número tras su nombre: cuántos no están en su valor predeterminado."
     L["Reset"] = "Limpiar"
     L["Reset filters"] = "Restablecer filtros"
     L["Puts every filter of this bar back to its default: the kinds of source and their own options, which levels show, and More's line."] = "Devuelve cada filtro de esta barra a su valor predeterminado: los tipos de fuente y sus opciones, qué niveles se muestran y la línea de Más."

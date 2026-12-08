@@ -248,12 +248,12 @@ used by other Forever addons; what is not known is how they behave here.
     the Quests chip opens its options: "Open world quests" off takes out the quests done outside dungeons, and the
     arrow and Filters show a blue dot. Reset on the bar puts it back and leaves the settings alone. Filters folds
     the bar away, and again brings it back. More opens a line with Slots, the best quality and "Heaviest armor
-    type only". A click outside a pop-up closes it, as does closing the window. With a source off, its arrow is
-    grey. The settings show Addons, Swapping, Display and the Look card; "Reset to defaults" leaves the filters
-    alone. With an addon missing, the status bar says `<n> addons missing` in red beside Undo veto. `/tgr shot`
-    opens both and takes a screenshot. Then the items of step 15 that keep the settings on the screen, with `/tgr`
-    and its settings: the same passes. Report: that the shot is taken, the item that failed, and what you saw
-    wrong.
+    type only"; with "Up to rare" picked, More shows 1 in blue, as Advanced does in step 14. A click outside a
+    pop-up closes it, as does closing the window. With a source off, its arrow is grey. The settings show Addons,
+    Swapping, Display and the Look card; "Reset to defaults" leaves the filters alone. With an addon missing, the
+    status bar says `<n> addons missing` in red beside Undo veto. `/tgr shot` opens both and takes a screenshot.
+    Then the items of step 15 that keep the settings on the screen, with `/tgr` and its settings: the same passes.
+    Report: that the shot is taken, the item that failed, and what you saw wrong.
 22. On a character with a crafting profession: `/dump TiboKit.Data.Crafting.Supports("RecipeSources")`. Then on
     the bar, Crafted on, then its arrow: "Made by" on "Recipes my characters know". Pass: the dump says
     `true`. Every Craft step names a character. A step whose item binds when picked up (its tooltip says so) names

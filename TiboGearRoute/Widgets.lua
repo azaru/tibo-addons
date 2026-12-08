@@ -6,7 +6,7 @@ local _, ns = ...
 --   palette    W.SOURCE (a colour per kind of source); the rest is TiboKit's
 --   frames     W.ICON (the windows' header icon)
 --   controls   W.Button, W.Chip, W.Segmented, W.Switch, W.Tick, W.Stepper,
---              W.Radio; W.Chevron and W.Mark on a chip or a button
+--              W.Radio; W.Chevron on a chip or a button
 --   pop-ups    W.Popup (a list of options under a control), W.ClosePopup
 --   forms      W.Form: rows of settings, for the settings panel and the
 --              pop-ups alike
@@ -268,24 +268,14 @@ end
 
 ---------------------------------------------------------------- chevrons
 
--- A small blue dot in the top right corner of `owner`, hidden: shown, it
--- says that something behind `owner` isn't its default (Kit.C_DIFF). Flat in
--- both themes, as the kit's dots are.
-function W.Mark(owner)
-    local mark = W.Fill(owner, "OVERLAY", Kit.C_DIFF)
-    mark:SetSize(4, 4)
-    mark:SetPoint("TOPRIGHT", -3, -3)
-    mark:Hide()
-    return mark
-end
-
 -- A chevron over the right end of `owner` (a chip or a button: see
 -- W.WithChevron) that runs open(), for a list of `owner`'s own options. A
 -- small arrowhead drawn with three bars, as the kit's drop-down has; in the
 -- classic theme the game's chat arrow, as the kit's drop-down has there.
--- chevron:Paint(marked, disabled): its W.Mark while one of those options
--- isn't its default; grey and deaf to clicks while `disabled` (none of them
--- applies now). It explains itself as any control does (tipTitle).
+-- chevron:Paint(marked, disabled): the kit's blue dot (Kit.ChangedDot) while
+-- one of those options isn't its default; grey and deaf to clicks while
+-- `disabled` (none of them applies now). It explains itself as any control
+-- does (tipTitle).
 function W.Chevron(owner, open)
     local chevron = CreateFrame("Button", nil, owner)
     chevron:SetPoint("TOPRIGHT")
@@ -309,7 +299,7 @@ function W.Chevron(owner, open)
             bars[#bars + 1] = bar
         end
     end
-    local mark = W.Mark(chevron)
+    local mark = Kit.ChangedDot(chevron)
     function chevron:Paint(marked, disabled)
         self.marked, self.disabled = marked, disabled
         mark:SetShown(marked and true or false)

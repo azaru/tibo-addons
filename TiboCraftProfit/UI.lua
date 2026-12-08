@@ -4,11 +4,12 @@ local addonName, ns = ...
 -- Avoid "Professions...": Blizzard's own profession window is the global ProfessionsFrame.
 
 -- The TiboCraftProfit window (/tcp), drawn with TiboKit's window, header, cards and controls:
---   header       the tabs (Crafts, Disenchant, Upgrades, Flow), the search, Filters (folds the filter card away,
---                a dot on it while a filter isn't as it starts), Settings (Options.lua's panel)
+--   header       the tabs (Crafts, Disenchant, Upgrades, Flow), the search, Filters (the kit's Kit.FiltersButton:
+--                folds the filter card away, a dot on it while a filter isn't as it starts), Settings (Options.lua's
+--                panel)
 --   filter card  the tab's filters (CONTROLS), every one always reachable: the daily ones on its first lines
---                (BAR_LINES), the rarely used ones on an advanced line (ADVANCED) opened by its button, and Reset;
---                a tab without filters has no card
+--                (BAR_LINES), the rarely used ones on an advanced line (ADVANCED) opened by its button (the kit's
+--                Kit.MoreButton, Advanced), and Reset; a tab without filters has no card
 --   list         sortable columns, LIST_WIDTH wide: the fitted columns take what they need, the name the rest
 --   details      the selected row's card, right of the list, with its buttons
 --   status bar   what the list holds, and what a new player still has to do
@@ -1002,15 +1003,12 @@ function Update()
   end
   -- The advanced line's button, with how many of its filters narrow the list, open or not; Reset while one of the
   -- tab's does, wherever it is; the header's Filters button, which folds the card, with its dot then.
-  local changed, changedAdvanced = #ChangedFilters(), #ChangedFilters(true)
+  local changed = #ChangedFilters()
   window.advanced:SetShown(advanced and not folded)
-  Kit.SetLabel(window.advanced, L["Advanced"] .. (changedAdvanced > 0
-    and "  " .. Kit.Hex(Kit.C_DIFF) .. changedAdvanced .. "|r" or ""))
-  Kit.SetState(window.advanced, state.advancedOpen and "active" or "normal")
+  window.advanced:SetOpen(state.advancedOpen, #ChangedFilters(true))
   window.reset:SetShown(changed > 0 and not folded)
-  Kit.SetState(window.fold, (any or advanced) and (folded and "normal" or "active") or "disabled")
-  Kit.Color(window.fold.dot, Kit.C_DIFF)
-  window.fold.dot:SetShown((any or advanced) and changed > 0)
+  window.fold:SetOpen(not folded, changed)
+  if not (any or advanced) then Kit.SetState(window.fold, "disabled") end -- a tab without filters
   -- The card is as tall as the tab's lines, and gone on a tab with no filter or folded away; the list starts under
   -- it, the window as tall as that takes.
   local lines = LayBar()
@@ -1265,20 +1263,13 @@ local function CreateWindow()
   f.settings:SetPoint("RIGHT", f.close, "LEFT", -6, 0)
   Tip(f.settings, L["Settings"], L["Batches and prices, the selling pace, which columns and details the window " ..
     "shows, the other addons, the minimap button, the look of every Tibo window. Also /tcp config."])
-  -- Folds the filter card away and back (state.filtersFolded), gold while it shows; its dot, in the palette's blue
-  -- for what isn't as it starts, while one of the tab's filters isn't (Update), folded or not.
-  f.fold = Kit.FlatButton(f, 40, "", function()
+  -- Folds the filter card away and back (state.filtersFolded), gold while it shows; its dot while one of the tab's
+  -- filters isn't as it starts (Update), folded or not.
+  f.fold = Kit.FiltersButton(f, L["Filters"], function()
     state.filtersFolded = not state.filtersFolded
     Update()
   end)
-  f.fold:SetWidth(Kit.SetLabel(f.fold, L["Filters"]) + 8) -- room for the dot, the label kept left of it (textX)
-  f.fold.textX = -3
-  f.fold.text:SetPoint("CENTER", f.fold.textX, 0)
   f.fold:SetPoint("RIGHT", f.settings, "LEFT", -6, 0)
-  f.fold.dot = f.fold:CreateTexture(nil, "OVERLAY")
-  f.fold.dot:SetSize(5, 5)
-  f.fold.dot:SetPoint("TOPRIGHT", -4, -4)
-  f.fold.dot:Hide()
   Tip(f.fold, L["Filters"], L["Hides the filters above the list, or shows them again; the window is shorter " ..
     "without them. A blue dot on it: some of the tab's filters aren't as they start, and they still apply while hidden."])
   local search = Kit.EditBox(f, 160, 24)
@@ -1569,11 +1560,10 @@ local function CreateWindow()
 
   -- Opens and closes the advanced line (state.advancedOpen), gold while it's open; Update writes how many of its
   -- filters narrow the list after its name, open or not.
-  f.advanced = Kit.FlatButton(bar, 40, "", function()
+  f.advanced = Kit.MoreButton(bar, L["Advanced"], function()
     state.advancedOpen = not state.advancedOpen
     Update()
   end)
-  Kit.SetLabel(f.advanced, L["Advanced"])
   Tip(f.advanced, L["Advanced"], L["The filters you rarely change, on a line of their own: Craft materials, " ..
     "Confident only and One result only, or Max gold, Best per slot and Any armor type on the Upgrades tab. The " ..
     "number after its name: how many of them narrow the list now, shown or not."])
