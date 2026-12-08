@@ -60,7 +60,8 @@ ns.Changelog = {
     "The Professions window shows how many crafts Create All makes and how long they take.",
     "Until Auctionator has scanned and your professions are read, the window says which step is missing. " ..
       "Point at a column's title or a dropdown for what it means. Not tested in game.",
-    "Settings: a panel beside the window, on its right, or on its left when the screen has no room there. Open " ..
+    "Settings: a panel beside the window, on its right, or on its left when the screen has no room there; " ..
+      "with room on neither side, the window moves over for it. Open " ..
       "it with Settings at the top of the window, /tcp config or a right-click on the minimap button. Its pages " ..
       "are Prices (Best batch's limits, your Master Chef and Bartering ranks, what shopping lists leave out), " ..
       "Selling (AHledger's Stock colors and prices), Layout (which columns, details and filters show) and " ..
