@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: TiboCraftProfit
 ## Notes: Find your most profitable crafts using Auctionator prices
+## Notes-esES: Encuentra tus fabricaciones más rentables con los precios de Auctionator
+## Notes-esMX: Encuentra tus fabricaciones más rentables con los precios de Auctionator
 ## Author: seth
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1719723
@@ -10,6 +12,7 @@
 ## SavedVariablesPerCharacter: TiboCraftProfitCharDB
 ## OptionalDeps: AHledger
 
+Locale.lua
 Data\Items.lua
 Data\Recipes.lua
 Data\Disenchant.lua

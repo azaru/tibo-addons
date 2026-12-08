@@ -22,5 +22,5 @@ end
 
 -- The line crediting where these numbers come from.
 function Pace.Credit()
-  return AHledgerAPI.CREDIT or "Prices from AHledger (ahledger.com)"
+  return AHledgerAPI.CREDIT or ns.L["Prices from AHledger (ahledger.com)"]
 end

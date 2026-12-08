@@ -4,6 +4,7 @@ local addonName, ns = ...
 -- TiboCraftProfitDB.minimap keeps the shape the minimap library TiboCraftProfit used before gave it: { minimapPos = degrees
 -- counter-clockwise from the right, as the kit's angle, hide = bool, lock = bool (no dragging) }.
 
+local L = ns.L
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 local button
 
@@ -36,8 +37,8 @@ end
 
 local function Tooltip(tooltip)
   tooltip:AddLine("TiboCraftProfit")
-  tooltip:AddLine("Click to open. Right-click for settings. Drag to move.", 1, 1, 1)
-  tooltip:AddLine("/tcp minimap to hide this button.", 0.6, 0.6, 0.6)
+  tooltip:AddLine(L["Click to open. Right-click for settings. Drag to move."], 1, 1, 1)
+  tooltip:AddLine(L["/tcp minimap to hide this button."], 0.6, 0.6, 0.6)
 end
 
 -- Shows or hides the button as the setting says (made the first time it's shown).
@@ -60,7 +61,8 @@ function ns.ToggleMinimapButton(quiet)
   settings.hide = not settings.hide
   Update()
   if quiet then return end
-  print("TiboCraftProfit: minimap button " .. (settings.hide and "hidden; /tcp minimap to show it again" or "shown"))
+  print(settings.hide and L["TiboCraftProfit: minimap button hidden; /tcp minimap to show it again"]
+    or L["TiboCraftProfit: minimap button shown"])
 end
 
 local frame = CreateFrame("Frame")

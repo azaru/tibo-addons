@@ -1,11 +1,14 @@
 -- Development tool, not part of the addon: loads TiboKit and then TiboCraftProfit as the game does (.toc order) against the
 -- widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover, click, drag,
--- scroll and text handler of every widget shown. Exits non-zero on any error. From TiboCraftProfit/, with LuaJIT:
---   luajit tools/ui_smoke.lua
+-- scroll and text handler of every widget shown, and the chat commands. Exits non-zero on any error. From
+-- TiboCraftProfit/, with LuaJIT:
+--   luajit tools/ui_smoke.lua [locale]    the client's language, enUS by default; esES runs every window in Spanish
 -- The mock answers only the widget methods on its list. On top of that this is stricter than the game, where a
 -- leftover from the game's templates would go unnoticed: text and enabling go through the kit on its buttons, checks
 -- only on check buttons, and no widget may be made from a template.
 local S = dofile("tools/stubs.lua")
+local LOCALE = arg[1] or "enUS"
+GetLocale = function() return LOCALE end
 local errors, fired, widgets = {}, 0, {}
 
 local function Fail(what, err)
@@ -188,8 +191,9 @@ local function Exercise(phase, roots)
   Pass(phase .. " (open lists)", nil, { { "OnEnter" }, { "OnLeave" } }) -- what the clicks opened, lists included
 end
 
--- A button by its label (its own text, or a font string on it), under `root`.
+-- A button by its English label (its own text, or a font string on it, in the client's language), under `root`.
 local function Button(root, label)
+  label = ns.L[label]
   local texts = {}
   for _, w in ipairs(S.all) do
     if w._kind == "FontString" and w._text then
@@ -288,6 +292,50 @@ Exercise("changelog again", { TiboCraftProfitChangelogWindow })
 Exercise("everything shown", nil)
 Run("timers", S.Drain)
 
+-- Texts outside the windows, each through its format: the chat commands' answers, item tooltips (Shift held and
+-- not), and the popup after a disenchant the data didn't predict (/tcp testdisenchant makes any one so).
+for _, command in ipairs({ "help", "top", "top 5 tailoring", "top 3 nothing", "linen", "no such recipe", "tooltip",
+  "tooltip", "testdisenchant" }) do
+  Run("/tcp " .. command, SlashCmdList.TIBOCRAFTPROFIT, command)
+end
+Run("item tooltips", function()
+  local tip = GameTooltip
+  tip.AddDoubleLine = function() end -- the game's, which the mock lacks
+  for _, shift in ipairs({ false, true }) do
+    IsShiftKeyDown = function() return shift end
+    for itemID in pairs(ns.Items) do
+      tip.GetItem = function() return "", "item:" .. itemID .. ":0" end
+      tip._scripts.OnTooltipSetItem(tip)
+    end
+  end
+  IsShiftKeyDown = function() return false end
+end)
+Run("disenchant popup", function()
+  local itemID, shown = ns.Recipes[S.tailoring[1]].m[1], nil
+  StaticPopup_Show = function(name, text) shown = string.format(StaticPopupDialogs[name].text, text) end
+  GetLootSourceInfo = function() return "Item-0-0-0" end
+  C_Item.GetItemIDByGUID = function() return itemID end
+  GetNumLootItems = function() return 1 end
+  GetLootSlotLink = function() return "item:10940" end
+  GetLootSlotInfo = function() return nil, nil, 3 end
+  S.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", nil, 13262)
+  S.Fire("LOOT_READY")
+  assert(shown, "no popup after the test disenchant")
+end)
+-- The "what's new" notes: the Spanish of each version as many as the English.
+Run("changelog's Spanish", function()
+  for _, entry in ipairs(ns.Changelog) do
+    local spanish = ns.ChangelogSpanish[entry[1]]
+    assert(spanish and #spanish == #entry[2], "version " .. entry[1] .. " has " .. (spanish and #spanish or 0) ..
+      " notes in Spanish, " .. #entry[2] .. " in English")
+  end
+end)
+if LOCALE == "esES" then
+  Run("Spanish shown", function()
+    assert(Button(main, "Crafts").text._text ~= "Crafts", "the Crafts tab is in English")
+  end)
+end
+
 -- No widget from a game template: they are what the kit replaces.
 for _, w in ipairs(S.all) do
   if w._template then Fail("template", (w._name or w._kind) .. " is made from " .. w._template) end
@@ -296,5 +344,5 @@ end
 local count = 0
 for _ in pairs(widgets) do count = count + 1 end
 for _, err in ipairs(errors) do io.write(err, "\n\n") end
-io.write(string.format("ui smoke: %d handlers run on %d widgets, %d errors\n", fired, count, #errors))
+io.write(string.format("ui smoke (%s): %d handlers run on %d widgets, %d errors\n", LOCALE, fired, count, #errors))
 os.exit(#errors == 0 and 0 or 1)

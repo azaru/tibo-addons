@@ -203,7 +203,8 @@ function ns.OpenRecipe(spellID)
     return true
   end
   if SelectInClassicWindow(spellID) then return true end
-  print("TiboCraftProfit: open your " .. ns.Recipes[spellID].p .. " window first, then click the recipe again.")
+  print(string.format(ns.L["TiboCraftProfit: open your %s window first, then click the recipe again."],
+    ns.ProfessionText(ns.Recipes[spellID].p)))
   return false
 end
 

@@ -4,6 +4,7 @@ local addonName, ns = ...
 -- crafting items a recipe makes. With Shift held, what it disenchants into, the craft's reagents and
 -- its profit. Turned off with /tcp tooltip (TiboCraftProfitDB.tooltip = false).
 
+local L = ns.L
 local GOLD, WHITE, GREY = TiboKit.C_GOLD, TiboKit.C_TEXT, TiboKit.C_MUTED
 
 local function Line(tooltip, left, right, l, r)
@@ -13,12 +14,12 @@ end
 local function AddDisenchant(tooltip, itemID, shift)
   local value, outcomes = ns.DisenchantValue(itemID)
   if not outcomes then return end
-  Line(tooltip, "Disenchant value", ns.FormatMoney(value), GOLD, WHITE)
+  Line(tooltip, L["Disenchant value"], ns.FormatMoney(value), GOLD, WHITE)
   if not shift then return end
   for _, o in ipairs(outcomes) do
     local count = o.min == o.max and o.min or (o.min .. "-" .. o.max)
     Line(tooltip, string.format("  %s%% %sx %s", o.chance, count, ns.ItemName(o.itemID)),
-      ns.FormatMoney(o.price) .. " each", GREY, GREY)
+      string.format(L["%s each"], ns.FormatMoney(o.price)), GREY, GREY)
   end
 end
 
@@ -26,16 +27,17 @@ local function AddCraft(tooltip, itemID, shift)
   local craft = ns.CraftInfo(itemID)
   if not craft then return end
   local recipe = ns.Recipes[craft.spellID]
-  Line(tooltip, "Craft cost " .. (craft.known and "(known)" or "|cff808080(not known)|r"),
+  Line(tooltip, craft.known and L["Craft cost (known)"] or L["Craft cost |cff808080(not known)|r"],
     craft.cost and ns.FormatMoney(craft.cost) or "?", GOLD, WHITE)
   if not shift then return end
-  Line(tooltip, "  " .. recipe.p .. ": " .. recipe.n, recipe.m[2] > 1 and ("makes " .. recipe.m[2]) or " ", GREY, GREY)
+  Line(tooltip, "  " .. ns.ProfessionText(recipe.p) .. ": " .. recipe.n,
+    recipe.m[2] > 1 and string.format(L["makes %d"], recipe.m[2]) or " ", GREY, GREY)
   for _, r in ipairs(craft.reagents) do
     Line(tooltip, string.format("  %dx %s", r.count, ns.ItemName(r.itemID)),
-      r.price and ns.FormatMoney(r.price * r.count) or "no price", GREY, GREY)
+      r.price and ns.FormatMoney(r.price * r.count) or L["no price"], GREY, GREY)
   end
   if craft.profit then
-    Line(tooltip, "  Profit (auction house)", ns.FormatMoney(craft.profit),
+    Line(tooltip, L["  Profit (auction house)"], ns.FormatMoney(craft.profit),
       GREY, craft.profit < 0 and { 1, 0.25, 0.25 } or { 0.25, 0.75, 0.25 })
   end
 end
@@ -67,6 +69,6 @@ end
 function ns.ToggleTooltip(quiet)
   TiboCraftProfitDB.tooltip = TiboCraftProfitDB.tooltip == false
   if quiet then return end
-  print("TiboCraftProfit: disenchant values and craft costs in item tooltips " ..
-    (TiboCraftProfitDB.tooltip and "on" or "off; /tcp tooltip to turn it back on"))
+  print(TiboCraftProfitDB.tooltip and L["TiboCraftProfit: disenchant values and craft costs in item tooltips on"]
+    or L["TiboCraftProfit: disenchant values and craft costs in item tooltips off; /tcp tooltip to turn it back on"])
 end

@@ -13,6 +13,7 @@ local addonName, ns = ...
 -- the addon's. read(since) -> { { t time, buy (else a sale), id itemID or nil, name, n count, money copper paid or
 -- received after the auction house's cut } }.
 local Ledger = ns.Adapters.Ledger
+local L = ns.L
 ns.FlowSources = {
   { key = Ledger.provider.key, use = "ledger", read = function(since)
     local list = {}
@@ -43,6 +44,10 @@ local function Name(itemID)
   local item = ns.Items[itemID]
   return item and item.n or GetItemInfo and (GetItemInfo(itemID)) or ("item:" .. itemID)
 end
+
+-- A row's `via` for what disenchanting gave, by how the item disenchanted came: held, crafted or bought.
+local DISENCHANTED = { held = L["disenchanting %s"], crafted = L["disenchanting %s, crafted"],
+  bought = L["disenchanting %s, bought"] }
 
 -- The items the ledger follows, { [itemID] = true } and { [name] = itemID } (a sale's mail has no item, only its
 -- name): what recipes use and make, what disenchanting gives, and what was disenchanted. Anything else bought or
@@ -140,9 +145,9 @@ function ns.Flow()
       (loose and "?" or from and ((from.d or "") .. ":" .. (from.how or from.s)) or "")
     local row = byKey[key]
     if not row then
-      local via = loose and "not bought or made since" or not from and "bought"
-        or from.d and ("disenchanting " .. Name(from.d) .. (from.how == "held" and "" or ", " .. from.how))
-        or "crafted"
+      local via = loose and L["not bought or made since"] or not from and L["bought"]
+        or from.d and string.format(DISENCHANTED[from.how], Name(from.d))
+        or L["crafted"]
       row = { key = key, itemID = itemID, name = Name(itemID), via = via, sold = 0, got = 0, stock = 0, stockCost = 0 }
       if not loose then row.cost = 0 end
       byKey[key] = row
@@ -215,24 +220,24 @@ function ns.FlowLines(row)
   local money = ns.FormatMoney
   local lines = { row.name .. "|cffa0a0a0, " .. row.via .. "|r" }
   if row.sold > 0 then
-    table.insert(lines, string.format("Sold %d for %s, after the auction house's cut (%s each).", row.sold,
+    table.insert(lines, string.format(L["Sold %d for %s, after the auction house's cut (%s each)."], row.sold,
       money(row.got), money(row.got / row.sold)))
     if row.cost then
-      table.insert(lines, string.format("They cost %s (%s each), oldest first%s.", money(row.cost),
-        money(row.cost / row.sold), row.est and ", part of it estimated" or ""))
-      table.insert(lines, string.format("%s: %s%s", row.profit < 0 and "Loss" or "Profit", money(row.profit),
-        row.margin and string.format(", %d%% of what they cost", math.floor(row.margin * 100 + 0.5)) or ""))
+      table.insert(lines, string.format(L["They cost %s (%s each), oldest first%s."], money(row.cost),
+        money(row.cost / row.sold), row.est and L[", part of it estimated"] or ""))
+      table.insert(lines, string.format("%s: %s%s", row.profit < 0 and L["Loss"] or L["Profit"], money(row.profit),
+        row.margin and string.format(L[", %d%% of what they cost"], math.floor(row.margin * 100 + 0.5)) or ""))
     else
-      table.insert(lines, "No cost known: TiboCraftProfit didn't see these bought or made since it began recording.")
+      table.insert(lines, L["No cost known: TiboCraftProfit didn't see these bought or made since it began recording."])
     end
   end
   if row.stock > 0 then
-    table.insert(lines, string.format("Not sold yet: %d, which cost %s (%s each)%s.", row.stock,
-      money(row.stockCost), money(row.stockCost / row.stock), row.stockEst and ", part of it estimated" or ""))
+    table.insert(lines, string.format(L["Not sold yet: %d, which cost %s (%s each)%s."], row.stock,
+      money(row.stockCost), money(row.stockCost / row.stock), row.stockEst and L[", part of it estimated"] or ""))
   end
   if row.est or row.stockEst then
-    table.insert(lines, "|cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price " ..
-      "when you crafted.|r")
+    table.insert(lines, L["|cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price " ..
+      "when you crafted.|r"])
   end
   return lines
 end

@@ -1,8 +1,12 @@
 local addonName, ns = ...
 
--- "What's new" popup, shown once after an update. Add an entry at the top for each release.
+-- "What's new" popup, shown once after an update. Add an entry at the top for each release, and its Spanish to
+-- ns.ChangelogSpanish: [version] = { note, ... }, a note for each English one, in the same order. A note is too long
+-- to be its own key in Locale.lua, so a version's Spanish is kept whole, beside it; a client in Spanish (ns.Spanish)
+-- reads it, and the English where a version has none.
 -- TiboCraftProfitDB.changelogSeen is the newest version the player has been shown; a fresh install
 -- skips the popup and just records it.
+local L = ns.L
 
 ns.Changelog = {
   { "0.3.5", {
@@ -154,20 +158,183 @@ ns.Changelog = {
   } },
 }
 
+ns.ChangelogSpanish = {
+  ["0.3.5"] = {
+    "Profit pasa a llamarse TiboCraftProfit. Sus comandos son /tcp y /tibocraftprofit; /prof y /profit ya no " ..
+      "funcionan. Las listas de compras de Auctionator que crea se llaman ahora \"TiboCraftProfit: <receta>\". " ..
+      "Los datos guardados de Profit (favoritas, ajustes, registros) solo se leen una vez copiados al nombre " ..
+      "nuevo, lo que hace tools/migrate-saved-variables.sh del repositorio de código con el juego cerrado; si no, " ..
+      "TiboCraftProfit empieza de cero: vuelve a abrir cada ventana de profesión.",
+    "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo junto con " ..
+      "Auctionator. Todas las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
+    "Pestaña Mejoras, con Forever Leveling BiS: cada forma de mejorar el equipo de tus personajes, comprándolo hoy " ..
+      "en la casa de subastas o fabricándolo uno de tus personajes, con su ganancia, su ganancia respecto a lo que " ..
+      "sustituye y su ganancia por oro. Cada personaje se puntúa al conectarse. Filtros por personaje, ranura, oro " ..
+      "máximo, recetas que puedes aprender ya, la mejor por ranura, la forma más barata y armadura más ligera. Un " ..
+      "objeto con sufijos aleatorios tiene una fila por sufijo, con su propia ganancia y su precio.",
+    "Pestaña Desencantar: cada fabricación valorada como si la desencantaras y vendieras los materiales (Venta: " ..
+      "subasta, o segura con AHledger), en lugar de la columna Desencantar de la pestaña Fabricar. Su columna " ..
+      "Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde cuando uno de tus personajes " ..
+      "puede desencantarlo. Solo un resultado deja solo las fabricaciones que siempre dan el mismo material. Para " ..
+      "desencantar muestra lo que da cada objeto, en verde lo que aún necesita tu ruta de Encantamiento de SkillUp " ..
+      "Forever. Sin probar en el juego.",
+    "Pestaña Flujo: lo que ganó de verdad cada venta, por orden de llegada: lo primero que entra es lo primero que " ..
+      "sale. TiboCraftProfit registra tus fabricaciones y desencantamientos, y Journalator tus compras y ventas, " ..
+      "así que los materiales comprados, fabricados, enviados por correo a un encantador, desencantados y vendidos " ..
+      "como polvo muestran el beneficio de toda la cadena. Sin probar en el juego.",
+    "Con AHledger: una columna Stock (los días que tarda en venderse lo que hay en venta más tu lote), el precio " ..
+      "habitual en los detalles de la receta, un ^ rojo en un precio muy por encima de él, y Venta: segura, que " ..
+      "cuenta la casa de subastas solo para objetos que se venden rápido, a no más de su precio habitual, y el " ..
+      "vendedor en los demás, así que ordenar por Beneficio pone delante las fabricaciones de poco riesgo.",
+    "Lotes: el dinero de la lista es el de un lote, fijado como un número de fabricaciones, oro a gastar, oro a " ..
+      "ganar o Mejor lote; haz clic derecho en el título de una columna de dinero para verlo por fabricación. " ..
+      "Nuevas columnas Oro/h, Tiempo, % (beneficio sobre el coste) y Cant. Un ! rojo indica que había en venta " ..
+      "menos materiales de los que necesita el lote.",
+    "Mejor lote: dónde dejar de comprar, en lo primero que llegue: un salto en el precio de un material, un margen " ..
+      "que se estrecha, tu oro, los materiales en venta y, con AHledger, lo que se vende en pocos días. Los " ..
+      "detalles de la receta muestran los tamaños de lote y qué límite lo detuvo.",
+    "Profundidad del mercado: TiboCraftProfit guarda cada subasta que ve de cada material y valora un lote " ..
+      "empezando por la más barata, así que una sola subasta barata no fija el precio de todo un lote. Buscar " ..
+      "materiales, con la casa de subastas abierta, busca cada material de las recetas de la lista.",
+    "Fabricar materiales: Más barato fabrica tú mismo un material cuando sale más barato, Mejor oro/h solo cuando " ..
+      "rinde más por hora, Más rápido lo compra todo.",
+    "Lista de compras, en los detalles de una receta: llena la lista de Auctionator con los materiales de subasta " ..
+      "del lote, menos lo que tienes tú y tus otros personajes, con lo que puedes fabricar desglosado cuando sale " ..
+      "más barato. Los materiales de vendedor van al chat, y también se busca el objeto fabricado, para actualizar " ..
+      "su precio.",
+    "Los detalles de la receta empiezan por el beneficio del lote y luego si se venderá: una puntuación de " ..
+      "Confianza de 0 a 10 (también una columna Conf.), un precio sugerido, cuánto tiempo publicarlo, lo que " ..
+      "recuperas si no se vende y un aviso cuando un precio es de un día anterior. Con Journalator, tu última venta " ..
+      "y devolución y lo que pagaste por cada material. También los materiales fabricados por el camino y cuántas " ..
+      "fabricaciones pagan la tarifa de un instructor.",
+    "Filtros: De mis personajes (las recetas de tus otros personajes, cada uno añadido al conectarse), " ..
+      "Disponibles (lo que puedes aprender ya de un instructor o de una receta a la venta) en lugar de Conocidas + " ..
+      "entrenables, y Solo rentables, Solo suben habilidad y Solo fiables. La columna Habilidad dice de dónde viene " ..
+      "una receta, con un libro cuando un instructor puede enseñártela ya y una moneda cuando su receta está en la " ..
+      "casa de subastas. La ventana guarda sus filtros, su orden y su lote para cada personaje.",
+    "Con SkillUp Forever: los niveles y tarifas de instructor y el origen de las recetas que TiboCraftProfit no ha " ..
+      "registrado, y /tcp path, que sube Encantamiento y otra profesión a la vez, desencantando tus fabricaciones " ..
+      "en cuanto Encantamiento puede. Sin probar en el juego.",
+    "La ventana de profesiones muestra cuántas fabricaciones hace Crear todo y cuánto tardan.",
+    "Hasta que Auctionator haya escaneado y se hayan leído tus profesiones, la ventana dice qué paso falta. Señala " ..
+      "el título de una columna o un desplegable para ver qué significa. Sin probar en el juego.",
+    "Ajustes: un panel junto a la ventana, a su derecha, o a su izquierda cuando no hay sitio en la pantalla; sin " ..
+      "sitio a ningún lado, la ventana se aparta para él. Ábrelo con Ajustes, arriba en la ventana, /tcp config o " ..
+      "un clic derecho en el botón del minimapa. Sus páginas son Precios (los límites de Mejor lote, tus rangos de " ..
+      "Master Chef y Bartering, lo que dejan fuera las listas de compras), Venta (los colores de Stock y los " ..
+      "precios de AHledger), Diseño (qué columnas, detalles y filtros se ven) y General (tooltips, el botón del " ..
+      "minimapa, el tamaño de la ventana, un interruptor para cada addon opcional); señala un ajuste para ver qué " ..
+      "hace. Si lo dejas abierto, se vuelve a abrir con la ventana. Sin probar en el juego.",
+    "Los filtros de la ventana están en líneas con su nombre encima de la lista: Recetas y Lote, o Mejoras y Solo " ..
+      "en la pestaña Mejoras. Buscar materiales está en la línea Lote. Limpiar, tras los filtros, devuelve a su " ..
+      "estado inicial los que acotan la lista. La opción de un filtro se elige en la ventana; la página Diseño de " ..
+      "Ajustes lo muestra u oculta (Fabricar materiales empieza oculto). Sin probar en el juego.",
+    "Todas las ventanas Tibo caben en la pantalla y se abren donde las dejaste. /tibo scale 70-150, o Tamaño de " ..
+      "ventana en la página General de Ajustes, fija el tamaño al que se dibujan todas; una ventana se encoge más " ..
+      "cuando no cabe en la pantalla. Sin probar en el juego.",
+    "XP de descanso: /tcp rested abre /tibo rested de TiboKit, la XP de descanso de cada personaje y cuándo está " ..
+      "llena, contando tu rango de Well Rested.",
+    "El botón del minimapa lo dibuja ahora TiboKit, como los botones de los demás addons Tibo, y conserva su sitio. " ..
+      "TiboCraftProfit ya no usa LibDBIcon, así que los recolectores de botones del minimapa ya no lo recogen.",
+    "Actualizado para la versión 70959 del cliente y sus correcciones de noviembre: las bolsas de sastrería llevan " ..
+      "un rollo más, las recetas de campamento se vuelven grises antes y la armadura fabricada que se liga al " ..
+      "recogerla se vende a los vendedores por la mitad, más o menos. Los precios de vendedor y los materiales de " ..
+      "las recetas que conoces vienen del juego cuando no coinciden con los datos. En WoW Forever cualquier " ..
+      "encantador puede desencantar cualquier cosa, así que Para desencantar ya no deja fuera el equipo por encima " ..
+      "de tu habilidad, y tres tramos de equipo dan los resultados de desencantamiento propios de Forever.",
+  },
+  ["0.3.4"] = {
+    "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..
+      "cuesta fabricarlo, con la receta más barata que conoces, o la más barata de todas (marcada \"no conocida\") " ..
+      "si no conoces ninguna. Mantén Mayús para ver los materiales y el beneficio de venderlo en la casa de " ..
+      "subastas. /tcp tooltip lo desactiva junto con los valores de desencantamiento.",
+  },
+  ["0.3.3"] = {
+    "Dónde aprender recetas: los detalles de la receta dicen ahora dónde cae una receta, qué vendedor la vende o " ..
+      "qué misión la da, según la base de datos de recetas de WoW Forever de Zockify.",
+    "Unas 250 recetas que Profit solo podía suponer que enseñaban los instructores están ahora confirmadas, la " ..
+      "mayoría con la habilidad necesaria para aprenderlas, y las recetas que vienen de botines o misiones ya no " ..
+      "aparecen como enseñadas por un instructor.",
+    "Actualizado para la versión 70888 del cliente y las correcciones de noviembre: Minor Arcane Elixir e Iron " ..
+      "Grenade se venden por menos, Coarse Grinding Stone da subidas de habilidad hasta 90 y Tanning Rack se " ..
+      "aprende a 125.",
+  },
+  ["0.3.2"] = {
+    "Actualizado para el lanzamiento de WoW Forever (versión 70790): los niveles y colores de habilidad de las " ..
+      "recetas, las herramientas y los objetos coinciden ahora con el juego.",
+    "El botón del minimapa usa ahora la biblioteca estándar LibDBIcon, así que los recolectores de botones del " ..
+      "minimapa (y el compartimento de addons, donde lo hay) pueden recogerlo como los botones de otros addons. " ..
+      "Conserva su sitio en el minimapa.",
+  },
+  ["0.3.1"] = {
+    "Ventas a vendedor: una nueva opción \"Venta\" junto al filtro de profesión. \"Venta: vendedor\" ordena las " ..
+      "fabricaciones por lo que paga un vendedor en lugar de la casa de subastas, y \"Venta: mejor\" usa lo que " ..
+      "pague más, marcando los precios de vendedor con \"(vendedor)\".",
+    "Los materiales que puedes fabricar tú mismo se valoran a su coste de fabricación cuando sale más barato que " ..
+      "comprarlos, p. ej. Bolt of Woolen Cloth a partir de Wool Cloth. Los detalles de la receta muestran de qué se " ..
+      "fabrican.",
+    "Favoritas: señala una receta y haz clic en la estrella a su izquierda (o haz clic derecho en la receta), y " ..
+      "luego elige \"Favoritas\" en el filtro para ver solo esas. Las favoritas se guardan por personaje.",
+  },
+  ["0.3.0"] = {
+    "¡Desencantar! Los tooltips de objetos muestran el valor estimado de desencantar armas y armaduras, según los " ..
+      "precios de Auctionator de los materiales. Mantén Mayús para ver cada material con su probabilidad y su " ..
+      "precio. Desactívalo con /tcp tooltip.",
+    "Los encantadores tienen la opción \"Para desencantar\" en el filtro: equipo de la casa de subastas que vale " ..
+      "más desencantado de lo que cuesta, según tu último escaneo de Auctionator, sin los objetos por encima de tu " ..
+      "habilidad de Encantamiento. Haz clic en un objeto con la casa de subastas abierta para buscarlo.",
+    "Nueva columna Desencantar: el beneficio de fabricar un objeto para desencantarlo en lugar de venderlo.",
+    "Los detalles de la receta muestran en qué se desencanta el equipo fabricado y dicen cuándo desencantar sale " ..
+      "mejor que vender.",
+    "TiboCraftProfit registra lo que dan tus desencantamientos. Si uno da algo que no esperaba, te pide que " ..
+      "compartas tu /tcp export para corregir los datos. /tcp testdisenchant muestra esa ventana tras tu próximo " ..
+      "desencantamiento, para probarla.",
+    "La columna Beneficio se ajusta a sus números, lo que deja más sitio a los nombres de las recetas, y su título " ..
+      "ya no se mete en el siguiente.",
+    "/tcp debug abre una ventana desde la que puedes copiar, e incluye la versión del addon.",
+    "Más objetos de vendedor registrados, entre ellos varios peces y recetas. Datos actualizados para la versión " ..
+      "70245 del cliente.",
+  },
+  ["0.2.3"] = {
+    "Nuevo filtro \"Conocidas + entrenables\": las recetas que conoces más las que un instructor enseña a tu " ..
+      "habilidad, sin las que solo se aprenden de una receta.",
+    "Esta ventana: las novedades de cada actualización. Vuelve a abrirla con /tcp changelog.",
+    "Niveles de habilidad de instructor para 32 recetas de Herrería y 12 de Minería.",
+    "Unos cuantos objetos de vendedor más (Thunder Ale, Rhapsody Malt y algunas recetas) se valoran al precio del " ..
+      "vendedor.",
+  },
+  ["0.2.2"] = {
+    "/tcp debug muestra qué funciones del juego puede usar TiboCraftProfit en tu cliente; inclúyelo en los " ..
+      "informes de errores.",
+    "Datos de recetas y objetos actualizados para la versión 70170 del cliente.",
+  },
+  ["0.2.1"] = {
+    "Niveles de habilidad de instructor para 25 recetas de Sastrería, de los registros de un jugador.",
+  },
+  ["0.2.0"] = {
+    "Desplegables para el filtro y la profesión, con la opción \"Profesiones principales\".",
+    "La ventana se abre en Solo conocidas, con la columna Beneficio primero.",
+    "La columna Habilidad muestra si una receta viene de un instructor, de una receta o de los dos.",
+    "Los precios usan iconos de oro, plata y cobre.",
+  },
+}
+
 local window
 
 local function Text(entries)
   local lines = {}
   for _, entry in ipairs(entries) do
     if #lines > 0 then table.insert(lines, " ") end
-    table.insert(lines, "|cffffd100Version " .. entry[1] .. "|r")
-    for _, change in ipairs(entry[2]) do table.insert(lines, "- " .. change) end
+    table.insert(lines, string.format(L["|cffffd100Version %s|r"], entry[1]))
+    local notes = ns.Spanish and ns.ChangelogSpanish[entry[1]] or entry[2]
+    for _, change in ipairs(notes) do table.insert(lines, "- " .. change) end
   end
   return table.concat(lines, "\n")
 end
 
 local function Create()
-  local f = ns.Window("TiboCraftProfitChangelogWindow", 420, 300 + ns.BAND_HEIGHT - 26, "TiboCraftProfit: what's new", "DIALOG")
+  local f = ns.Window("TiboCraftProfitChangelogWindow", 420, 300 + ns.BAND_HEIGHT - 26,
+    L["TiboCraftProfit: what's new"], "DIALOG")
   local scroll = TiboKit.Scroll(f, 60)
   scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
   scroll:SetPoint("BOTTOMRIGHT", -24, 44)
@@ -179,7 +346,7 @@ local function Create()
   f.text:SetSpacing(3)
   f.scroll = scroll
 
-  local close = TiboKit.FlatButton(f, 100, "Got it", function() f:Hide() end, "primary")
+  local close = TiboKit.FlatButton(f, 100, L["Got it"], function() f:Hide() end, "primary")
   close:SetHeight(22)
   close:SetPoint("BOTTOM", 0, 14)
   window = f
@@ -201,7 +368,7 @@ frame:SetScript("OnEvent", function()
   if ns.FreshInstall then
     TiboCraftProfitDB.changelogSeen = ns.Changelog[1][1]
     C_Timer.After(3, function()
-      print("TiboCraftProfit: type /tcp or click the coin on the minimap. The window says how to start.")
+      print(L["TiboCraftProfit: type /tcp or click the coin on the minimap. The window says how to start."])
     end)
     return
   end

@@ -11,10 +11,11 @@ local addonName, ns = ...
 -- Settings live in TiboCraftProfitDB, but for the window's size, TiboKit's: `panelOpen` (the panel shows when the
 -- window does) and `settingsPage` (the page it opens on) are the panel's own.
 
-local Kit = TiboKit
+local Kit, L = TiboKit, ns.L
 local WIDTH, PAD = 380, 12
 local INNER = WIDTH - 2 * PAD - 10 -- the cards' width, clear of the scroll bar
-local PAGES = { { "prices", "Prices" }, { "selling", "Selling" }, { "layout", "Layout" }, { "general", "General" } }
+local PAGES = { { "prices", L["Prices"] }, { "selling", L["Selling"] }, { "layout", L["Layout"] },
+  { "general", L["General"] } }
 
 local panel
 local redraws = {} -- one function per control, each draws its control from its setting
@@ -25,8 +26,8 @@ local function Redraw()
 end
 
 StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET = {
-  text = "Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from Auctionator's lowest " ..
-    "prices until a full scan, a search or Scan materials sees them again.",
+  text = L["Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from Auctionator's " ..
+    "lowest prices until a full scan, a search or Scan materials sees them again."],
   button1 = YES, button2 = NO,
   OnAccept = function()
     ns.ForgetMarket()
@@ -41,8 +42,8 @@ local function RegisterLink()
   page.name = "TiboCraftProfit"
   local text = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   text:SetPoint("TOPLEFT", 16, -16)
-  text:SetText("TiboCraftProfit's settings open beside its own window, so your other windows stay open.")
-  local button = Kit.FlatButton(page, 160, "Open TiboCraftProfit settings", function()
+  text:SetText(L["TiboCraftProfit's settings open beside its own window, so your other windows stay open."])
+  local button = Kit.FlatButton(page, 160, L["Open TiboCraftProfit settings"], function()
     for _, f in ipairs({ SettingsPanel, InterfaceOptionsFrame }) do
       if f and f:IsShown() then HideUIPanel(f) end
     end
@@ -114,8 +115,10 @@ end
 
 local function Ranks(most)
   return function()
-    local choices = { { 0, "None" } }
-    for rank = 1, most do choices[#choices + 1] = { rank, rank .. (rank == 1 and " rank" or " ranks") } end
+    local choices = { { 0, L["None"] } }
+    for rank = 1, most do
+      choices[#choices + 1] = { rank, string.format(rank == 1 and L["%d rank"] or L["%d ranks"], rank) }
+    end
     return choices
   end
 end
@@ -125,58 +128,60 @@ end
 -- Each page: a list of cards, { title, rows }.
 local function PricesPage()
   local held = {}
-  for _, h in ipairs({ { "countBags", "In bags" }, { "countBank", "In the bank" }, { "countAlts", "On other characters" } }) do
-    held[#held + 1] = Switch(h[2], "Materials held there are left out of a shopping list. On all your characters.",
+  for _, h in ipairs({ { "countBags", L["In bags"] }, { "countBank", L["In the bank"] },
+    { "countAlts", L["On other characters"] } }) do
+    held[#held + 1] = Switch(h[2], L["Materials held there are left out of a shopping list. On all your characters."],
       function() return TiboCraftProfitDB[h[1]] ~= false end, function(on)
         if on then TiboCraftProfitDB[h[1]] = nil else TiboCraftProfitDB[h[1]] = false end
         ns.Refresh()
       end)
   end
   return {
-    { "Prices and crafting", {
-      Number("Seconds to switch recipe", "Added to a batch's time for each recipe it uses (the crafted item and the " ..
-        "materials you make), for Time and Gold/h. 0 to 120.",
+    { L["Prices and crafting"], {
+      Number(L["Seconds to switch recipe"], L["Added to a batch's time for each recipe it uses (the crafted item " ..
+        "and the materials you make), for Time and Gold/h. 0 to 120."],
         Whole(0, 120, function() return TiboCraftProfitDB.switchSeconds or 5 end,
           function(value) TiboCraftProfitDB.switchSeconds = value end)),
-      Number("Best batch: price jump, %", "Best batch buys until one more craft would cost this much more than the " ..
-        "one before, as a material's cheaper auctions run out.",
+      Number(L["Best batch: price jump, %"], L["Best batch buys until one more craft would cost this much more than " ..
+        "the one before, as a material's cheaper auctions run out."],
         Whole(1, 500, ns.JumpPct, function(value)
           TiboCraftProfitDB.jumpPct = value ~= ns.DEFAULT_JUMP_PCT and value or nil
         end)),
-      Number("Best batch: least margin, %", "Best batch stops buying once the next craft would make less than this " ..
-        "on what it costs.",
+      Number(L["Best batch: least margin, %"], L["Best batch stops buying once the next craft would make less than " ..
+        "this on what it costs."],
         Whole(0, 500, ns.MinMarginPct, function(value)
           TiboCraftProfitDB.minMarginPct = value ~= ns.DEFAULT_MIN_MARGIN and value or nil
         end)),
-      Number("Best batch: share of first margin, %", "Best batch also stops once the next craft would make less " ..
-        "than this share of the first craft's margin: at 50, a first craft making 22% stops when the next makes " ..
-        "under 11%.",
+      Number(L["Best batch: share of first margin, %"], L["Best batch also stops once the next craft would make " ..
+        "less than this share of the first craft's margin: at 50, a first craft making 22% stops when the next " ..
+        "makes under 11%."],
         Whole(0, 100, ns.KeepMarginPct, function(value)
           TiboCraftProfitDB.keepMarginPct = value ~= ns.DEFAULT_KEEP_MARGIN and value or nil
         end)),
-      Action("Saved auctions", "Every auction TiboCraftProfit has seen of each material, to price batches cheapest " ..
-        "first. Forget them if they look out of date.", function()
+      Action(L["Saved auctions"], L["Every auction TiboCraftProfit has seen of each material, to price batches " ..
+        "cheapest first. Forget them if they look out of date."], function()
           local count = ns.MarketCount()
-          return count > 0 and string.format("Forget %d material%s", count, count == 1 and "" or "s") or "None saved"
+          return count > 0 and string.format(count == 1 and L["Forget %d material"] or L["Forget %d materials"], count)
+            or L["None saved"]
         end, function()
           if ns.MarketCount() > 0 then StaticPopup_Show("TIBOCRAFTPROFIT_FORGET_MARKET") end
         end),
     } },
-    { "Legacy perks", {
-      Choice("Master Chef", "Cooking crafts get a 10% chance per rank of an extra item, counted in their profit. " ..
-        "Set it to see what the perk would earn before taking it, or to the ranks you have.",
+    { L["Legacy perks"], {
+      Choice("Master Chef", L["Cooking crafts get a 10% chance per rank of an extra item, counted in their profit. " ..
+        "Set it to see what the perk would earn before taking it, or to the ranks you have."],
         Ranks(ns.MASTER_CHEF_RANKS), ns.MasterChefRanks, function(value)
           TiboCraftProfitDB.masterChef = value > 0 and value or nil
           ns.Refresh()
         end),
-      Choice("Bartering", "Vendors charge 5% less per rank: counted in vendor materials and patterns. Set it to " ..
-        "see what the perk would save before taking it, or to the ranks you have.",
+      Choice("Bartering", L["Vendors charge 5% less per rank: counted in vendor materials and patterns. Set it to " ..
+        "see what the perk would save before taking it, or to the ranks you have."],
         Ranks(ns.BARTERING_RANKS), ns.BarteringRanks, function(value)
           TiboCraftProfitDB.bartering = value > 0 and value or nil
           ns.Refresh()
         end),
     } },
-    { "Shopping list: skip what you hold", held },
+    { L["Shopping list: skip what you hold"], held },
   }
 end
 
@@ -198,21 +203,21 @@ local function SellingPage()
     end, colors[i] }
   end
   return {
-    { "Selling pace (with AHledger)", {
-      Number("Stock colors, in days", "The Stock column: days for what's listed of an item, plus your batch, to " ..
-        "sell at AHledger's estimated sales: green under the first, white under the second, yellow under the " ..
-        "third, grey beyond. Sell: Safe counts the AH only for green.", days[1], days[2], days[3]),
-      Switch("Usual price over 30 days", "AHledger's median over 30 days instead of 7: steadier, but slower to " ..
-        "follow a real change in price.", function() return TiboCraftProfitDB.usual30 == true end, function(on)
+    { L["Selling pace (with AHledger)"], {
+      Number(L["Stock colors, in days"], L["The Stock column: days for what's listed of an item, plus your batch, " ..
+        "to sell at AHledger's estimated sales: green under the first, white under the second, yellow under the " ..
+        "third, grey beyond. Sell: Safe counts the AH only for green."], days[1], days[2], days[3]),
+      Switch(L["Usual price over 30 days"], L["AHledger's median over 30 days instead of 7: steadier, but slower " ..
+        "to follow a real change in price."], function() return TiboCraftProfitDB.usual30 == true end, function(on)
           TiboCraftProfitDB.usual30 = on or nil
           ns.Refresh()
         end),
-      Number("Inflated price, % above usual", "An auction price this far above AHledger's usual one gets a red ^, " ..
-        "Sell: Safe counts the vendor, and Best batch counts the sale at no more than it.",
+      Number(L["Inflated price, % above usual"], L["An auction price this far above AHledger's usual one gets a " ..
+        "red ^, Sell: Safe counts the vendor, and Best batch counts the sale at no more than it."],
         Whole(1, 1000, function() return TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE end,
           function(value) TiboCraftProfitDB.highPricePct = value end)),
-      Choice("Safe price", "The most Sell: Safe counts for an item that sells fast, when Auctionator's price is " ..
-        "higher: lower ones are safer against a price that swings.",
+      Choice(L["Safe price"], L["The most Sell: Safe counts for an item that sells fast, when Auctionator's price " ..
+        "is higher: lower ones are safer against a price that swings."],
         function() return ns.SafePrices end, function() return (ns.SafePriceMode()) end, function(value)
           TiboCraftProfitDB.safePrice = value ~= "usual" and value or nil
           ns.Refresh()
@@ -225,17 +230,17 @@ local function LayoutPage()
   local columns = {}
   for _, c in ipairs(ns.WindowColumns) do
     local key = c[1]
-    columns[#columns + 1] = Switch(c[2], "Whether the Crafts and Disenchant tabs show this column. A hidden " ..
-      "column's room goes to the recipe's name, which always shows.",
+    columns[#columns + 1] = Switch(c[2], L["Whether the Crafts and Disenchant tabs show this column. A hidden " ..
+      "column's room goes to the recipe's name, which always shows."],
       function() return ns.ColumnShown(key) end, function(on) Hide("hideColumns", key, on) end)
   end
-  columns[#columns + 1] = Switch("Disenchanting", "The Disenchant tab, the Disenchant from AH filter and the " ..
-    "Disenchant part of a recipe's details.", ns.ShowDisenchant, function(on)
+  columns[#columns + 1] = Switch(L["Disenchanting"], L["The Disenchant tab, the Disenchant from AH filter and the " ..
+    "Disenchant part of a recipe's details."], ns.ShowDisenchant, function(on)
       if on then TiboCraftProfitDB.showDisenchant = nil else TiboCraftProfitDB.showDisenchant = false end
       ns.Refresh()
     end)
-  columns[#columns + 1] = Action("Columns and details", "Shows every column and every part of a recipe's details " ..
-    "again.", "Show everything", function()
+  columns[#columns + 1] = Action(L["Columns and details"], L["Shows every column and every part of a recipe's " ..
+    "details again."], L["Show everything"], function()
       TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.hideDetails = nil, nil
       ns.Refresh()
     end)
@@ -245,8 +250,8 @@ local function LayoutPage()
   local details = {}
   local function Detail(part, indent, parent)
     local key = part[1]
-    details[#details + 1] = Switch(indent .. part[2]:match("^[^:]+"), part[2] .. ". Whether a recipe's details " ..
-      "show it; the name and skill lines always show.",
+    details[#details + 1] = Switch(indent .. part[2]:match("^[^:]+"), string.format(L["%s. Whether a recipe's " ..
+      "details show it; the name and skill lines always show."], part[2]),
       function() return ns.DetailShown(key) end, function(on) Hide("hideDetails", key, on) end,
       parent and function() return not ns.DetailShown(parent) end)
   end
@@ -255,22 +260,22 @@ local function LayoutPage()
     for _, part in ipairs(d[3] or {}) do Detail(part, "    ", d[1]) end
   end
 
-  local cards = { { "Columns in Crafts and Disenchant", columns }, { "Recipe details", details } }
+  local cards = { { L["Columns in Crafts and Disenchant"], columns }, { L["Recipe details"], details } }
   -- Each of the window's controls (ns.WindowControls) and whether the window shows it
   -- (TiboCraftProfitDB.hideControls). A hidden one keeps its choice; a hidden search empties.
   for i, group in ipairs(ns.WindowControls) do
     local rows = {}
     for _, c in ipairs(group[2]) do
       local key = c.key
-      rows[#rows + 1] = Switch(c.label, "Whether the window shows this filter. A hidden one keeps its choice and " ..
-        "still applies; a hidden search empties.", function() return ns.ControlShown(key) end, function(on)
+      rows[#rows + 1] = Switch(c.label, L["Whether the window shows this filter. A hidden one keeps its choice " ..
+        "and still applies; a hidden search empties."], function() return ns.ControlShown(key) end, function(on)
           TiboCraftProfitDB.hideControls = TiboCraftProfitDB.hideControls or {}
           TiboCraftProfitDB.hideControls[key] = not on -- false, not nil: some start hidden (ns.ControlShown)
           ns.Refresh()
         end)
     end
     if i == #ns.WindowControls then
-      rows[#rows + 1] = Action("All filters", "Shows every filter of every tab.", "Show them all", function()
+      rows[#rows + 1] = Action(L["All filters"], L["Shows every filter of every tab."], L["Show them all"], function()
         TiboCraftProfitDB.hideControls = {}
         for _, g in ipairs(ns.WindowControls) do
           for _, c in ipairs(g[2]) do TiboCraftProfitDB.hideControls[c.key] = false end
@@ -278,7 +283,7 @@ local function LayoutPage()
         ns.Refresh()
       end)
     end
-    cards[#cards + 1] = { "Filters: " .. group[1], rows }
+    cards[#cards + 1] = { string.format(L["Filters: %s"], group[1]), rows }
   end
   return cards
 end
@@ -287,10 +292,10 @@ local function GeneralPage()
   local addons = {}
   for _, integration in ipairs(ns.Integrations) do
     local use = integration.use
-    addons[#addons + 1] = { integration.name, integration.features .. ". Optional: without it, or switched off " ..
-      "here, TiboCraftProfit leaves that out.", function()
+    addons[#addons + 1] = { integration.name, string.format(L["%s. Optional: without it, or switched off here, " ..
+      "TiboCraftProfit leaves that out."], integration.features), function()
         local installed = ns.Installed(use)
-        return installed and "" or "not installed", installed and not ns.SwitchedOff(use), not installed
+        return installed and "" or L["not installed"], installed and not ns.SwitchedOff(use), not installed
       end, function()
         TiboCraftProfitDB.off = TiboCraftProfitDB.off or {}
         TiboCraftProfitDB.off[integration.key] = not ns.SwitchedOff(use) or nil
@@ -302,27 +307,28 @@ local function GeneralPage()
   if version and version:find("^@") then version = "dev" end -- a copy from git, not a release
   local function Command(command) return function() SlashCmdList.TIBOCRAFTPROFIT(command) end end
   return {
-    { "Window", {
-      Switch("Minimap button", "The button on the minimap's edge: a click opens the window, a right-click these " ..
-        "settings. On all your characters.", ns.MinimapButtonShown, function(on)
+    { L["Window"], {
+      Switch(L["Minimap button"], L["The button on the minimap's edge: a click opens the window, a right-click " ..
+        "these settings. On all your characters."], ns.MinimapButtonShown, function(on)
           if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
         end),
-      Switch("Craft cost and disenchant value in tooltips", "In item tooltips; hold Shift for each disenchant " ..
-        "material with its chance and price. On all your characters.",
+      Switch(L["Craft cost and disenchant value in tooltips"], L["In item tooltips; hold Shift for each " ..
+        "disenchant material with its chance and price. On all your characters."],
         function() return TiboCraftProfitDB.tooltip ~= false end, function(on)
           if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
         end),
-      Number("Window size, %", "How big every Tibo window is drawn, from 70 to 150; smaller when the screen has no " ..
-        "room for it. On all your characters. Also /tibo scale.",
+      Number(L["Window size, %"], L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen " ..
+        "has no room for it. On all your characters. Also /tibo scale."],
         { function() return math.floor(Kit.WindowScale() * 100 + 0.5) end, Kit.SetWindowScale }),
     } },
-    { "Other addons", addons },
+    { L["Other addons"], addons },
     { "TiboCraftProfit " .. (version or ""), {
-      Action("What's new", "The release notes, newest first. Also /tcp changelog.", "Read", Command("changelog")),
-      Action("Your recordings", "The trainer levels, merchant items and disenchant results you've seen, as text " ..
-        "to share. Also /tcp export.", "Export", Command("export")),
-      Action("Debug info", "What TiboCraftProfit found of the game and the other addons, for a bug report. Also " ..
-        "/tcp debug.", "Show", Command("debug")),
+      Action(L["What's new"], L["The release notes, newest first. Also /tcp changelog."], L["Read"],
+        Command("changelog")),
+      Action(L["Your recordings"], L["The trainer levels, merchant items and disenchant results you've seen, as " ..
+        "text to share. Also /tcp export."], L["Export"], Command("export")),
+      Action(L["Debug info"], L["What TiboCraftProfit found of the game and the other addons, for a bug report. " ..
+        "Also /tcp debug."], L["Show"], Command("debug")),
     } },
   }
 end
@@ -342,7 +348,7 @@ local function ShowPage(key)
 end
 
 local function Create(window)
-  panel = Kit.SidePanel(window, WIDTH, "Settings", "Interface\\Icons\\INV_Misc_Coin_01", ns.BAND_HEIGHT,
+  panel = Kit.SidePanel(window, WIDTH, L["Settings"], "Interface\\Icons\\INV_Misc_Coin_01", ns.BAND_HEIGHT,
     function() ns.ToggleOptions() end)
   panel.scroll = Kit.Scroll(panel, 64)
   panel.scroll:SetPoint("TOPLEFT", PAD, -(ns.BAND_HEIGHT + 42))

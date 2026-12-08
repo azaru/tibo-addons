@@ -6,6 +6,7 @@ local addonName, ns = ...
 -- enough, and what they give goes into Enchanting's crafts before anything is bought. SkillUp is read through
 -- TiboKit.Data.Crafting.
 local Crafting = TiboKit.Data.Crafting
+local L = ns.L
 
 -- Expected materials from disenchanting one item, { [itemID] = count }, or nil if it doesn't disenchant.
 local function Yield(itemID)
@@ -37,7 +38,7 @@ local function Count(n) return math.floor(n + 0.5) end
 
 -- A route step's recipe name: SkillUp's, else TiboCraftProfit's (SkillUp's is nil until the game has the spell's name).
 local function Name(spellID, name)
-  return name or ns.Recipes[spellID] and ns.Recipes[spellID].n or ("recipe " .. tostring(spellID))
+  return name or ns.Recipes[spellID] and ns.Recipes[spellID].n or string.format(L["recipe %s"], tostring(spellID))
 end
 
 -- The materials SkillUp's route makes for a step (API.SubComponents, minor 4), deepest first, as "30 Bolt of Silk
@@ -99,7 +100,7 @@ local function Cross(ench, craft)
     local made = MadeFirst(step, inRoute)
     local row = { profession = craftFirst and craft.name or "Enchanting", from = step.fromRank, to = step.toRank,
       what = step.count .. "x " .. Name(step.spellID, step.name), train = step.learned == false, details = {} }
-    if made ~= "" then table.insert(row.details, "first craft " .. made) end
+    if made ~= "" then table.insert(row.details, string.format(L["first craft %s"], made)) end
     if craftFirst then
       local yield = Disenchants(c, eSkill)
       if yield then
@@ -108,7 +109,7 @@ local function Cross(ench, craft)
           gives[itemID] = n * c.count
           stock[itemID] = (stock[itemID] or 0) + n * c.count
         end
-        table.insert(row.details, "disenchant them: ~" .. List(gives))
+        table.insert(row.details, string.format(L["disenchant them: ~%s"], List(gives)))
       end
       j = j + 1
     else
@@ -118,22 +119,23 @@ local function Cross(ench, craft)
         local own = math.min(stock[itemID] or 0, need)
         stock[itemID] = (stock[itemID] or 0) - own
         if Count(own) > 0 then
-          table.insert(parts, string.format("%d %s (%d from your disenchants)", need, ns.ItemName(itemID), Count(own)))
+          table.insert(parts, string.format(L["%d %s (%d from your disenchants)"], need, ns.ItemName(itemID),
+            Count(own)))
         else
           table.insert(parts, need .. " " .. ns.ItemName(itemID))
         end
       end
-      if #parts > 0 then table.insert(row.details, "uses " .. table.concat(parts, ", ")) end
+      if #parts > 0 then table.insert(row.details, string.format(L["uses %s"], table.concat(parts, ", "))) end
       eSkill = e.toRank
       i = i + 1
     end
     table.insert(steps, row)
   end
   local left = List(stock)
-  if left ~= "" then table.insert(notes, "Left over from disenchanting: ~" .. left .. " (sell or keep)") end
+  if left ~= "" then table.insert(notes, string.format(L["Left over from disenchanting: ~%s (sell or keep)"], left)) end
   if #E >= ROUTE_RECIPES or #C >= ROUTE_RECIPES then
-    table.insert(notes, string.format("SkillUp Forever gives the first %d recipes of a route: type /tcp path again " ..
-      "once you're past these.", ROUTE_RECIPES))
+    table.insert(notes, string.format(L["SkillUp Forever gives the first %d recipes of a route: type /tcp path " ..
+      "again once you're past these."], ROUTE_RECIPES))
   end
   return steps, notes, cEnd, eEnd
 end
@@ -141,12 +143,12 @@ end
 -- The path, { title, steps, notes } (see Cross), or nil and why not.
 function ns.Path()
   if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then
-    return nil, "TiboCraftProfit: /tcp path needs SkillUp Forever, which plans each profession's route."
+    return nil, L["TiboCraftProfit: /tcp path needs SkillUp Forever, which plans each profession's route."]
   end
   local ok, list, reason = pcall(Crafting.Professions, { recipes = ROUTE_RECIPES })
   if not ok or type(list) ~= "table" then
-    return nil, reason == "loading" and "TiboCraftProfit: SkillUp Forever is still loading, try again in a moment."
-      or "TiboCraftProfit: SkillUp Forever didn't give its routes."
+    return nil, reason == "loading" and L["TiboCraftProfit: SkillUp Forever is still loading, try again in a moment."]
+      or L["TiboCraftProfit: SkillUp Forever didn't give its routes."]
   end
   local ench, craft
   for _, entry in ipairs(list) do
@@ -157,10 +159,11 @@ function ns.Path()
     end
   end
   if not (ench and craft) then
-    return nil, "TiboCraftProfit: /tcp path is for a character with Enchanting and a profession that crafts gear."
+    return nil, L["TiboCraftProfit: /tcp path is for a character with Enchanting and a profession that crafts gear."]
   end
   local steps, notes, cEnd, eEnd = Cross(ench, craft)
-  return { title = string.format("%s %d to %d, Enchanting %d to %d", craft.name, craft.rank, cEnd, ench.rank, eEnd),
+  return { title = string.format(L["%s %d to %d, Enchanting %d to %d"], ns.ProfessionText(craft.name), craft.rank,
+    cEnd, ench.rank, eEnd),
     steps = steps, notes = notes }
 end
 
@@ -177,8 +180,8 @@ function ns.ShowPath()
     f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
     f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
     f.help:SetJustifyH("LEFT")
-    f.help:SetText("SkillUp Forever's routes to the targets on its route page, crossed by TiboCraftProfit with today's " ..
-      "prices each time you type /tcp path. Not counting what you hold.")
+    f.help:SetText(L["SkillUp Forever's routes to the targets on its route page, crossed by TiboCraftProfit with " ..
+      "today's prices each time you type /tcp path. Not counting what you hold."])
     f.scroll = TiboKit.Scroll(f, 60)
     f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 36))
     f.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
@@ -214,9 +217,9 @@ function ns.ShowPath()
     row.range:SetPoint("TOPLEFT", 100, -y)
     row.text:SetPoint("TOPLEFT", 160, -y)
     row.text:SetWidth(400)
-    row.profession:SetText((COLORS[step.profession] or "|cffffd100") .. step.profession .. "|r")
+    row.profession:SetText((COLORS[step.profession] or "|cffffd100") .. ns.ProfessionText(step.profession) .. "|r")
     row.range:SetText(step.from .. "-" .. step.to)
-    local text = step.what .. (step.train and "  |cffff6060(train it first)|r" or "")
+    local text = step.what .. (step.train and L["  |cffff6060(train it first)|r"] or "")
     if #step.details > 0 then text = text .. "\n|cff9d9d9d" .. table.concat(step.details, "\n") .. "|r" end
     row.text:SetText(text)
     y = y + math.max(row.text:GetStringHeight(), row.profession:GetStringHeight()) + 8

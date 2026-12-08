@@ -13,6 +13,8 @@ local addonName, ns = ...
 --       row are one entry: n counts them and t is the last one's.
 --     { t time, d itemID, p its auction price then (0: none), r = { matID, count, ... } }: a disenchant
 
+local L = ns.L
+
 local function Build()
   return tonumber((select(2, GetBuildInfo())))
 end
@@ -149,7 +151,7 @@ local function LootSourceItem()
 end
 
 StaticPopupDialogs.TIBOCRAFTPROFIT_DISENCHANT_FOUND = {
-  text = "%s", button1 = "Copy export", button2 = "Close",
+  text = "%s", button1 = L["Copy export"], button2 = L["Close"],
   OnAccept = function() ns.ShowExport() end,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
@@ -159,7 +161,7 @@ StaticPopupDialogs.TIBOCRAFTPROFIT_DISENCHANT_FOUND = {
 local testNextDisenchant = false
 function ns.TestNextDisenchant()
   testNextDisenchant = true
-  print("TiboCraftProfit: your next disenchant will show the \"didn't expect\" popup as a test.")
+  print(L["TiboCraftProfit: your next disenchant will show the \"didn't expect\" popup as a test."])
 end
 
 -- The flow ledger's events: crafts and disenchants, which no other addon logs. What was bought and sold comes
@@ -223,10 +225,10 @@ local function RecordDisenchant(itemID)
   end
   table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave })
   if #surprises > 0 then
-    StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format("%sTiboCraftProfit: disenchanting %s gave %s, which " ..
-      "TiboCraftProfit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues with your " ..
-      "/tcp export so we can add it.", test and "(Test) " or "", link or ns.ItemName(itemID), table.concat(surprises, ", "),
-      outcomes and "" or " (it didn't know this item could be disenchanted)"))
+    StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format(L["%sTiboCraftProfit: disenchanting %s gave " ..
+      "%s, which TiboCraftProfit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues " ..
+      "with your /tcp export so we can add it."], test and L["(Test) "] or "", link or ns.ItemName(itemID),
+      table.concat(surprises, ", "), outcomes and "" or L[" (it didn't know this item could be disenchanted)"]))
   end
 end
 

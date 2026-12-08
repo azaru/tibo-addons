@@ -10,7 +10,7 @@ local addonName, ns = ...
 --   details      the selected row's card, right of the list, with its buttons
 --   status bar   what the list holds, and what a new player still has to do
 -- and the copyable text window (/tcp export, /tcp debug).
-local Kit = TiboKit
+local Kit, L = TiboKit, ns.L
 local Market = ns.Adapters.Market -- the auction addon's shopping lists and search
 local MUTED = string.format("|cff%02x%02x%02x", math.floor(Kit.C_MUTED[1] * 255 + 0.5),
   math.floor(Kit.C_MUTED[2] * 255 + 0.5), math.floor(Kit.C_MUTED[3] * 255 + 0.5)) -- the kit's grey, in text
@@ -30,27 +30,27 @@ local function WindowHeight(lines) return ListTop(lines) + 18 + ROWS * ROW_HEIGH
 -- "disenchant" lists auction house gear to buy and disenchant instead of recipes; only offered
 -- to enchanters.
 local FILTERS = {
-  { "favorites", "Favorites" }, { "known", "Known only" }, { "characters", "Known by my characters" },
-  { "available", "Known + available" }, { "all", "All recipes" }, { "disenchant", "Disenchant from AH" },
+  { "favorites", L["Favorites"] }, { "known", L["Known only"] }, { "characters", L["Known by my characters"] },
+  { "available", L["Known + available"] }, { "all", L["All recipes"] }, { "disenchant", L["Disenchant from AH"] },
 }
 local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
 -- Safe needs the sales addon's sales and usual prices (ns.Evaluate), so it's listed only while TiboCraftProfit uses one
 -- (ns.Uses("pace")).
 -- The Disenchant tab sells by disenchanting instead (SellFor).
-local SELL_TO = { { "auction", "Sell: AH" }, { "vendor", "Sell: Vendor" }, { "highest", "Sell: Highest" },
-  { "safe", "Sell: Safe" } }
+local SELL_TO = { { "auction", L["Sell: AH"] }, { "vendor", L["Sell: Vendor"] }, { "highest", L["Sell: Highest"] },
+  { "safe", L["Sell: Safe"] } }
 local function SellChoices()
   if ns.Uses("pace") then return SELL_TO end
   return { SELL_TO[1], SELL_TO[2], SELL_TO[3] }
 end
 -- The Disenchant tab's: the materials at their lowest auction, or as Sell: Safe counts them (needs the sales addon).
-local DE_SELL_TO = { { "disenchant", "Sell: AH" }, { "desafe", "Sell: Safe" } }
+local DE_SELL_TO = { { "disenchant", L["Sell: AH"] }, { "desafe", L["Sell: Safe"] } }
 local function DeSellChoices() return ns.Uses("pace") and DE_SELL_TO or { DE_SELL_TO[1] } end
 -- What the box next to it sets: a number of crafts for every recipe, or gold to spend or to earn,
 -- which gives each recipe its own number of crafts (ns.CraftsFor).
-local BATCH_MODES = { { "crafts", "Crafts" }, { "spend", "Gold to spend" }, { "earn", "Gold to earn" },
-  { "best", "Best batch" } } -- best: up to each recipe's first big price jump (ns.BatchSteps); no number
+local BATCH_MODES = { { "crafts", L["Crafts"] }, { "spend", L["Gold to spend"] }, { "earn", L["Gold to earn"] },
+  { "best", L["Best batch"] } } -- best: up to each recipe's first big price jump (ns.BatchSteps); no number
 local Money, Total -- defined below; need state
 local CraftsText -- defined below; needs state
 local RevenueText -- defined below; needs state
@@ -67,64 +67,66 @@ local TimeText -- defined below
 local COLUMNS = {
   { "favorite", "", 20, "CENTER", "" }, -- the favorite star (row.star), not text
   -- how far to trust the batch's profit, 0 to 10 (ns.Confidence), in its color
-  { "confidence", "Conf", 40, "CENTER", "", fit = true, text = function(e)
+  { "confidence", L["Conf"], 40, "CENTER", "", fit = true, text = function(e)
     return e.confidence and string.format("|cff%s%d|r", ns.ConfidenceColors[e.confidence + 1], e.confidence) or "" end,
-    tip = "Confidence, 0 to 10: how far to trust this profit. It weighs the chance the item sells against what " ..
-      "you lose if it doesn't. Green (7 or more) is a safe bet, red a gamble. Select the recipe for why." },
+    tip = L["Confidence, 0 to 10: how far to trust this profit. It weighs the chance the item sells against what " ..
+      "you lose if it doesn't. Green (7 or more) is a safe bet, red a gamble. Select the recipe for why."] },
   -- days for what's listed of the item plus the batch to sell, from the sales addon (ns.Pace); "" without it
-  { "stock", "Stock", 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end,
-    tip = "Days for what's listed of the item, plus your batch, to sell, from AHledger's sales. Green: fast. " ..
-      "White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold." },
-  -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room)
-  { "crafts", "Crafts", 50, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end,
-    tip = "How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select " ..
-      "the recipe for why." },
-  { "profit", "Profit", 100, "RIGHT", "Profit", fit = true, batch = true,
+  { "stock", L["Stock"], 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end,
+    tip = L["Days for what's listed of the item, plus your batch, to sell, from AHledger's sales. Green: fast. " ..
+      "White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold."] },
+  -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room); its
+  -- numbers are short, but its title is longer in Spanish
+  { "crafts", L["Crafts"], 100, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end,
+    tip = L["How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select " ..
+      "the recipe for why."] },
+  { "profit", L["Profit"], 100, "RIGHT", L["Profit"], fit = true, batch = true,
     text = function(e) return Money(Total(e, e.profit, "profit"), true) end,
-    tip = "What you keep: what the crafted items sell for, less the auction house's cut and the materials." },
+    tip = L["What you keep: what the crafted items sell for, less the auction house's cut and the materials."] },
   -- profit as a share of the cost (ns.Evaluate's margin): what each gold spent brings back
   { "margin", "%", 60, "RIGHT", "", fit = true, text = function(e) return MarginText(e) end,
-    tip = "Profit as a share of what the materials cost. 50%: each gold spent comes back as 1g 50s." },
+    tip = L["Profit as a share of what the materials cost. 50%: each gold spent comes back as 1g 50s."] },
   -- gold per hour for a batch of state.crafts (ns.PerHour); "!" when the last scan listed too few materials
-  { "perHour", "Gold/h", 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end,
-    tip = "Profit per hour of crafting: the batch's profit over the time it takes to craft. A red ! means your " ..
-      "last scan listed fewer materials than the batch needs." },
+  { "perHour", L["Gold/h"], 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end,
+    tip = L["Profit per hour of crafting: the batch's profit over the time it takes to craft. A red ! means your " ..
+      "last scan listed fewer materials than the batch needs."] },
   -- how long the batch takes (ns.Batch's seconds)
-  { "seconds", "Time", 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end,
-    tip = "How long the batch takes to craft." },
-  { "name", "Recipe", 220, "LEFT", "Item",
-    tip = "The recipe, in the color of your chance of a skill point from it: orange (always), yellow, green " ..
-      "(rarely) or grey (never). Click one for its details." },
+  { "seconds", L["Time"], 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end,
+    tip = L["How long the batch takes to craft."] },
+  { "name", L["Recipe"], 220, "LEFT", L["Item"],
+    tip = L["The recipe, in the color of your chance of a skill point from it: orange (always), yellow, green " ..
+      "(rarely) or grey (never). Click one for its details."] },
   -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
-  { "gives", "", 0, "LEFT", "Gives", fit = true, text = function(e) return e.gives or "" end },
+  { "gives", "", 0, "LEFT", L["Gives"], fit = true, text = function(e) return e.gives or "" end },
   -- the Disenchant tab's: BoP or BoE, green when one of your characters can (ns.WhoDisenchants), after the Enchanting
   -- it needs when that's more than having it (never in Forever)
   { "enchanting", "", 0, "LEFT", "", fit = true, text = function(e)
     if not e.enchanting then return "" end
     return string.format("%s%s%s|r", e.deCan and "|cff40c040" or "|cffff4040", e.enchanting > 1 and e.enchanting .. " " or "",
       e.deBop and "BoP" or e.deBop == false and "BoE" or "?")
-  end, tip = "Whether the item binds on pickup (BoP) or on equip (BoE), green when one of your characters can " ..
-    "disenchant it. Select the recipe for who." },
-  { "yellow", "Skill", 110, "LEFT", "Skill",
-    tip = "\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is " ..
+  end, tip = L["Whether the item binds on pickup (BoP) or on equip (BoE), green when one of your characters can " ..
+    "disenchant it. Select the recipe for who."] },
+  { "yellow", L["Skill"], 110, "LEFT", L["Skill"],
+    tip = L["\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is " ..
       "enough to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in " ..
-      "Auctionator's last full scan (dim: only seen before). With Known by my characters, who knows it." },
-  { "cost", "Cost", 110, "RIGHT", "Buy for", fit = true, batch = true,
+      "Auctionator's last full scan (dim: only seen before). With Known by my characters, who knows it."] },
+  { "cost", L["Cost"], 110, "RIGHT", L["Buy for"], fit = true, batch = true,
     text = function(e) return Money(Total(e, e.cost, "cost")) end,
-    tip = "What the materials cost: auction materials from the cheapest auctions seen, vendor materials at the " ..
-      "vendor's price." },
-  { "revenue", "Sells for", 130, "RIGHT", "Disenchant", fit = true, batch = true,
+    tip = L["What the materials cost: auction materials from the cheapest auctions seen, vendor materials at the " ..
+      "vendor's price."] },
+  { "revenue", L["Sells for"], 130, "RIGHT", L["Disenchant"], fit = true, batch = true,
     text = function(e) return RevenueText(e) end,
     tip = function()
-      return "What the crafted items sell for, after the auction house's cut. Red v: a vendor pays more. Red ^: " ..
-        "over " .. (TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) .. "% above what it usually sells for (with " ..
-        "AHledger). (vendor): counted as sold to a vendor. (DE): disenchanted, and its materials sold."
+      return string.format(L["What the crafted items sell for, after the auction house's cut. Red v: a vendor pays " ..
+        "more. Red ^: over %s%% above what it usually sells for (with AHledger). (vendor): counted as sold to a " ..
+        "vendor. (DE): disenchanted, and its materials sold."], TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE)
     end },
 }
 -- The Crafts tab's columns the player can hide in Options (TiboCraftProfitDB.hideColumns), all but the recipe's name:
 -- { key, label }.
-local COLUMN_LABELS = { favorite = "Favorite star", confidence = "Conf (how sure the profit is)", margin = "% (margin)",
-  seconds = "Time", gives = "Gives (Disenchant from AH)", enchanting = "Enchanting (Disenchant tab)", yellow = "Skill", cost = "Cost" }
+local COLUMN_LABELS = { favorite = L["Favorite star"], confidence = L["Conf (how sure the profit is)"],
+  margin = L["% (margin)"], seconds = L["Time"], gives = L["Gives (Disenchant from AH)"],
+  enchanting = L["Enchanting (Disenchant tab)"], yellow = L["Skill"], cost = L["Cost"] }
 ns.WindowColumns = {}
 for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
@@ -142,42 +144,44 @@ end
 -- Disenchant is Crafts with each craft disenchanted and its materials sold (Sell: Disenchant in ns.Evaluate), while
 -- disenchanting is shown (Options).
 -- Flow lists what you sold and what it really cost (ns.Flow).
-local TABS = { { "crafts", "Crafts" }, { "disenchant", "Disenchant" }, { "upgrades", "Upgrades" }, { "flow", "Flow" } }
+local TABS = { { "crafts", L["Crafts"] }, { "disenchant", L["Disenchant"] }, { "upgrades", L["Upgrades"] },
+  { "flow", L["Flow"] } }
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
 -- columns are empty there.
 local UPGRADE_COLUMNS = {
-  profit = { "Gain", function(e) return string.format("|cff40c040+%.1f|r", e.profit) end },
+  profit = { L["Gain"], function(e) return string.format("|cff40c040+%.1f|r", e.profit) end },
   -- the gain as a share of what it replaces ("-" for an empty slot)
   margin = { "%", function(e) return e.margin and string.format("+%d%%", math.floor(e.margin + 0.5)) or "|cff808080-|r" end },
-  perHour = { "Per gold", function(e) return e.perHour and string.format("%.2f", e.perHour) or "|cff808080-|r" end },
-  seconds = { "Slot" },
+  perHour = { L["Per gold"], function(e) return e.perHour and string.format("%.2f", e.perHour) or "|cff808080-|r" end },
+  seconds = { L["Slot"] },
   -- "(random)": its gain leaves out the random suffix
-  name = { "Item", function(e)
-    return e.random and (e.name .. " |cffa0a0a0(random)|r") or e.name end },
-  gives = { "For" }, -- the character it's an upgrade for
+  name = { L["Item"], function(e)
+    return e.random and string.format(L["%s |cffa0a0a0(random)|r"], e.name) or e.name end },
+  gives = { L["For"] }, -- the character it's an upgrade for
   -- "AH", or who crafts it in their skill color, "(learn)" when they have to learn the recipe first
-  yellow = { "From", function(e)
-    if e.source == "auction" then return "AH" end
+  yellow = { L["From"], function(e)
+    if e.source == "auction" then return L["AH"] end
     local code = e.color and ns.ColorCodes[e.color]
-    local text = (e.crafter:match("^(%S+)") or e.crafter) .. (e.known and "" or " (learn)")
+    local name = e.crafter:match("^(%S+)") or e.crafter
+    local text = e.known and name or string.format(L["%s (learn)"], name)
     return code and ("|c" .. code .. text .. "|r") or text
   end },
-  cost = { "Price", function(e) return Money(e.cost) end }, -- the auction price, or what crafting it costs
+  cost = { L["Price"], function(e) return Money(e.cost) end }, -- the auction price, or what crafting it costs
 }
 -- The Flow tab's columns (ns.Flow's rows), the same way. "~": part of the cost is an estimate; "?": no cost known.
 local FLOW_COLUMNS = {
-  stock = { "Left", function(e) return e.stock > 0 and tostring(e.stock) or "" end }, -- not sold yet
-  crafts = { "Sold", function(e) return e.sold > 0 and tostring(e.sold) or "" end },
-  profit = { "Profit", function(e)
+  stock = { L["Left"], function(e) return e.stock > 0 and tostring(e.stock) or "" end }, -- not sold yet
+  crafts = { L["Sold"], function(e) return e.sold > 0 and tostring(e.sold) or "" end },
+  profit = { L["Profit"], function(e)
     if e.sold == 0 then return "" end
     return e.cost and (Money(e.profit, true) .. (e.est and " |cffa0a0a0~|r" or "")) or "|cff808080?|r"
   end },
   margin = { "%", function(e) return e.margin and string.format("%d%%", math.floor(e.margin * 100 + 0.5)) or "" end },
-  name = { "Item" },
-  gives = { "From" }, -- bought, crafted, or disenchanting what
-  yellow = { "Last sale", function(e) return e.last and date("%b %d", e.last) or "" end },
-  cost = { "Cost", function(e) return e.sold > 0 and e.cost and Money(e.cost) or "" end },
-  revenue = { "Sold for", function(e) return e.sold > 0 and Money(e.got) or "" end },
+  name = { L["Item"] },
+  gives = { L["From"] }, -- bought, crafted, or disenchanting what
+  yellow = { L["Last sale"], function(e) return e.last and date(ns.DAY_FORMAT, e.last) or "" end },
+  cost = { L["Cost"], function(e) return e.sold > 0 and e.cost and Money(e.cost) or "" end },
+  revenue = { L["Sold for"], function(e) return e.sold > 0 and Money(e.got) or "" end },
 }
 
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", deSellTo = "disenchant", search = "", sortKey = "profit", ascending = false,
@@ -238,7 +242,7 @@ end
 local function FlowTab() return state.tab == "flow" end
 local function TabColumns() return UpgradesTab() and UPGRADE_COLUMNS or FlowTab() and FLOW_COLUMNS or nil end
 -- Upgrades' Best per slot choices (state.upBest; "all" for false).
-local BEST_LABELS = { all = "All upgrades", gain = "Best per slot: gain", value = "Best per slot: per gold" }
+local BEST_LABELS = { all = L["All upgrades"], gain = L["Best per slot: gain"], value = L["Best per slot: per gold"] }
 -- What Upgrades lists (ns.Upgrades' opts).
 local function UpgradeOptions()
   return { available = state.upAvailable, anyArmor = state.upAnyArmor, cheapest = state.upCheapest }
@@ -275,12 +279,13 @@ local function HeaderText(col)
   if tab then return tab[col[1]] and tab[col[1]][1] or "" end
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
-  if col[1] == "enchanting" then return state.tab == "disenchant" and "Enchanting" or "" end
+  if col[1] == "enchanting" then return state.tab == "disenchant" and L["Enchanting"] or "" end
   if col[1] == "stock" and not ns.Uses("pace") then return "" end
   if not col.batch then return col[2] end
   if state.batchMode == "crafts" and state.crafts == 1 then return col[2] end
-  if Each(col[1]) then return col[2] .. " each" end
-  return col[2] .. (state.batchMode == "crafts" and (" x" .. state.crafts) or " total")
+  if Each(col[1]) then return string.format(L["%s each"], col[2]) end
+  if state.batchMode == "crafts" then return string.format(L["%s x%d"], col[2], state.crafts) end
+  return string.format(L["%s total"], col[2])
 end
 
 -- A column title's tip (the kit's, on hover): what the column is and how to sort by it; none where the list names
@@ -293,8 +298,9 @@ local function HeaderTip(header)
     return
   end
   header.tipTitle = title
-  header.tipText = (tip and (tip .. "\n") or "") .. MUTED .. "Click to sort." .. (col.batch and (" Right-click to show " ..
-    "it " .. (Each(col[1]) and "for the whole batch." or "per craft.")) or "") .. "|r"
+  local sort = not col.batch and L["Click to sort."] or Each(col[1])
+    and L["Click to sort. Right-click to show it for the whole batch."] or L["Click to sort. Right-click to show it per craft."]
+  header.tipText = (tip and (tip .. "\n") or "") .. MUTED .. sort .. "|r"
 end
 
 function CraftsText(e)
@@ -305,32 +311,34 @@ end
 
 -- Why a recipe has no batch for the gold to spend or earn (ns.CraftsFor), for its details.
 local NO_BATCH = {
-  price = "a material or the crafted item has no price",
-  budget = "one craft costs more than that",
-  max = "it takes more than " .. ns.MAX_CRAFTS .. " crafts",
-  market = "the auctions seen get too dear before it gets there",
-  loss = "it loses money",
-  slow = "a batch that big doesn't sell fast, so Sell: Safe counts it at the vendor's price",
-  flat = "its materials cost the same at any size (only their lowest auction is known, or vendors sell them)",
-  gold = "your gold doesn't pay for one craft",
+  price = L["a material or the crafted item has no price"],
+  budget = L["one craft costs more than that"],
+  max = string.format(L["it takes more than %s crafts"], ns.MAX_CRAFTS),
+  market = L["the auctions seen get too dear before it gets there"],
+  loss = L["it loses money"],
+  slow = L["a batch that big doesn't sell fast, so Sell: Safe counts it at the vendor's price"],
+  flat = L["its materials cost the same at any size (only their lowest auction is known, or vendors sell them)"],
+  gold = L["your gold doesn't pay for one craft"],
 }
 local function NoBatchText(e)
-  local why = NO_BATCH[e.noBatch] or "no price"
+  local why = NO_BATCH[e.noBatch] or L["no price"]
   if e.noBatch == "listed" then
-    why = (e.mostCrafts or 0) > 0 and string.format("your last scan listed the materials for %d craft%s",
-      e.mostCrafts, e.mostCrafts == 1 and "" or "s") or "your last scan didn't list the materials for one craft"
+    why = (e.mostCrafts or 0) > 0 and string.format(e.mostCrafts == 1 and L["your last scan listed the materials " ..
+      "for %d craft"] or L["your last scan listed the materials for %d crafts"], e.mostCrafts)
+      or L["your last scan didn't list the materials for one craft"]
   end
-  if state.batchMode == "crafts" then return string.format("Can't make %d crafts: %s.", state.crafts, why) end
+  if state.batchMode == "crafts" then return string.format(L["Can't make %d crafts: %s."], state.crafts, why) end
   if state.batchMode == "best" then
-    if e.noBatch == "pace" then why = "not one craft's worth sells in " .. ns.PaceDays()[2] .. " days" end
-    if e.noBatch == "thin" then why = "one craft makes under " .. ns.MinMarginPct() .. "% on its cost" end
+    if e.noBatch == "pace" then why = string.format(L["not one craft's worth sells in %s days"], ns.PaceDays()[2]) end
+    if e.noBatch == "thin" then why = string.format(L["one craft makes under %s%% on its cost"], ns.MinMarginPct()) end
     if e.noBatch == "high" then
-      why = "its price is well over the usual, and near the usual one a craft makes under " .. ns.MinMarginPct() .. "%"
+      why = string.format(L["its price is well over the usual, and near the usual one a craft makes under %s%%"],
+        ns.MinMarginPct())
     end
-    return string.format("No best batch: %s.", why)
+    return string.format(L["No best batch: %s."], why)
   end
   local gold = ns.FormatMoney(math.floor(state.amount * 10000 + 0.5))
-  return string.format(state.batchMode == "spend" and "No batch for %s: %s." or "Doesn't make %s: %s.", gold, why)
+  return string.format(state.batchMode == "spend" and L["No batch for %s: %s."] or L["Doesn't make %s: %s."], gold, why)
 end
 
 -- What Rank prices each recipe's batch for (see ns.Rank).
@@ -353,10 +361,10 @@ end
 -- rows where the vendor pays more (and with Sell: Safe, "none" where neither counts); "^" marks an auction price
 -- far above the usual one (ns.UsualPrice), except with Safe, which counts the usual one.
 function RevenueText(e)
-  if e.soldTo == "nothing" then return "|cffa0a0a0none|r" end
-  if e.soldTo == "disenchant" then return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(DE)|r" end
+  if e.soldTo == "nothing" then return "|cffa0a0a0" .. L["none"] .. "|r" end
+  if e.soldTo == "disenchant" then return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0" .. L["(DE)"] .. "|r" end
   if (SellFor() == "highest" or SellFor() == "safe") and e.soldTo == "vendor" then
-    return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0(vendor)|r"
+    return Money(Total(e, e.revenue, "revenue")) .. " |cffa0a0a0" .. L["(vendor)"] .. "|r"
   end
   return Money(Total(e, e.revenue, "revenue")) .. (SellFor() == "auction" and e.belowVendor and " |cffff4040v|r" or "")
     .. (e.soldTo == "auction" and e.overUsual and SellFor() ~= "safe" and " |cffff4040^|r" or "")
@@ -409,12 +417,12 @@ local function ProfessionChoices()
     if filter == "all" or ns.HasProfession(name, filter == "characters") then table.insert(list, name) end
   end
   if #list == 0 then for name in pairs(ns.ProfessionNames) do table.insert(list, name) end end
-  table.sort(list)
-  local choices = { { false, "All professions" } }
-  if next(ns.MainProfessions(filter == "characters")) then table.insert(choices, { "main", "Main professions" }) end
+  table.sort(list, function(a, b) return ns.ProfessionText(a) < ns.ProfessionText(b) end) -- as shown
+  local choices = { { false, L["All professions"] } }
+  if next(ns.MainProfessions(filter == "characters")) then table.insert(choices, { "main", L["Main professions"] }) end
   local de = state.tab == "disenchant" -- there, only the professions with something to disenchant
   for _, name in ipairs(list) do
-    if not de or ns.MakesDisenchantable(name) then table.insert(choices, { name, name }) end
+    if not de or ns.MakesDisenchantable(name) then table.insert(choices, { name, ns.ProfessionText(name) }) end
   end
   return choices
 end
@@ -425,7 +433,7 @@ end
 
 local function ProfessionLabel()
   local p = Profession()
-  return p == "main" and "Main professions" or p or "All professions"
+  return p == "main" and L["Main professions"] or p and ns.ProfessionText(p) or L["All professions"]
 end
 
 -- The window's controls, which Settings' Layout page hides one by one (TiboCraftProfitDB.hideControls; a hidden
@@ -449,7 +457,7 @@ local function CharChoices()
     if entry.gearGains or entry.craftedGains then table.insert(names, name) end
   end
   table.sort(names)
-  local choices = { { false, "All characters" } }
+  local choices = { { false, L["All characters"] } }
   for _, name in ipairs(names) do table.insert(choices, { name, name:match("^(%S+)") or name }) end
   return choices
 end
@@ -459,11 +467,11 @@ local function SlotChoices()
     if not seen[e.slot] then seen[e.slot] = true table.insert(slots, e.slot) end
   end
   table.sort(slots)
-  local choices = { { false, "All slots" } }
+  local choices = { { false, L["All slots"] } }
   for _, slot in ipairs(slots) do table.insert(choices, { slot, slot }) end
   return choices
 end
-local SOURCE_CHOICES = { { false, "Known by my characters" }, { true, "Known + available" } }
+local SOURCE_CHOICES = { { false, L["Known by my characters"] }, { true, L["Known + available"] } }
 local BEST_CHOICES = { { false, BEST_LABELS.all }, { "gain", BEST_LABELS.gain }, { "value", BEST_LABELS.value } }
 local function Label(choices, value)
   for _, c in ipairs(choices) do if c[1] == value then return c[2] end end
@@ -500,72 +508,72 @@ local function Field(key) -- get and set for a state field, the list back at its
   return function() return state[key] end, function(value) state[key], state.offset = value, 0 end
 end
 local CONTROLS = {
-  { "Crafts and Disenchant tabs", {
-    { key = "filter", label = "Filter", choices = FilterChoices, reset = true,
+  { L["Crafts and Disenchant tabs"], {
+    { key = "filter", label = L["Filter"], choices = FilterChoices, reset = true,
       get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
-      tip = "Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
+      tip = L["Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
         "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn " ..
         "now, from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you " ..
-        "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs.",
+        "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs."],
       set = function(value)
         -- Recipes and items are different rows: keep the selection only within one kind.
         if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
         state.filter, state.offset = value, 0
       end },
-    { key = "profession", label = "Profession", choices = ProfessionChoices, reset = true,
+    { key = "profession", label = L["Profession"], choices = ProfessionChoices, reset = true,
       get = Profession, text = ProfessionLabel,
       set = function(value) state.profession, state.offset = value, 0 end },
-    { key = "sell", label = "Sell (Crafts tab)", choices = SellChoices, get = function() return state.sellTo end,
+    { key = "sell", label = L["Sell (Crafts tab)"], choices = SellChoices, get = function() return state.sellTo end,
       text = SellLabel, set = function(value) state.sellTo = value end,
-      tip = "Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. " ..
+      tip = L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. " ..
         "Vendor: to a vendor. Highest: whichever pays more. Safe (with AHledger): the auction house only for items " ..
-        "that sell fast, at no more than their usual price; else the vendor." },
-    { key = "deSell", label = "Sell (Disenchant tab)", choices = DeSellChoices,
+        "that sell fast, at no more than their usual price; else the vendor."] },
+    { key = "deSell", label = L["Sell (Disenchant tab)"], choices = DeSellChoices,
       get = function() return state.deSellTo end, text = function() return Label(DE_SELL_TO, state.deSellTo) end,
       set = function(value) state.deSellTo = value end,
-      tip = "What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
+      tip = L["What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
         "Safe (with AHledger): the auction house only when they sell fast, at no more than their usual price; else " ..
-        "the vendor." },
+        "the vendor."] },
     -- How the materials you can make are handled: TiboCraftProfit's Craft setting, the same on every character.
-    { key = "craftMode", label = "Craft materials", choices = function() return ns.CraftModes end,
+    { key = "craftMode", label = L["Craft materials"], choices = function() return ns.CraftModes end,
       get = ns.CraftSetting, text = function() return Label(ns.CraftModes, ns.CraftSetting()) end,
       set = function(value)
         TiboCraftProfitDB.craftMode, TiboCraftProfitDB.craftMaterials = value, nil
         ns.ClearCraftsCache()
       end,
-      tip = "Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
+      tip = L["Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
         "gold/h: made when that gives more gold per hour even at the lowest price it sells for, to craft faster; " ..
-        "with Gold to earn or Best batch, as Cheapest, which reaches the gold in step. Fastest: always bought, the quickest. " ..
-        "The same on all your characters." },
-    { key = "batch", label = "Batch", choices = function() return BATCH_MODES end,
+        "with Gold to earn or Best batch, as Cheapest, which reaches the gold in step. Fastest: always bought, the " ..
+        "quickest. The same on all your characters."] },
+    { key = "batch", label = L["Batch"], choices = function() return BATCH_MODES end,
       get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
       set = function(value) state.batchMode, state.offset = value, 0 end,
-      tip = "How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn some " ..
-        "gold, or Best batch: where to stop buying, the first of: one more craft costing 10% more than the one " ..
+      tip = L["How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn " ..
+        "some gold, or Best batch: where to stop buying, the first of: one more craft costing 10% more than the one " ..
         "before (a price jump), the next craft making under half the first craft's margin or 10% (all set in " ..
         "/tcp config), your gold, the listed materials, and on the auction house what sells in the Stock's steady " ..
-        "days (with AHledger). A recipe's details say which, and where its materials get dearer." },
-    { key = "search", label = "Search (both tabs; empties when hidden)" },
-    { key = "scan", label = "Scan materials button" },
-    { key = "profitable", label = "Profitable only", reset = true },
-    { key = "skillUps", label = "Skill-ups only", reset = true },
-    { key = "confident", label = "Confident only", reset = true },
-    { key = "deSure", label = "One result only (Disenchant tab)", reset = true },
+        "days (with AHledger). A recipe's details say which, and where its materials get dearer."] },
+    { key = "search", label = L["Search (both tabs; empties when hidden)"] },
+    { key = "scan", label = L["Scan materials button"] },
+    { key = "profitable", label = L["Profitable only"], reset = true },
+    { key = "skillUps", label = L["Skill-ups only"], reset = true },
+    { key = "confident", label = L["Confident only"], reset = true },
+    { key = "deSure", label = L["One result only (Disenchant tab)"], reset = true },
   } },
-  { "Upgrades tab", {
-    { key = "upChar", label = "Character", choices = CharChoices, reset = true,
-      text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or "All characters" end },
-    { key = "upSlot", label = "Slot", choices = SlotChoices, reset = true,
-      text = function() return state.upSlot or "All slots" end },
-    { key = "upMaxGold", label = "Max gold", reset = true },
-    { key = "upAvailable", label = "Recipes", choices = function() return SOURCE_CHOICES end,
+  { L["Upgrades tab"], {
+    { key = "upChar", label = L["Character"], choices = CharChoices, reset = true,
+      text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or L["All characters"] end },
+    { key = "upSlot", label = L["Slot"], choices = SlotChoices, reset = true,
+      text = function() return state.upSlot or L["All slots"] end },
+    { key = "upMaxGold", label = L["Max gold"], reset = true },
+    { key = "upAvailable", label = L["Recipes"], choices = function() return SOURCE_CHOICES end,
       reset = true,
       text = function() return Label(SOURCE_CHOICES, state.upAvailable) end },
-    { key = "upBest", label = "Best per slot", choices = function() return BEST_CHOICES end,
+    { key = "upBest", label = L["Best per slot"], choices = function() return BEST_CHOICES end,
       reset = true,
       text = function() return BEST_LABELS[state.upBest or "all"] end },
-    { key = "upCheapest", label = "Cheapest way", reset = true },
-    { key = "upAnyArmor", label = "Any armor type", reset = true },
+    { key = "upCheapest", label = L["Cheapest way"], reset = true },
+    { key = "upAnyArmor", label = L["Any armor type"], reset = true },
   } },
 }
 local CONTROL = {}
@@ -580,9 +588,10 @@ ns.WindowControls = CONTROLS
 
 -- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15". A pattern says where it
 -- comes from when Zockify or SkillUp Forever does (ns.PatternWhere): "vendor 15", "drop/world 15".
-local SOURCE_LABELS = { trainer = "trainer", item = "pattern", trainer_inferred = "trainer?",
-  drop = "drop", vendor = "vendor", quest = "quest" }
-local WHERE_LABELS = { Vendor = "vendor", Drop = "drop", World = "world", Quest = "quest" }
+local SOURCE_LABELS = { trainer = L["trainer"], item = L["pattern"], trainer_inferred = L["trainer?"],
+  drop = L["drop"], vendor = L["vendor"], quest = L["quest"] }
+-- By the first word of ns.PatternWhere's English lines.
+local WHERE_LABELS = { Vendor = L["vendor"], Drop = L["drop"], World = L["world"], Quest = L["quest"] }
 local function PatternLabels(spellID, labels)
   local seen = {}
   for _, where in ipairs(ns.PatternWhere(spellID) or {}) do
@@ -604,7 +613,7 @@ local AH_ICONS = {
 local function SkillText(e)
   local text
   if e.known then
-    text = "known"
+    text = L["known"]
   elseif e.crafter then -- known by another character (Known by my characters)
     text = e.crafter:match("^(%S+)") or e.crafter
   else
@@ -613,7 +622,7 @@ local function SkillText(e)
       if source == "item" then PatternLabels(e.spellID, labels)
       elseif SOURCE_LABELS[source] then table.insert(labels, SOURCE_LABELS[source]) end
     end
-    text = (#labels > 0 and table.concat(labels, "/") or "learn") .. " " .. (ns.LearnSkill(e.spellID) or "?")
+    text = (#labels > 0 and table.concat(labels, "/") or L["learn"]) .. " " .. (ns.LearnSkill(e.spellID) or "?")
   end
   local code = e.color and ns.ColorCodes[e.color]
   local trainer = not e.known and ns.TrainerState(e.spellID)
@@ -626,37 +635,40 @@ end
 -- opening the profession windows TiboCraftProfit hasn't read. The status line says the one the list is empty or unpriced
 -- for; the details say both until a recipe is selected.
 local function ScanHint()
-  return not ns.HasPrices() and "Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."
-    or nil
+  return not ns.HasPrices()
+    and L["Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."] or nil
 end
 local function ProfessionHint()
   if not next(TiboCraftProfitCharDB.skills) then
-    return ns.EnglishClient and "Open one of your profession windows, so TiboCraftProfit knows your recipes, or choose All " ..
-      "recipes in Filter."
-      or "TiboCraftProfit reads professions only on an English client for now. All recipes (in Filter) still lists every recipe."
+    return ns.EnglishClient and L["Open one of your profession windows, so TiboCraftProfit knows your recipes, or " ..
+      "choose All recipes in Filter."]
+      or L["TiboCraftProfit reads professions only on an English client for now. All recipes (in Filter) still lists " ..
+        "every recipe."]
   end
-  local unread = ns.UnreadProfessions()
-  for i, name in ipairs(unread) do if name == "Mining" then unread[i] = "Mining (Smelting)" end end -- its spell's name
-  return #unread > 0 and ("Open your " .. table.concat(unread, ", ") .. " window once, so TiboCraftProfit knows your recipes.")
-    or nil
+  local unread = {}
+  for i, name in ipairs(ns.UnreadProfessions()) do
+    unread[i] = name == "Mining" and L["Mining (Smelting)"] or ns.ProfessionText(name) -- Mining: its spell's name
+  end
+  return #unread > 0 and string.format(L["Open your %s window once, so TiboCraftProfit knows your recipes."],
+    table.concat(unread, ", ")) or nil
 end
 local function StartText()
   local lines = {}
   local scan, profession = ScanHint(), ProfessionHint()
   if scan or profession then
-    table.insert(lines, "|cffffd100To get started|r")
+    table.insert(lines, "|cffffd100" .. L["To get started"] .. "|r")
     if scan then table.insert(lines, "- " .. scan) end
     if profession then table.insert(lines, "- " .. profession) end
     table.insert(lines, "")
   end
-  table.insert(lines, "Each row is a recipe: what its materials cost, what it sells for and the profit left, at " ..
-    "your last Auctionator scan's prices.")
+  table.insert(lines, L["Each row is a recipe: what its materials cost, what it sells for and the profit left, at " ..
+    "your last Auctionator scan's prices."])
   table.insert(lines, "")
-  table.insert(lines, "- Click a recipe for its materials, where to learn it and whether it's likely to sell. One " ..
-    "you know also opens in your profession window.")
-  table.insert(lines, "- Point at a column's title, or at a dropdown, for what it means.")
-  table.insert(lines, "- Click a column's title to sort by it.")
-  table.insert(lines, "- The star on a recipe's left adds it to your favorites.")
+  table.insert(lines, L["- Click a recipe for its materials, where to learn it and whether it's likely to sell. One " ..
+    "you know also opens in your profession window."])
+  table.insert(lines, L["- Point at a column's title, or at a dropdown, for what it means."])
+  table.insert(lines, L["- Click a column's title to sort by it."])
+  table.insert(lines, L["- The star on a recipe's left adds it to your favorites."])
   return table.concat(lines, "\n")
 end
 
@@ -676,8 +688,9 @@ local function ShowDetail(key)
   window.shopping:SetShown(canList)
   local crafts = key and not itemID and SelectedCrafts()
   if key and not itemID then
-    window.favorite.text:SetText(ns.IsFavorite(key) and "Unfavorite" or "Favorite")
-    window.shopping.text:SetText(crafts and crafts > 1 and ("Shopping list x" .. crafts) or "Shopping list")
+    window.favorite.text:SetText(ns.IsFavorite(key) and L["Unfavorite"] or L["Favorite"])
+    window.shopping.text:SetText(crafts and crafts > 1 and string.format(L["Shopping list x%d"], crafts)
+      or L["Shopping list"])
     Kit.SetState(window.shopping, crafts ~= nil and "normal" or "disabled")
   end
   local row
@@ -689,7 +702,8 @@ local function ShowDetail(key)
   if lines and not itemID then
     for _, e in ipairs(state.list or {}) do
       if e.key == key and e.noBatch then
-        table.insert(lines, 2, "|cffff4040" .. NoBatchText(e) .. (crafts and "" or " Below: 1 craft.") .. "|r")
+        local why = crafts and NoBatchText(e) or string.format(L["%s Below: 1 craft."], NoBatchText(e))
+        table.insert(lines, 2, "|cffff4040" .. why .. "|r")
       end
     end
   end
@@ -709,24 +723,24 @@ local function ShowDetail(key)
   end
   window.detailScroll:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - head)
   window.detail:SetText(lines and table.concat(lines, "\n") or UpgradesTab() and
-    "Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
+    L["Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
     "it, and with Known + available, recipes they can learn now). The gains are Forever Leveling BiS's, for each " ..
     "character's main spec over what it wore at its last login: log in on one to add or update it. Best per slot " ..
-    "shows the path: the biggest gain in each slot (the hands are one), or the most gain per gold. Cheapest way: for an item you can " ..
-    "buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for its tooltip; click " ..
-    "one to search for it on the auction house, or to open a recipe you know." or FlowTab() and
-    "What each sale really made, first in, first out. What you buy goes into your stock at its price; a craft " ..
+    "shows the path: the biggest gain in each slot (the hands are one), or the most gain per gold. Cheapest way: " ..
+    "for an item you can buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for " ..
+    "its tooltip; click one to search for it on the auction house, or to open a recipe you know."] or FlowTab() and
+    L["What each sale really made, first in, first out. What you buy goes into your stock at its price; a craft " ..
     "passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest " ..
     "first. Your characters share one stock, so mailing between them changes nothing.\n\n" ..
-    "TiboCraftProfit records your crafts and disenchants (on every character it's loaded on); purchases and sales come " ..
-    "from Journalator, when you open the mail. Nothing from before recording began is counted.\n\n" ..
-    "~: part of the cost is an estimate, for materials TiboCraftProfit didn't see bought: they count at their price when " ..
-    "you crafted. ?: sold without having been bought or made since. Left: not sold yet.\n\n" ..
+    "TiboCraftProfit records your crafts and disenchants (on every character it's loaded on); purchases and sales " ..
+    "come from Journalator, when you open the mail. Nothing from before recording began is counted.\n\n" ..
+    "~: part of the cost is an estimate, for materials TiboCraftProfit didn't see bought: they count at their price " ..
+    "when you crafted. ?: sold without having been bought or made since. Left: not sold yet.\n\n" ..
     "Not counted: deposits of auctions that didn't sell, and what leaves without a sale (traded, mailed away, " ..
-    "used or destroyed), which stays in Left." or DisenchantMode() and
-    "Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
+    "used or destroyed), which stays in Left."] or DisenchantMode() and
+    L["Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
-    "also searches for it." or StartText())
+    "also searches for it."] or StartText())
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:Fit(0) end
   window.detailScroll:Fit(window.detail:GetStringHeight())
@@ -849,10 +863,10 @@ end
 -- The filter card's lines: { label, the window's fields of its controls, left to right, reset: Reset sets
 -- controls of this line back }. A tab shows the lines that have a control shown, closed up.
 local BAR_LINES = {
-  { "Recipes", { "filterDropdown", "professionDropdown", "profitable", "skillUps", "confident", "deSure" }, reset = true },
-  { "Batch", { "sellDropdown", "deSellDropdown", "craftDropdown", "batchDropdown", "crafts", "scanButton" } },
-  { "Upgrades", { "charDropdown", "slotDropdown", "maxGold", "sourceDropdown", "bestDropdown" }, reset = true },
-  { "Only", { "cheapest", "anyArmor" }, reset = true },
+  { L["Recipes"], { "filterDropdown", "professionDropdown", "profitable", "skillUps", "confident", "deSure" }, reset = true },
+  { L["Batch"], { "sellDropdown", "deSellDropdown", "craftDropdown", "batchDropdown", "crafts", "scanButton" } },
+  { L["Upgrades"], { "charDropdown", "slotDropdown", "maxGold", "sourceDropdown", "bestDropdown" }, reset = true },
+  { L["Only"], { "cheapest", "anyArmor" }, reset = true },
 }
 local LABEL, GAP = 66, 6 -- where a line's controls start, past its label, and the room between them
 
@@ -938,9 +952,9 @@ function Update()
   local filter = FILTERS[state.filter]
   window.filterDropdown:Refresh(filter[2])
   window.filterDropdown:SetShown(RecipeTab())
-  window.charDropdown:Refresh(state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or "All characters")
+  window.charDropdown:Refresh(state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or L["All characters"])
   window.charDropdown:SetShown(UpgradesTab())
-  window.sourceDropdown:Refresh(state.upAvailable and "Known + available" or "Known by my characters")
+  window.sourceDropdown:Refresh(state.upAvailable and L["Known + available"] or L["Known by my characters"])
   window.sourceDropdown:SetShown(UpgradesTab())
   window.bestDropdown:Refresh(BEST_LABELS[state.upBest or "all"])
   window.bestDropdown:SetShown(UpgradesTab())
@@ -948,7 +962,7 @@ function Update()
   window.cheapest:SetOn(state.upCheapest)
   window.anyArmor:SetShown(UpgradesTab() and ns.UpgradeArmorSwitch())
   window.anyArmor:SetOn(state.upAnyArmor)
-  window.slotDropdown:Refresh(state.upSlot or "All slots")
+  window.slotDropdown:Refresh(state.upSlot or L["All slots"])
   window.slotDropdown:SetShown(UpgradesTab())
   window.maxGold:SetShown(UpgradesTab())
   window.professionDropdown:Refresh(ProfessionLabel())
@@ -977,7 +991,7 @@ function Update()
   window.deSure:SetShown(not items and state.tab == "disenchant")
   window.deSure:SetOn(state.deSure)
   Kit.SetState(window.scanButton, (searched ~= nil or ns.CanScanMaterials()) and "normal" or "disabled")
-  window.scanButton.text:SetText(searched and string.format("Stop (%d/%d)", searched, total) or "Scan materials")
+  window.scanButton.text:SetText(searched and string.format(L["Stop (%d/%d)"], searched, total) or L["Scan materials"])
   -- Controls hidden in Options, and the filter bar laid out again without them.
   for key, frames in pairs(window.controls) do
     if not Shown(key) then for _, control in ipairs(frames) do control:Hide() end end
@@ -1103,24 +1117,28 @@ function Update()
   for _, e in ipairs(list) do if e.profit then priced = priced + 1 end end
   local craftLabel = ""
   for _, mode in ipairs(ns.CraftModes) do
-    if mode[1] == ns.CraftMode() then craftLabel = " Craft materials: " .. mode[2]:lower() .. " (a filter: Settings, Layout)." end
+    if mode[1] == ns.CraftMode() then
+      craftLabel = string.format(L[" Craft materials: %s (a filter: Settings, Layout)."], mode[2]:lower())
+    end
   end
   if ns.CraftMode() ~= ns.CraftSetting() then -- Best gold/h, counted as Cheapest with Gold to earn
-    craftLabel = string.format(" Craft materials: cheapest, for %s (best gold/h in its filter).",
-      state.batchMode == "best" and "Best batch" or "Gold to earn")
+    craftLabel = string.format(L[" Craft materials: cheapest, for %s (best gold/h in its filter)."],
+      state.batchMode == "best" and L["Best batch"] or L["Gold to earn"])
   end
   -- The step a new player is missing, when the list has nothing to show for lack of it.
   local todo = #list == 0 and filter[1] ~= "all" and filter[1] ~= "favorites" and state.search == "" and ProfessionHint()
     or priced == 0 and ScanHint()
-  local fromScan = "seen by " .. Market.name .. " today" -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
+  -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
+  local fromScan = string.format(L["seen by %s today"], Market.name)
   if FlowTab() then
-    window.status:SetText(ledger and string.format("Since %s: %d crafts and %d disenchants recorded. Sold for %s, " ..
-      "which cost %s: %s. In stock, materials too: %s at cost.%s%s", date("%b %d", ledger.since), ledger.crafts,
-      ledger.disenchants, Money(ledger.got), Money(ledger.cost), Money(ledger.profit, true), Money(ledger.held),
-      ledger.used > 0 and " Spent on crafts that make no item: " .. Money(ledger.used) .. "." or "",
-      ledger.source and "" or " |cffffd100Purchases and sales come from " .. ns.Adapters.Ledger.provider.name ..
-      ", which isn't loaded.|r")
-      or "Recording starts at your next login.")
+    window.status:SetText(ledger and string.format(L["Since %s: %d crafts and %d disenchants recorded. Sold for " ..
+      "%s, which cost %s: %s. In stock, materials too: %s at cost.%s%s"], date(ns.DAY_FORMAT, ledger.since),
+      ledger.crafts, ledger.disenchants, Money(ledger.got), Money(ledger.cost), Money(ledger.profit, true),
+      Money(ledger.held),
+      ledger.used > 0 and string.format(L[" Spent on crafts that make no item: %s."], Money(ledger.used)) or "",
+      ledger.source and "" or string.format(L[" |cffffd100Purchases and sales come from %s, which isn't loaded.|r"],
+        ns.Adapters.Ledger.provider.name))
+      or L["Recording starts at your next login."])
   elseif UpgradesTab() then
     local names = {}
     for name, entry in pairs(ns.AllCharacters()) do
@@ -1128,43 +1146,47 @@ function Update()
     end
     table.sort(names)
     local left, total = ns.UpgradeScanProgress()
-    window.status:SetText(string.format("%s%d ways to upgrade%s. Gains for %s, as of each one's last login; prices %s.",
-      left and string.format("Scoring your gear (%d/%d)... ", total - left, total) or "", #list,
-      hidden > 0 and string.format(" (%d more hidden by the filters)", hidden) or "",
-      #names > 0 and table.concat(names, ", ") or "no character yet (scored a few seconds after login)", fromScan))
+    window.status:SetText(string.format(L["%s%d ways to upgrade%s. Gains for %s, as of each one's last login; " ..
+      "prices %s."], left and string.format(L["Scoring your gear (%d/%d)... "], total - left, total) or "", #list,
+      hidden > 0 and string.format(L[" (%d more hidden by the filters)"], hidden) or "",
+      #names > 0 and table.concat(names, ", ") or L["no character yet (scored a few seconds after login)"], fromScan))
   elseif deMode then
-    window.status:SetText(string.format("%d items worth more disenchanted than their auction price, %s%s.%s", #list,
-      fromScan,
-      tooHigh > 0 and string.format(" (%d more need more Enchanting skill)", tooHigh) or "",
-      ns.Uses("crafting") and " Gives: green, your SkillUp Forever Enchanting route still needs it." or ""))
+    window.status:SetText(string.format(L["%d items worth more disenchanted than their auction price, %s%s.%s"],
+      #list, fromScan,
+      tooHigh > 0 and string.format(L[" (%d more need more Enchanting skill)"], tooHigh) or "",
+      ns.Uses("crafting") and L[" Gives: green, your SkillUp Forever Enchanting route still needs it."] or ""))
   elseif #list == 0 and filter[1] == "favorites" then
-    window.status:SetText("No favorites yet: point at a recipe and click the star on its left.")
+    window.status:SetText(L["No favorites yet: point at a recipe and click the star on its left."])
   elseif todo then
     window.status:SetText("|cffffd100" .. todo .. "|r")
   elseif state.batchMode == "best" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
-    window.status:SetText(string.format("%d recipes, %d with a profitable batch: each at the size that makes the " ..
-      "most, from the auctions seen of its materials%s. |cffff4040-|r: none (select it for why).%s", #list,
-      #list - without, hidden and string.format(" (%d more hidden by the checks)", hidden) or "", craftLabel))
+    window.status:SetText(string.format(L["%d recipes, %d with a profitable batch: each at the size that makes the " ..
+      "most, from the auctions seen of its materials%s. |cffff4040-|r: none (select it for why).%s"], #list,
+      #list - without, hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "", craftLabel))
   elseif state.batchMode ~= "crafts" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
-    window.status:SetText(string.format("%d recipes, %d with a batch %s %s%s. " ..
-      "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).%s", #list, #list - without,
-      state.batchMode == "spend" and "for" or "making", ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
-      hidden and string.format(" (%d more hidden by the checks)", hidden) or "", ns.MAX_CRAFTS, craftLabel))
+    window.status:SetText(string.format(state.batchMode == "spend" and L["%d recipes, %d with a batch for %s%s. " ..
+      "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).%s"]
+      or L["%d recipes, %d with a batch making %s%s. |cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it " ..
+        "can't (select it for why).%s"], #list, #list - without, ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
+      hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "", ns.MAX_CRAFTS, craftLabel))
   else
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
-    window.status:SetText(string.format("%d recipes, %d fully priced%s%s. Colors show your skill-up chance%s. " ..
-      "Data build %s.%s", #list, priced, without > 0 and string.format(", %d without the materials listed for %d crafts",
-      without, state.crafts) or "", hidden and string.format(" (%d more hidden by the checks)", hidden) or "",
-      SellFor() == "auction" and "; \"v\" = sells for less than vendor value"
-      or SellFor() == "safe" and "; Safe counts the AH only for items that sell fast, at no more than the usual price"
-      or (SellFor() == "disenchant" or SellFor() == "desafe") and "; each craft disenchanted, its materials sold " ..
-        (SellFor() == "desafe" and "on the AH only when they sell fast, at no more than the usual price, else to vendors"
-        or "on the AH") .. "; Enchanting: the skill it needs, green when one of your characters can (Stock and Conf: its main material)"
+    window.status:SetText(string.format(L["%d recipes, %d fully priced%s%s. Colors show your skill-up chance%s. " ..
+      "Data build %s.%s"], #list, priced, without > 0 and string.format(L[", %d without the materials listed for " ..
+      "%d crafts"], without, state.crafts) or "",
+      hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "",
+      SellFor() == "auction" and L["; \"v\" = sells for less than vendor value"]
+      or SellFor() == "safe" and L["; Safe counts the AH only for items that sell fast, at no more than the usual price"]
+      or SellFor() == "desafe" and L["; each craft disenchanted, its materials sold on the AH only when they sell " ..
+        "fast, at no more than the usual price, else to vendors; Enchanting: the skill it needs, green when one of " ..
+        "your characters can (Stock and Conf: its main material)"]
+      or SellFor() == "disenchant" and L["; each craft disenchanted, its materials sold on the AH; Enchanting: the " ..
+        "skill it needs, green when one of your characters can (Stock and Conf: its main material)"]
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
@@ -1173,8 +1195,9 @@ function Update()
     local names = {}
     for name in pairs(ns.OtherCharacters()) do table.insert(names, name:match("^(%S+)") or name) end
     table.sort(names)
-    window.status:SetText((#names > 0 and ("Other characters: " .. table.concat(names, ", ")) or "No other characters yet")
-      .. " (log in on one to add it). " .. window.status:GetText())
+    window.status:SetText(#names > 0 and string.format(L["Other characters: %s (log in on one to add it). %s"],
+      table.concat(names, ", "), window.status:GetText())
+      or string.format(L["No other characters yet (log in on one to add it). %s"], window.status:GetText()))
   end
   ShowDetail(state.selected) -- with none selected too: its first steps go as they're done
 end
@@ -1224,10 +1247,10 @@ local function CreateWindow()
   -- In the header, from the right: the close button, Settings (the panel docked beside the window, Options.lua)
   -- and the search.
   f.settings = Kit.FlatButton(f, 40, "", function() ns.ToggleOptions() end)
-  Kit.SetLabel(f.settings, "Settings")
+  Kit.SetLabel(f.settings, L["Settings"])
   f.settings:SetPoint("RIGHT", f.close, "LEFT", -6, 0)
-  Tip(f.settings, "Settings", "Batches and prices, the selling pace, which columns, details and filters the window " ..
-    "shows, the other addons, the minimap button. Also /tcp config.")
+  Tip(f.settings, L["Settings"], L["Batches and prices, the selling pace, which columns, details and filters the " ..
+    "window shows, the other addons, the minimap button. Also /tcp config."])
   local search = Kit.EditBox(f, 160, 24)
   search:SetTextInsets(6, 6, 0, 0)
   search:SetPoint("RIGHT", f.settings, "LEFT", -6, 0)
@@ -1235,7 +1258,7 @@ local function CreateWindow()
     state.search, state.offset = self:GetText(), 0
     Update()
   end)
-  Hint(search, "Search")
+  Hint(search, L["Search"])
   f.search = search
 
   -- The filter card, under the header: the controls that set what the list shows and counts, by tab (CONTROLS).
@@ -1270,7 +1293,7 @@ local function CreateWindow()
     if SetMaxGoldText(text) then state.offset = 0 Apply() end
   end)
   maxGold:SetMaxLetters(7)
-  Hint(maxGold, "Max gold")
+  Hint(maxGold, L["Max gold"])
   f.maxGold = maxGold
   f.sourceDropdown = ControlDropdown("upAvailable", 170)
   f.bestDropdown = ControlDropdown("upBest", 170)
@@ -1282,11 +1305,11 @@ local function CreateWindow()
     Tip(check, label, tip)
     return check
   end
-  f.cheapest = Check("Cheapest way", "For an item you can both buy and craft, only the cheaper " ..
-    "way. Crafting stays when it gives the crafter skill.", "upCheapest")
-  f.anyArmor = Check("Any armor type", "Also armor lighter than the wearer's class wears (cloth " ..
+  f.cheapest = Check(L["Cheapest way"], L["For an item you can both buy and craft, only the cheaper " ..
+    "way. Crafting stays when it gives the crafter skill."], "upCheapest")
+  f.anyArmor = Check(L["Any armor type"], L["Also armor lighter than the wearer's class wears (cloth " ..
     "or leather for a paladin), whatever Forever Leveling BiS's Armor type is set to. Characters scored before " ..
-    "this existed count only what BiS's setting let through: log in on them once.", "upAnyArmor")
+    "this existed count only what BiS's setting let through: log in on them once."], "upAnyArmor")
 
   f.professionDropdown = ControlDropdown("profession", 140)
   f.sellDropdown = ControlDropdown("sell", 120)
@@ -1362,7 +1385,7 @@ local function CreateWindow()
       UpdateStar(row)
       if not (self:IsVisible() and row.e and not row.e.itemID) then GameTooltip:Hide() return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetText(ns.IsFavorite(row.e.spellID) and "Remove from favorites" or "Add to favorites")
+      GameTooltip:SetText(ns.IsFavorite(row.e.spellID) and L["Remove from favorites"] or L["Add to favorites"])
       GameTooltip:Show()
     end)
     star:SetScript("OnLeave", function()
@@ -1450,7 +1473,7 @@ local function CreateWindow()
   detail:SetSpacing(2)
   f.detail, f.detailScroll = detail, detailScroll
 
-  local favorite = Kit.FlatButton(card, 90, "Favorite", function()
+  local favorite = Kit.FlatButton(card, 90, L["Favorite"], function()
     ns.ToggleFavorite(state.selected)
     Update()
   end)
@@ -1460,7 +1483,7 @@ local function CreateWindow()
 
   -- Shopping list for this many crafts, with crafted materials broken down (ns.CreateShoppingList).
   local crafts
-  local shopping = Kit.FlatButton(card, 130, "Shopping list", function()
+  local shopping = Kit.FlatButton(card, 130, L["Shopping list"], function()
     crafts:ClearFocus()
     crafts:Commit()
     local count = SelectedCrafts()
@@ -1470,7 +1493,9 @@ local function CreateWindow()
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
     local ok, err = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
-    if not ok then print("|cffffd100TiboCraftProfit:|r couldn't create the shopping list: " .. tostring(err)) end
+    if not ok then
+      print(string.format(L["|cffffd100TiboCraftProfit:|r couldn't create the shopping list: %s"], tostring(err)))
+    end
   end)
   shopping:SetHeight(22)
   shopping:SetPoint("LEFT", favorite, "RIGHT", 4, 0)
@@ -1482,48 +1507,48 @@ local function CreateWindow()
     if SetBatchText(text) then Update() end
   end)
   crafts:SetMaxLetters(6)
-  Tip(shopping, "Shopping list", "Create an Auctionator shopping list with the materials for the crafts in the box " ..
-    "at the top. Materials you can make are replaced by what they're made from when making that many " ..
+  Tip(shopping, L["Shopping list"], L["Create an Auctionator shopping list with the materials for the crafts in the " ..
+    "box at the top. Materials you can make are replaced by what they're made from when making that many " ..
     "costs less than buying them. It also searches the crafted item and, on the Disenchant tab, what it " ..
-    "disenchants into, to refresh their prices.")
-  Tip(crafts, "Batch", "Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of each " ..
-    "recipe as its materials fit in this much gold. Gold to earn: the fewest crafts of each recipe that make " ..
+    "disenchants into, to refresh their prices."])
+  Tip(crafts, L["Batch"], L["Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of " ..
+    "each recipe as its materials fit in this much gold. Gold to earn: the fewest crafts of each recipe that make " ..
     "this much profit. Materials cost what buying that many would. Profit, Cost, Sells for and Disenchant " ..
     "are for the whole batch or per craft, as their titles say (right-click a title to switch), Time is how " ..
-    "long the batch takes and Gold/h its profit per hour; the shopping list buys for it.")
+    "long the batch takes and Gold/h its profit per hour; the shopping list buys for it."])
   f.shopping, f.crafts = shopping, crafts
 
   -- Searches the listed recipes' auction materials for all their auctions (ns.ScanMaterials).
-  local scanButton = Kit.FlatButton(bar, 130, "Scan materials", function()
+  local scanButton = Kit.FlatButton(bar, 130, L["Scan materials"], function()
     if ns.MaterialScanProgress() then return ns.StopMaterialScan() end
     local spellIDs = {}
     for _, e in ipairs(state.list or {}) do table.insert(spellIDs, e.key) end
     ns.ScanMaterials(spellIDs)
   end)
-  Tip(scanButton, "Scan materials", "With the auction house open, search every auction material of the recipes in " ..
-    "the list (and of the materials you can make) for all its auctions, so batches are priced from them. Faster " ..
-    "than a full scan; searching in Auctionator meanwhile skips a material.")
+  Tip(scanButton, L["Scan materials"], L["With the auction house open, search every auction material of the " ..
+    "recipes in the list (and of the materials you can make) for all its auctions, so batches are priced from " ..
+    "them. Faster than a full scan; searching in Auctionator meanwhile skips a material."])
   f.scanButton = scanButton
 
-  f.profitable = Check("Profitable only", "Only recipes that make a profit, with a batch the auctions in your last " ..
-    "scan have the materials for.", "profitable")
-  f.skillUps = Check("Skill-ups only", "Only recipes that can still give a skill point (orange, yellow or green) to " ..
-    "whoever crafts them: you, or with Known by my characters, the character in Skill. With Profitable only, the " ..
-    "ones that pay to level.", "skillUps")
-  f.confident = Check("Confident only", string.format("Only recipes with a Confidence (Conf) of %d or more: likely " ..
-    "enough to sell that the profit is worth the risk of it not selling.", CONFIDENT), "confident")
-  f.deSure = Check("One result only", "Only crafts that disenchant into the same material every time, or all but 1 " ..
-    "in 100: mostly blue and epic gear. Green gear gives dust, an essence or a shard by chance, so its value is an " ..
-    "average.", "deSure")
+  f.profitable = Check(L["Profitable only"], L["Only recipes that make a profit, with a batch the auctions in your " ..
+    "last scan have the materials for."], "profitable")
+  f.skillUps = Check(L["Skill-ups only"], L["Only recipes that can still give a skill point (orange, yellow or " ..
+    "green) to whoever crafts them: you, or with Known by my characters, the character in Skill. With Profitable " ..
+    "only, the ones that pay to level."], "skillUps")
+  f.confident = Check(L["Confident only"], string.format(L["Only recipes with a Confidence (Conf) of %d or more: " ..
+    "likely enough to sell that the profit is worth the risk of it not selling."], CONFIDENT), "confident")
+  f.deSure = Check(L["One result only"], L["Only crafts that disenchant into the same material every time, or all " ..
+    "but 1 in 100: mostly blue and epic gear. Green gear gives dust, an essence or a shard by chance, so its value " ..
+    "is an average."], "deSure")
 
   -- Sets the bar's filters back to what they start as (ChangedFilters); Update shows it when one isn't.
-  local reset = Kit.FlatButton(bar, 60, "Reset", function()
+  local reset = Kit.FlatButton(bar, 60, L["Reset"], function()
     for _ = 1, 2 do -- twice: the Filter set back shows the filters Disenchant from AH hides
       for _, c in ipairs(ChangedFilters()) do c.set(c.default) end
       Apply()
     end
   end)
-  Tip(reset, "Reset", "Set the filters back to how they start. Sell, Batch, Craft materials and the search stay.")
+  Tip(reset, L["Reset"], L["Set the filters back to how they start. Sell, Batch, Craft materials and the search stay."])
   f.reset = reset
   -- The frames of each control that Options can hide (ns.WindowControls).
   f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown }, deSell = { f.deSellDropdown },
@@ -1628,9 +1653,9 @@ function ns.ShowText(titleText, helpText, text)
 end
 
 function ns.ShowExport()
-  ns.ShowText("TiboCraftProfit: share your recordings", "Press Ctrl+C (Cmd+C on Mac) to copy, then post it as an issue " ..
-    "at github.com/ExcEssIv3/profit/issues. It contains only trainer skill levels, merchant items and " ..
-    "disenchant results you've seen.", ns.ExportString())
+  ns.ShowText(L["TiboCraftProfit: share your recordings"], L["Press Ctrl+C (Cmd+C on Mac) to copy, then post it as " ..
+    "an issue at github.com/ExcEssIv3/profit/issues. It contains only trainer skill levels, merchant items and " ..
+    "disenchant results you've seen."], ns.ExportString())
 end
 
 -- How long the game's Create All takes, at the bottom of the recipe's details in the Professions window: the crafts
@@ -1651,8 +1676,8 @@ local function UpdateCreateAll()
     createAllText:SetText("")
   else
     -- As the game's own labels: the name in its yellow (the font), the numbers in white.
-    createAllText:SetText(string.format("Create All:  |cffffffff%d|r craft%s  ·  |cffffffff~%s|r", count,
-      count == 1 and "" or "s", TimeText({ seconds = cast * count })))
+    createAllText:SetText(string.format(count == 1 and L["Create All:  |cffffffff%d|r craft  ·  |cffffffff~%s|r"]
+      or L["Create All:  |cffffffff%d|r crafts  ·  |cffffffff~%s|r"], count, TimeText({ seconds = cast * count })))
   end
 end
 local function UpdateCreateAllSoon() -- after the window has drawn the change; never breaking the window

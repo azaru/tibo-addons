@@ -3,7 +3,7 @@
 TiboCraftProfit shows which of your profession crafts actually make gold: what the materials cost, what the item sells for and the profit left, from Auctionator's auction house prices.
 
 *   **Requires Auctionator and TiboKit** (the look every Tibo addon shares). Built for WoW Forever.
-*   **English clients only for now:** in another language TiboCraftProfit can't read your professions, and lists recipes only with Filter: All recipes.
+*   **In English and Spanish, but it reads your professions on English clients only for now:** on a client in another language TiboCraftProfit lists recipes only with Filter: All recipes.
 *   **Optional:** AHledger, Journalator, SkillUp Forever and Forever Leveling BiS each add features when installed, and each can be switched off in the settings.
 
 ## How to use
