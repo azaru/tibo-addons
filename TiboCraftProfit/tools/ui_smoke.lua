@@ -106,15 +106,12 @@ X.GetLeft = function() return 200 end
 X.GetTop = function() return 700 end
 X.GetRight = function() return 1100 end
 X.GetBottom = function() return 100 end
-X.SetMinMaxValues = function(s, low, high) s._low, s._high = low, high end
-X.GetMinMaxValues = function(s) return s._low or 0, s._high or 0 end
 X.SetValue = function(s, value)
   value = math.max(s._low or 0, math.min(s._high or 0, value))
   if value == s._value then return end
   s._value = value
   Script(s, "OnValueChanged", value, false)
 end
-X.GetValue = function(s) return s._value or 0 end
 X.SetVerticalScroll = function(s, value) s._scroll = value end
 X.GetVerticalScroll = function(s) return s._scroll or 0 end
 X.GetVerticalScrollRange = function() return 0 end
@@ -224,14 +221,14 @@ Run("the window's first place", function()
   local p = main._points[1]
   assert(#main._points == 1 and p.point == "TOP" and p.relPoint == "CENTER", "not held by its top at the middle")
 end)
-for _, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do
+for i, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do -- main.tabs' order
   main:Show()
-  Run("tab " .. tab, function() Button(main, tab)._scripts.OnClick(Button(main, tab), "LeftButton") end)
+  Run("tab " .. tab, function() main.tabs[i]._scripts.OnClick(main.tabs[i], "LeftButton") end)
   Run("timers", S.Drain)
   Exercise("main window, " .. tab, { main })
 end
 main:Show()
-Run("tab Crafts", function() Button(main, "Crafts")._scripts.OnClick(Button(main, "Crafts"), "LeftButton") end)
+Run("tab Crafts", function() main.tabs[1]._scripts.OnClick(main.tabs[1], "LeftButton") end)
 -- The filter card on Crafts: Filters folds it away and back, kept for the character, with its dot while one of the
 -- tab's filters isn't as it starts; Advanced opens the line of the rarely changed ones, kept too, and counts those
 -- that narrow the list, shown or not; Reset sets every one back, those on the closed advanced line too.
@@ -379,7 +376,7 @@ Run("changelog's Spanish", function()
 end)
 if LOCALE == "esES" then
   Run("Spanish shown", function()
-    assert(Button(main, "Crafts").text._text ~= "Crafts", "the Crafts tab is in English")
+    assert(main.tabs[1].text._text ~= "Crafts", "the Crafts tab is in English")
   end)
 end
 

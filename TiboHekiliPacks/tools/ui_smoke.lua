@@ -28,9 +28,6 @@ function CreateFrame(...)
     w._events = {}
     w.RegisterEvent = function(self, event) self._events[event] = true end
     w.UnregisterEvent = function(self, event) self._events[event] = nil end
-    w.SetValue = function(self, value) self._value = value end
-    w.GetValue = function(self) return self._value or 0 end
-    w.GetMinMaxValues = function(self) return self._low or 0, self._high or 0 end
     frames[#frames + 1] = w
     return w
 end

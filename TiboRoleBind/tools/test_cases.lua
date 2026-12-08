@@ -10,25 +10,6 @@ local function Check(ok, what)
     end
 end
 
--- A slider keeps its value and range, which Kit.Scroll (the check box's)
--- reads: the mock answers GetValue and GetMinMaxValues with nil.
-do
-    local MockCreateFrame = CreateFrame
-    function CreateFrame(kind, ...)
-        local frame = MockCreateFrame(kind, ...)
-        if kind == "Slider" then
-            local SetValue = frame.SetValue
-            function frame:SetValue(value)
-                self._value = value
-                SetValue(self, value)
-            end
-            function frame:GetValue() return self._value or 0 end
-            function frame:GetMinMaxValues() return self._low or 0, self._high or 0 end
-        end
-        return frame
-    end
-end
-
 local data = TiboRoleBindClassData[CLASS]
 local api = TiboRoleBind.API.v1
 

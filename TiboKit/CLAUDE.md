@@ -7,8 +7,10 @@ change to the palette or a widget is a change to that page too.
 
 - `TiboKit.toc` is the load order; each file's header says what it holds. `Theme.lua` loads first and creates
   `TiboKit`, the kit's only global; the other files start `local Kit = TiboKit`. `Locale.lua`, second, puts the
-  kit's own texts on the addon's private table (`ns.L`, English and Spanish); a file that shows one reads
-  `local L = select(2, ...).L`, so a tool that loads the kit gives every file the same table, as the game does.
+  kit's own texts on the addon's private table (`ns.L`, English, Spanish, and French and German for
+  TiboRoleBind); a file that shows one reads `local L = select(2, ...).L`, so a tool that loads the kit gives
+  every file the same table, as the game does. A new text gets all three (`theme_test.lua` fails when French or
+  German lacks a Spanish key).
 - The kit never names an addon that uses it, and keeps no state between uses of a widget: whatever a widget
   reports goes to the callbacks its creator gives. Its own saved data (`TiboKitDB`) is rested XP (`Rested.lua`),
   how every window is drawn: the theme (`Theme.lua`), the player's scale and where each window was left
@@ -31,7 +33,7 @@ screen, `/tibo scale`, saved places, the side panel kept on the screen, a value 
 cut before the header's controls, the text window) and
 `luajit tools/check_test.lua` (`/tibo check`, and the comparison `tools/methods_check.lua` makes of its dump with the
 mock's widget methods) and `luajit tools/theme_test.lua` (the themes, `/tibo theme`, and every widget built and
-drawn in classic, and in both themes the status bar, settings labels, tabs, minimap tip, options page and look card). `tools/themed.lua` runs another addon's tool with every window in a theme, from that addon's
+drawn in classic, and in both themes the status bar, settings labels, tabs, minimap tip, options page and look card, and the kit's French and German). `tools/themed.lua` runs another addon's tool with every window in a theme, from that addon's
 folder: `luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua`. The other widgets and adapters have no
 test of their own here: they are checked through the other addons, as listed in
 [../docs/checking.md](../docs/checking.md).

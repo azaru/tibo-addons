@@ -247,13 +247,23 @@ local function Widget(kind, parent, layer)
     function m.SetScale(s, v) s._scale = v end
     function m.GetScale(s) return s._scale or 1 end
     function m.GetEffectiveScale(s) return (s._scale or 1) * (s._parent and s._parent:GetEffectiveScale() or 1) end
-    -- A slider: the thumb sits where the value is.
+    -- A slider keeps its range (0 to 0 until set) and its value (0), and
+    -- its thumb sits where the value is. SetValue keeps the value inside the
+    -- range: inferred from ForeverLevelingBiS/Settings.lua:75, whose mouse
+    -- wheel passes it any value; not seen in game. SetMinMaxValues does not
+    -- move the value (that addon puts it back in range by hand,
+    -- Settings.lua:368; what the game does is not known). No
+    -- OnValueChanged: the mock runs no script.
     function m.SetMinMaxValues(s, low, high) s._low, s._high = low, high end
+    function m.GetMinMaxValues(s) return s._low or 0, s._high or 0 end
     function m.SetThumbTexture(s, thumb) s._thumb = thumb end
     function m.SetValue(s, value)
+        value = math.max(s._low or 0, math.min(s._high or 0, value))
+        s._value = value
         local at = (value - s._low) / (s._high - s._low) * s._w
         s._thumb._points = { { point = "CENTER", rel = s, relPoint = "LEFT", x = at, y = 0 } }
     end
+    function m.GetValue(s) return s._value or 0 end
     function m.SetTextColor(s, r, g, b) s._tc = { r, g, b } end
     function m.SetWordWrap(s, v) s._nowrap = (v == false) end
     function m.SetMaxLines(s, v) s._maxLines = v end

@@ -13,9 +13,12 @@
 -- kept clear of its controls,
 -- the text window (Kit.TextWindow), the minimap button's tip, the page in
 -- the game's options (Kit.OptionsPage) and the look card (Kit.LookCard)
--- setting the window size and the theme. Loads the kit against TiboRoleBind's
--- game mock (the top of TiboRoleBind/tools/preview.lua, up to where it loads
--- the addons). Shows nothing of the look: that needs the game.
+-- setting the window size and the theme. Last, the kit's French and German
+-- (Locale.lua): the Spanish keys, each with its key's placeholders, and the
+-- look card and minimap tip on a frFR and a deDE client. Loads the kit
+-- against TiboRoleBind's game mock (the top of TiboRoleBind/tools/preview.lua,
+-- up to where it loads the addons). Shows nothing of the look: that needs the
+-- game.
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/theme_test.lua
 -- License: GPL-3.0-or-later.
@@ -50,14 +53,6 @@ local MockCreateFrame = CreateFrame
 function CreateFrame(kind, ...)
     local frame = MockCreateFrame(kind, ...)
     made[#made + 1] = frame
-    if kind == "Slider" then -- (a slider's value, which Kit.Scroll reads)
-        local SetValue = frame.SetValue
-        function frame:SetValue(value)
-            self._value = value
-            SetValue(self, value)
-        end
-        function frame:GetValue() return self._value or 0 end
-    end
     return frame
 end
 local function Fire(event, ...)
@@ -558,6 +553,9 @@ Check(menu and menu.look == "tooltip" and menu.rows[1].hover._tex:find("UI-Quest
     "the open list: the tooltip's border, rows lit as the quest log's")
 menu.rows[2]._scripts.OnClick(menu.rows[2])
 Check(picked == 2 and not menu._shown, "a row of the list picks and closes it")
+picked = nil
+Check(pcall(menu.rows[1]._scripts.OnClick, menu.rows[1]) and picked == nil,
+    "a row clicked with the list closed picks nothing")
 
 local switch = Kit.Switch(shell, function() end)
 switch:SetOn(true)
@@ -648,6 +646,72 @@ for _, widget in ipairs(PREVIEW_MOCK.all) do
     end
 end
 Check(#own == 0, "only the game's textures: " .. table.concat(own, ", "))
+
+-- The kit's texts in French and German ----------------------------------------
+
+-- What Locale.lua puts in ns.L itself on a client of `locale`: { [key] = text }.
+local MockGetLocale = GetLocale
+local function Texts(locale)
+    GetLocale = function() return locale end
+    local ns = {}
+    assert(loadfile("Locale.lua"))("TiboKit", ns)
+    GetLocale = MockGetLocale
+    local texts = {}
+    for key, text in pairs(ns.L) do
+        texts[key] = text
+    end
+    return texts
+end
+-- The format specifiers of `text` in order, "%%" included.
+local function Placeholders(text)
+    local found = {}
+    for spec in text:gmatch("%%[-+#0]*%d*%.?%d*[%%acdeEfgGioqsuxX]") do
+        found[#found + 1] = spec
+    end
+    return table.concat(found, " ")
+end
+local spanish = Texts("esES")
+for _, locale in ipairs({ "frFR", "deDE" }) do
+    local texts, missing, extra, wrong = Texts(locale), {}, {}, {}
+    for key in pairs(spanish) do
+        if texts[key] == nil then
+            missing[#missing + 1] = key
+        end
+    end
+    for key, text in pairs(texts) do
+        if spanish[key] == nil then
+            extra[#extra + 1] = key
+        elseif Placeholders(text) ~= Placeholders(key) then
+            wrong[#wrong + 1] = key
+        end
+    end
+    table.sort(missing)
+    table.sort(extra)
+    table.sort(wrong)
+    Check(next(spanish) and #missing == 0 and #extra == 0, locale .. " has the Spanish keys; missing: "
+        .. table.concat(missing, " | ") .. "; not in Spanish: " .. table.concat(extra, " | "))
+    Check(#wrong == 0, locale .. " keeps each key's placeholders: " .. table.concat(wrong, " | "))
+end
+
+-- A kit window on a French and a German client: the look card's title and
+-- the minimap tip's line for dragging.
+local SHOWN = { frFR = { "Apparence", "Glisser : déplacer" }, deDE = { "Aussehen", "Ziehen: bewegen" } }
+for _, locale in ipairs({ "frFR", "deDE" }) do
+    GetLocale = function() return locale end
+    Kit = LoadKit(nil, true)
+    local window = Kit.Shell("TiboKitLocale" .. locale, { width = 700, height = 400, title = "Locale", icon = ICON })
+    local from = #PREVIEW_MOCK.all + 1
+    Kit.LookCard(window, 0, 0, 300, { redraws = {}, onTip = function() end, onChanged = function() end })
+    local tip = {}
+    GameTooltip.AddLine = function(_, line) tip[#tip + 1] = line end
+    local button = Kit.MinimapButton("TiboKitLocaleMinimap" .. locale, ICON, { shown = true }, function() end,
+        { "Title" })
+    button._scripts.OnEnter(button)
+    GameTooltip.AddLine = nil
+    Check(#TextsSince(from, SHOWN[locale][1]) == 1 and tip[#tip] == SHOWN[locale][2],
+        locale .. ": the look card and the minimap tip in its language")
+end
+GetLocale = MockGetLocale
 
 if failures > 0 then
     io.write(failures, " of ", checks, " theme checks failed\n")

@@ -384,7 +384,6 @@ local function GameFrame(frame)
             s:SetValue(s._value)
         end
     end
-    function frame.GetMinMaxValues(s) return s._low or 0, s._high or 0 end
     function frame.SetValue(s, value)
         value = math.max(s._low or 0, math.min(s._high or 0, tonumber(value) or 0))
         local changed = value ~= s._value
@@ -394,7 +393,6 @@ local function GameFrame(frame)
             Run(s, "OnValueChanged", value, false)
         end
     end
-    function frame.GetValue(s) return s._value or 0 end
     function frame.SetVerticalScroll(s, value) s._scroll = value end
     function frame.GetVerticalScroll(s) return s._scroll or 0 end
     function frame.GetVerticalScrollRange(s)

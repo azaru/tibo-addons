@@ -48,8 +48,7 @@ end
 -- A frame's edges come from its points, size and scale (Rect), in its own
 -- scale as the game answers them, and so does the height of one sized by its
 -- points. An edit box takes and lets go of the
--- focus, running OnEditFocusGained and OnEditFocusLost. A slider gets
--- GetValue, which Kit.Scroll reads.
+-- focus, running OnEditFocusGained and OnEditFocusLost.
 local made = {}
 local MockCreateFrame = CreateFrame
 local function Script(frame, name, ...)
@@ -170,14 +169,6 @@ function CreateFrame(kind, name, parent, template)
         local texture = CreateTexture(self, ...)
         self._textures[#self._textures + 1] = texture
         return texture
-    end
-    if kind == "Slider" then
-        local SetValue = frame.SetValue
-        function frame:SetValue(value)
-            self._value = value
-            SetValue(self, value)
-        end
-        function frame:GetValue() return self._value or 0 end
     end
     return frame
 end

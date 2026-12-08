@@ -413,7 +413,9 @@ local function MenuRow(index)
         row:SetScript("OnClick", function(self)
             local pick, value = menu.pick, self.value
             CloseMenu()
-            pick(value)
+            if pick then -- (nil once the list has closed)
+                pick(value)
+            end
         end)
         menu.rows[index] = row
     end

@@ -56,10 +56,6 @@ function CreateFrame(...)
     w.UnregisterEvent = function(self, event) self._events[event] = nil end
     w.GetScript = function(self, name) return self._scripts[name] end
     w.GetRight = function() return 900 end
-    -- (sliders: the mock places the thumb but doesn't keep the value)
-    w.SetValue = function(self, value) self._value = value end
-    w.GetValue = function(self) return self._value or 0 end
-    w.GetMinMaxValues = function(self) return self._low or 0, self._high or 0 end
     frames[#frames + 1] = w
     return w
 end

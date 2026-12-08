@@ -37,21 +37,12 @@ end
 
 -- What the mock leaves out ------------------------------------------------------
 
--- Every frame made, to fire events at them; a slider gets GetValue, which
--- Kit.Scroll reads.
+-- Every frame made, to fire events at them.
 local made = {}
 local MockCreateFrame = CreateFrame
 function CreateFrame(kind, name, parent, template)
     local frame = MockCreateFrame(kind, name, parent, template)
     made[#made + 1] = frame
-    if kind == "Slider" then
-        local SetValue = frame.SetValue
-        function frame:SetValue(value)
-            self._value = value
-            SetValue(self, value)
-        end
-        function frame:GetValue() return self._value or 0 end
-    end
     return frame
 end
 local function EventFrames(from)
