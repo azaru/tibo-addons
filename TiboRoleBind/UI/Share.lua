@@ -59,7 +59,7 @@ local function CreateSharePage(page)
     import:SetPoint("LEFT", export, "RIGHT", 8, 0)
 
     -- Swaps the current and the saved layout, so a second press goes back.
-    local restore = FlatButton(card, 200, L["Undo last key change"], function()
+    local restore = FlatButton(card, 200, "", function()
         if ns.RestoreTemplate() then
             ns.Say(L["TiboRoleBind: previous layout restored. Press the button again to go back."])
             ns.RequestApply()
@@ -67,6 +67,7 @@ local function CreateSharePage(page)
             UI.UpdateShare()
         end
     end)
+    UI.SetLabel(restore, L["Undo last key change"], 200)
     restore:SetPoint("LEFT", import, "RIGHT", 8, 0)
     -- Enabled only when there is something to restore. The page is shown on
     -- every visit to the tab, after any change that makes a backup.

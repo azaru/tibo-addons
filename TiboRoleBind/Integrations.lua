@@ -26,32 +26,16 @@ function TiboRoleBind_ToggleWindow()
     ns.ToggleUI()
 end
 
--- A page in the game's options that leads to the window.
--- Blizzard's UI source for 1.60.1: Settings.RegisterCanvasLayoutCategory(frame,
--- name) returns the category first, and RegisterAddOnCategory(category)
--- returns nothing (docs/research-phase8.md, part 7).
+-- A page in the game's options that leads to the window: the kit's, which
+-- closes the game's options first (Kit.OptionsPage; how it is listed, and
+-- what is documented of it, is in TiboKit's OptionsPage.lua).
 local function AddSettingsPage()
-    if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then
-        return
-    end
-    local panel = CreateFrame("Frame")
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("TiboRoleBind")
-    local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-    text:SetText(L["TiboRoleBind has its own window. Type /trb or use the button below."])
-    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    open:SetSize(180, 24)
-    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
-    open:SetText(L["Open settings"])
-    open:SetScript("OnClick", function()
-        if not (ns.UI.frame and ns.UI.frame:IsShown()) then
-            ns.ToggleUI()
-        end
-    end)
-    local category = Settings.RegisterCanvasLayoutCategory(panel, "TiboRoleBind")
-    Settings.RegisterAddOnCategory(category)
+    TiboKit.OptionsPage("TiboRoleBind", L["TiboRoleBind has its own window. Type /trb or use the button below."],
+        L["Open settings"], function()
+            if not (ns.UI.frame and ns.UI.frame:IsShown()) then
+                ns.ToggleUI()
+            end
+        end)
 end
 
 -- Lets Masque skin the overlay icons, when the player has it. From its wiki

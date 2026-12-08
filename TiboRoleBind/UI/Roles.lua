@@ -399,6 +399,8 @@ local function CreateRolesPage(page)
     -- The macro behind the role: the generated one, or the player's own.
     detail.macroLabel = Text(card, "GameFontHighlightSmall", C_MUTED)
     detail.macroLabel:SetPoint("TOPLEFT", detail.drop, "BOTTOMLEFT", 0, -14)
+    detail.macroLabel:SetWidth(width)
+    detail.macroLabel:SetJustifyH("LEFT")
     detail.macro = TiboKit.EditBox(card, width, 78)
     detail.macro:SetPoint("TOPLEFT", detail.macroLabel, "BOTTOMLEFT", 0, -6)
     detail.macro:SetMultiLine(true)

@@ -6,9 +6,9 @@ local UI = ns.UI
 
 -- General tab ----------------------------------------------------------------
 
--- Three cards of settings in two columns (UI.SettingsCard), and under them
--- the game keybinds TiboRoleBind covers. What the overlay looks like is in the
--- Visuals tab.
+-- Three cards of settings in two columns (UI.SettingsCard), the kit's look
+-- card last (UI.LookCard), and under them the game keybinds TiboRoleBind
+-- covers. What the overlay looks like is in the Visuals tab.
 -- One button per modifier: the one the second layer is on is lit.
 local function LayerToggles()
     local toggles = {}
@@ -93,9 +93,12 @@ local function CreateGeneralPage(page)
     local right = UI.SettingsCard(page, half + 12, 0, half, "Addon (whole account)", {
         { "Hekili Forever", "The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon.",
             function()
+                -- (a missing addon in the colour of what is missing; the
+                -- card paints the other states)
                 local state = ns.HelperState()
-                return state == "missing" and L["Not installed"] or state == "on" and L["On"] or L["Off"], state == "on",
-                    state == "missing"
+                local text = state == "missing" and (UI.Hex(UI.C_EMPTY) .. L["Not installed"] .. "|r")
+                    or state == "on" and L["On"] or L["Off"]
+                return text, state == "on", state == "missing"
             end,
             function() ns.ToggleHelper() end },
         { "Upcoming spells", "The Roles tab says which spell takes a role over next and at what level.",
@@ -121,20 +124,22 @@ local function CreateGeneralPage(page)
                 UI.templateArmed = not UI.templateArmed
             end, action = true },
     })
+    right = right + 12 + UI.LookCard(page, half + 12, right + 12, half)
     local y = math.max(left, right) + 12
 
     -- The player's own keybinds that sit on a key TiboRoleBind is using: they do
-    -- nothing of their own while TiboRoleBind is on. Five columns of four; the rest
-    -- is counted.
-    local covered = UI.Card(page, UI.WIDTH - 40, 132, L["Game keybinds covered by TiboRoleBind"])
+    -- nothing of their own while TiboRoleBind is on. Five columns of three (the
+    -- help panel under it needs room for two lines); the rest is counted.
+    local coveredHeight = 116
+    local covered = UI.Card(page, UI.WIDTH - 40, coveredHeight, L["Game keybinds covered by TiboRoleBind"])
     covered:SetPoint("TOPLEFT", 0, -y)
-    UI.HelpCard(page, "General", y + 132 + 12, (page:GetHeight() or 572) - (y + 132 + 12))
+    UI.HelpCard(page, "General", y + coveredHeight + 12, (page:GetHeight() or 572) - (y + coveredHeight + 12))
     local summary = UI.Text(covered, "GameFontHighlightSmall", UI.C_MUTED)
     summary:SetPoint("TOPLEFT", 14, -42)
     local cells = {}
-    for index = 1, 20 do
+    for index = 1, 15 do
         local cell = UI.Text(covered, "GameFontHighlightSmall")
-        cell:SetPoint("TOPLEFT", 14 + math.floor((index - 1) / 4) * 180, -(62 + (index - 1) % 4 * 16))
+        cell:SetPoint("TOPLEFT", 14 + math.floor((index - 1) / 3) * 180, -(62 + (index - 1) % 3 * 16))
         cell:SetWidth(174)
         cell:SetJustifyH("LEFT")
         cell:SetWordWrap(false)

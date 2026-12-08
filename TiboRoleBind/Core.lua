@@ -530,6 +530,35 @@ local function SetMouse(id)
     RequestApply()
 end
 
+-- What /trb lists, in that order, as /tibo lists its own: { command, what
+-- is typed after it, help (a locale key) }. Keep it with the commands below.
+local COMMANDS = {
+    { "", "", "opens or closes the window (/tiborolebind works too)" },
+    { "list", "", "lists your keys and what each one casts" },
+    { "welcome", "", "shows the welcome panel again" },
+    { "apply", "", "applies the keys again" },
+    { "on", "", "turns TiboRoleBind's keys on for this character" },
+    { "off", "", "gives this character's keys back to your own keybinds" },
+    { "set", "<role> spell:<id> | item:<id> | none",
+        "puts a spell or an item on a role for this character; none goes back to the class default" },
+    { "mouse", "<profile>", "picks your mouse; without one, lists the mice" },
+    { "setup", "", "says which mouse buttons to assign in the mouse's own software" },
+    { "hud", "", "shows or hides the overlay" },
+    { "hud swap", "", "swaps the keyboard and mouse halves of the overlay" },
+    { "minimap", "", "shows or hides the minimap button" },
+    { "check", "", "shows what the game answers TiboRoleBind, to copy into a bug report" },
+    { "debug", "", "prints the state of the keys and this session's internal errors" },
+    { "record", "", "records Hekili's recommendations and your casts on this character, or stops and erases them" },
+}
+
+local function Help()
+    print(L["|cff66ccffTiboRoleBind|r commands:"])
+    for _, command in ipairs(COMMANDS) do
+        local typed = command[1] .. (command[2] ~= "" and (" " .. command[2]) or "")
+        print("  /trb" .. (typed ~= "" and (" " .. typed) or "") .. " - " .. L[command[3]])
+    end
+end
+
 SLASH_TIBOROLEBIND1 = "/trb"
 SLASH_TIBOROLEBIND2 = "/tiborolebind"
 SlashCmdList.TIBOROLEBIND = function(msg)
@@ -582,6 +611,6 @@ SlashCmdList.TIBOROLEBIND = function(msg)
     elseif cmd == "ghub" or cmd == "setup" then
         ExternalSetup()
     else
-        Print("/trb (or /tiborolebind) opens the window. Commands: list, apply, on, off, set <role> spell:<id>|item:<id>|none, mouse <profile>, setup, hud, hud swap, minimap, check, debug, record")
+        Help()
     end
 end

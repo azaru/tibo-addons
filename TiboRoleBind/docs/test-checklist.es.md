@@ -140,6 +140,13 @@ General y minimapa
 - [ ] "Rueda del ratón" en Invertida: girar la rueda hacia arriba lanza lo asignado a "rueda arriba" (corte) y hacia abajo lo de "rueda abajo"; se conserva tras `/reload`.
 - [ ] El botón del minimapa es redondo, con borde y el icono de una llave, igual que los de otros addons.
 - [ ] `/trb debug` escribe tres líneas de estado y "no internal errors this session".
+- [ ] `/trb check`: el informe sale ya seleccionado (Ctrl+C lo copia entero), se desplaza con la rueda y la barra hasta su última línea sin salirse de la ventana, escribir en él no lo cambia, y la X y Esc lo cierran.
+- [ ] `/trb help` lista los comandos, uno por línea con lo que hacen, en el idioma del cliente; en la línea de `set` se ven las barras (`spell:<id> | item:<id> | none`).
+- [ ] La bienvenida (`/trb welcome`) se cierra con su X; "Abrir ajustes" la cierra y abre la ventana.
+- [ ] Opciones del juego → AddOns → TiboRoleBind: el botón cierra las opciones y abre la ventana (y la deja abierta si ya lo estaba).
+- [ ] El tooltip del botón del minimapa: "TiboRoleBind" en dorado, dos líneas blancas y "Arrastrar: mover" en gris.
+- [ ] Roles, en un sacerdote o un druida (cuatro filas de hechizos para elegir), con el cliente en francés o alemán si puedes: la etiqueta de la macro ocupa dos líneas y "Guardar macro" queda dentro de la tarjeta (fuera del juego le quedan unos 8 px).
+- [ ] General, tarjeta "Aspecto": el tamaño (se aplica con Intro) cambia el de todas las ventanas Tibo; el tema cambia tras `/reload`. Al pasar el ratón por "Tema", las dos líneas de ayuda caben en el panel del pie.
 - [ ] La X de la ventana la cierra.
 - [ ] Clic izquierdo abre y cierra la ventana; clic derecho muestra y oculta el visor; arrastrarlo lo mueve alrededor del minimapa y la posición se conserva tras `/reload`.
 - [ ] Pestaña General: cada botón cambia su ajuste al momento y muestra el valor actual.

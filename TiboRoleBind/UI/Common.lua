@@ -151,6 +151,12 @@ local function SettingsCard(page, x, y, width, title, rows)
 end
 UI.SettingsCard = SettingsCard
 
+-- The kit's look card (the size and theme of every Tibo window, its texts
+-- the kit's), wired as the settings cards are. Returns its height.
+function UI.LookCard(page, x, y, width)
+    return Kit.LookCard(page, x, y, width, CARD_OPTIONS)
+end
+
 -- Template helpers -----------------------------------------------------------
 
 local function Calibration()

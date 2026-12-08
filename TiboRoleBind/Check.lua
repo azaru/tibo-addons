@@ -195,41 +195,19 @@ local function Report()
     return table.concat(lines, "\n")
 end
 
-local function Create()
-    -- A kit window (dragged, closed by Esc, kept on the screen and where it
-    -- was left), above the main window.
-    frame = Kit.Window("TiboRoleBindCheckFrame", 640, 520)
-    frame:SetFrameStrata("DIALOG")
-    frame:Hide() -- so it fades in when shown, as every kit window
-    UI.Header(frame, L["TiboRoleBind check"])
-    local hint = UI.Text(frame, "GameFontHighlightSmall", UI.C_MUTED)
-    hint:SetPoint("TOPLEFT", 16, -(UI.HEADER + 10))
-    hint:SetText(L["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."])
-    local close = UI.FlatButton(frame, 100, L["Close"], function() frame:Hide() end)
-    close:SetPoint("BOTTOMRIGHT", -16, 12)
-
-    frame.box = CreateFrame("EditBox", nil, frame)
-    frame.box:SetMultiLine(true)
-    frame.box:SetAutoFocus(false)
-    frame.box:SetFontObject("GameFontHighlightSmall")
-    frame.box:SetPoint("TOPLEFT", 16, -(UI.HEADER + 32))
-    frame.box:SetWidth(608)
-    frame.box:SetScript("OnEscapePressed", frame.box.ClearFocus)
-    -- A focused edit box swallows every key: never keep it into a fight.
-    frame.box:RegisterEvent("PLAYER_REGEN_DISABLED")
-    frame.box:SetScript("OnEvent", frame.box.ClearFocus)
-end
-
--- Out of combat only: in a fight some answers are hidden from addons.
+-- Out of combat only: in a fight some answers are hidden from addons. The
+-- kit's window of text to copy (dragged, closed by Esc or its X, kept on
+-- the screen and where it was left, scrolling), above the main window.
 function ns.ShowCheck()
     if InCombatLockdown() then
         print(L["TiboRoleBind: run the check out of combat."])
         return
     end
     if not frame then
-        Create()
+        frame = Kit.TextWindow("TiboRoleBindCheckFrame", { width = 640, height = 520,
+            title = L["TiboRoleBind check"], icon = UI.ICON })
     end
     local ok, report = pcall(Report)
-    frame.box:SetText(ok and report or ("check failed: " .. tostring(report)))
-    frame:Show()
+    frame:ShowText(ok and report or ("check failed: " .. tostring(report)), nil,
+        L["All of the text is selected: press Ctrl+C (Cmd+C on macOS) to copy it."])
 end

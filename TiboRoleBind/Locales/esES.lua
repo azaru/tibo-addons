@@ -155,16 +155,15 @@ ns.LOCALES.esES = {
     ["Keyboard, mouse"] = "Teclado, ratón",
     ["Reset to default"] = "Restablecer",
     ["Click again to confirm"] = "Pulsa otra vez para confirmar",
-    ["Left-click: settings"] = "Clic izquierdo: configuración",
+    ["Left-click: settings"] = "Clic izquierdo: ajustes",
     ["TiboRoleBind check"] = "Comprobación de TiboRoleBind",
     ["Open or close TiboRoleBind"] = "Abrir o cerrar TiboRoleBind",
-    ["Click the text, then Ctrl+A and Ctrl+C (Cmd on macOS) to copy it all."] =
-        "Pulsa en el texto y luego Ctrl+A y Ctrl+C (Cmd en macOS) para copiarlo entero.",
+    ["All of the text is selected: press Ctrl+C (Cmd+C on macOS) to copy it."] =
+        "Todo el texto está seleccionado: pulsa Ctrl+C (Cmd+C en macOS) para copiarlo.",
     ["TiboRoleBind: run the check out of combat."] = "TiboRoleBind: lanza la comprobación fuera de combate.",
     ["TiboRoleBind has its own window. Type /trb or use the button below."] =
         "TiboRoleBind tiene su propia ventana. Escribe /trb o usa el botón de abajo.",
     ["Right-click: overlay on or off"] = "Clic derecho: mostrar u ocultar el visor",
-    ["Drag: move around the minimap"] = "Arrastrar: mover alrededor del minimapa",
     ["Role on another layer"] = "Con rol en otra capa",
     ["An overlay on screen shows what each key casts. Drag its \"TiboRoleBind\" label to move it."] =
         "Un visor en pantalla enseña qué lanza cada tecla. Arrastra su etiqueta \"TiboRoleBind\" para moverlo.",
@@ -201,6 +200,14 @@ ns.LOCALES.esES = {
     ["Select a key or a mouse button."] = "Selecciona una tecla o un botón del ratón.",
     ["Select a key and choose its role below, or drag a spell or an item onto a key."] =
         "Selecciona una tecla y elige su rol abajo, o arrastra a una tecla un hechizo o un objeto.",
+    ["Choose what each role casts on this character: a spell, an item or your own macro."] =
+        "Elige qué lanza cada rol en este personaje: un hechizo, un objeto o tu propia macro.",
+    ["How the on-screen overlay looks and what it shows."] =
+        "Cómo se ve el visor en pantalla y qué muestra.",
+    ["Send your key layout to another player, or load theirs."] =
+        "Pasa tu distribución de teclas a otro jugador, o carga la suya.",
+    ["Settings for this character and for the whole account."] =
+        "Ajustes de este personaje y de toda la cuenta.",
     ["That key cannot be used: pick another one."] =
         "Esa tecla no se puede usar: elige otra.",
     ["Done: %s now casts it, on this character only. Change it again in the Roles tab."] =
@@ -328,7 +335,6 @@ ns.LOCALES.esES = {
         "Esos roles se quedan sin tecla hasta que les asignes una en la pestaña Ratón.",
     ["The wheel zooms again."] = "La rueda vuelve a hacer zoom.",
     ["Done"] = "Hecho",
-    ["Close"] = "Cerrar",
     ["Open settings"] = "Abrir ajustes",
     ["Type /trb to come back."] = "Escribe /trb para volver aquí.",
     ["Overlay size"] = "Tamaño del visor",
@@ -469,4 +475,37 @@ ns.LOCALES.esES = {
     ["Keys (whole account)"] = "Teclas (toda la cuenta)",
     ["Addon (whole account)"] = "Addon (toda la cuenta)",
     ["Point at a setting to read what it does."] = "Pasa el ratón por un ajuste para leer qué hace.",
+    -- /trb's list of commands (Core.lua)
+    ["|cff66ccffTiboRoleBind|r commands:"] =
+        "|cff66ccffTiboRoleBind|r, comandos:",
+    ["opens or closes the window (/tiborolebind works too)"] =
+        "abre o cierra la ventana (también vale /tiborolebind)",
+    ["lists your keys and what each one casts"] =
+        "lista tus teclas y lo que lanza cada una",
+    ["shows the welcome panel again"] =
+        "muestra otra vez el panel de bienvenida",
+    ["applies the keys again"] =
+        "aplica de nuevo las teclas",
+    ["turns TiboRoleBind's keys on for this character"] =
+        "activa las teclas de TiboRoleBind en este personaje",
+    ["gives this character's keys back to your own keybinds"] =
+        "devuelve las teclas de este personaje a tus propios atajos",
+    ["puts a spell or an item on a role for this character; none goes back to the class default"] =
+        "pone un hechizo o un objeto en un rol para este personaje; none vuelve al valor de la clase",
+    ["picks your mouse; without one, lists the mice"] =
+        "elige tu ratón; sin nombre, lista los ratones",
+    ["says which mouse buttons to assign in the mouse's own software"] =
+        "dice qué botones del ratón asignar en el programa del propio ratón",
+    ["shows or hides the overlay"] =
+        "muestra u oculta el visor",
+    ["swaps the keyboard and mouse halves of the overlay"] =
+        "intercambia las mitades de teclado y de ratón del visor",
+    ["shows or hides the minimap button"] =
+        "muestra u oculta el botón del minimapa",
+    ["shows what the game answers TiboRoleBind, to copy into a bug report"] =
+        "muestra lo que el juego responde a TiboRoleBind, para copiarlo en un informe de error",
+    ["prints the state of the keys and this session's internal errors"] =
+        "escribe el estado de las teclas y los errores internos de esta sesión",
+    ["records Hekili's recommendations and your casts on this character, or stops and erases them"] =
+        "graba las recomendaciones de Hekili y tus lanzamientos en este personaje, o deja de grabar y los borra",
 }

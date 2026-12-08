@@ -19,6 +19,16 @@ local UpdateInspector, UpdateMouse, UpdateRolesPage = UI.UpdateInspector, UI.Upd
 
 local TABS = { "Keyboard", "Mouse", "Roles", "Visuals", "Share", "General" }
 local ICON = "Interface\\Icons\\INV_Misc_Key_03" -- the minimap button's
+-- What each tab is for: the status bar's line there, as locale keys.
+local SELECT_KEY = "Select a key and choose its role below, or drag a spell or an item onto a key."
+local TAB_LINES = {
+    Keyboard = SELECT_KEY,
+    Mouse = SELECT_KEY,
+    Roles = "Choose what each role casts on this character: a spell, an item or your own macro.",
+    Visuals = "How the on-screen overlay looks and what it shows.",
+    Share = "Send your key layout to another player, or load theirs.",
+    General = "Settings for this character and for the whole account.",
+}
 
 local Refresh
 
@@ -94,14 +104,11 @@ local function RefreshNow()
     end
     UI.keyboardButton.text:SetText(L["Keyboard: %s"]:format(L[ns.KEYBOARDS[TiboRoleBindDB.keyboard].name]))
     SetShown(UI.calibrateButton, UI.calibrating)
-    -- The status bar: a one-off message, or what the tab is for (the
-    -- settings tabs have a help panel instead).
+    -- The status bar: a one-off message, or what the tab is for.
     if UI.calibrating then
         UI.statusText = L["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."]
-    elseif binding then
-        UI.statusText = UI.hint or L["Select a key and choose its role below, or drag a spell or an item onto a key."]
     else
-        UI.statusText = UI.hint or ""
+        UI.statusText = UI.hint or L[TAB_LINES[UI.tab]]
     end
     SetShown(UI.statusDot, UI.statusText ~= "")
     UI.SetStatus(nil)
@@ -124,11 +131,9 @@ UI.Refresh = Refresh
 
 UI.PaintTab = Kit.PaintTab
 
--- The header of the welcome panel and the check box: TiboKit's, with the
--- key icon of the minimap button, as on the main window.
-function UI.Header(frame, text)
-    return Kit.Header(frame, text, ICON, HEADER)
-end
+-- The key icon of the minimap button, on the header of every window of
+-- TiboRoleBind (the welcome panel's, the check box's).
+UI.ICON = ICON
 
 local function CreateUI()
     -- Movable, closed by Esc, fades in; the spellbook and bags can sit on
@@ -164,20 +169,19 @@ local function CreateUI()
     local powerLabel = Text(frame, "GameFontHighlightSmall", C_MUTED)
     powerLabel:SetPoint("RIGHT", powerState, "LEFT", -6, 0)
     powerLabel:SetText(L["Keybinds"] .. ":")
+    Kit.TitleBefore(title, powerLabel)
     settingRows[#settingRows + 1] = function()
         local on = TiboRoleBindCharDB.enabled
         power:SetOn(on)
         powerState:SetText(on and L["On"] or L["Off"])
-        local color = on and C_GOLD or UI.C_EMPTY
+        local color = on and C_GOLD or C_MUTED
         powerState:SetTextColor(color[1], color[2], color[3])
     end
 
-    local x = 46 + 10 + (title:GetStringWidth() or 80) + 28
     for index, name in ipairs(TABS) do
-        local button, width = Kit.Tab(frame, L[name], x, HEADER, function() SelectTab(name) end)
+        local button = Kit.Tab(frame, L[name], 0, HEADER, function() SelectTab(name) end)
         button.tabId = name
         tabButtons[index] = button
-        x = x + width + 2
 
         -- The Keyboard and Mouse pages sit below the layer bar.
         local binding = name == "Keyboard" or name == "Mouse"
@@ -186,6 +190,7 @@ local function CreateUI()
         page:SetPoint("TOPLEFT", 20, -(HEADER + (binding and 48 or 14)))
         pages[name] = page
     end
+    Kit.PlaceTabs(frame, tabButtons)
 
     -- Status bar: what to do next, or the help of the control under the
     -- mouse (UI.SetStatus); on its right, the combat notice.

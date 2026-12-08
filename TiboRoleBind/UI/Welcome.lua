@@ -142,18 +142,15 @@ function Update()
 end
 
 local function Create()
-    -- A kit window (dragged, closed by Esc, kept on the screen and where it
-    -- was left), above the main window.
-    frame = Kit.Window("TiboRoleBindWelcomeFrame", WIDTH, BASE_HEIGHT + WHEEL_HEIGHT)
-    frame:SetFrameStrata("DIALOG")
-    frame:Hide() -- so it fades in when shown, as every kit window
+    -- A kit window with its header and close button, as the main window
+    -- (dragged, closed by Esc or its X, kept on the screen and where it was
+    -- left), above the main window.
+    frame = Kit.Shell("TiboRoleBindWelcomeFrame", { width = WIDTH, height = BASE_HEIGHT + WHEEL_HEIGHT,
+        title = L["Welcome to TiboRoleBind"], icon = UI.ICON, strata = "DIALOG" })
     -- Any way of closing it counts as seen.
     frame:SetScript("OnHide", function()
         TiboRoleBindDB.welcomed = true
     end)
-
-    -- Header bar, as in the main window.
-    UI.Header(frame, L["Welcome to TiboRoleBind"])
 
     local intro = Text(frame)
     intro:SetPoint("TOPLEFT", PAD, -(HEADER + 16))
@@ -204,15 +201,13 @@ local function Create()
     frame.wheelButton:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -10)
 
     -- Footer.
-    local close = FlatButton(frame, 100, L["Close"], function() frame:Hide() end)
-    close:SetPoint("BOTTOMRIGHT", -PAD, 16)
     local open = FlatButton(frame, 140, L["Open settings"], function()
         frame:Hide()
         if not (UI.frame and UI.frame:IsShown()) then
             ns.ToggleUI()
         end
     end, "primary")
-    open:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    open:SetPoint("BOTTOMRIGHT", -PAD, 16)
     local back = Text(frame, "GameFontHighlightSmall", C_MUTED)
     back:SetPoint("BOTTOMLEFT", PAD, 20)
     back:SetText(L["Type /trb to come back."])

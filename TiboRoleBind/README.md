@@ -76,15 +76,22 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 |---|---|
 | `/trb` (or `/tiborolebind`) | Opens or closes the window. Every command below also works with `/tiborolebind` |
 | `/trb list` | Prints every key with its role and spell |
+| `/trb apply` | Applies the binds again |
 | `/trb on` / `off` | Turns the binds on or off for this character |
+| `/trb set <role> spell:<id>`, `item:<id>` or `none` | Puts a spell or an item on a role for this character; `none` goes back to the class default |
+| `/trb mouse <profile>` | Picks the mouse profile; without one, lists them |
 | `/trb hud` | Shows or hides the overlay |
+| `/trb hud swap` | Swaps the keyboard and mouse halves of the overlay |
+| `/trb minimap` | Shows or hides the minimap button |
 | `/trb welcome` | Opens the welcome panel again |
 | `/trb setup` | Lists the keys to assign in the mouse software |
-| `/trb check` | Opens a report of what the game answers to the calls TiboRoleBind relies on, to copy into a bug report |
+| `/trb check` | Opens a report of what the game answers to the calls TiboRoleBind relies on, already selected to copy into a bug report |
 | `/trb debug` | Prints the internal state, for bug reports |
 | `/trb record` | Turns on or off (and erases) a recording of what Hekili asked for and what you cast, kept in this character's saved variables to review fights outside the game. Off by default |
 
-The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how big every Tibo window is drawn; a window shrinks further when the screen has no room for it.
+`/trb help`, or any word `/trb` does not know, lists these commands in the chat.
+
+The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how big every Tibo window is drawn; a window shrinks further when the screen has no room for it. The *Look* card at the end of the General tab sets the same size, and the theme of every Tibo window (dark, or classic as the game's own windows).
 
 ## Known limits
 

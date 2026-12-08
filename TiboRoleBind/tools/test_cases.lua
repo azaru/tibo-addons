@@ -10,6 +10,25 @@ local function Check(ok, what)
     end
 end
 
+-- A slider keeps its value and range, which Kit.Scroll (the check box's)
+-- reads: the mock answers GetValue and GetMinMaxValues with nil.
+do
+    local MockCreateFrame = CreateFrame
+    function CreateFrame(kind, ...)
+        local frame = MockCreateFrame(kind, ...)
+        if kind == "Slider" then
+            local SetValue = frame.SetValue
+            function frame:SetValue(value)
+                self._value = value
+                SetValue(self, value)
+            end
+            function frame:GetValue() return self._value or 0 end
+            function frame:GetMinMaxValues() return self._low or 0, self._high or 0 end
+        end
+        return frame
+    end
+end
+
 local data = TiboRoleBindClassData[CLASS]
 local api = TiboRoleBind.API.v1
 
@@ -720,7 +739,9 @@ do
         local lines = {}
         GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
         button._scripts.OnEnter(button)
-        Check(lines[1] == "TiboRoleBind" and lines[4] == ns.L["Drag: move around the minimap"], "the minimap tooltip")
+        Check(lines[1] == "TiboRoleBind" and lines[2] == ns.L["Left-click: settings"]
+            and lines[3] == ns.L["Right-click: overlay on or off"] and lines[4] == kitNs.L["Drag: move"],
+            "the minimap tooltip is not the kit's, with its line for dragging")
         -- Dragged to straight above the centre (the cursor is in screen pixels, twice the minimap's scale).
         GetCursorPosition = function() return 1000, 800 end
         button._scripts.OnDragStart(button)
@@ -913,7 +934,7 @@ do
     -- /trb check reports the helper as before.
     InCombatLockdown = function() return false end
     ns.ShowCheck()
-    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.box:GetText() or ""
+    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.edit:GetText() or ""
     Check(report:find("\nHekili tree: " .. ns.SpecKey(2) .. "\n", 1, true) and report:find("\nHekili: on | SetSpecChoice false\n", 1, true),
         "the check report lost the helper's lines")
 
@@ -929,7 +950,7 @@ end
 do
     InCombatLockdown = function() return false end
     Check(pcall(ns.ShowCheck) and TiboRoleBindCheckFrame, "the check window failed")
-    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.box:GetText() or ""
+    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.edit:GetText() or ""
     Check(report:find("class: " .. CLASS, 1, true) and not report:find("check failed", 1, true), "the check report failed")
 end
 
@@ -952,6 +973,165 @@ do
         end
         Check(TiboKitDB and TiboKitDB.windows and type(TiboKitDB.windows[name]) == "table",
             name .. " did not keep its place")
+    end
+end
+
+-- /trb check shows its report in the kit's text window, with its title,
+-- help and close button; a report taller than the window scrolls to its
+-- end; in a fight it is refused. /trb debug still prints the state.
+do
+    local L, frame, savedPrint = ns.L, TiboRoleBindCheckFrame, print
+    InCombatLockdown = function() return false end
+    frame:Hide()
+    SlashCmdList.TIBOROLEBIND("check")
+    local text = frame.edit:GetText()
+    Check(frame:IsShown() and frame.edit._multiLine and frame.copyText == text and text:find("class: " .. CLASS, 1, true)
+        and frame.title._text == L["TiboRoleBind check"]
+        and frame.help._text == L["All of the text is selected: press Ctrl+C (Cmd+C on macOS) to copy it."],
+        "/trb check does not show its report, title and help in the text window")
+    -- (the game measures the text: here 14 a line, in a view 300 tall)
+    function frame.measure:GetStringHeight()
+        local lines = 1
+        for _ in self._text:gmatch("\n") do
+            lines = lines + 1
+        end
+        return lines * 14
+    end
+    function frame.scroll:GetHeight() return 300 end
+    ns.ShowCheck()
+    local bar
+    for _, w in ipairs(all) do
+        if w._kind == "Slider" and w._points[1] and w._points[1].rel == frame.scroll then
+            bar = w
+        end
+    end
+    Check(frame.edit._h > 300 and bar and bar._shown and select(2, bar:GetMinMaxValues()) == frame.edit._h - 300,
+        "a report taller than the check box does not scroll to its end")
+    frame.close._scripts.OnClick(frame.close)
+    Check(not frame:IsShown(), "the check box's X does not close it")
+
+    local said = {}
+    print = function(line) said[#said + 1] = tostring(line) end
+    InCombatLockdown = function() return true end
+    SlashCmdList.TIBOROLEBIND("check")
+    Check(not frame:IsShown() and said[1] == L["TiboRoleBind: run the check out of combat."], "/trb check ran in a fight")
+    InCombatLockdown = function() return false end
+    said = {}
+    SlashCmdList.TIBOROLEBIND("debug")
+    Check(said[1] and said[1]:find("enabled=", 1, true), "/trb debug does not print the state")
+    print = savedPrint
+end
+
+-- /trb with a word it does not know lists every command under a heading,
+-- each line "/trb <command> - <help>" with the help in the player's
+-- language, as /tibo lists its own.
+do
+    local said, savedPrint = {}, print
+    print = function(line) said[#said + 1] = tostring(line) end
+    SlashCmdList.TIBOROLEBIND("help")
+    print = savedPrint
+    Check(said[1] == ns.L["|cff66ccffTiboRoleBind|r commands:"], "the command list has no heading")
+    local translated, listed = {}, {}
+    for _, text in pairs(ns.LOCALES[LOCALE] or {}) do
+        translated[text] = true
+    end
+    for index = 2, #said do
+        local typed, help = said[index]:match("^  /trb ?(.-) %- (.+)$")
+        listed[#listed + 1] = typed
+        Check(help and (LOCALE == "enUS" or translated[help]), "a command without its help in this language: " .. said[index])
+    end
+    local commands = { "", "list", "welcome", "apply", "on", "off", "set", "mouse", "setup", "hud", "hud swap",
+        "minimap", "check", "debug", "record" }
+    Check(#listed == #commands, "the command list has " .. #listed .. " commands")
+    for _, command in ipairs(commands) do
+        local found = false
+        for _, typed in ipairs(listed) do
+            found = found or typed == command or typed:find("^" .. command .. " <") ~= nil
+        end
+        Check(found, "the command list leaves out /trb " .. command)
+    end
+end
+
+-- The page in the game's options is the kit's (Kit.OptionsPage): its text,
+-- and a button that opens the window and leaves it open. Nothing is made
+-- from the game's button template.
+do
+    local page
+    for _, w in ipairs(all) do
+        if w._frame and rawget(w, "name") == "TiboRoleBind" and rawget(w, "button") then
+            page = w
+        end
+    end
+    Check(page and page.text._text == ns.L["TiboRoleBind has its own window. Type /trb or use the button below."]
+        and page.button.text._text == ns.L["Open settings"], "no options page with its text and button")
+    if page then
+        TiboRoleBindFrame:Hide()
+        page.button._scripts.OnClick(page.button)
+        Check(TiboRoleBindFrame:IsShown(), "the options page's button does not open the window")
+        page.button._scripts.OnClick(page.button)
+        Check(TiboRoleBindFrame:IsShown(), "the options page's button closed the open window")
+    end
+    for _, w in ipairs(all) do
+        Check(w._template ~= "UIPanelButtonTemplate", "a widget is made from the game's button template")
+    end
+end
+
+-- Every tab says what it is for in the status bar. The header's "Off" is
+-- grey, as the same setting's in the General tab; a missing Hekili is said
+-- in the colour of what is missing.
+do
+    local UI = ns.UI
+    for _, button in ipairs(UI.tabButtons) do
+        button._scripts.OnClick(button, "LeftButton")
+        Check(UI.hintText._text ~= "" and UI.statusDot._shown, "the " .. button.tabId .. " tab's status bar is empty")
+    end
+    local saved = TiboRoleBindCharDB.enabled
+    TiboRoleBindCharDB.enabled = false
+    UI.Refresh()
+    local off, missing
+    for _, w in ipairs(all) do
+        if w._kind == "FontString" and w._parent == TiboRoleBindFrame and w._text == ns.L["Off"] then
+            off = w
+        end
+        missing = missing or (w._kind == "FontString" and w._text == UI.Hex(UI.C_EMPTY) .. ns.L["Not installed"] .. "|r")
+    end
+    Check(off and off._tc and off._tc[1] == UI.C_MUTED[1] and off._tc[2] == UI.C_MUTED[2], "the header's Off is not grey")
+    Check(ns.HelperState() ~= "missing" or missing, "a missing Hekili is not said in red")
+    TiboRoleBindCharDB.enabled = saved
+    UI.Refresh()
+end
+
+-- The General tab ends with the kit's look card (every Tibo window's size
+-- and theme), redrawn with the window.
+do
+    local general, title, size = ns.UI.pages.General, nil, nil
+    local function Inside(w)
+        while w do
+            if w == general then
+                return true
+            end
+            w = w._parent
+        end
+    end
+    local percent = tostring(math.floor(TiboKit.WindowScale() * 100 + 0.5))
+    for _, w in ipairs(all) do
+        if w._kind == "FontString" and w._text == kitNs.L["Look"] and Inside(w) then
+            title = w
+        elseif w._kind == "EditBox" and w._text == percent and Inside(w) then
+            size = w
+        end
+    end
+    Check(title and size, "the General tab has no look card showing the window size")
+    -- A size set elsewhere (/tibo scale) shows when the tab is opened again.
+    local before = TiboKit.WindowScale() * 100
+    if size and TiboKit.SetWindowScale(120) then
+        for _, button in ipairs(ns.UI.tabButtons) do
+            if button.tabId == "General" then
+                button._scripts.OnClick(button, "LeftButton")
+            end
+        end
+        Check(size._text == "120", "the look card shows " .. tostring(size._text) .. " after /tibo scale 120")
+        TiboKit.SetWindowScale(before)
     end
 end
 
