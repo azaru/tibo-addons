@@ -2,13 +2,19 @@
 -- built-in ones, with the player's own edits (Edits.lua) put back on top.
 -- It runs after Hekili restores its defaults (login, profile change) and on
 -- entering the world; a priority is rebuilt only when its built-in's version
--- or the recipes' revision differs from the one it was last built on.
+-- or the recipes' revision differs from the one it was last built on. A
+-- priority already under a recipe's name that it has no baseline of is kept
+-- under another name before the first build replaces it.
 -- What it remembers, per Hekili profile and priority (TiboHekiliPacksDB):
 --   version, revision  what the priority was last built on
 --   baseline           the lists as generated then, before the player's edits
 --   actions            the built-in's actions then, to say what a new version adds or drops
 --   pending            edits that could not go back by themselves (Edits.Apply)
---   report             what the last rebuild did, until the player has seen it
+--   report             what the last rebuild did, until the player has seen it:
+--     from, to           the built-in's version before (nil: first build) and now
+--     added, dropped     the actions the built-in gained and lost, sorted
+--     kept               how many of the player's edits went back by themselves
+--     copy               the name the priority found under this one's was kept as (nil: none)
 --   error              why the last rebuild failed
 -- License: GPL-3.0-or-later.
 local addonName, ns = ...
@@ -77,6 +83,32 @@ local function Missing(before, now)
     return names
 end
 
+-- Keeps `old`, the priority under `name` with no baseline here (an earlier
+-- tool's, an import, a copied Hekili profile), in `packs` under another name:
+-- "<name> (before TiboHekiliPacks)", then " 2", " 3"... while that is taken.
+-- Returns that name. The copy is made as Hekili's Copy Priority button makes
+-- one (read in its installed code: Options/Options.lua copyPack, and
+-- ns.CopyPack and ns.PackID in Engine/Schema/Spec/Packs.lua): a deep copy,
+-- not built-in, based on `name`, author and date kept, and no id, which
+-- ns.PackID fills with a new one on first use. Hekili's button also copies the
+-- priority's setting values to that id, through its private ns.PackID: here
+-- they stay with `name`, and the copy starts on the defaults.
+-- Not tested in game.
+local function Keep(packs, name, old)
+    local base = name .. " (before " .. addonName .. ")"
+    local copyName, number = base, 1
+    -- rawget: a plain read of a missing name makes a priority there (the
+    -- profile's packs default to Hekili's template, `['**']`, Options.lua).
+    while rawget(packs, copyName) ~= nil do
+        number = number + 1
+        copyName = base .. " " .. number
+    end
+    local copy = Copy(old)
+    copy.builtIn, copy.id, copy.basedOn = false, nil, name
+    packs[copyName] = copy
+    return copyName
+end
+
 -- The recipes of `class` whose built-in is in `profile`, bound to one of
 -- the specs in `specs`. The profile is shared by every character: a built-in
 -- of the same name may be another class's, or one this session has not decoded.
@@ -107,6 +139,8 @@ function ns.Sync(profile, store, class, specs)
         if not (old and memory and memory.version == source.version and memory.revision == ns.REVISION) then
             local ok, pack = pcall(Build, recipe, source)
             if ok then
+                -- Without a baseline its edits cannot be told: the whole priority is kept instead.
+                local copy = old and not (memory and memory.baseline) and Keep(profile.packs, name, old) or nil
                 -- The player's edits since the last build, and those still waiting from an earlier one.
                 local edits = old and memory and memory.baseline and Edits.Diff(memory.baseline, old.lists) or {}
                 for _, item in ipairs(memory and memory.pending or {}) do
@@ -124,7 +158,7 @@ function ns.Sync(profile, store, class, specs)
                         from = memory and memory.version, to = source.version,
                         added = memory and memory.actions and Missing(memory.actions, actions) or {},
                         dropped = memory and memory.actions and Missing(actions, memory.actions) or {},
-                        kept = #edits - #pending,
+                        kept = #edits - #pending, copy = copy,
                     },
                 }
                 rebuilt, news = rebuilt + 1, true

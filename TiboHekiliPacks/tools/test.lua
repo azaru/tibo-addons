@@ -369,6 +369,81 @@ for _, case in ipairs({
     Check(#again == 0 and not news, class .. ": the same failure is not news twice")
 end
 
+-- A priority already under a recipe's name with no baseline here (an earlier tool's, an import, a copied Hekili
+-- profile): its edits cannot be told, so it is kept under another name before the build replaces it.
+do
+    local SOURCE, NAME = "Protection (wowsims.com)", "Warrior Protection (contextual)"
+    local KEPT = NAME .. " (before TiboHekiliPacks)"
+    -- The warrior's built-ins with an earlier priority under NAME, the built-in with a line changed, and the names
+    -- of `taken` already held. Returns the packs, the specs and the earlier priority as it was.
+    local function Earlier(taken)
+        local packs, specs = BuiltIns("Warrior")
+        local earlier = ns.Copy(packs[SOURCE])
+        earlier.builtIn, earlier.id, earlier.basedOn = false, "custom-earlier", SOURCE
+        earlier.author, earlier.date = "An earlier tool", 20250101.12
+        earlier.lists.default[1].criteria = "earlier.edit"
+        packs[NAME] = earlier
+        for _, name in ipairs(taken or {}) do
+            packs[name] = { lists = {}, author = name }
+        end
+        return packs, specs, ns.Copy(earlier)
+    end
+    -- How many kept copies `packs` holds.
+    local function Copies(packs)
+        local count = 0
+        for name in pairs(packs) do
+            if name:find(" (before TiboHekiliPacks)", 1, true) then count = count + 1 end
+        end
+        return count
+    end
+
+    local packs, specs, was = Earlier()
+    local rebuilt, news, store = Sync(packs, "WARRIOR", specs)
+    local copy, pack, report = packs[KEPT] or {}, packs[NAME], store[NAME].report
+    Check(news and #rebuilt == 1 and rebuilt[1] == NAME, "earlier priority: the recipe's priority is built")
+    Check(Same(pack.lists, store[NAME].baseline) and not Same(pack.lists, was.lists),
+        "earlier priority: the built one is in its place, as generated")
+    Check(pack.id == "custom-earlier", "earlier priority: the built one keeps its id, so its setting values")
+    Check(Same(copy.lists, was.lists) and copy.profile == was.profile,
+        "earlier priority: kept as " .. KEPT .. ", with its lists")
+    Check(copy.builtIn == false and copy.id == nil and copy.basedOn == NAME and copy.spec == was.spec
+        and copy.author == was.author and copy.date == was.date,
+        "earlier priority: the copy is made as Hekili's Copy Priority makes one")
+    Check(report.copy == KEPT and report.from == nil and report.kept == 0, "earlier priority: the report names the copy")
+
+    -- Remembered now: neither the next login nor a new built-in version makes another copy.
+    Check(#Sync(packs, "WARRIOR", specs, store) == 0, "earlier priority: the second run rebuilds nothing")
+    local copies = Copies(packs)
+    packs[SOURCE].version = packs[SOURCE].version + 1
+    rebuilt = Sync(packs, "WARRIOR", specs, store)
+    Check(#rebuilt == 1 and Copies(packs) == copies and store[NAME].report.copy == nil,
+        "earlier priority: a rebuild with a baseline makes no copy")
+
+    -- The copy's name taken, and the next: the first number free.
+    packs, specs, was = Earlier({ KEPT, KEPT .. " 2" })
+    rebuilt, news, store = Sync(packs, "WARRIOR", specs)
+    Check(Same((packs[KEPT .. " 3"] or {}).lists, was.lists) and store[NAME].report.copy == KEPT .. " 3"
+        and Copies(packs) == 3, "earlier priority, name taken: kept as " .. KEPT .. " 3")
+    Check(packs[KEPT].author == KEPT and packs[KEPT .. " 2"].author == KEPT .. " 2",
+        "earlier priority, name taken: the priorities under those names are untouched")
+
+    -- A build that failed leaves a memory without a baseline: the next build still keeps the earlier priority.
+    packs, specs, was = Earlier()
+    local default, index = packs[SOURCE].lists.default, nil
+    for at, entry in ipairs(default) do
+        if entry.action == "sunder_armor" then index = at end
+    end
+    local line = table.remove(default, index)
+    rebuilt, news, store = Sync(packs, "WARRIOR", specs)
+    Check(#rebuilt == 0 and store[NAME].error and Same(packs[NAME], was) and Copies(packs) == 0,
+        "earlier priority, build failed: left as it was, no copy")
+    table.insert(default, index, line)
+    packs[SOURCE].version = packs[SOURCE].version + 1
+    rebuilt, news, store = Sync(packs, "WARRIOR", specs, store)
+    Check(#rebuilt == 1 and Same((packs[KEPT] or {}).lists, was.lists) and store[NAME].report.copy == KEPT,
+        "earlier priority, after a failed build: kept by the next one")
+end
+
 -- The part that runs in game: the hook on Hekili's RestoreDefaults reloads Hekili and opens the window once,
 -- and only after a rebuild.
 do

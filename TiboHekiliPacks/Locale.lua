@@ -13,6 +13,7 @@ if locale == "esES" or locale == "esMX" then
     L["Not rebuilt on %s: %s. The previous one stays."] = "No se reconstruyó sobre %s: %s. Se queda la anterior."
     L["Rebuilt on %s, version %s."] = "Reconstruida sobre %s, versión %s."
     L["Rebuilt on %s, version %s (was %s)."] = "Reconstruida sobre %s, versión %s (antes %s)."
+    L["The earlier %s is kept as %s: delete it in Hekili's options once you have compared them."] = "La prioridad anterior %s se conserva como %s: bórrala en las opciones de Hekili cuando las hayas comparado."
     L["Hekili added: %s"] = "Hekili ha añadido: %s"
     L["Hekili dropped: %s"] = "Hekili ha quitado: %s"
     L["Your edits put back: %d"] = "Ediciones tuyas reaplicadas: %d"

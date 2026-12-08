@@ -170,6 +170,10 @@ Refresh = function()
             else
                 Write(card, L["Rebuilt on %s, version %s."]:format(item.source, tostring(report.to)), Kit.C_TEXT)
             end
+            if report.copy then
+                Write(card, L["The earlier %s is kept as %s: delete it in Hekili's options once you have compared them."]
+                    :format(name, report.copy), Kit.C_DIFF)
+            end
             if #report.added > 0 then
                 Write(card, L["Hekili added: %s"]:format(table.concat(report.added, ", ")), Kit.C_DIFF)
             end
