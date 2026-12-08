@@ -290,7 +290,11 @@ Compare("Foxtrot after a second login")
 -- /tibo alone, and an unknown command, list the commands.
 count = #printed
 SlashCmdList.TIBO("")
-Check(printed[count + 2] and printed[count + 2]:find("/tibo rested [0-5]", 1, true) ~= nil, "/tibo lists rested")
+local listed = false
+for index = count + 1, #printed do
+    listed = listed or printed[index]:find("/tibo rested [0-5]", 1, true) ~= nil
+end
+Check(listed, "/tibo lists rested")
 count = #printed
 SlashCmdList.TIBO("nope")
 Check(printed[count + 1] == "TiboKit: no command \"nope\"", "an unknown command is named")

@@ -6,6 +6,7 @@ First version: the look and the widgets the Tibo addons share, taken out of Tibo
 
 - `/tibo rested`: every character's rested XP on this realm and faction, and when it is full; a number from 0 to 5 sets your Well Rested rank. What TiboCraftProfit had recorded is carried over.
 - `/tibo` lists the commands the Tibo addons add to it.
+- `/tibo check` records what this game client's widgets and windows answer, for the addons' own tests; `/reload` afterwards saves it.
 - One minimap button for every Tibo addon, in the game's own round look.
 - Auction prices, item scores and profession routes are read from Auctionator, Forever Leveling BiS and SkillUp Forever in one place for every Tibo addon.
 - A drop-down list opens at the size of the window it belongs to.

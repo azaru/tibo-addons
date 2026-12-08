@@ -6,7 +6,7 @@ local Kit = TiboKit
 local Text = Kit.Text
 
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; `scale` and
--- `windows` are Window.lua's):
+-- `windows` are Window.lua's, `check` Check.lua's):
 --   characters["realm-faction"][name] = { class = "MAGE", rested = ... }
 --   wellRested = the Well Rested rank, 1 to 5 (nil: none)
 --   importedTiboCraftProfit = true once the import below has run

@@ -4,7 +4,7 @@
 -- status bar along its bottom; and /tibo scale, how big every window is.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
--- Rested.lua's):
+-- Rested.lua's and Check.lua's):
 --   scale = how big every Tibo window is drawn, in percent, 70 to 150
 --     (nil: 100)
 --   windows[name] = { point, relativePoint, x, y }: where the player left

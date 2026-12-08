@@ -26,7 +26,8 @@ any `.toc`:
 - **Windows** (`Window.lua`): `Kit.Shell` builds every Tibo window, and the kit alone decides its scale and its
   place: fitted to the screen, kept on it, reopened where the player left it. See [style-ui.md](style-ui.md).
 - **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Rested.lua` adds
-  `rested`, `Window.lua` adds `scale`, TiboHekiliPacks adds `hekili`.
+  `rested`, `Window.lua` adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
+  [checking.md](checking.md)), TiboHekiliPacks adds `hekili`.
 - **Data adapters** (`Data/`): what the Tibo addons read from other addons, each kind behind one interface, a
   *surface*: `TiboKit.Data.Prices`, `.Scores`, `.Crafting`. A surface reads from the first of its *providers*
   (`Data/Providers/*.lua`) whose addon is loaded. `Data/Registry.lua` holds the providers and their state in one
@@ -55,7 +56,7 @@ dependency).
 
 | Addon | Account | Character |
 |---|---|---|
-| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places) | |
+| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places; the last `/tibo check`) | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` |

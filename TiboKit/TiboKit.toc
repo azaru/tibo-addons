@@ -14,6 +14,7 @@ Minimap.lua
 Rested.lua
 Inputs.lua
 List.lua
+Check.lua
 Data/Registry.lua
 Data/Prices.lua
 Data/Scores.lua

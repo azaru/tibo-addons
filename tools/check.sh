@@ -1,21 +1,24 @@
 #!/bin/bash
 # Runs every offline check of docs/checking.md, each from the folder it needs, and says what passed:
 # a syntax pass over each addon's Lua, the tests, the smoke runs, the golden runs (exit status and output both),
-# the reports (by exit status only) and wow-fight-review's check.js.
+# the reports (by exit status only), the mock's widget methods against what /tibo check recorded in game, and
+# wow-fight-review's check.js.
 #
 # Usage, from anywhere:
 #   tools/check.sh                        every folder
 #   tools/check.sh TiboKit TiboGearRoute  only those folders' checks
 #
 # One line per check: ok, FAIL (with the command, its folder and the end of its output) or skip (with the reason:
-# what this machine lacks). Exits 0 when nothing failed; skips do not fail a run. After the summary: the widget
-# methods the game mock answers without evidence that this client has them (TiboRoleBind/tools/preview.lua), each
-# with the checks that read them, to confirm in game; they do not change the exit status.
+# what this machine lacks; a check that exits 77 is a skip, its last line the reason). Exits 0 when nothing failed;
+# skips do not fail a run. After the summary: the widget methods the game mock answers without evidence that this
+# client has them (TiboRoleBind/tools/preview.lua), each with the checks that read them, to confirm in game; they do
+# not change the exit status.
 #
 # Needs bash and luajit. The Hekili checks need the game's AddOns folder with Hekili in it: $WOW_ADDONS, else
 # /Applications/World of Warcraft/_forever_/Interface/AddOns. check.js needs node and the combat logs it reads, in
-# the Logs folder of the same game (two folders above the AddOns folder). Its own output goes to a folder under
-# the repository's tmp/, removed at the end.
+# the Logs folder of the same game (two folders above the AddOns folder). TiboKit's methods_check needs what
+# /tibo check recorded: the newest WTF/Account/*/SavedVariables/TiboKit.lua of the same game that holds it. Its own
+# output goes to a folder under the repository's tmp/, removed at the end.
 
 FOLDERS="TiboKit TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks wow-fight-review"
 ADDON_FOLDERS="TiboKit TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks"
@@ -28,6 +31,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd) || exit 2
 ADDONS=${WOW_ADDONS:-"/Applications/World of Warcraft/_forever_/Interface/AddOns"}
 ADDONS=${ADDONS%/}
 LOGS="$(dirname "$(dirname "$ADDONS")")/Logs"
+WTF="$(dirname "$(dirname "$ADDONS")")/WTF"
 
 # The folders asked for.
 if [ $# -eq 0 ]; then
@@ -72,15 +76,18 @@ skip() {
 # check <folder> <name> <command as shown> <command...>: runs the command from the folder, all its output to a file;
 # its exit status decides. The game mock writes the unverified widget methods the run read to $TMP/<n>.methods.
 check() {
-    local dir=$1 name=$2 shown=$3 log
+    local dir=$1 name=$2 shown=$3 log status
     shift 3
     n=$((n + 1))
     log="$TMP/$n.log"
     checks[n]="$dir $name"
     (cd "$ROOT/$dir" && TIBO_UNVERIFIED_METHODS="$TMP/$n.methods" "$@") > "$log" 2>&1
-    if [ $? -eq 0 ]; then
+    status=$?
+    if [ $status -eq 0 ]; then
         line ok "$dir" "$name"
         passed=$((passed + 1))
+    elif [ $status -eq 77 ]; then
+        skip "$dir" "$name" "$(tail -n 1 "$log")"
     else
         line FAIL "$dir" "$name"
         echo "      in $dir: $shown"
@@ -99,6 +106,28 @@ missing() {
             return 0
         fi
     done
+    return 1
+}
+
+# kit_dump: prints the newest TiboKit saved variables under $WTF/Account/ that hold a /tibo check; else prints why
+# there is none and fails.
+kit_dump() {
+    local file newest= any=
+    for file in "$WTF"/Account/*/SavedVariables/TiboKit.lua; do
+        [ -f "$file" ] || continue
+        any=1
+        if grep -q '^\["check"\] = {' "$file" && { [ -z "$newest" ] || [ "$file" -nt "$newest" ]; }; then
+            newest=$file
+        fi
+    done
+    if [ -n "$newest" ]; then
+        echo "$newest"
+        return 0
+    elif [ -n "$any" ]; then
+        echo "no /tibo check in TiboKit's saved variables: run /tibo check in game, then /reload"
+    else
+        echo "no WTF/Account/*/SavedVariables/TiboKit.lua: run /tibo check in game, then /reload"
+    fi
     return 1
 }
 
@@ -160,6 +189,14 @@ if wanted TiboKit; then
     check TiboKit syntax "luajit -bl on every .lua" syntax
     check TiboKit rested_test "luajit tools/rested_test.lua" luajit tools/rested_test.lua
     check TiboKit shell_test "luajit tools/shell_test.lua" luajit tools/shell_test.lua
+    check TiboKit check_test "luajit tools/check_test.lua" luajit tools/check_test.lua
+    if dump=$(kit_dump); then
+        account=${dump%/SavedVariables/TiboKit.lua}
+        check TiboKit "methods_check (${account##*/})" "luajit tools/methods_check.lua \"$dump\"" \
+            luajit tools/methods_check.lua "$dump"
+    else
+        skip TiboKit methods_check "$dump"
+    fi
 fi
 
 if wanted TiboCraftProfit; then
