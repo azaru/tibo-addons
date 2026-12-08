@@ -48,4 +48,5 @@ luajit tools/test.lua
 
 Runs `tools/test_cases.lua` for every class in every language; add a case there for a behaviour change.
 `tools/preview.lua` is also the game mock of every other addon's tools: after changing it, run their checks too.
-`tools/build.sh` writes the release zip to `dist/` (ignored) from the files the `.toc` lists.
+The release zip is built from the repository root: `tools/package.sh TiboRoleBind` writes it to the root's `dist/`
+(ignored) from the files the `.toc` lists, with `Bindings.xml`.

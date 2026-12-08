@@ -102,7 +102,7 @@ Run `/console scriptErrors 1`, reproduce the problem, and include the report of 
 
 ## Building
 
-`tools/build.sh` writes `dist/TiboRoleBind-<version>.zip` with the files the `.toc` lists; `tools/build.sh install <AddOns folder>` also copies the addon into the game. `luajit tools/test.lua` runs the offline tests (every class in every language); they also run on GitHub for each push. `luajit tools/hekili_keys.lua <AddOns folder>` needs Hekili Forever installed and lists the spells its priorities ask for that no key casts in the state they ask for it. Tagged releases are packaged by the BigWigs packager (`.pkgmeta`, `.github/workflows/release.yml`).
+From the repository root, `tools/package.sh TiboRoleBind` writes `dist/TiboRoleBind-<version>.zip` with the files the `.toc` lists; `tools/package.sh install <AddOns folder> TiboRoleBind` copies the addon and TiboKit into the game. `luajit tools/test.lua` runs the offline tests (every class in every language); they also run on GitHub for each push. `luajit tools/hekili_keys.lua <AddOns folder>` needs Hekili Forever installed and lists the spells its priorities ask for that no key casts in the state they ask for it. Tagged releases are packaged by the BigWigs packager (`.pkgmeta`, `.github/workflows/release.yml`).
 
 ## License
 

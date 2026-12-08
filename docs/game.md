@@ -3,7 +3,7 @@
 - Client: WoW Forever, `/Applications/World of Warcraft/_forever_/`. Addons declare `## Interface: 16001`.
 - AddOns folder: `/Applications/World of Warcraft/_forever_/Interface/AddOns`. The five Tibo addons there are
   **symlinks to this repository's folders**, so an edit here is what the game loads after `/reload`. Nothing has to be copied or built to try a change;
-  `TiboRoleBind/tools/build.sh install` is for other machines.
+  `tools/package.sh install <AddOns folder>` is for other machines, and refuses this one's symlinks.
 - The other addons the Tibo ones read (Hekili, Auctionator, QuestieDB, ...) are installed in that same folder.
   Their code can be read there to check an API; it is not ours to change.
 - Saved variables: `_forever_/WTF/Account/<account>/SavedVariables/<Addon>.lua` for the account, and

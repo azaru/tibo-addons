@@ -114,4 +114,6 @@ Neither shows how anything looks: anything in the UI needs an in-game check, so 
 (github.com/ExcEssIv3/profit): on a `v*` tag the workflow packaged it with the BigWigs packager and uploaded it to
 CurseForge and GitHub Releases (`beta` or `alpha` in the tag set the release type; `@project-version@` in the .toc
 came from the tag). In this repository the workflow sits in a subfolder, where GitHub doesn't run it, and there is
-no remote: a release from here needs that set up again first.
+no remote: a release from here needs that set up again first. `tools/package.sh TiboCraftProfit`, from the
+repository root, builds the zip: it writes the newest version in `Changelog.lua` (`ns.Changelog`'s first entry) in
+place of `@project-version@` in the packaged `.toc` only, so the release's version is the top entry of the changelog.
