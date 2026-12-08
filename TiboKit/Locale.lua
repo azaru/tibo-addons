@@ -32,6 +32,9 @@ if locale == "esES" or locale == "esMX" then
     L["classic"] = "clásico"
     L["; a window opened before changes after /reload"] = "; una ventana abierta antes cambia tras /reload"
 
+    -- Minimap.lua: the last line of a minimap button's tip
+    L["Drag: move"] = "Arrastrar: mover"
+
     -- Rested.lua: the rested XP window and /tibo rested
     L["With Well Rested rank %d (set with /tibo rested <0-5>)"] = "Con el rango %d de Well Rested (se fija con /tibo rested <0-5>)"
     L["no data yet: log in on it once"] = "aún sin datos: conéctate con él una vez"

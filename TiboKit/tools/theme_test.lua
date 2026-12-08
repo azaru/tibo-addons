@@ -4,7 +4,11 @@
 -- once the game has read it, and the saved one is put on at the first
 -- ADDON_LOADED; every widget of the kit is built and drawn in the classic
 -- theme, of the game's art by path alone, and keeps what it was built of
--- when the theme changes; /tibo theme. Loads the kit against TiboRoleBind's
+-- when the theme changes; /tibo theme. The pieces every window shares, in
+-- both themes: the header's title and tabs (Kit.PlaceTabs), the status
+-- bar's two lines and dot, a settings label kept clear of its controls,
+-- the text window (Kit.TextWindow), the minimap button's tip and the page in
+-- the game's options (Kit.OptionsPage). Loads the kit against TiboRoleBind's
 -- game mock (the top of TiboRoleBind/tools/preview.lua, up to where it loads
 -- the addons). Shows nothing of the look: that needs the game.
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -158,6 +162,155 @@ Check(Kit.Theme() == "classic" and printed[count + 3]:find("/tibo theme dark or 
 SlashCmdList.TIBO("theme dark")
 Check(Kit.Theme() == "dark" and TiboKitDB.theme == nil, "/tibo theme dark")
 
+-- The pieces every window shares, built and drawn in a theme ------------------
+
+local ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+-- The font strings made since `from` (an index in the mock's list) whose text
+-- is `text`.
+local function TextsSince(from, text)
+    local found = {}
+    for index = from, #PREVIEW_MOCK.all do
+        local widget = PREVIEW_MOCK.all[index]
+        if widget._kind == "FontString" and widget._text == text then
+            found[#found + 1] = widget
+        end
+    end
+    return found
+end
+local function Point(region, index)
+    return region._points[index or 1] or {}
+end
+
+local function Shared(theme)
+    local is = " (" .. theme .. ")"
+
+    local window = Kit.Shell("TiboKitShared" .. theme, { width = 700, height = 400, title = "Shared", icon = ICON,
+        status = "tall" })
+
+    -- The status bar: a wrapping line at most two lines long, the dot by its
+    -- first; a one-line bar as it was.
+    local line, dot = window.statusLine, window.statusDot
+    Check(line._maxLines == 2 and line._nowrap == false, "a wrapping status line stops at two lines" .. is)
+    Check(#dot._points == 1 and Point(dot).point == "TOPLEFT" and Point(dot).rel == line
+        and Point(dot).relPoint == "TOPLEFT" and Point(dot).x == -12 and Point(dot).y == -5,
+        "its dot sits by the line's first line" .. is)
+    local plain = Kit.Shell("TiboKitSharedPlain" .. theme, { width = 400, height = 300, title = "Plain", icon = ICON,
+        status = true })
+    Check(Point(plain.statusDot).point == "BOTTOMLEFT" and Point(plain.statusDot).x == 20
+        and Point(plain.statusDot).y == 12 and plain.statusLine._maxLines == nil, "a one-line status bar as it was" .. is)
+
+    -- A settings card: each label ends 8 before the leftmost control of its
+    -- row, cut with "...", and its row still shows it whole on hover.
+    local from = #PREVIEW_MOCK.all + 1
+    local long = " with a label long enough to run under its control"
+    Kit.SettingsCard(window, 0, 0, 400, "Card", {
+        { "Switch" .. long, "help", function() return "On", true, false end, function() end },
+        { "Action" .. long, "help", function() return "Do", true end, function() end, action = true },
+        { "Toggles" .. long, "help", toggles = { { function() return "A", true end, function() end } } },
+        { "List" .. long, "help", choices = { function() return { { 1, "One" } } end, function() end,
+            function() return "One" end } },
+        { "Slider" .. long, "help", slider = { 0, 10, 1, "%d", function() return 3 end, function() end } },
+        { "Boxes" .. long, "help", boxes = { { function() return "1" end, function() end } },
+            swatches = { { "Colour", function() return 1, 1, 1 end, function() end } } },
+    }, { redraws = {}, onTip = function() end, onChanged = function() end, swatchHelp = "help" })
+    -- { label, distance from the row's right edge to the leftmost control }
+    local EDGES = { { "Action", 198 }, { "Toggles", 52 }, { "List", 198 }, { "Slider", 198 }, { "Boxes", 88 } }
+    for _, case in ipairs(EDGES) do
+        local label = TextsSince(from, case[1] .. long)[1]
+        local right = label and Point(label, 2)
+        Check(label and label._justify == "LEFT" and label._nowrap == true and right.point == "RIGHT"
+            and right.rel == label._parent and right.relPoint == "RIGHT" and right.x == -(case[2] + 8)
+            and label._parent.tipTitle == case[1] .. long,
+            "a settings label ends 8 before its row's leftmost control: " .. case[1] .. is)
+    end
+    local label = TextsSince(from, "Switch" .. long)[1]
+    local right = label and Point(label, 2)
+    Check(label and label._nowrap == true and right.point == "RIGHT" and right.rel and right.rel._kind == "FontString"
+        and right.relPoint == "LEFT" and right.x == -8, "a switch's label ends 8 before the switch's state" .. is)
+
+    -- The header: its title one line, from the left; tabs laid out after it.
+    Check(window.title._justify == "LEFT" and window.title._nowrap == true, "the title: one line, from the left" .. is)
+    local tabs = {}
+    for index, text in ipairs({ "One", "Two", "Three" }) do
+        tabs[index] = Kit.Tab(window, text, 0, Kit.HEADER, function() end)
+    end
+    tabs[2]:Hide()
+    tabs[3].on = true
+    Kit.PlaceTabs(window, tabs)
+    -- (TiboRoleBind's and TiboCraftProfit's own formula)
+    local x = 46 + 10 + window.title:GetStringWidth() + 28
+    Check(#tabs[1]._points == 1 and Point(tabs[1]).point == "TOPLEFT" and Point(tabs[1]).x == x
+        and Point(tabs[1]).y == -2 and Point(tabs[3]).x == x + tabs[1]._w + 2,
+        "Kit.PlaceTabs: the shown tabs after the title, 2 apart" .. is)
+    Check(tabs[3].text._tc[1] == Kit.C_GOLD[1] and tabs[1].text._tc[1] == Kit.C_MUTED[1],
+        "Kit.PlaceTabs paints the tabs, the open one gold" .. is)
+
+    -- A window of text to copy.
+    local text = Kit.TextWindow("TiboKitSharedText" .. theme, { title = "Text", icon = ICON })
+    Check(not text:IsShown() and text.edit._multiLine == true and (theme ~= "classic" or text.look == "dialog"),
+        "Kit.TextWindow: a kit window with a multi-line edit box" .. is)
+    text:ShowText("one\ntwo", "Copy this", "Press Ctrl+C")
+    Check(text:IsShown() and text.title._text == "Copy this" and text.help._text == "Press Ctrl+C"
+        and text.edit:GetText() == "one\ntwo", "ShowText shows the title, the help and the text" .. is)
+    text.edit:SetText("typed over")
+    text.edit._scripts.OnTextChanged(text.edit, true)
+    Check(text.edit:GetText() == "one\ntwo", "what is typed into it gives way to the text" .. is)
+    text:ShowText("three")
+    Check(text.title._text == "Copy this" and text.edit:GetText() == "three", "ShowText refreshes the text alone" .. is)
+    text.edit._scripts.OnEscapePressed(text.edit)
+    Check(not text:IsShown(), "Escape in its text closes it" .. is)
+
+    -- The minimap button's tip: the creator's title and lines, and the kit's
+    -- line for dragging; a function as before still fills it.
+    Minimap = Minimap or CreateFrame("Frame", "Minimap", UIParent)
+    local tip = {}
+    GameTooltip.AddLine = function(_, line, r, g, b) tip[#tip + 1] = { line, r, g, b } end
+    local button = Kit.MinimapButton("TiboKitSharedMinimap" .. theme, ICON, { shown = true }, function() end,
+        { "Title", "Click: open", "Right-click: settings" })
+    button._scripts.OnEnter(button)
+    local function Is(entry, line, color)
+        return entry and entry[1] == line and entry[2] == color[1] and entry[3] == color[2] and entry[4] == color[3]
+    end
+    Check(#tip == 4 and Is(tip[1], "Title", Kit.C_GOLD) and Is(tip[2], "Click: open", Kit.C_WHITE)
+        and Is(tip[3], "Right-click: settings", Kit.C_WHITE) and Is(tip[4], "Drag: move", Kit.C_MUTED),
+        "the minimap tip: a gold title, white lines, a grey line for dragging" .. is)
+    local filled
+    local old = Kit.MinimapButton("TiboKitSharedMinimapOld" .. theme, ICON, { shown = true }, nil,
+        function(tooltip) filled = tooltip end)
+    old._scripts.OnEnter(old)
+    Check(filled == GameTooltip, "a minimap tip given as a function fills the tooltip as before" .. is)
+    GameTooltip.AddLine = nil
+
+    -- A page in the game's options that opens the addon's own settings.
+    local registered, added, closed, opened = nil, nil, nil, 0
+    Settings = { RegisterCanvasLayoutCategory = function(frame, name) return { frame = frame, name = name } end,
+        RegisterAddOnCategory = function(category) registered = category end }
+    SettingsPanel = CreateFrame("Frame", nil, UIParent)
+    HideUIPanel = function(frame)
+        closed = frame
+        frame:Hide()
+    end
+    local page = Kit.OptionsPage("TiboKitTest", "Its settings open beside its own window.", "Open the settings",
+        function() opened = opened + 1 end)
+    Check(page.name == "TiboKitTest" and registered and registered.frame == page and registered.name == "TiboKitTest",
+        "an options page: in the game's options, with the Settings API" .. is)
+    Check(page.button.text._text == "Open the settings" and page.button._w >= page.button.text:GetStringWidth() + 20
+        and (theme ~= "classic" or page.button.look == "button"), "its button fits its label" .. is)
+    page.button._scripts.OnClick(page.button)
+    Check(closed == SettingsPanel and not SettingsPanel._shown and opened == 1,
+        "its button closes the game's options, then opens the addon's settings" .. is)
+    Settings, SettingsPanel, HideUIPanel = nil, nil, nil
+    InterfaceOptions_AddCategory = function(frame) added = frame end
+    local older = Kit.OptionsPage("TiboKitTest", "Text", "Open", function() end)
+    Check(added == older and older.name == "TiboKitTest", "without the Settings API: InterfaceOptions_AddCategory" .. is)
+    InterfaceOptions_AddCategory = nil
+    local ok = pcall(Kit.OptionsPage, "TiboKitTest", "Text", "Open", function() end)
+    Check(ok, "with neither, an options page is made and not listed, without an error" .. is)
+end
+
+local built, err = pcall(Shared, "dark")
+Check(built, "the shared pieces are built in dark: " .. tostring(err))
+
 -- A widget keeps what it was built of -----------------------------------------
 
 local darkButton = Kit.FlatButton(UIParent, 80, "Dark")
@@ -309,6 +462,8 @@ local stepper = Kit.Stepper(shell, 200, function() end)
 stepper:SetLine("Line", true, false)
 Kit.ColumnTitle(shell, 100, 20, function() end)
 Kit.ValueBox(shell, 52, function() return "1" end, function() end)
+built, err = pcall(Shared, "classic")
+Check(built, "the shared pieces are built in classic: " .. tostring(err))
 
 -- Every script that draws, of every frame made in classic (clicks are the
 -- callers'; the ones that draw are run above).

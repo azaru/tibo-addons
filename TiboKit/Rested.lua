@@ -151,7 +151,9 @@ end
 
 -- The window -----------------------------------------------------------------
 
-local WIDTH, HEADER, ROW, MAX_ROWS = 760, Kit.HEADER, 18, 14
+-- (960: room for the longest line, in Spanish: a 12-letter name away from an
+-- inn with 6-digit XP; a longer one is cut with "...")
+local WIDTH, HEADER, ROW, MAX_ROWS = 960, Kit.HEADER, 18, 14
 local PAD = 34 -- above and below the list, with 2px to spare so no scroll bar shows when every line fits
 local frame
 

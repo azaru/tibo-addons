@@ -8,8 +8,8 @@
 -- frame's edges, size and points are answered from the layout. The layout
 -- is worked out at each frame's effective scale, in UIParent's units.
 -- Draw.Render writes one SVG of a window (and its docked side panel) and
--- lists what looks wrong in it: text that does not fit its box or runs past
--- its frame, sibling controls and texts on top of each other, a frame out of
+-- lists what looks wrong in it: text that does not fit its box (or the lines
+-- SetMaxLines allows, then cut with "...") or runs past its frame, sibling controls and texts on top of each other, a frame out of
 -- its window, a window off the screen or not at scale 1. Text widths are
 -- estimates (tools/preview.lua's TextWidth) and the font is not the game's;
 -- a texture set by file path is a stand-in with the path in its <title>:
@@ -95,6 +95,12 @@ local function Wrap(w, text, width)
         end
     end
     return lines
+end
+
+-- How many of `count` lines `w` shows: at most its SetMaxLines (0: all).
+local function Shown(w, count)
+    local most = w._maxLines
+    return most and most > 0 and math.min(count, most) or count
 end
 
 -- The widest line of `w`'s text, unwrapped, in its own units.
@@ -196,7 +202,7 @@ local function Compute(w)
     local height = w._h
     if not FixedHeight(w) and HasText(w) and (w._kind == "FontString" or w._multiLine) then
         local box = FixedWidth(w) and (right - left) / scale or nil
-        height = (w._text or "") == "" and 0 or #Wrap(w, w._text, box) * LineStep(w)
+        height = (w._text or "") == "" and 0 or Shown(w, #Wrap(w, w._text, box)) * LineStep(w)
     end
     local bottom, top = Span(ys, (height or 0) * scale)
     if w._clamped then
@@ -289,7 +295,7 @@ end
 local function TextRegion(text)
     function text.GetStringHeight(s)
         local box = FixedWidth(s) and ((Size(s)) or s._w) or nil
-        return (s._text or "") == "" and 0 or #Wrap(s, s._text, box) * LineStep(s)
+        return (s._text or "") == "" and 0 or Shown(s, #Wrap(s, s._text, box)) * LineStep(s)
     end
     function text.GetLineHeight(s) return LineStep(s) end
     function text.GetWidth(s) return (Size(s)) or s._w or NaturalWidth(s) end
@@ -651,6 +657,14 @@ local function Layout(w, r)
                 end
             end
         end
+    end
+    local most = Shown(w, #lines)
+    if most < #lines then
+        issues[#issues + 1] = ("text cut: %q needs %d lines, has %d"):format(short, #lines, most)
+        for index = #lines, most + 1, -1 do
+            table.remove(lines, index)
+        end
+        lines[most] = Cut(w, lines[most] .. "...", box or 1e9)
     end
     local boxHeight = (r[4] - r[2]) / scale
     if FixedHeight(w) and HasText(w) and #lines * step > boxHeight + SLACK + 2 then

@@ -538,8 +538,9 @@ Kit.Segments = Segments
 --   boxes = { { read, commit, color }, ... }   typed values side by side
 --                          (Kit.ValueBox), each written in `color` if given
 -- Any row may add `swatches = { { title, get, set }, ... }`, drawn at its
--- right end. Every text is shown as given. `options`, from the window the
--- card sits in:
+-- right end. Every text is shown as given; a label ends 8 pixels before its
+-- row's controls (a switch's state text), cut with "..." when longer, and
+-- the row's tip says it whole. `options`, from the window the card sits in:
 --   onTip       gets the help of the row under the mouse (see ShowTip)
 --   onChanged   runs after a switch, button, toggle or list is used
 --   redraws     a list the card adds one function per control to: each
@@ -576,11 +577,13 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
         end)
         local label = Text(row, "GameFontHighlightSmall", C_TEXT, 11)
         label:SetPoint("LEFT", 8, 0)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
         label:SetText(def[1])
 
         -- Controls go from the right end of the row leftwards; they explain
-        -- themselves as their row does.
-        local right = 8
+        -- themselves as their row does. A switch's `state` is its text.
+        local right, state = 8, nil
         local function Tip(control)
             control.tipTitle, control.tipText, control.tipAnchor, control.onTip =
                 row.tipTitle, row.tipText, "ANCHOR_TOPLEFT", onTip
@@ -623,6 +626,7 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
                     SetState(button, on and "active" or "normal")
                 end
             end
+            right = right + total + 6
         elseif def.choices then
             local list = Dropdown(row, 190, def.choices[1], function(value)
                 def.choices[2](value)
@@ -664,7 +668,7 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
                 onChanged()
             end)
             Place(switch, 36)
-            local state = Text(row, "GameFontHighlightSmall", C_MUTED)
+            state = Text(row, "GameFontHighlightSmall", C_MUTED)
             state:SetPoint("RIGHT", switch, "LEFT", -8, 0)
             redraw[#redraw + 1] = function()
                 local text, on, locked = def[3]()
@@ -673,6 +677,11 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
                 local color = (on and not locked) and C_GOLD or C_MUTED
                 state:SetTextColor(color[1], color[2], color[3])
             end
+        end
+        if state then
+            label:SetPoint("RIGHT", state, "LEFT", -8, 0)
+        else
+            label:SetPoint("RIGHT", row, "RIGHT", -(right + 2), 0) -- (`right` is 6 past the leftmost control)
         end
     end
     return 42 + #rows * ROW_H + 6 -- the height of the card

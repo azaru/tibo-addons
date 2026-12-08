@@ -104,7 +104,9 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 
 | For | Use |
 |---|---|
-| A window | `Kit.Shell(name, options)`: the window with its header, close button and status bar. `Kit.Tab` for header tabs. `Kit.Window`, `Kit.Header`, `Kit.CloseButton` and `Kit.StatusBar` are its parts, for a frame that needs only some |
+| A window | `Kit.Shell(name, options)`: the window with its header, close button and status bar. `Kit.Tab` for header tabs, put in a row after the title by `Kit.PlaceTabs(frame, tabs)` (again after the title or a tab's label changes). `Kit.Window`, `Kit.Header`, `Kit.CloseButton` and `Kit.StatusBar` are its parts, for a frame that needs only some |
+| Text to read or copy | `Kit.TextWindow(name, options)`, then `window:ShowText(text, title, help)`: a scrolling, selected box that puts the text back when typed into |
+| A page in the game's options | `Kit.OptionsPage(name, text, buttonText, open)`: a line of text and a button that closes the options and calls `open` |
 | Settings beside a window | `Kit.SidePanel`: a panel docked at the window's right (its left with no room; with room on neither side the window moves over for it), filled with settings cards |
 | A group of things in a window | `Kit.Card(parent, width, height, title)` |
 | A card of settings | `Kit.SettingsCard`: rows of switches, buttons, lists, sliders, typed values and colour swatches |
@@ -117,7 +119,7 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 | A long list | `Kit.ListRow`, `Kit.ColumnTitle` and `Kit.ListScrollBar`: only the rows in view exist |
 | A scrolling column | `Kit.Scroll` |
 | Help for the control under the mouse | `tipTitle` and `tipText` on the control; `Kit.HelpCard` to repeat it in a panel |
-| A minimap button | `Kit.MinimapButton` |
+| A minimap button | `Kit.MinimapButton`; its tip a list, `{ "TiboX", "Click: ...", "Right-click: ..." }`, drawn as every Tibo button's: gold name, white lines, then the kit's muted "Drag: move" |
 
 A widget two addons need goes into the kit, in the file it fits or a new one listed in `TiboKit.toc`. One only an
 addon needs stays in that addon's own wiring file (`TiboGearRoute/Widgets.lua`, `TiboRoleBind/UI/Common.lua`,
@@ -143,6 +145,10 @@ addon needs stays in that addon's own wiring file (`TiboGearRoute/Widgets.lua`, 
 - **The kit owns four scripts of a window**: `OnShow`, `OnSizeChanged`, `OnDragStart` and `OnDragStop`. Add to
   them with `HookScript`; `SetScript` on one of them takes the fitting or the remembered place away. `OnHide` is
   the addon's.
+- **Text stays in its place, cut with "..." when longer.** The title of a `Kit.Shell` or `Kit.SidePanel` is one
+  line ending 8 before the close X; a window with its own header controls left of the X names the leftmost with
+  `Kit.TitleBefore(frame.title, control)`, and so does a frame built from `Kit.Header` and `Kit.CloseButton`. A settings row's label ends 8 before the row's controls, and its tooltip
+  says it whole. A wrapping status line (`status = "tall"`) shows two lines at most, its dot by the first.
 - **Nothing that the game protects changes in combat**: a window may open, a keybind may not change.
 
 ## Measures in use

@@ -1,8 +1,10 @@
 -- TiboKit window parts: the window frame, which fits the screen and opens
 -- where the player left it; the whole shell of a Tibo window (Kit.Shell);
--- its header, close button, header tabs, the panel docked beside it and the
--- status bar along its bottom; /tibo scale, how big every window is, and
--- /tibo theme, how every window is drawn (Theme.lua).
+-- its header, its title kept clear of the header's controls
+-- (Kit.TitleBefore), close button, header tabs and their places
+-- (Kit.PlaceTabs), the panel docked beside it and the status bar along its
+-- bottom; a window of text to copy (Kit.TextWindow); /tibo scale, how big
+-- every window is, and /tibo theme, how every window is drawn (Theme.lua).
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
 -- Theme.lua's, Rested.lua's and Check.lua's):
@@ -382,10 +384,14 @@ function Kit.Window(name, width, height, place)
     return frame
 end
 
+-- Where a header's title starts, from the window's left edge: past the
+-- icon's frame (18 in, 28 wide) and 10 more.
+local TITLE_X = 18 + 28 + 10
+
 -- The header of a window, `height` pixels tall: a bar a little lighter at
--- the top, a gold line on it, `icon` in a thin gold frame and a gold title.
--- On a classic window (`look`), a plain bar under the game's border, ruled
--- off with the game's divider. Returns the title.
+-- the top, a gold line on it, `icon` in a thin gold frame and a gold title,
+-- one line long. On a classic window (`look`), a plain bar under the game's
+-- border, ruled off with the game's divider. Returns the title.
 function Kit.Header(frame, text, icon, height)
     if not frame.look then
         Shadow(frame, 6)
@@ -425,8 +431,57 @@ function Kit.Header(frame, text, icon, height)
 
     local title = Text(frame, "GameFontNormalLarge", C_GOLD, 17)
     title:SetPoint("LEFT", rim, "RIGHT", 10, 0)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
     title:SetText(text)
+    title.window = frame
     return title
+end
+
+-- Cuts header title `title` with "..." where it would come closer than 8
+-- pixels to the control it stops before (title.before); a title that fits
+-- keeps its own width, so what an addon anchors to its right end, or places
+-- after its width, stays where it was. Left alone while the window has no
+-- place yet: it is fitted again as the window shows. Not tested in game:
+-- GetLeft answering before the window first shows, and SetWidth(0) giving a
+-- font string its text's width again.
+local function FitTitle(title)
+    local left, stop = title.window:GetLeft(), title.before:GetLeft()
+    if not (left and stop) then
+        return
+    end
+    if title.cut then
+        title:SetWidth(0)
+        title.cut = nil
+    end
+    local room = stop - 8 - (left + TITLE_X)
+    if (title:GetStringWidth() or 0) > room then
+        title:SetWidth(math.max(1, room))
+        title.cut = true
+    end
+end
+
+-- Ends `title`, a header's title (Kit.Header's), 8 pixels before `control`:
+-- the leftmost of the controls the header places from its right, centred
+-- on the header as the close button is. Kit.Shell and Kit.SidePanel end it
+-- before their close button; an addon that puts more controls there calls
+-- this again with the leftmost of them. A longer title is cut with "...",
+-- now and whenever it is set again (title:SetText), as the window shows or
+-- changes size.
+function Kit.TitleBefore(title, control)
+    if not title.before then
+        -- Not tested in game: a font string's own SetText shadowed on it.
+        local SetText = title.SetText
+        function title:SetText(text)
+            SetText(self, text)
+            FitTitle(self)
+        end
+        local function Fit() FitTitle(title) end
+        title.window:HookScript("OnShow", Fit)
+        title.window:HookScript("OnSizeChanged", Fit)
+    end
+    title.before = control
+    FitTitle(title)
 end
 
 -- The close button in the top right corner of `frame`, red under the
@@ -458,9 +513,10 @@ function Kit.CloseButton(frame, onClose)
 end
 
 -- A panel docked beside `window`, `width` wide and as tall as it: the
--- window's surface, a header (`title`, `icon` and `height` as Kit.Header's)
--- and a close button (`panel.close`) that runs `onClose`, or hides the
--- panel without one. It starts hidden. panel:Dock() fits the window to the
+-- window's surface, a header (`title`, `icon` and `height` as Kit.Header's;
+-- `panel.title` ends before the close button, Kit.TitleBefore) and a close
+-- button (`panel.close`) that runs `onClose`, or hides the panel without
+-- one. It starts hidden. panel:Dock() fits the window to the
 -- screen with the panel counted and puts the panel on the window's right,
 -- or on its left when the screen has no room there; with room on neither
 -- side the window moves sideways just enough for both, its top where it
@@ -484,6 +540,7 @@ function Kit.SidePanel(window, width, title, icon, height, onClose)
     panels[window] = panel
     panel:SetScript("OnShow", function() Fit(window) end)
     panel:SetScript("OnHide", function() Fit(window) end)
+    Kit.TitleBefore(panel.title, panel.close)
     function panel:Dock()
         Refit(window, true)
     end
@@ -543,11 +600,28 @@ function Kit.Tab(parent, text, x, height, onClick)
     return button, width
 end
 
+-- Lays header tabs `tabs` (Kit.Tab's, in order) out after the title of
+-- `frame` (frame.title, Kit.Header's), 28 pixels past its text: the shown
+-- ones only, 2 pixels apart. Paints each, gold the one whose `on` is set.
+function Kit.PlaceTabs(frame, tabs)
+    local x = TITLE_X + (frame.title:GetStringWidth() or 80) + 28
+    for _, tab in ipairs(tabs) do
+        if tab:IsShown() then
+            tab:ClearAllPoints()
+            tab:SetPoint("TOPLEFT", x, -2)
+            x = x + tab:GetWidth() + 2
+        end
+        PaintTab(tab, false)
+    end
+end
+
 -- The status bar along the bottom of a window, `height` pixels tall: a gold
 -- dot and a line of grey text on the left, a red notice on the right. The
 -- line is as wide as `frame` is now, less 64; it is cut at that width, or
--- with `wrap` wraps onto more lines (a bar Kit.FOOTER_TALL tall has room
--- for two). Returns the dot, the line and the notice; the caller fills them.
+-- with `wrap` wraps onto a second line (a bar Kit.FOOTER_TALL tall has room
+-- for two) and is cut with "..." at the end of that, the dot beside its
+-- first line, which an empty line takes down with it. Returns the dot, the
+-- line and the notice; the caller fills them.
 function Kit.StatusBar(frame, height, wrap)
     local footer = frame:CreateTexture(nil, "BORDER")
     Color(footer, C_HEADER)
@@ -566,7 +640,6 @@ function Kit.StatusBar(frame, height, wrap)
     local dot = frame:CreateTexture(nil, "ARTWORK")
     Color(dot, C_GOLD)
     dot:SetSize(4, 4)
-    dot:SetPoint("BOTTOMLEFT", 20, 12)
     local notice = Text(frame, "GameFontHighlightSmall", C_EMPTY)
     notice:SetPoint("BOTTOMRIGHT", -20, 9)
     local line = Text(frame, "GameFontHighlightSmall", C_MUTED)
@@ -574,6 +647,16 @@ function Kit.StatusBar(frame, height, wrap)
     line:SetWidth(frame:GetWidth() - 64)
     line:SetJustifyH("LEFT")
     line:SetWordWrap(wrap and true or false)
+    if wrap then
+        -- (the line grows upward from the bottom: two lines stay under the
+        -- bar's rule. SetMaxLines: not tested in game)
+        if line.SetMaxLines then
+            line:SetMaxLines(2)
+        end
+        dot:SetPoint("TOPLEFT", line, "TOPLEFT", -12, -5)
+    else
+        dot:SetPoint("BOTTOMLEFT", 20, 12)
+    end
     return dot, line, notice
 end
 
@@ -584,9 +667,10 @@ end
 -- height, title, icon, strata, status, onClose, place }; `strata` replaces
 -- the window's MEDIUM, `onClose` the close button's hiding the window,
 -- `place` is where it opens until the player drags it (as Kit.Window's).
--- It starts hidden. Returns the window with `title` (the header's text),
--- `close` and, with a status bar, `statusDot`, `statusLine` and
--- `statusNotice`.
+-- It starts hidden. Returns the window with `title` (the header's text,
+-- ended before the close button: an addon with more header controls calls
+-- Kit.TitleBefore with the leftmost), `close` and, with a status bar,
+-- `statusDot`, `statusLine` and `statusNotice`.
 function Kit.Shell(name, options)
     local frame = Kit.Window(name, options.width, options.height, options.place)
     if options.strata then
@@ -595,11 +679,81 @@ function Kit.Shell(name, options)
     frame:Hide()
     frame.title = Kit.Header(frame, options.title, options.icon, HEADER)
     frame.close = Kit.CloseButton(frame, options.onClose)
+    Kit.TitleBefore(frame.title, frame.close)
     -- (the bar's line is as wide as the window is now)
     if options.status == true then
         frame.statusDot, frame.statusLine, frame.statusNotice = Kit.StatusBar(frame, FOOTER)
     elseif options.status == "tall" then
         frame.statusDot, frame.statusLine, frame.statusNotice = Kit.StatusBar(frame, FOOTER_TALL, true)
+    end
+    return frame
+end
+
+-- A window of text for the player to copy: Kit.Shell(name, options) with
+-- `options` as Kit.Shell's but `status` (`width` 520, `height` 346 and
+-- `strata` DIALOG unless given), a line of help under the header and, under
+-- that, the text in a scrolling edit box as tall as the text. It starts
+-- hidden. window:ShowText(text, title, help) puts `text` in it, all of it
+-- selected for Ctrl+C, and `title` and `help` when given (the ones shown
+-- before otherwise), and shows the window, or refreshes it when it is open.
+-- What is typed into the box gives way to the text, and Escape in it closes
+-- the window. The box takes the focus only out of a fight, and lets go of
+-- it as one starts. Returns the window, with `help`, `scroll`, `edit` and
+-- `measure` (a hidden copy of the text, the game's measure of its height).
+function Kit.TextWindow(name, options)
+    local width = options.width or 520
+    local frame = Kit.Shell(name, { width = width, height = options.height or 346, title = options.title or "",
+        icon = options.icon, strata = options.strata or "DIALOG", place = options.place, onClose = options.onClose })
+    frame.help = Text(frame, "GameFontNormalSmall", C_MUTED)
+    frame.help:SetPoint("TOPLEFT", 14, -(HEADER + 6))
+    frame.help:SetPoint("TOPRIGHT", -14, -(HEADER + 6))
+    frame.help:SetJustifyH("LEFT")
+    frame.scroll = Kit.Scroll(frame, 60)
+    frame.scroll:SetPoint("TOPLEFT", 14, -(HEADER + 52))
+    frame.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
+    local inner = width - 60 -- (clear of the scroll bar)
+    frame.scroll.content:SetWidth(inner)
+    local edit = CreateFrame("EditBox", nil, frame.scroll.content)
+    edit:SetMultiLine(true)
+    edit:SetFontObject("ChatFontSmall")
+    edit:SetPoint("TOPLEFT")
+    edit:SetWidth(inner)
+    edit:SetAutoFocus(false)
+    edit:SetScript("OnEscapePressed", function() frame:Hide() end)
+    edit:SetScript("OnTextChanged", function(self, typed)
+        if typed then
+            self:SetText(frame.copyText or "")
+            self:HighlightText()
+        end
+    end)
+    -- A focused edit box swallows every key: never keep it into a fight.
+    edit:RegisterEvent("PLAYER_REGEN_DISABLED")
+    edit:SetScript("OnEvent", function(self) self:ClearFocus() end)
+    edit:SetScript("OnEditFocusGained", function(self)
+        if InCombatLockdown() then
+            self:ClearFocus()
+        end
+    end)
+    frame.edit = edit
+    frame.measure = frame.scroll.content:CreateFontString(nil, "OVERLAY", "ChatFontSmall")
+    frame.measure:SetWidth(inner)
+    frame.measure:SetAlpha(0)
+    function frame:ShowText(text, title, help)
+        if title then
+            self.title:SetText(title)
+        end
+        if help then
+            self.help:SetText(help)
+        end
+        self.copyText = text
+        self.edit:SetText(text)
+        self.measure:SetText(text)
+        local height = (self.measure:GetStringHeight() or 0) + 8
+        self.edit:SetHeight(height)
+        self.scroll:Fit(height)
+        self:Show()
+        self.edit:SetFocus()
+        self.edit:HighlightText()
     end
     return frame
 end

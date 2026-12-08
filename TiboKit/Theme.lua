@@ -309,8 +309,8 @@ Kit.Art = Art
 
 -- Adds `texture` to what is under it, as the game draws its highlights
 -- (SetBlendMode("ADD"), called on this client at
--- ForeverCore/UI/ContextMenu.lua:425). The offline checks' mock lacks
--- SetBlendMode: there the texture is half seen instead.
+-- ForeverCore/UI/ContextMenu.lua:425). A texture without SetBlendMode is
+-- half seen instead.
 local function Glow(texture)
     if texture.SetBlendMode then
         texture:SetBlendMode("ADD")

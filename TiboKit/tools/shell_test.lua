@@ -4,6 +4,8 @@
 -- scale), the saved place of a window, adopting an addon's old place and
 -- scale, and all of it before TiboKitDB exists; and what Escape, Enter, a
 -- click elsewhere and a fight starting do to a typed value (Kit.ValueBox).
+-- The header's title cut before the header's controls (Kit.TitleBefore), and
+-- the text window's scroll and focus (Kit.TextWindow).
 -- Loads the kit against TiboRoleBind's game mock (the top of
 -- TiboRoleBind/tools/preview.lua, up to where it loads the addons).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -44,7 +46,8 @@ end
 -- and hide, OnSizeChanged as their size changes, a hook after the script it
 -- hooks. GetPoint answers the first point set; SetClampedToScreen is kept.
 -- A frame's edges come from its points, size and scale (Rect), in its own
--- scale as the game answers them. An edit box takes and lets go of the
+-- scale as the game answers them, and so does the height of one sized by its
+-- points. An edit box takes and lets go of the
 -- focus, running OnEditFocusGained and OnEditFocusLost. A slider gets
 -- GetValue, which Kit.Scroll reads.
 local made = {}
@@ -58,7 +61,8 @@ end
 
 -- Where `frame` is on the screen, in UIParent's units: left, bottom, right,
 -- top, from its points (to UIParent or to another frame), its size and its
--- scale. Nil without a point. Not clamped to the screen.
+-- scale. Nil without a point, or anchored to a frame without one. Not
+-- clamped to the screen.
 local function Side(point, low, high) -- 0, 1, or 0.5 for the middle
     return point:find(low) and 0 or point:find(high) and 1 or 0.5
 end
@@ -72,6 +76,9 @@ local function Rect(frame)
     local scale, xs, ys = frame:GetEffectiveScale(), {}, {}
     for _, p in ipairs(frame._points) do
         local left, bottom, right, top = Rect(p.rel or UIParent)
+        if not left then
+            return nil
+        end
         xs[Side(p.point, "LEFT", "RIGHT")] = left + (right - left) * Side(p.relPoint, "LEFT", "RIGHT") + p.x * scale
         ys[Side(p.point, "BOTTOM", "TOP")] = bottom + (top - bottom) * Side(p.relPoint, "BOTTOM", "TOP") + p.y * scale
     end
@@ -104,6 +111,13 @@ function CreateFrame(kind, name, parent, template)
         end or hook
     end
     frame.GetLeft, frame.GetBottom, frame.GetRight, frame.GetTop = Edge(1), Edge(2), Edge(3), Edge(4)
+    function frame:GetHeight()
+        if self._h then
+            return self._h
+        end
+        local _, bottom, _, top = Rect(self)
+        return bottom and (top - bottom) / self:GetEffectiveScale()
+    end
     if kind == "EditBox" then
         function frame:HasFocus() return self._focus or false end
         function frame:SetFocus()
@@ -691,6 +705,68 @@ plainBox._scripts.OnEscapePressed(plainBox)
 Check(not plainBox:HasFocus() and plainBox:GetText() == "half typed", "Escape in a plain edit box keeps its text")
 settings:Hide()
 Kit.SetWindowScale(100)
+
+-- The header's title stops before the header's controls ------------------------
+
+-- A 400 wide window in the middle of the screen: its close button's left
+-- edge 40 in from its right, the title from 56 in, so 296 of room.
+local LONG = "A title far too long for the header of a window four hundred pixels wide"
+local fits = Shell("TiboKitTestTitleFits", 400, 300)
+Check((fits.title._w or 0) == 0, "a title that fits keeps its own width")
+local cut = Shell("TiboKitTestTitleCut", 400, 300, { title = LONG })
+Check(cut.title._w == 296 and cut.title._nowrap == true and cut.title._text == LONG,
+    "a long title is cut 8 before the close button")
+cut.title:SetText("Short")
+Check((cut.title._w or 0) == 0, "a shorter title set later takes its own width again")
+cut.title:SetText(LONG)
+Check(cut.title._w == 296, "a long title set later is cut")
+local search = Kit.FlatButton(cut, 80, "Settings")
+search:SetPoint("RIGHT", cut.close, "LEFT", -6, 0)
+local built = pcall(Kit.TitleBefore, cut.title, search)
+Check(built and cut.title._w == 296 - 86, "an addon's own header control: the title is cut 8 before it")
+local side = Kit.SidePanel(cut, 300, LONG, ICON, Kit.HEADER)
+side:Dock()
+side:Show()
+Check(side.title._w == 300 - 40 - 8 - 56, "a side panel's title is cut before its close button, once it is placed")
+side:Hide()
+cut:SetWidth(500)
+cut._scripts.OnSizeChanged(cut, 500, 300)
+Check(cut.title._w == 396 - 86, "a window made wider: its title is cut again, to the new room")
+
+-- A window of text to copy -----------------------------------------------------
+
+built = pcall(function()
+    local copy = Kit.TextWindow("TiboKitTestText", { title = "Text", icon = ICON })
+    -- (the game measures the text: here 14 a line)
+    function copy.measure:GetStringHeight()
+        local lines = 1
+        for _ in self._text:gmatch("\n") do
+            lines = lines + 1
+        end
+        return lines * 14
+    end
+    local bar
+    for _, frame in ipairs(made) do
+        if frame._kind == "Slider" and frame._points[1] and frame._points[1].rel == copy.scroll then
+            bar = frame
+        end
+    end
+    copy:ShowText("one line", "Title", "Help")
+    Check(copy:IsShown() and copy.edit._h == 14 + 8 and not bar._shown and copy.edit:HasFocus(),
+        "a text that fits: no scroll bar, the text taking the focus")
+    copy:ShowText(string.rep("line\n", 59) .. "line")
+    local view = copy.scroll:GetHeight()
+    Check(copy.edit._h == 60 * 14 + 8 and view > 0 and bar._shown and bar._high == copy.edit._h - view,
+        "a text taller than the window scrolls, as far as its end")
+    copy.edit._scripts.OnEvent(copy.edit, "PLAYER_REGEN_DISABLED")
+    Check(not copy.edit:HasFocus(), "a fight starting takes the focus from the text")
+    InCombatLockdown = function() return true end
+    copy:ShowText("in a fight")
+    InCombatLockdown = function() return false end
+    Check(not copy.edit:HasFocus() and copy.edit:GetText() == "in a fight", "in a fight it shows without the focus")
+    copy:Hide()
+end)
+Check(built, "Kit.TextWindow is built and shown")
 
 -- The kit's own window ---------------------------------------------------------
 

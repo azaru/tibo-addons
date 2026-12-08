@@ -133,6 +133,7 @@ local METHODS = {
     SetJustifyH = "a LFGForever/core/listpanel.lua:936",
     SetJustifyV = "a SkillUpForever/UI/Buffs.lua:383",
     SetMaxLetters = "a SkillUpForever/UI/AuctionSearch.lua:495",
+    SetMaxLines = "a QuestieTrace/Modules/Export/ExportUI.lua:225",
     SetMinMaxValues = "a ForeverDungeonJournal/Systems/LootFilter.lua:2317",
     SetMovable = "a LFGForever/core/window.lua:976",
     SetMultiLine = "a SkillUpForever/UI/ShoppingList.lua:66",
@@ -255,6 +256,7 @@ local function Widget(kind, parent, layer)
     end
     function m.SetTextColor(s, r, g, b) s._tc = { r, g, b } end
     function m.SetWordWrap(s, v) s._nowrap = (v == false) end
+    function m.SetMaxLines(s, v) s._maxLines = v end
     function m.GetFrameLevel() return 1 end
     function m.GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
     return setmetatable(w, { __index = function(_, k)

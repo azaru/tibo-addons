@@ -14,3 +14,4 @@ First version: the look and the widgets the Tibo addons share, taken out of Tibo
 - The settings panel beside a Tibo window stays on the screen, also after a drag or a new size: when neither side has room, the window moves over for it. Escape in a number box puts its value back instead of taking what was typed. Not tested in game.
 - `/tibo theme classic` draws every Tibo window in the look of the game's own windows, with the game's frames, buttons, tabs and check boxes; `/tibo theme dark` puts back the dark look. A window already opened changes after `/reload`. Not tested in game.
 - On a Spanish client, `/tibo`, its messages and the rested XP window are in Spanish.
+- Texts stay in their place in every Tibo window: a long window title or setting name is cut with "..." before the buttons beside it (the setting's tooltip says it whole), a status line shows two lines at most, and the rested XP window is wide enough for its longest lines. Not tested in game.
