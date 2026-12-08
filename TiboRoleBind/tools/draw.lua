@@ -12,8 +12,12 @@
 -- its frame, sibling controls and texts on top of each other, a frame out of
 -- its window, a window off the screen or not at scale 1. Text widths are
 -- estimates (tools/preview.lua's TextWidth) and the font is not the game's;
--- a texture set by file path is a stand-in: a fill with a thin outline, the
--- path in its <title>, an icon a hue of its own.
+-- a texture set by file path is a stand-in with the path in its <title>:
+-- one of the game's files the classic theme draws (FILES) an approximation
+-- of what the file mostly looks like, cut by its texture coordinates, tinted
+-- and blended as set; any other a fill with a thin outline, an icon a hue of
+-- its own. One by path in the HIGHLIGHT layer, the game's light under the
+-- mouse, is left out (colour ones are drawn).
 -- Draw.Finish writes the folder's part of index.html (index.part.html),
 -- which tools/render.sh puts together, and prints the problems.
 -- License: GPL-3.0-or-later.
@@ -676,6 +680,265 @@ local function Layout(w, r)
         extent = { left, top - height, left + width, top } }
 end
 
+-- Stand-ins for the game's files the classic theme draws (TiboKit/Theme.lua's
+-- ART), by lower-case path: approximations from what the classic game's
+-- interface looks like, as the files are in the client's archives, not here.
+-- Each is { w = , h = , shapes = } in the file's texels (y down, as
+-- SetTexCoord's): { "rect", x, y, width, height, fill, radius },
+-- { "circle", x, y, radius, fill }, { "poly", { x1, y1, x2, y2, ... }, fill };
+-- a fill is "rrggbb" or "rrggbbaa", or a gradient { "v" (down) or "h"
+-- (across), fill, fill, ... }, its stops evenly spaced.
+local FILES = {}
+local function File(path, w, h, shapes)
+    FILES[path:lower()] = { key = path:lower(), w = w, h = h, shapes = shapes }
+end
+
+-- A backdrop's edge file (Kit.Border cuts it): eight square pieces `size`
+-- texels in a row, left, right, top, bottom, then the top left, top right,
+-- bottom left and bottom right corners; the top piece is the left one
+-- turned, the bottom the right one. `stripes`, { width, fill } outermost
+-- first, run along each piece's outer sides from where the cut starts, a
+-- sixteenth in; the corners are chamfered.
+local function EdgeFile(size, stripes)
+    local shapes, cut = {}, size / 16 * 2 + size / 4 -- (the chamfer: x + y = cut)
+    -- Points given in a top left piece, put in piece `piece`, mirrored.
+    local function Put(piece, flipX, flipY, points)
+        local list = {}
+        for index = 1, #points, 2 do
+            list[index] = (piece - 1) * size + (flipX and size - points[index] or points[index])
+            list[index + 1] = flipY and size - points[index + 1] or points[index + 1]
+        end
+        return list
+    end
+    local at = size / 16
+    for _, stripe in ipairs(stripes) do
+        local a, b, fill = at, at + stripe[1], stripe[2]
+        for piece, flip in ipairs({ false, true, false, true }) do
+            shapes[#shapes + 1] = { "poly", Put(piece, flip, false, { a, 0, b, 0, b, size, a, size }), fill }
+        end
+        -- The band round the outer corner, without what is past the chamfer.
+        local outer = 2 * a < cut and { cut - a, a, a, cut - a } or { a, a }
+        local inner = 2 * b < cut and { b, cut - b, cut - b, b } or { b, b }
+        local points = { size, a }
+        for _, list in ipairs({ outer, { a, size, b, size }, inner, { size, b } }) do
+            for _, value in ipairs(list) do
+                points[#points + 1] = value
+            end
+        end
+        for index, flips in ipairs({ { false, false }, { true, false }, { false, true }, { true, true } }) do
+            shapes[#shapes + 1] = { "poly", Put(4 + index, flips[1], flips[2], points), fill }
+        end
+        at = b
+    end
+    return 8 * size, size, shapes
+end
+
+-- Windows: the dialog box's grey metal edge over its dark fill.
+File([[Interface\DialogFrame\UI-DialogBox-Border]], EdgeFile(32, { { 1, "121212" }, { 1.5, "505050" },
+    { 2, "8e8e8e" }, { 2, "c4c4c4" }, { 1.5, "a2a2a2" }, { 1.5, "6c6c6c" }, { 1.5, "2a2a2a" } }))
+File([[Interface\DialogFrame\UI-DialogBox-Background-Dark]], 64, 64, { { "rect", 0, 0, 64, 64, "000000c0" } })
+-- Cards, lists, menus and tall edit boxes: the tooltip's thin light edge,
+-- which the kit tints.
+File([[Interface\Tooltips\UI-Tooltip-Border]], EdgeFile(16, { { 0.8, "484848" }, { 1.8, "e6e6e6" },
+    { 1.4, "949494" } }))
+File([[Interface\Common\UI-TooltipDivider-Transparent]], 128, 16, { { "rect", 0, 7, 128, 1.6,
+    { "h", "8c8c8c00", "8c8c8cc8", "8c8c8cc8", "8c8c8cc8", "8c8c8cc8", "8c8c8cc8", "8c8c8c00" } } })
+-- A soft light across a row, added (the kit tints a picked row gold).
+File([[Interface\QuestFrame\UI-QuestTitleHighlight]], 128, 16, { { "rect", 0, 0, 128, 16,
+    { "v", "1c1c20", "4c4c54", "1c1c20" } } })
+
+-- The red panel button, its face the top left 80 by 22 texels: a dark
+-- outline, a gold rim lit from above, the face; the light is added.
+local function PanelButton(rim, face, shine)
+    local shapes = {
+        { "rect", 0.5, 0.5, 79, 21, "1a0a04", 3.5 },
+        { "rect", 1.5, 1.5, 77, 19, { "v", rim[1], rim[2] }, 3 },
+        { "rect", 3, 3, 74, 16, { "v", face[1], face[2], face[3] }, 2 },
+    }
+    if shine then
+        shapes[4] = { "rect", 4, 3.6, 72, 2.4, shine, 1.2 }
+    end
+    return 128, 32, shapes
+end
+File([[Interface\Buttons\UI-Panel-Button-Up]], PanelButton({ "d8b458", "86661f" }, { "b81c10", "8a0e08", "540604" },
+    "ff806040"))
+File([[Interface\Buttons\UI-Panel-Button-Down]], PanelButton({ "a88a40", "6a5220" }, { "460504", "720b07", "8a1008" }))
+File([[Interface\Buttons\UI-Panel-Button-Disabled]], PanelButton({ "6e6e6e", "464646" },
+    { "3c3c3c", "2a2a2a", "1e1e1e" }))
+File([[Interface\Buttons\UI-Panel-Button-Highlight]], 128, 32, {
+    { "rect", 1.5, 1.5, 77, 19, "8a7038", 3 },
+    { "rect", 3, 3, 74, 16, { "v", "302810", "100c06", "302810" }, 2 },
+})
+-- The close button: red, a gold rim and a gold cross.
+File([[Interface\Buttons\UI-Panel-MinimizeButton-Up]], 32, 32, {
+    { "rect", 6, 6, 20, 20, "140804", 4 },
+    { "rect", 7, 7, 18, 18, { "v", "d0ac50", "7a5c20" }, 3.5 },
+    { "rect", 8.5, 8.5, 15, 15, { "v", "b01c10", "5a0604" }, 2.5 },
+    { "poly", { 11, 12.6, 12.6, 11, 21, 19.4, 19.4, 21 }, "f6d04a" },
+    { "poly", { 19.4, 11, 21, 12.6, 12.6, 21, 11, 19.4 }, "f6d04a" },
+})
+File([[Interface\Buttons\UI-Panel-MinimizeButton-Highlight]], 32, 32, { { "rect", 6, 6, 20, 20, "5a3c18", 4 } })
+-- The check box: dark, a bronze rim; its yellow check reaches out of it.
+File([[Interface\Buttons\UI-CheckBox-Up]], 32, 32, {
+    { "rect", 5, 5, 22, 22, "0a0806", 2.5 },
+    { "rect", 6, 6, 20, 20, { "v", "b49a5c", "584222" }, 2 },
+    { "rect", 8, 8, 16, 16, { "v", "040302", "1e1a14" }, 1 },
+})
+File([[Interface\Buttons\UI-CheckBox-Check]], 32, 32, {
+    { "poly", { 6, 15.8, 10.6, 11.6, 14.6, 16.8, 24.4, 4.6, 28.8, 8.2, 15, 25.6 }, "3c2a04" },
+    { "poly", { 8.2, 15.9, 10.8, 13.8, 14.7, 18.9, 24.6, 6.8, 26.8, 8.4, 15, 23.2 }, "ffd200" },
+})
+File([[Interface\Buttons\UI-CheckBox-Highlight]], 32, 32, { { "rect", 6, 6, 20, 20, "4a3c1c", 2 } })
+-- The radio button's four 16-texel parts: the button, its dot and its
+-- light (both added), unused.
+File([[Interface\Buttons\UI-RadioButton]], 64, 16, {
+    { "circle", 8, 8, 6.2, "0e0a06" },
+    { "circle", 8, 8, 5.4, { "v", "c4a462", "584220" } },
+    { "circle", 8, 8, 3.8, { "v", "050403", "1c1812" } },
+    { "circle", 24, 8, 2.8, "c8b470" },
+    { "circle", 40, 8, 6, "4a3c1c" },
+})
+-- The options slider: a thin grey edge round a dark bar, a silver knob.
+File([[Interface\Buttons\UI-SliderBar-Border]], EdgeFile(8, { { 0.6, "282828" }, { 1, "a0a0a0" }, { 0.9, "585858" } }))
+File([[Interface\Buttons\UI-SliderBar-Background]], 16, 16, { { "rect", 0, 0, 16, 16, "000000a8" } })
+File([[Interface\Buttons\UI-SliderBar-Button-Horizontal]], 32, 32, {
+    { "rect", 10.5, 7, 11, 18, "1a1a1a", 3 },
+    { "rect", 11.5, 8, 9, 16, { "h", "8a8a8a", "e4e4e4", "9a9a9a" }, 2.5 },
+})
+-- The scroll bar's knob: a bronze pill.
+File([[Interface\Buttons\UI-ScrollBar-Knob]], 32, 32, {
+    { "rect", 8.5, 5, 15, 22, "1a1208", 5 },
+    { "rect", 9.5, 6, 13, 20, { "h", "6a5230", "d0b070", "6a5230" }, 4.5 },
+})
+-- An edit box's frame, the top 20 texels: a light grey rim the kit tints
+-- (gold with the focus) round a dark inside.
+File([[Interface\Common\Common-Input-Border]], 128, 32, {
+    { "rect", 0.5, 0.5, 127, 19, "1a1a1a", 4 },
+    { "rect", 1.5, 1.5, 125, 17, { "v", "c8c8c8", "7a7a7a" }, 3.5 },
+    { "rect", 3, 3, 122, 14, "0a0a0ae6", 2 },
+})
+-- A drop-down's frame (the kit cuts 17 to 112 across, 16 to 43 down): a
+-- dull gold rim round a dark slot; its arrow, a gold-rimmed button.
+File([[Interface\Glues\CharacterCreate\CharacterCreate-LabelFrame]], 128, 64, {
+    { "rect", 17, 16, 95, 27, "0e0a06", 3.5 },
+    { "rect", 18, 17, 93, 25, { "v", "b89848", "6a5426" }, 3 },
+    { "rect", 19.8, 18.8, 89.4, 21.4, { "v", "1a140c", "0c0906" }, 2 },
+})
+local function ChatArrow(outline, rim, face, arrow)
+    return 32, 32, {
+        { "rect", 3, 3, 26, 26, outline, 5 },
+        { "rect", 4, 4, 24, 24, { "v", rim[1], rim[2] }, 4.5 },
+        { "rect", 6, 6, 20, 20, { "v", face[1], face[2] }, 3.5 },
+        { "poly", { 10, 12.5, 22, 12.5, 16, 20 }, arrow },
+    }
+end
+File([[Interface\ChatFrame\UI-ChatIcon-ScrollDown-Up]], ChatArrow("120a04", { "d0ac50", "6a5020" },
+    { "4a2a10", "24140a" }, "ffd200"))
+File([[Interface\ChatFrame\UI-ChatIcon-ScrollDown-Disabled]], ChatArrow("101010", { "8a8a8a", "484848" },
+    { "343434", "1c1c1c" }, "6a6a6a"))
+File([[Interface\Buttons\UI-Common-MouseHilight]], 32, 32, { { "rect", 4, 4, 24, 24, "5a4a2a", 5 } })
+-- The header's tabs: brown, rounded at the top and open below, the open
+-- one lighter with a gold rim.
+local function OptionsTab(rim, face)
+    return 128, 24, {
+        { "rect", 3, 3, 122, 30, "140c06", 6 },
+        { "rect", 4, 4, 120, 30, { "v", rim[1], rim[2] }, 5.5 },
+        { "rect", 6, 6, 116, 30, { "v", face[1], face[2] }, 4 },
+    }
+end
+File([[Interface\OptionsFrame\UI-OptionsFrame-InActiveTab]], OptionsTab({ "7e6c48", "4a3c26" }, { "3a2412", "1c1209" }))
+File([[Interface\OptionsFrame\UI-OptionsFrame-ActiveTab]], OptionsTab({ "dcbc62", "8c6e30" }, { "6e4624", "3c2614" }))
+File([[Interface\PaperDollInfoFrame\UI-Character-Tab-Highlight]], 128, 24, { { "rect", 4, 4, 120, 20, "5a4a2a", 5 } })
+
+-- This picture's stand-in patterns: their SVG, and [file, tint, grey] = id.
+local patterns, patternIds = {}, {}
+
+-- The id of a pattern of `file`, its colours greyed with `grey` and
+-- multiplied by `tint`: the whole file in one unit square, repeated.
+local function Pattern(file, tint, grey)
+    local key = ("%s|%.3f,%.3f,%.3f|%s"):format(file.key, tint[1], tint[2], tint[3], tostring(grey))
+    if patternIds[key] then
+        return patternIds[key]
+    end
+    local id = "s" .. (#patterns + 1)
+    patternIds[key] = id
+    local function Shade(hex)
+        local c = {}
+        for index = 1, 4 do
+            c[index] = tonumber(hex:sub(index * 2 - 1, index * 2), 16)
+            c[index] = c[index] and c[index] / 255 or 1
+        end
+        if grey then -- (as SetDesaturated: the colour's lightness)
+            c[1] = 0.3 * c[1] + 0.59 * c[2] + 0.11 * c[3]
+            c[2], c[3] = c[1], c[1]
+        end
+        return Hex({ c[1] * tint[1], c[2] * tint[2], c[3] * tint[3] }), c[4]
+    end
+    local gradients, body = {}, {}
+    local function Fill(fill)
+        if type(fill) == "string" then
+            local color, alpha = Shade(fill)
+            return alpha < 1 and ('fill="%s" fill-opacity="%.2f"'):format(color, alpha) or ('fill="%s"'):format(color)
+        end
+        local stops = {}
+        for index = 2, #fill do
+            local color, alpha = Shade(fill[index])
+            stops[#stops + 1] = ('<stop offset="%.3g" stop-color="%s" stop-opacity="%.2f"/>')
+                :format((index - 2) / (#fill - 2), color, alpha)
+        end
+        local gradient = ("%s-%d"):format(id, #gradients + 1)
+        gradients[#gradients + 1] = ('<linearGradient id="%s" x2="%d" y2="%d">%s</linearGradient>')
+            :format(gradient, fill[1] == "h" and 1 or 0, fill[1] == "v" and 1 or 0, table.concat(stops))
+        return ('fill="url(#%s)"'):format(gradient)
+    end
+    for _, shape in ipairs(file.shapes) do
+        if shape[1] == "rect" then
+            body[#body + 1] = ('<rect x="%g" y="%g" width="%g" height="%g" rx="%g" %s/>')
+                :format(shape[2], shape[3], shape[4], shape[5], shape[7] or 0, Fill(shape[6]))
+        elseif shape[1] == "circle" then
+            body[#body + 1] = ('<circle cx="%g" cy="%g" r="%g" %s/>'):format(shape[2], shape[3], shape[4], Fill(shape[5]))
+        else
+            local points = {}
+            for index = 1, #shape[2], 2 do
+                points[#points + 1] = ("%g,%g"):format(shape[2][index], shape[2][index + 1])
+            end
+            body[#body + 1] = ('<polygon points="%s" %s/>'):format(table.concat(points, " "), Fill(shape[3]))
+        end
+    end
+    patterns[#patterns + 1] = ('<pattern id="%s" patternUnits="userSpaceOnUse" width="1" height="1" viewBox="0 0 %g %g" preserveAspectRatio="none">%s%s</pattern>')
+        :format(id, file.w, file.h, table.concat(gradients), table.concat(body))
+    return id
+end
+
+-- The SVG of texture `w` drawn with stand-in `file`: the part of the file
+-- its texture coordinates name (four values, or eight for a turned piece),
+-- mapped onto the box at x, y, repeated past the file's edges (as "REPEAT"
+-- does); an added (SetBlendMode "ADD") one lightens what is under it.
+local function StandInSVG(w, file, tint, x, y, width, height, opacity, clip, title)
+    local c = w._coord or {}
+    local ul, ll, ur, lr
+    if #c >= 8 then
+        ul, ll, ur, lr = { c[1], c[2] }, { c[3], c[4] }, { c[5], c[6] }, { c[7], c[8] }
+    else
+        local left, right, top, bottom = c[1] or 0, c[2] or 1, c[3] or 0, c[4] or 1
+        ul, ll, ur, lr = { left, top }, { left, bottom }, { right, top }, { right, bottom }
+    end
+    -- The file's point at the box's top left, and its steps across and down.
+    local a1, b1, a2, b2 = ur[1] - ul[1], ur[2] - ul[2], ll[1] - ul[1], ll[2] - ul[2]
+    local det = a1 * b2 - a2 * b1
+    if math.abs(det) < 1e-12 then
+        return nil
+    end
+    local A, B, C, D = width * b2 / det, -height * b1 / det, -width * a2 / det, height * a1 / det
+    local E, F = x - (A * ul[1] + C * ul[2]), y - (B * ul[1] + D * ul[2])
+    local u0, u1 = math.min(ul[1], ll[1], ur[1], lr[1]), math.max(ul[1], ll[1], ur[1], lr[1])
+    local v0, v1 = math.min(ul[2], ll[2], ur[2], lr[2]), math.max(ul[2], ll[2], ur[2], lr[2])
+    local add = w._blend == "ADD" and ' style="mix-blend-mode:screen;mix-blend-mode:plus-lighter"' or ""
+    return ('<g opacity="%.2f"%s%s><title>%s</title><rect x="%.6g" y="%.6g" width="%.6g" height="%.6g" transform="matrix(%.6g %.6g %.6g %.6g %.6g %.6g)" fill="url(#%s)"/></g>')
+        :format(opacity, clip, add, Escape(title), u0, v0, u1 - u0, v1 - v0, A, B, C, D, E, F,
+            Pattern(file, tint, w._grey))
+end
+
 -- The SVG of a texture `w` at x, y (size width, height), or nil.
 local function TextureSVG(w, x, y, width, height, opacity, clip)
     local tint = w._vc or { 1, 1, 1, 1 }
@@ -685,10 +948,22 @@ local function TextureSVG(w, x, y, width, height, opacity, clip)
         local c = { w._c[1] * tint[1], w._c[2] * tint[2], w._c[3] * tint[3] }
         return ('<rect %s fill="%s" fill-opacity="%.2f"/>'):format(box, Hex(c), w._c[4] * opacity)
     end
+    local path = tostring(w._tex)
+    local title = path
+    if w._coord then
+        local coord = {}
+        for index, value in ipairs(w._coord) do
+            coord[index] = ("%.3g"):format(value)
+        end
+        title = title .. ", SetTexCoord(" .. table.concat(coord, ", ") .. ")"
+    end
+    local file = FILES[(path:lower():gsub("/", "\\"))]
+    if file then
+        return StandInSVG(w, file, tint, x, y, width, height, opacity, clip, title)
+    end
     -- By file path or ID: an icon a hue of its own, anything else neutral,
     -- both outlined and tinted by the vertex colour. A piece cut with
     -- SetTexCoord keeps its own place and size.
-    local path = tostring(w._tex)
     local icon = type(w._tex) == "number" or path:lower():find("^interface[\\/]icons[\\/]")
     local base
     if icon then
@@ -707,14 +982,6 @@ local function TextureSVG(w, x, y, width, height, opacity, clip)
         end
     else
         fill = Hex({ 0.33 * tint[1], 0.33 * tint[2], 0.34 * tint[3] })
-    end
-    local title = path
-    if w._coord then
-        local coord = {}
-        for index, value in ipairs(w._coord) do
-            coord[index] = ("%.3g"):format(value)
-        end
-        title = title .. ", SetTexCoord(" .. table.concat(coord, ", ") .. ")"
     end
     return ('<rect %s fill="%s" fill-opacity="%.2f" stroke="#a8a8a8" stroke-opacity="%.2f" stroke-width="0.5"><title>%s</title></rect>')
         :format(box, fill, opacity, opacity, Escape(title))
@@ -841,7 +1108,7 @@ function Draw.Render(name, spec)
             local r = Rect(w)
             local clip = r and Clip(w)
             local shown = r and Intersect(r, clip)
-            local drawn = Alpha(w) > 0 and (w._kind == "Texture" and (w._c or w._tex)
+            local drawn = Alpha(w) > 0 and (w._kind == "Texture" and (w._c or w._tex and not w._highlight)
                 or HasText(w) and (w._text or "") ~= "")
             if shown and (drawn or w._frame) then
                 local frame = FrameOf(w)
@@ -869,6 +1136,7 @@ function Draw.Render(name, spec)
             :format(width - 1, height - 1)
     end
     local clips, defs = {}, {}
+    patterns, patternIds = {}, {}
     local function ClipRef(clip)
         if not clip then
             return ""
@@ -898,12 +1166,15 @@ function Draw.Render(name, spec)
             end
         end
     end
-    if #defs > 0 then
+    if #defs > 0 or #patterns > 0 then
         svg[#svg + 1] = "<defs>"
         for index, key in ipairs(defs) do
             local x, y, w, h = key:match("([^,]+),([^,]+),([^,]+),([^,]+)")
             svg[#svg + 1] = ('<clipPath id="c%d"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath>')
                 :format(index, x, y, w, h)
+        end
+        for _, pattern in ipairs(patterns) do
+            svg[#svg + 1] = pattern
         end
         svg[#svg + 1] = "</defs>"
     end

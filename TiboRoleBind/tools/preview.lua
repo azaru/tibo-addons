@@ -112,6 +112,7 @@ local METHODS = {
     SetAlpha = "a LFGForever/core/filterpanel.lua:1117",
     SetAttribute = "a ForeverLevelingBiS/Widgets.lua:2862",
     SetAutoFocus = "a SkillUpForever/UI/AuctionSearch.lua:493",
+    SetBlendMode = "a ForeverCore/UI/ContextMenu.lua:425",
     SetChecked = "a LFGForever/core/blizzardtab.lua:111",
     SetClampedToScreen = "a SkillUpForever/UI/ShoppingList.lua:292",
     SetColorTexture = "a LFGForever/core/main.lua:1769",
@@ -186,6 +187,8 @@ local function Widget(kind, parent, layer)
     order = order + 1
     local w = { _kind = kind, _parent = parent, _layer = LAYER[layer or ""] or 0, _order = order,
         _shown = true, _scripts = {}, _text = "", _points = {} }
+    -- (the game shows a HIGHLIGHT layer only under the mouse: for the render tool)
+    w._highlight = layer == "HIGHLIGHT" or nil
     all[#all + 1] = w
     local m = {}
     function m.SetText(s, t) s._text = tostring(t) end
@@ -226,9 +229,10 @@ local function Widget(kind, parent, layer)
     function m.SetTexture(s, t) s._tex, s._c = t, nil end
     function m.SetVertexColor(s, r, g, b, a) s._vc = { r, g, b, a } end
     -- Recorded for the render tool (TiboRoleBind/tools/draw.lua) alone: the
-    -- piece of a texture, strata, level, a scroll frame's child, a slider's
-    -- orientation and an edit box's font and lines.
+    -- piece of a texture and how it is blended, strata, level, a scroll
+    -- frame's child, a slider's orientation and an edit box's font and lines.
     function m.SetTexCoord(s, ...) s._coord = { ... } end
+    function m.SetBlendMode(s, mode) s._blend = mode end
     function m.SetFrameStrata(s, v) s._strata = v end
     function m.SetFrameLevel(s, v) s._level = v end
     function m.SetScrollChild(s, child) s._child = child; child._scrollFrame = s end

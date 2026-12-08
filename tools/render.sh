@@ -5,7 +5,8 @@
 # each other, a frame out of its window, a window off the screen. Each addon's tools/render.lua builds its windows
 # with fixed data against the game mock, as its smoke test does, and TiboRoleBind/tools/draw.lua lays them out and
 # draws them: layout and colours, not the game's look (text widths are estimates, the font is not the game's, a
-# texture set by file path is a stand-in). Windows are drawn at scale 1 on a 1920 by 1080 screen; TiboCraftProfit's
+# texture set by file path is a stand-in: for the classic theme's art an approximation of the game's file, for any
+# other a grey box). Windows are drawn at scale 1 on a 1920 by 1080 screen; TiboCraftProfit's
 # window with its settings also on a 1366 by 768 one, at the scale the kit fits them to.
 #
 # Usage, from anywhere:
@@ -117,8 +118,10 @@ label { display: inline-block; margin: 0.4em 0; }
 <body>
 <h1>Tibo windows <small>$LOCALE, $THEME theme</small></h1>
 <p>Drawn offline from the addons' code with fixed data: layout and colours, not the game's look. Text widths are
-estimates and the font is not the game's; a texture set by file path is a grey stand-in (its path shows when you
-point at it in the SVG); icons are coloured squares. Tap a picture to open it full size. The problems under each
+estimates and the font is not the game's; a texture set by file path is a stand-in (its path shows when you point
+at it in the SVG): for the classic theme's art an approximation of what the game's file looks like, for any other
+a grey box; icons are coloured squares, and the game's lights under the mouse are not drawn. Tap a picture to open
+it full size. The problems under each
 picture are pointers for a human to look at, not certainties.</p>
 EOF
     echo '<nav>'
