@@ -1060,7 +1060,12 @@ function Update()
       local ranked, taken, items = {}, {}, {}
       for _, e in ipairs(shown) do table.insert(ranked, e) end
       local by = state.upBest == "value" and "perGold" or "gain"
-      table.sort(ranked, function(a, b) return (a[by] or -1) > (b[by] or -1) end)
+      -- Equal ones by key, the same every scan and session (table.sort leaves ties in no set order).
+      table.sort(ranked, function(a, b)
+        local x, y = a[by] or -1, b[by] or -1
+        if x ~= y then return x > y end
+        return a.key < b.key
+      end)
       for _, e in ipairs(ranked) do
         local slot = e.wearer .. "|" .. (hands[e.slot] and "hands" or e.slot)
         local room = (e.slot == INVTYPE_FINGER or e.slot == INVTYPE_TRINKET) and 2 or 1

@@ -2351,6 +2351,8 @@ function ns.Upgrades(search, opts)
       end
     end
   end
+  -- By key, so the rows come in the same order every scan and session (pairs' order does not).
+  table.sort(rows, function(a, b) return a.key < b.key end)
   return rows
 end
 
