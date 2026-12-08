@@ -144,6 +144,8 @@ assert(Run("loading TiboKit", S.Load, "../TiboKit/", "TiboKit.toc", "TiboKit", k
 assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCraftProfit", ns))
 S.Setup(ns)
 TiboCraftProfitDB.scale = 120 -- the window's size as TiboCraftProfit kept it before TiboKit: the kit's from the login
+-- The window's controls Settings hid before the filter card had them all: no longer read (the filter card, below).
+TiboCraftProfitDB.hideControls = { craftMode = false, search = true, profitable = true, confident = true }
 assert(Run("login", S.Login, "TiboCraftProfit"))
 Run("the old window size handed to TiboKit", function()
   assert(TiboKit.WindowScale() == 1.2 and TiboCraftProfitDB.scale == nil, "TiboKit's scale is " .. TiboKit.WindowScale())
@@ -230,6 +232,37 @@ for _, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do
 end
 main:Show()
 Run("tab Crafts", function() Button(main, "Crafts")._scripts.OnClick(Button(main, "Crafts"), "LeftButton") end)
+-- The filter card on Crafts: Filters folds it away and back, kept for the character, with its dot while one of the
+-- tab's filters isn't as it starts; Advanced opens the line of the rarely changed ones, kept too, and counts those
+-- that narrow the list, shown or not; Reset sets every one back, those on the closed advanced line too.
+Run("the filter card", function()
+  local function Saved(key) return TiboCraftProfitCharDB.window[key] end
+  local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+  local function ListTop() return main.listTop._points[#main.listTop._points].y end -- the last SetPoint
+  Click(main.tabs[1]) -- Crafts (Button(main, "Crafts") finds the Batch dropdown first while it reads Crafts)
+  if Saved("filtersFolded") then Click(main.fold) end -- as the clicks above left it
+  if Saved("advancedOpen") then Click(main.advanced) end
+  if main.reset._shown then Click(main.reset) end
+  assert(Saved("tab") == "crafts", "not on Crafts")
+  assert(Visible(main.search) and Visible(main.profitable), "a control the old hideControls hid isn't shown")
+  assert(not Visible(main.confident) and not main.fold.dot._shown, "not as it starts")
+  Click(main.advanced)
+  assert(Visible(main.confident) and Visible(main.craftDropdown) and Saved("advancedOpen"), "the advanced line is shut")
+  Click(main.confident)
+  Click(main.advanced)
+  assert(not Visible(main.confident) and Saved("advancedOpen") == false, "the advanced line didn't close")
+  assert(Saved("confident") and main.advanced.text._text:find("1", 1, true) and Visible(main.reset)
+    and main.fold.dot._shown, "a filter on the closed advanced line isn't counted")
+  local top = ListTop()
+  Click(main.fold)
+  assert(not main.filterBar._shown and Saved("filtersFolded") and main.fold.dot._shown, "the card didn't fold away")
+  assert(ListTop() > top, "the list didn't take the card's room")
+  Click(main.fold)
+  assert(main.filterBar._shown and Saved("filtersFolded") == false and ListTop() == top, "the card didn't come back")
+  Click(main.reset)
+  assert(Saved("confident") == false and not main.reset._shown and not main.fold.dot._shown
+    and not main.advanced.text._text:find("1", 1, true), "Reset left the advanced filter")
+end)
 for _, mode in ipairs({ "spend", "earn", "best" }) do
   Run("batch " .. mode, ns.ControlSet, "batch", mode)
   Exercise("main window, batch " .. mode, { main })
@@ -250,6 +283,20 @@ Run("timers", S.Drain)
 Run("open /tcp config", SlashCmdList.TIBOCRAFTPROFIT, "config")
 local panel = Button(main, "Prices")._parent
 assert(panel._shown and #panel.pages == 4, "the settings panel didn't open with its four pages")
+-- The kit's Look card, on General, shows the theme in use (the panel draws its cards when it opens).
+Run("the Look card's theme", function()
+  local general
+  for _, page in ipairs(panel.pages) do if page.key == "general" then general = page end end
+  general.button._scripts.OnClick(general.button, "LeftButton")
+  local want = kit.L[TiboKit.Theme()]
+  for _, w in ipairs(S.all) do
+    if w._frame and w.state and w.text and w.text._text == want and Inside(w, { general }) then
+      assert(w.state == "active", "the " .. want .. " button isn't lit")
+      return
+    end
+  end
+  error("no " .. tostring(want) .. " button")
+end)
 for _, page in ipairs(panel.pages) do
   Run("page " .. page.key, page.button._scripts.OnClick, page.button, "LeftButton")
   assert(page._shown, "page " .. page.key .. " didn't show")

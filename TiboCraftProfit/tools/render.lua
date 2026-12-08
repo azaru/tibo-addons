@@ -1,6 +1,7 @@
 -- Development tool, not part of the addon: draws TiboCraftProfit's windows for the render tool (tools/render.sh at
--- the repository root), with the fixed data of tools/stubs.lua: the window on each tab, with its settings docked
--- beside it on each page, the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
+-- the repository root), with the fixed data of tools/stubs.lua: the window on each tab and in its filter card's
+-- states (a filter changed, the advanced line open, folded away), with its settings docked beside it on each page,
+-- the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
 -- `small`, only the window with its settings on a 1366 by 768 screen, at the scale the kit fits them to. Loads the
 -- stubs (TiboRoleBind's game mock under them) and the render engine (TiboRoleBind/tools/draw.lua).
 -- Usage (from TiboCraftProfit/, with LuaJIT):
@@ -75,6 +76,32 @@ for index, tab in ipairs(main.tabs) do
   end
 end
 Click(main.tabs[1])
+
+-- The filter card's states on the Crafts tab: Sell: Vendor and gold to spend with a filter changed (Reset shows, and
+-- the Filters button's dot); the advanced line open with one of its filters on (its count), there and on Upgrades;
+-- the card folded away. Then everything as it was, so the pictures after these are the same as before.
+local crafts = MAIN .. ", " .. Label(main.tabs[1])
+ns.ControlSet("sell", "vendor")
+ns.ControlSet("batch", "spend")
+ns.ControlSet("skillUps", true)
+Shot("main-crafts-changed", crafts, "Sell: Vendor, gold to spend, a filter changed", { main })
+Click(main.advanced)
+ns.ControlSet("confident", true)
+Shot("main-crafts-advanced", crafts, "The advanced line open", { main })
+Click(main.fold)
+Shot("main-crafts-folded", crafts, "The filters folded away", { main })
+Click(main.fold)
+if main.tabs[3]._shown then
+  Click(main.tabs[3])
+  ns.ControlSet("upBest", "gain")
+  Shot("main-upgrades-advanced", MAIN .. ", " .. Label(main.tabs[3]), "The advanced line open", { main })
+  ns.ControlSet("upBest", false)
+  Click(main.tabs[1])
+end
+Click(main.advanced)
+for key, value in pairs({ sell = "auction", batch = "crafts", skillUps = false, confident = false }) do
+  ns.ControlSet(key, value)
+end
 
 -- Its settings beside it, on each page.
 SlashCmdList.TIBOCRAFTPROFIT("config")

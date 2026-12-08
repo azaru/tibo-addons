@@ -68,20 +68,24 @@ ns.Changelog = {
       "with room on neither side, the window moves over for it. Open " ..
       "it with Settings at the top of the window, /tcp config or a right-click on the minimap button. Its pages " ..
       "are Prices (Best batch's limits, your Master Chef and Bartering ranks, what shopping lists leave out), " ..
-      "Selling (AHledger's Stock colors and prices), Layout (which columns, details and filters show) and " ..
-      "General (tooltips, the minimap button, the window's size, a switch for each optional addon); point at " ..
-      "a setting for what it does. Left open, it opens again with the window. Not tested in game.",
-    "The window's filters sit on labelled lines above the list: Recipes and Batch, or Upgrades and Only on the " ..
-      "Upgrades tab. Scan materials is on the Batch line. Reset, after the filters, sets back the ones that " ..
-      "narrow the list. You pick a filter's choice in the window; the Layout page of Settings shows or hides " ..
-      "it (Craft materials starts hidden). Not tested in game.",
+      "Selling (AHledger's Stock colors and prices), Layout (which columns and details show) and General " ..
+      "(tooltips, the minimap button, a switch for each optional addon, and TiboKit's Look: the size and theme " ..
+      "of every Tibo window); point at a setting for what it does. Left open, it opens again with the window. " ..
+      "Not tested in game.",
+    "Every filter is on the card above the list: what it lists on one line, how it's priced (Sell, Batch, Scan " ..
+      "materials) on the next. Advanced opens a line for the rarely changed ones (Craft materials, Confident " ..
+      "only, One result only; Max gold, Best per slot and Any armor type on Upgrades), its number how many of " ..
+      "them narrow the list. Filters, at the top, folds the card away, the window shorter, with a blue dot while " ..
+      "a filter narrows it. Reset, shown only then, sets them all back, folded or not. The window keeps both as " ..
+      "you left them. Not tested in game.",
     "Every Tibo window fits the screen and opens where you left it. /tibo scale 70-150, or Window size on the " ..
       "General page of Settings, sets how big they are all drawn; a window shrinks further when the screen has " ..
       "no room for it. Not tested in game.",
     "Rested XP: /tcp rested opens TiboKit's /tibo rested, every character's rested XP and when it's full, " ..
       "counting your Well Rested rank.",
     "The minimap button is now drawn by TiboKit, like the other Tibo addons' buttons, and keeps its place. " ..
-      "TiboCraftProfit no longer uses LibDBIcon, so minimap button collectors no longer gather it.",
+      "TiboCraftProfit no longer uses LibDBIcon, so minimap button collectors no longer gather it. The game's " ..
+      "addon menu, by the minimap, opens the window too (not tested in game).",
     "Updated for client build 70959 and its November hotfixes: tailoring bags take one more bolt, campsite " ..
       "recipes turn grey sooner, and crafted bind on pickup armor sells to vendors for about half. Vendor " ..
       "prices and the materials of recipes you know come from the game when they differ from the data. Any " ..
@@ -222,20 +226,24 @@ ns.ChangelogSpanish = {
       "sitio a ningún lado, la ventana se aparta para él. Ábrelo con Ajustes, arriba en la ventana, /tcp config o " ..
       "un clic derecho en el botón del minimapa. Sus páginas son Precios (los límites de Mejor lote, tus rangos de " ..
       "Master Chef y Bartering, lo que dejan fuera las listas de compras), Venta (los colores de Stock y los " ..
-      "precios de AHledger), Diseño (qué columnas, detalles y filtros se ven) y General (tooltips, el botón del " ..
-      "minimapa, el tamaño de la ventana, un interruptor para cada addon opcional); señala un ajuste para ver qué " ..
-      "hace. Si lo dejas abierto, se vuelve a abrir con la ventana. Sin probar en el juego.",
-    "Los filtros de la ventana están en líneas con su nombre encima de la lista: Recetas y Lote, o Mejoras y Solo " ..
-      "en la pestaña Mejoras. Buscar materiales está en la línea Lote. Limpiar, tras los filtros, devuelve a su " ..
-      "estado inicial los que acotan la lista. La opción de un filtro se elige en la ventana; la página Diseño de " ..
-      "Ajustes lo muestra u oculta (Fabricar materiales empieza oculto). Sin probar en el juego.",
+      "precios de AHledger), Diseño (qué columnas y detalles se ven) y General (tooltips, el botón del minimapa, " ..
+      "un interruptor para cada addon opcional, y el Aspecto de TiboKit: el tamaño y el tema de todas las " ..
+      "ventanas Tibo); señala un ajuste para ver qué hace. Si lo dejas abierto, se vuelve a abrir con la ventana. " ..
+      "Sin probar en el juego.",
+    "Todos los filtros están en la tarjeta encima de la lista: lo que lista en una línea, cómo se valora (Venta, " ..
+      "Lote, Buscar materiales) en la siguiente. Avanzado abre una línea para los que casi no se cambian (Fabricar " ..
+      "materiales, Solo fiables, Solo un resultado; Oro máx., Mejor por ranura y Cualquier armadura en Mejoras), " ..
+      "con su número los que acotan la lista. Filtros, arriba, pliega la tarjeta y acorta la ventana, con " ..
+      "un punto azul mientras un filtro acota la lista. Limpiar, que solo sale entonces, los devuelve todos a su " ..
+      "estado inicial, plegados o no. La ventana guarda las dos cosas como las dejaste. Sin probar en el juego.",
     "Todas las ventanas Tibo caben en la pantalla y se abren donde las dejaste. /tibo scale 70-150, o Tamaño de " ..
       "ventana en la página General de Ajustes, fija el tamaño al que se dibujan todas; una ventana se encoge más " ..
       "cuando no cabe en la pantalla. Sin probar en el juego.",
     "XP de descanso: /tcp rested abre /tibo rested de TiboKit, la XP de descanso de cada personaje y cuándo está " ..
       "llena, contando tu rango de Well Rested.",
     "El botón del minimapa lo dibuja ahora TiboKit, como los botones de los demás addons Tibo, y conserva su sitio. " ..
-      "TiboCraftProfit ya no usa LibDBIcon, así que los recolectores de botones del minimapa ya no lo recogen.",
+      "TiboCraftProfit ya no usa LibDBIcon, así que los recolectores de botones del minimapa ya no lo recogen. El " ..
+      "menú de addons del juego, junto al minimapa, también abre la ventana (sin probar en el juego).",
     "Actualizado para la versión 70959 del cliente y sus correcciones de noviembre: las bolsas de sastrería llevan " ..
       "un rollo más, las recetas de campamento se vuelven grises antes y la armadura fabricada que se liga al " ..
       "recogerla se vende a los vendedores por la mitad, más o menos. Los precios de vendedor y los materiales de " ..

@@ -434,7 +434,7 @@ local function BuyPrice(itemID)
 end
 ns.BuyPrice = BuyPrice
 
--- How materials the character can make are handled (the Craft setting in Options), saved as
+-- How materials the character can make are handled (Craft materials, on the window's advanced filter line), saved as
 -- TiboCraftProfitDB.craftMode: "buy" (always bought, "Fastest"), "cheapest" (made when that costs less, the default) or
 -- "goldh" (made when that gives more gold per hour of crafting, see ns.Evaluate and ns.Batch).
 -- TiboCraftProfitDB.craftMaterials = false, from an earlier checkbox, counts as "buy".
@@ -444,7 +444,7 @@ ns.BuyPrice = BuyPrice
 local CRAFT_MODES = { buy = true, cheapest = true, goldh = true }
 local earning = false
 function ns.SetEarning(on) earning = on and true or false end
-function ns.CraftSetting() -- the Craft setting itself, as Options shows it
+function ns.CraftSetting() -- the Craft materials setting itself, as the window shows it
   local mode = TiboCraftProfitDB and TiboCraftProfitDB.craftMode
   if CRAFT_MODES[mode] then return mode end
   if TiboCraftProfitDB and TiboCraftProfitDB.craftMaterials == false then return "buy" end
@@ -2632,7 +2632,8 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)))
     end
     if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
-      add(L["  Master Chef %d: %.1f made per craft on average (set in Settings)"], ns.MasterChefRanks(), ns.Yield(r))
+      add(L["  Master Chef %d: %.1f made per craft on average (set in Settings, Prices)"], ns.MasterChefRanks(),
+        ns.Yield(r))
     end
     -- The price addon keeps an item's last price after the listings are gone, so an old one may no longer be there.
     local age = sells and e.soldTo == "auction" and AuctionAge(r.m[1])
@@ -2947,7 +2948,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     elseif stop == "max" then
       Note(L["Stops at %d, the most crafts TiboCraftProfit works out."], steps.best)
     elseif why == "thin" or why == "high" then
-      Note(L["No best size: one craft makes %d%%, under the least %d%% set in /tcp config."],
+      Note(L["No best size: one craft makes %d%%, under the least %d%% set in Settings, Prices."],
         math.floor(steps.firstMargin * 100 + 0.5), ns.MinMarginPct())
     elseif why == "gold" then
       Note(L["Your gold (%s) doesn't pay for one craft."], FormatMoney(ns.Money() or 0))

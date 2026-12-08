@@ -6,10 +6,12 @@ local addonName, ns = ...
 -- buttons under its header, are the kit's settings cards (Kit.SettingsCard), each row with its help on hover:
 --   Prices    batches and saved auctions, the Legacy perks, what a shopping list leaves out
 --   Selling   the selling pace, with the sales addon
---   Layout    the columns, the parts of a recipe's details and the filters the window shows
---   General   the window, the other addons it reads, what's new, export and debug
--- Settings live in TiboCraftProfitDB, but for the window's size, TiboKit's: `panelOpen` (the panel shows when the
--- window does) and `settingsPage` (the page it opens on) are the panel's own.
+--   Layout    the columns and the parts of a recipe's details the window shows
+--   General   the window, the other addons it reads, what's new, export and debug, and the kit's Look card (the
+--             size and theme of every Tibo window)
+-- Settings live in TiboCraftProfitDB, but for the window's size and theme, TiboKit's: `panelOpen` (the panel shows
+-- when the window does) and `settingsPage` (the page it opens on) are the panel's own. The window's filters are all
+-- on its filter card (UI.lua); TiboCraftProfitDB.hideControls, from when this panel hid them, is no longer read.
 
 local Kit, L = TiboKit, ns.L
 local WIDTH, PAD = 380, 12
@@ -36,26 +38,10 @@ StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET = {
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
 
--- A page in the game's options that opens the panel, where the client has one.
+-- A page in the game's options that opens the panel (the kit's, which closes the game's options first).
 local function RegisterLink()
-  local page = CreateFrame("Frame")
-  page.name = "TiboCraftProfit"
-  local text = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  text:SetPoint("TOPLEFT", 16, -16)
-  text:SetText(L["TiboCraftProfit's settings open beside its own window, so your other windows stay open."])
-  local button = Kit.FlatButton(page, 160, L["Open TiboCraftProfit settings"], function()
-    for _, f in ipairs({ SettingsPanel, InterfaceOptionsFrame }) do
-      if f and f:IsShown() then HideUIPanel(f) end
-    end
-    ns.OpenOptions()
-  end)
-  button:SetHeight(22)
-  button:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
-  if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-    Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(page, "TiboCraftProfit"))
-  elseif InterfaceOptions_AddCategory then
-    InterfaceOptions_AddCategory(page)
-  end
+  Kit.OptionsPage("TiboCraftProfit", L["TiboCraftProfit's settings open beside its own window, so your other " ..
+    "windows stay open."], L["Open TiboCraftProfit settings"], function() ns.OpenOptions() end)
 end
 
 -- Rows (Kit.SettingsCard's) ----------------------------------------------------------------------------------------
@@ -125,7 +111,7 @@ end
 
 -- The pages ------------------------------------------------------------------------------------------------------
 
--- Each page: a list of cards, { title, rows }.
+-- Each page: a list of cards, { title, rows }, or { look = true } for the kit's Look card.
 local function PricesPage()
   local held = {}
   for _, h in ipairs({ { "countBags", L["In bags"] }, { "countBank", L["In the bank"] },
@@ -245,47 +231,23 @@ local function LayoutPage()
       ns.Refresh()
     end)
 
-  -- A part of a section that's off can't be changed: it goes with its section. A long label is cut at its colon;
-  -- the help says it whole.
+  -- A part of a section that's off can't be changed: it goes with its section, and the Disenchant part with the
+  -- Disenchanting switch above. A long label is cut at its colon; the help says it whole.
   local details = {}
   local function Detail(part, indent, parent)
     local key = part[1]
+    local locked = parent and function() return not ns.DetailShown(parent) end
+      or key == "disenchant" and function() return not ns.ShowDisenchant() end or nil
     details[#details + 1] = Switch(indent .. part[2]:match("^[^:]+"), string.format(L["%s. Whether a recipe's " ..
       "details show it; the name and skill lines always show."], part[2]),
-      function() return ns.DetailShown(key) end, function(on) Hide("hideDetails", key, on) end,
-      parent and function() return not ns.DetailShown(parent) end)
+      function() return ns.DetailShown(key) end, function(on) Hide("hideDetails", key, on) end, locked)
   end
   for _, d in ipairs(ns.DetailParts) do
     Detail(d, "")
     for _, part in ipairs(d[3] or {}) do Detail(part, "    ", d[1]) end
   end
 
-  local cards = { { L["Columns in Crafts and Disenchant"], columns }, { L["Recipe details"], details } }
-  -- Each of the window's controls (ns.WindowControls) and whether the window shows it
-  -- (TiboCraftProfitDB.hideControls). A hidden one keeps its choice; a hidden search empties.
-  for i, group in ipairs(ns.WindowControls) do
-    local rows = {}
-    for _, c in ipairs(group[2]) do
-      local key = c.key
-      rows[#rows + 1] = Switch(c.label, L["Whether the window shows this filter. A hidden one keeps its choice " ..
-        "and still applies; a hidden search empties."], function() return ns.ControlShown(key) end, function(on)
-          TiboCraftProfitDB.hideControls = TiboCraftProfitDB.hideControls or {}
-          TiboCraftProfitDB.hideControls[key] = not on -- false, not nil: some start hidden (ns.ControlShown)
-          ns.Refresh()
-        end)
-    end
-    if i == #ns.WindowControls then
-      rows[#rows + 1] = Action(L["All filters"], L["Shows every filter of every tab."], L["Show them all"], function()
-        TiboCraftProfitDB.hideControls = {}
-        for _, g in ipairs(ns.WindowControls) do
-          for _, c in ipairs(g[2]) do TiboCraftProfitDB.hideControls[c.key] = false end
-        end
-        ns.Refresh()
-      end)
-    end
-    cards[#cards + 1] = { string.format(L["Filters: %s"], group[1]), rows }
-  end
-  return cards
+  return { { L["Columns in Crafts and Disenchant"], columns }, { L["Recipe details"], details } }
 end
 
 local function GeneralPage()
@@ -312,14 +274,11 @@ local function GeneralPage()
         "these settings. On all your characters."], ns.MinimapButtonShown, function(on)
           if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
         end),
-      Switch(L["Craft cost and disenchant value in tooltips"], L["In item tooltips; hold Shift for each " ..
-        "disenchant material with its chance and price. On all your characters."],
+      Switch(L["Craft and disenchant value in tooltips"], L["Craft cost and disenchant value in item tooltips; " ..
+        "hold Shift for each disenchant material with its chance and price. On all your characters."],
         function() return TiboCraftProfitDB.tooltip ~= false end, function(on)
           if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
         end),
-      Number(L["Window size, %"], L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen " ..
-        "has no room for it. On all your characters. Also /tibo scale."],
-        { function() return math.floor(Kit.WindowScale() * 100 + 0.5) end, Kit.SetWindowScale }),
     } },
     { L["Other addons"], addons },
     { "TiboCraftProfit " .. (version or ""), {
@@ -330,6 +289,7 @@ local function GeneralPage()
       Action(L["Debug info"], L["What TiboCraftProfit found of the game and the other addons, for a bug report. " ..
         "Also /tcp debug."], L["Show"], Command("debug")),
     } },
+    { look = true }, -- the kit's Look card: the size and theme of every Tibo window
   }
 end
 
@@ -366,7 +326,8 @@ local function Create(window)
     page:SetWidth(INNER)
     local y = 0
     for _, card in ipairs(build[p[1]]()) do
-      y = y + Kit.SettingsCard(page, 0, y, INNER, card[1], card[2], options) + 10
+      y = y + (card.look and Kit.LookCard(page, 0, y, INNER, options)
+        or Kit.SettingsCard(page, 0, y, INNER, card[1], card[2], options)) + 10
     end
     page:SetHeight(y)
     page.key, page.height, page.button = p[1], y, buttons[i]

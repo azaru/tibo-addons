@@ -175,15 +175,14 @@ function ns.ShowPath()
   local path, why = ns.Path()
   if not path then print(why) return end
   if not window then
-    local f = ns.Window("TiboCraftProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 26, "", "DIALOG")
+    -- A short title: the route, which a title would lose past the X, starts the help under it (room for three lines).
+    local f = ns.Window("TiboCraftProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 10, L["Profession path"], "DIALOG")
     f.help = TiboKit.Text(f, "GameFontNormalSmall", TiboKit.C_MUTED)
     f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
     f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
     f.help:SetJustifyH("LEFT")
-    f.help:SetText(L["SkillUp Forever's routes to the targets on its route page, crossed by TiboCraftProfit with " ..
-      "today's prices each time you type /tcp path. Not counting what you hold."])
     f.scroll = TiboKit.Scroll(f, 60)
-    f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 36))
+    f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 52))
     f.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
     f.content = f.scroll.content
     f.content:SetWidth(560)
@@ -217,10 +216,14 @@ function ns.ShowPath()
     row.range:SetPoint("TOPLEFT", 100, -y)
     row.text:SetPoint("TOPLEFT", 160, -y)
     row.text:SetWidth(400)
-    row.profession:SetText((COLORS[step.profession] or "|cffffd100") .. ns.ProfessionText(step.profession) .. "|r")
+    row.profession:SetText((COLORS[step.profession] or TiboKit.Hex(TiboKit.C_GOLD))
+      .. ns.ProfessionText(step.profession) .. "|r")
     row.range:SetText(step.from .. "-" .. step.to)
-    local text = step.what .. (step.train and L["  |cffff6060(train it first)|r"] or "")
-    if #step.details > 0 then text = text .. "\n|cff9d9d9d" .. table.concat(step.details, "\n") .. "|r" end
+    local text = step.what
+      .. (step.train and "  " .. TiboKit.Hex(TiboKit.C_EMPTY) .. L["(train it first)"] .. "|r" or "")
+    if #step.details > 0 then
+      text = text .. "\n" .. TiboKit.Hex(TiboKit.C_MUTED) .. table.concat(step.details, "\n") .. "|r"
+    end
     row.text:SetText(text)
     y = y + math.max(row.text:GetStringHeight(), row.profession:GetStringHeight()) + 8
   end
@@ -231,13 +234,14 @@ function ns.ShowPath()
     row.range:SetText("")
     row.text:SetPoint("TOPLEFT", 0, -y)
     row.text:SetWidth(560)
-    row.text:SetText("|cffffd100" .. note .. "|r")
+    row.text:SetText(TiboKit.Hex(TiboKit.C_GOLD) .. note .. "|r")
     y = y + row.text:GetStringHeight() + 8
   end
   for extra = k + 1, #window.rows do
     for _, key in ipairs({ "profession", "range", "text" }) do window.rows[extra][key]:Hide() end
   end
   window.scroll:Fit(y)
-  window.title:SetText("TiboCraftProfit: " .. path.title)
+  window.help:SetText(string.format(L["%s. SkillUp Forever's routes to the targets on its route page, crossed by " ..
+    "TiboCraftProfit with today's prices each time you type /tcp path. Not counting what you hold."], path.title))
   window:Show()
 end

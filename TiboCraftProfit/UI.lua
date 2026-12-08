@@ -4,12 +4,15 @@ local addonName, ns = ...
 -- Avoid "Professions...": Blizzard's own profession window is the global ProfessionsFrame.
 
 -- The TiboCraftProfit window (/tcp), drawn with TiboKit's window, header, cards and controls:
---   header       the tabs (Crafts, Disenchant, Upgrades, Flow), the search, Settings (Options.lua's panel)
---   filter card  the tab's filters (CONTROLS) on labelled lines; a tab without filters has no card
+--   header       the tabs (Crafts, Disenchant, Upgrades, Flow), the search, Filters (folds the filter card away,
+--                a dot on it while a filter isn't as it starts), Settings (Options.lua's panel)
+--   filter card  the tab's filters (CONTROLS), every one always reachable: the daily ones on its first lines
+--                (BAR_LINES), the rarely used ones on an advanced line (ADVANCED) opened by its button, and Reset;
+--                a tab without filters has no card
 --   list         sortable columns, LIST_WIDTH wide: the fitted columns take what they need, the name the rest
 --   details      the selected row's card, right of the list, with its buttons
 --   status bar   what the list holds, and what a new player still has to do
--- and the copyable text window (/tcp export, /tcp debug).
+-- and the copyable text window (/tcp export, /tcp debug), the kit's.
 local Kit, L = TiboKit, ns.L
 local Market = ns.Adapters.Market -- the auction addon's shopping lists and search
 local MUTED = string.format("|cff%02x%02x%02x", math.floor(Kit.C_MUTED[1] * 255 + 0.5),
@@ -21,6 +24,8 @@ local PAD = 12 -- the window's margin
 local LINE = 28 -- a line of the filter card
 local STATUS = Kit.FOOTER_TALL -- the status bar: two lines of text
 local LIST_WIDTH, DETAIL_WIDTH = 860, 270
+local WIDTH = PAD + LIST_WIDTH + 12 + 12 + DETAIL_WIDTH + PAD -- the list, its scroll bar's room, the details
+local BAR_WIDTH = WIDTH - 2 * PAD -- the filter card
 local MIN_NAME = 120 -- the least the name column keeps, however wide the fitted columns get
 -- How tall the filter card is with `lines` lines (0: no card), how far under the window's top the list then starts,
 -- and how tall the window is.
@@ -58,6 +63,7 @@ local StockText
 local PerHourText -- defined below; needs Money
 local MarginText -- defined below; needs Money
 local TimeText -- defined below
+local SkillText -- defined below
 -- key, title, width, justify, title in "Disenchant from AH" ("" hides the column). fit: as wide as the widest
 -- value in the list (width is the most it takes; 0: as wide as it needs); the "name" column takes what the others
 -- leave of LIST_WIDTH;
@@ -80,7 +86,7 @@ local COLUMNS = {
   { "crafts", L["Crafts"], 100, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end,
     tip = L["How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select " ..
       "the recipe for why."] },
-  { "profit", L["Profit"], 100, "RIGHT", L["Profit"], fit = true, batch = true,
+  { "profit", L["Profit"], 110, "RIGHT", L["Profit"], fit = true, batch = true,
     text = function(e) return Money(Total(e, e.profit, "profit"), true) end,
     tip = L["What you keep: what the crafted items sell for, less the auction house's cut and the materials."] },
   -- profit as a share of the cost (ns.Evaluate's margin): what each gold spent brings back
@@ -102,11 +108,15 @@ local COLUMNS = {
   -- it needs when that's more than having it (never in Forever)
   { "enchanting", "", 0, "LEFT", "", fit = true, text = function(e)
     if not e.enchanting then return "" end
-    return string.format("%s%s%s|r", e.deCan and "|cff40c040" or "|cffff4040", e.enchanting > 1 and e.enchanting .. " " or "",
-      e.deBop and "BoP" or e.deBop == false and "BoE" or "?")
-  end, tip = L["Whether the item binds on pickup (BoP) or on equip (BoE), green when one of your characters can " ..
-    "disenchant it. Select the recipe for who."] },
-  { "yellow", L["Skill"], 110, "LEFT", L["Skill"],
+    return string.format("%s%s%s|r", Kit.Hex(e.deCan and Kit.C_BOUND or Kit.C_EMPTY),
+      e.enchanting > 1 and e.enchanting .. " " or "", e.deBop and "BoP" or e.deBop == false and "BoE" or "?")
+  end, tip = L["The Enchanting skill it takes to disenchant, when that's more than having it, then whether the " ..
+    "item binds on pickup (BoP) or on equip (BoE): green when one of your characters can disenchant it. Select the " ..
+    "recipe for who. On this tab Stock and Conf are for the main material it disenchants into."] },
+  -- where to learn a recipe (SkillText), or an item's skill in Disenchant from AH; as wide as that takes, so the name
+  -- keeps the rest in Spanish too
+  { "yellow", L["Skill"], 110, "LEFT", L["Skill"], fit = true,
+    text = function(e) return e.itemID and (e.skill or "?") or SkillText(e) end,
     tip = L["\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is " ..
       "enough to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in " ..
       "Auctionator's last full scan (dim: only seen before). With Known by my characters, who knows it."] },
@@ -132,14 +142,6 @@ for _, c in ipairs(COLUMNS) do
   if c[1] ~= "name" then table.insert(ns.WindowColumns, { c[1], COLUMN_LABELS[c[1]] or c[2] }) end
 end
 function ns.ColumnShown(key) return not (TiboCraftProfitDB and TiboCraftProfitDB.hideColumns and TiboCraftProfitDB.hideColumns[key]) end
--- Whether one of the window's controls (CONTROLS, below) shows: TiboCraftProfitDB.hideControls[key], true to hide it, false to
--- show it; when unset, every one shows but those that start hidden (Settings' Layout page adds them).
-local STARTS_HIDDEN = { craftMode = true }
-function ns.ControlShown(key)
-  local hidden = TiboCraftProfitDB and TiboCraftProfitDB.hideControls and TiboCraftProfitDB.hideControls[key]
-  if hidden == nil then return not STARTS_HIDDEN[key] end
-  return not hidden
-end
 -- Tabs below the window; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
 -- Disenchant is Crafts with each craft disenchanted and its materials sold (Sell: Disenchant in ns.Evaluate), while
 -- disenchanting is shown (Options).
@@ -149,7 +151,7 @@ local TABS = { { "crafts", L["Crafts"] }, { "disenchant", L["Disenchant"] }, { "
 -- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
 -- columns are empty there.
 local UPGRADE_COLUMNS = {
-  profit = { L["Gain"], function(e) return string.format("|cff40c040+%.1f|r", e.profit) end },
+  profit = { L["Gain"], function(e) return string.format("%s+%.1f|r", Kit.Hex(Kit.C_BOUND), e.profit) end },
   -- the gain as a share of what it replaces ("-" for an empty slot)
   margin = { "%", function(e) return e.margin and string.format("+%d%%", math.floor(e.margin + 0.5)) or "|cff808080-|r" end },
   perHour = { L["Per gold"], function(e) return e.perHour and string.format("%.2f", e.perHour) or "|cff808080-|r" end },
@@ -196,11 +198,13 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   profitable = false, -- Crafts: only recipes that make a profit with a batch
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
   confident = false, -- and only recipes whose Confidence is CONFIDENT or more
-  deSure = false } -- Disenchant: only crafts that disenchant into one material (ns.DisenchantSure)
+  deSure = false, -- Disenchant: only crafts that disenchant into one material (ns.DisenchantSure)
+  filtersFolded = false, -- the filter card folded away (the header's Filters button)
+  advancedOpen = false } -- its advanced line open (its Advanced button)
 -- Kept per character in TiboCraftProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
   "tab", "sorts", "upChar", "upSlot", "upMaxGold", "upBest", "upAvailable", "upCheapest", "upAnyArmor", "profitable",
-  "skillUps", "confident", "deSure" }
+  "skillUps", "confident", "deSure", "filtersFolded", "advancedOpen" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -303,10 +307,13 @@ local function HeaderTip(header)
   header.tipText = (tip and (tip .. "\n") or "") .. MUTED .. sort .. "|r"
 end
 
+-- The red marks of a recipe without a batch, which the status bar explains.
+local function NoBatchMark(more) return Kit.Hex(Kit.C_EMPTY) .. (more and ">" .. ns.MAX_CRAFTS or "-") .. "|r" end
+
 function CraftsText(e)
   if ItemList() or state.batchMode == "crafts" then return "" end
   if e.crafts then return tostring(e.crafts) end
-  return e.noBatch == "max" and ("|cffff4040>" .. ns.MAX_CRAFTS .. "|r") or "|cffff4040-|r"
+  return NoBatchMark(e.noBatch == "max")
 end
 
 -- Why a recipe has no batch for the gold to spend or earn (ns.CraftsFor), for its details.
@@ -436,12 +443,12 @@ local function ProfessionLabel()
   return p == "main" and L["Main professions"] or p and ns.ProfessionText(p) or L["All professions"]
 end
 
--- The window's controls, which Settings' Layout page hides one by one (TiboCraftProfitDB.hideControls; a hidden
--- one keeps its choice, but the search empties). By tab, each:
--- { key, label, choices() as CreateDropdown's (a dropdown), get(), set(value) (state only: Apply redraws), text()
--- for a dropdown's label, tip,
--- reset: it narrows the list, so the window's Reset sets it back to what it starts as (default) }.
--- Their lines in the filter card are BAR_LINES, below.
+-- The window's filters, each always in the filter card, though on its advanced line only while that is open:
+-- { key, field (the window's frame of it), label (a dropdown's tip title), choices() as CreateDropdown's (a
+-- dropdown), get(), set(value) (state only: Apply redraws), text() for a dropdown's label, tip (text, or a function
+-- giving it, read again by Update), advanced: on the advanced line (ADVANCED),
+-- reset: it narrows the list, so the window's Reset sets it back to what it starts as (default), shown or not }.
+-- Their places in the filter card are BAR_LINES and ADVANCED, below.
 local function FilterChoices()
   local choices = {}
   for i, filter in ipairs(FILTERS) do
@@ -508,83 +515,80 @@ local function Field(key) -- get and set for a state field, the list back at its
   return function() return state[key] end, function(value) state[key], state.offset = value, 0 end
 end
 local CONTROLS = {
-  { L["Crafts and Disenchant tabs"], {
-    { key = "filter", label = L["Filter"], choices = FilterChoices, reset = true,
-      get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
-      tip = L["Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
-        "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn " ..
-        "now, from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you " ..
-        "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs."],
-      set = function(value)
-        -- Recipes and items are different rows: keep the selection only within one kind.
-        if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
-        state.filter, state.offset = value, 0
-      end },
-    { key = "profession", label = L["Profession"], choices = ProfessionChoices, reset = true,
-      get = Profession, text = ProfessionLabel,
-      set = function(value) state.profession, state.offset = value, 0 end },
-    { key = "sell", label = L["Sell (Crafts tab)"], choices = SellChoices, get = function() return state.sellTo end,
-      text = SellLabel, set = function(value) state.sellTo = value end,
-      tip = L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. " ..
-        "Vendor: to a vendor. Highest: whichever pays more. Safe (with AHledger): the auction house only for items " ..
-        "that sell fast, at no more than their usual price; else the vendor."] },
-    { key = "deSell", label = L["Sell (Disenchant tab)"], choices = DeSellChoices,
-      get = function() return state.deSellTo end, text = function() return Label(DE_SELL_TO, state.deSellTo) end,
-      set = function(value) state.deSellTo = value end,
-      tip = L["What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
-        "Safe (with AHledger): the auction house only when they sell fast, at no more than their usual price; else " ..
-        "the vendor."] },
-    -- How the materials you can make are handled: TiboCraftProfit's Craft setting, the same on every character.
-    { key = "craftMode", label = L["Craft materials"], choices = function() return ns.CraftModes end,
-      get = ns.CraftSetting, text = function() return Label(ns.CraftModes, ns.CraftSetting()) end,
-      set = function(value)
-        TiboCraftProfitDB.craftMode, TiboCraftProfitDB.craftMaterials = value, nil
-        ns.ClearCraftsCache()
-      end,
-      tip = L["Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
-        "gold/h: made when that gives more gold per hour even at the lowest price it sells for, to craft faster; " ..
-        "with Gold to earn or Best batch, as Cheapest, which reaches the gold in step. Fastest: always bought, the " ..
-        "quickest. The same on all your characters."] },
-    { key = "batch", label = L["Batch"], choices = function() return BATCH_MODES end,
-      get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
-      set = function(value) state.batchMode, state.offset = value, 0 end,
-      tip = L["How big each recipe's batch is: a number of crafts, as many as some gold buys, the fewest that earn " ..
-        "some gold, or Best batch: where to stop buying, the first of: one more craft costing 10% more than the one " ..
-        "before (a price jump), the next craft making under half the first craft's margin or 10% (all set in " ..
-        "/tcp config), your gold, the listed materials, and on the auction house what sells in the Stock's steady " ..
-        "days (with AHledger). A recipe's details say which, and where its materials get dearer."] },
-    { key = "search", label = L["Search (both tabs; empties when hidden)"] },
-    { key = "scan", label = L["Scan materials button"] },
-    { key = "profitable", label = L["Profitable only"], reset = true },
-    { key = "skillUps", label = L["Skill-ups only"], reset = true },
-    { key = "confident", label = L["Confident only"], reset = true },
-    { key = "deSure", label = L["One result only (Disenchant tab)"], reset = true },
-  } },
-  { L["Upgrades tab"], {
-    { key = "upChar", label = L["Character"], choices = CharChoices, reset = true,
-      text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or L["All characters"] end },
-    { key = "upSlot", label = L["Slot"], choices = SlotChoices, reset = true,
-      text = function() return state.upSlot or L["All slots"] end },
-    { key = "upMaxGold", label = L["Max gold"], reset = true },
-    { key = "upAvailable", label = L["Recipes"], choices = function() return SOURCE_CHOICES end,
-      reset = true,
-      text = function() return Label(SOURCE_CHOICES, state.upAvailable) end },
-    { key = "upBest", label = L["Best per slot"], choices = function() return BEST_CHOICES end,
-      reset = true,
-      text = function() return BEST_LABELS[state.upBest or "all"] end },
-    { key = "upCheapest", label = L["Cheapest way"], reset = true },
-    { key = "upAnyArmor", label = L["Any armor type"], reset = true },
-  } },
+  { key = "filter", field = "filterDropdown", label = L["Filter"], choices = FilterChoices, reset = true,
+    get = function() return state.filter end, text = function() return FILTERS[state.filter][2] end,
+    tip = L["Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
+      "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn " ..
+      "now, from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you " ..
+      "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs."],
+    set = function(value)
+      -- Recipes and items are different rows: keep the selection only within one kind.
+      if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
+      state.filter, state.offset = value, 0
+    end },
+  { key = "profession", field = "professionDropdown", label = L["Profession"], choices = ProfessionChoices,
+    reset = true, get = Profession, text = ProfessionLabel,
+    set = function(value) state.profession, state.offset = value, 0 end },
+  { key = "sell", field = "sellDropdown", label = L["Sell (Crafts tab)"], choices = SellChoices,
+    get = function() return state.sellTo end, text = SellLabel, set = function(value) state.sellTo = value end,
+    tip = L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. " ..
+      "Vendor: to a vendor. Highest: whichever pays more. Safe (with AHledger): the auction house only for items " ..
+      "that sell fast, at no more than their usual price; else the vendor."] },
+  { key = "deSell", field = "deSellDropdown", label = L["Sell (Disenchant tab)"], choices = DeSellChoices,
+    get = function() return state.deSellTo end, text = function() return Label(DE_SELL_TO, state.deSellTo) end,
+    set = function(value) state.deSellTo = value end,
+    tip = L["What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
+      "Safe (with AHledger): the auction house only when they sell fast, at no more than their usual price; else " ..
+      "the vendor."] },
+  -- How the materials you can make are handled: TiboCraftProfit's Craft setting, the same on every character. Not
+  -- a filter, so Reset leaves it, as Sell and Batch.
+  { key = "craftMode", field = "craftDropdown", advanced = true, label = L["Craft materials"],
+    choices = function() return ns.CraftModes end,
+    get = ns.CraftSetting,
+    text = function() return string.format(L["Materials: %s"], Label(ns.CraftModes, ns.CraftSetting())) end,
+    set = function(value)
+      TiboCraftProfitDB.craftMode, TiboCraftProfitDB.craftMaterials = value, nil
+      ns.ClearCraftsCache()
+    end,
+    tip = L["Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best " ..
+      "gold/h: made when that gives more gold per hour even at the lowest price it sells for, to craft faster; " ..
+      "with Gold to earn or Best batch, as Cheapest, which reaches the gold in step. Fastest: always bought, the " ..
+      "quickest. The same on all your characters."] },
+  { key = "batch", field = "batchDropdown", label = L["Batch"], choices = function() return BATCH_MODES end,
+    get = function() return state.batchMode end, text = function() return Label(BATCH_MODES, state.batchMode) end,
+    set = function(value) state.batchMode, state.offset = value, 0 end,
+    tip = function()
+      return string.format(L["How big each recipe's batch is: a number of crafts, as many as some gold buys, the " ..
+        "fewest that earn some gold, or Best batch: where to stop buying, the first of: one more craft costing " ..
+        "%d%% more than the one before (a price jump), the next craft making under %d%% of the first craft's " ..
+        "margin or %d%% (all set in Settings, Prices), your gold, the listed materials, and on the auction house " ..
+        "what sells in the Stock's steady days (with AHledger). A recipe's details say which, and where its " ..
+        "materials get dearer."], ns.JumpPct(), ns.KeepMarginPct(), ns.MinMarginPct())
+    end },
+  { key = "profitable", field = "profitable", reset = true },
+  { key = "skillUps", field = "skillUps", reset = true },
+  { key = "confident", field = "confident", advanced = true, reset = true },
+  { key = "deSure", field = "deSure", advanced = true, reset = true },
+  { key = "upChar", field = "charDropdown", label = L["Character"], choices = CharChoices, reset = true,
+    text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or L["All characters"] end },
+  { key = "upSlot", field = "slotDropdown", label = L["Slot"], choices = SlotChoices, reset = true,
+    text = function() return state.upSlot or L["All slots"] end },
+  { key = "upMaxGold", field = "maxGold", advanced = true, reset = true },
+  { key = "upAvailable", field = "sourceDropdown", label = L["Recipes"], choices = function() return SOURCE_CHOICES end,
+    reset = true,
+    text = function() return Label(SOURCE_CHOICES, state.upAvailable) end },
+  { key = "upBest", field = "bestDropdown", advanced = true, label = L["Best per slot"],
+    choices = function() return BEST_CHOICES end, reset = true,
+    text = function() return BEST_LABELS[state.upBest or "all"] end },
+  { key = "upCheapest", field = "cheapest", reset = true },
+  { key = "upAnyArmor", field = "anyArmor", advanced = true, reset = true },
 }
 local CONTROL = {}
-for _, group in ipairs(CONTROLS) do
-  for _, c in ipairs(group[2]) do
-    if not c.get then c.get, c.set = Field(c.key) end
-    if c.reset then c.default = c.get() end -- state is still as it starts
-    CONTROL[c.key] = c
-  end
+for _, c in ipairs(CONTROLS) do
+  if not c.get then c.get, c.set = Field(c.key) end
+  if c.reset then c.default = c.get() end -- state is still as it starts
+  CONTROL[c.key] = c
 end
-ns.WindowControls = CONTROLS
 
 -- Where an unknown recipe is learned: "trainer 40", "pattern 15", "trainer/pattern 15". A pattern says where it
 -- comes from when Zockify or SkillUp Forever does (ns.PatternWhere): "vendor 15", "drop/world 15".
@@ -610,7 +614,7 @@ local AH_ICONS = {
   listed = " |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t",
   seen = " |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0:16:16:0:16:0:16:90:90:90|t",
 }
-local function SkillText(e)
+function SkillText(e)
   local text
   if e.known then
     text = L["known"]
@@ -656,7 +660,7 @@ local function StartText()
   local lines = {}
   local scan, profession = ScanHint(), ProfessionHint()
   if scan or profession then
-    table.insert(lines, "|cffffd100" .. L["To get started"] .. "|r")
+    table.insert(lines, Kit.Hex(Kit.C_GOLD) .. L["To get started"] .. "|r")
     if scan then table.insert(lines, "- " .. scan) end
     if profession then table.insert(lines, "- " .. profession) end
     table.insert(lines, "")
@@ -822,7 +826,6 @@ local function SetRow(row, e)
   else
     local code = e.color and ns.ColorCodes[e.color]
     row.cells.name:SetText(code and ("|c" .. code .. e.name .. "|r") or e.name)
-    row.cells.yellow:SetText(SkillText(e))
     for _, col in ipairs(COLUMNS) do
       if col.text then row.cells[col[1]]:SetText(col.text(e)) end
     end
@@ -860,61 +863,73 @@ local function SelectTab(key)
   Update()
 end
 
--- The filter card's lines: { label, the window's fields of its controls, left to right, reset: Reset sets
--- controls of this line back }. A tab shows the lines that have a control shown, closed up.
+-- The filter card's daily lines, each the window's fields of its controls, left to right: what the list holds, then
+-- how it's priced. A line holds the controls the tab shows, closed up, and goes on under itself when it's longer than
+-- the card (a long language). The first line ends with the advanced line's button and Reset, at the card's right
+-- end. ADVANCED is the line the rarely used ones are on, under the others while it's open.
 local BAR_LINES = {
-  { L["Recipes"], { "filterDropdown", "professionDropdown", "profitable", "skillUps", "confident", "deSure" }, reset = true },
-  { L["Batch"], { "sellDropdown", "deSellDropdown", "craftDropdown", "batchDropdown", "crafts", "scanButton" } },
-  { L["Upgrades"], { "charDropdown", "slotDropdown", "maxGold", "sourceDropdown", "bestDropdown" }, reset = true },
-  { L["Only"], { "cheapest", "anyArmor" }, reset = true },
+  { "filterDropdown", "professionDropdown", "profitable", "skillUps", "charDropdown", "slotDropdown", "sourceDropdown",
+    "cheapest" },
+  { "sellDropdown", "deSellDropdown", "batchDropdown", "crafts", "scanButton" },
 }
-local LABEL, GAP = 66, 6 -- where a line's controls start, past its label, and the room between them
+local ADVANCED = { "craftDropdown", "confident", "deSure", "maxGold", "bestDropdown", "anyArmor" }
+local EDGE, GAP = 10, 6 -- the card's room left and right of its controls, and the room between them
 
--- Lays the card's shown controls out on their lines, Reset at the end of the last line it sets back, and returns
--- how many lines show.
--- The kit's controls draw inside their frames, so a frame's edge is where the control ends.
-local function LayBar()
-  local bar, lines, last = window.filterBar, 0, nil
-  for i, line in ipairs(BAR_LINES) do
-    local prev
-    for _, field in ipairs(line[2]) do
-      local c = window[field]
-      if c:IsShown() then
-        if not prev then lines = lines + 1 end
-        c:ClearAllPoints()
-        if prev then
-          c:SetPoint("LEFT", prev, "RIGHT", GAP, 0)
-        else
-          c:SetPoint("LEFT", bar, "TOPLEFT", LABEL, -(3 + (lines - 1) * LINE + LINE / 2))
-        end
-        prev = c
-      end
-    end
-    local label = bar.labels[i]
-    label:SetShown(prev ~= nil)
-    if prev then
-      label:ClearAllPoints()
-      label:SetPoint("LEFT", bar, "TOPLEFT", 10, -(3 + (lines - 1) * LINE + LINE / 2))
-      if line.reset then last = prev end
-    end
-  end
-  if last then
-    window.reset:ClearAllPoints()
-    window.reset:SetPoint("LEFT", last, "RIGHT", GAP, 0)
-  else
-    window.reset:Hide()
-  end
-  return lines
+-- Which of the card's controls (by the window's field) the tab and its list have, whether they show or not.
+local function Applies()
+  local items, upgrades = ItemList(), UpgradesTab()
+  return { filterDropdown = RecipeTab(), professionDropdown = not items, profitable = not items, skillUps = not items,
+    sellDropdown = not items and state.tab == "crafts", -- Disenchant has its own
+    deSellDropdown = not items and state.tab == "disenchant", batchDropdown = not items,
+    crafts = not items and state.batchMode ~= "best", -- the batch only applies to recipes
+    scanButton = not items, craftDropdown = not items, confident = not items,
+    deSure = not items and state.tab == "disenchant",
+    charDropdown = upgrades, slotDropdown = upgrades, sourceDropdown = upgrades, cheapest = upgrades,
+    maxGold = upgrades, bestDropdown = upgrades, anyArmor = upgrades and ns.UpgradeArmorSwitch() or false }
 end
 
--- The filters shown in the bar that aren't as they start (CONTROLS' reset): what Reset sets back.
-local function ChangedFilters()
-  local changed = {}
-  for key, frames in pairs(window.controls) do
-    local c = CONTROL[key]
-    if c.reset and frames[1]:IsShown() and c.get() ~= c.default then table.insert(changed, c) end
+-- The tab's filters that aren't as they start (CONTROLS' reset), folded away or on the closed advanced line too:
+-- what Reset sets back. `advanced`: only those on the advanced line.
+local function ChangedFilters(advanced)
+  local changed, applies = {}, Applies()
+  for _, c in ipairs(CONTROLS) do
+    if c.reset and applies[c.field] and (c.advanced or not advanced) and c.get() ~= c.default then
+      table.insert(changed, c)
+    end
   end
   return changed
+end
+
+-- Lays the card's shown controls out on their lines and returns how many lines show. The kit's controls draw inside
+-- their frames, so a frame's edge is where the control ends.
+local function LayBar()
+  local bar, lines, x = window.filterBar, 0, nil
+  -- The first line's right end: Reset, its room kept while it's hidden, and the advanced line's button left of it.
+  window.reset:ClearAllPoints()
+  window.reset:SetPoint("RIGHT", bar, "TOPRIGHT", -EDGE, -(3 + LINE / 2))
+  window.advanced:ClearAllPoints()
+  window.advanced:SetPoint("RIGHT", window.reset, "LEFT", -GAP, 0)
+  local limit = BAR_WIDTH - EDGE - window.reset:GetWidth() - GAP
+    - (window.advanced:IsShown() and window.advanced:GetWidth() + GAP or 0)
+  local function Place(fields)
+    x = nil
+    for _, field in ipairs(fields) do
+      local c = window[field]
+      if c:IsShown() then
+        local width = c:GetWidth()
+        if not x or x + width > limit then -- a line of its own, or the rest of one too long
+          lines, x = lines + 1, EDGE
+          if lines > 1 then limit = BAR_WIDTH - EDGE end
+        end
+        c:ClearAllPoints()
+        c:SetPoint("LEFT", bar, "TOPLEFT", x, -(3 + (lines - 1) * LINE + LINE / 2))
+        x = x + width + GAP
+      end
+    end
+  end
+  for _, line in ipairs(BAR_LINES) do Place(line) end
+  Place(ADVANCED)
+  return lines
 end
 
 function Update()
@@ -933,7 +948,7 @@ function Update()
     tab:SetShown(count > 1 and shownTab[TABS[i][1]])
     tab.on = TABS[i][1] == state.tab
   end
-  ns.PlaceTabs(window, window.tabs)
+  Kit.PlaceTabs(window, window.tabs)
   if not ns.ShowDisenchant() then -- turned off in Options
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
   end
@@ -945,60 +960,59 @@ function Update()
     local profit = ns.ColumnShown("profit")
     state.sortKey, state.ascending = profit and "profit" or "name", not profit
   end
-  -- A control hidden in Options keeps its choice, which Options shows and sets; a hidden search empties.
-  local Shown = ns.ControlShown
-  if not Shown("search") and state.search ~= "" then state.search = "" window.search:SetText("") end
   SaveState()
   local filter = FILTERS[state.filter]
+  local deMode, items = DisenchantMode(), ItemList()
   window.filterDropdown:Refresh(filter[2])
-  window.filterDropdown:SetShown(RecipeTab())
   window.charDropdown:Refresh(state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or L["All characters"])
-  window.charDropdown:SetShown(UpgradesTab())
   window.sourceDropdown:Refresh(state.upAvailable and L["Known + available"] or L["Known by my characters"])
-  window.sourceDropdown:SetShown(UpgradesTab())
   window.bestDropdown:Refresh(BEST_LABELS[state.upBest or "all"])
-  window.bestDropdown:SetShown(UpgradesTab())
-  window.cheapest:SetShown(UpgradesTab())
   window.cheapest:SetOn(state.upCheapest)
-  window.anyArmor:SetShown(UpgradesTab() and ns.UpgradeArmorSwitch())
   window.anyArmor:SetOn(state.upAnyArmor)
   window.slotDropdown:Refresh(state.upSlot or L["All slots"])
-  window.slotDropdown:SetShown(UpgradesTab())
-  window.maxGold:SetShown(UpgradesTab())
   window.professionDropdown:Refresh(ProfessionLabel())
-  local deMode, items = DisenchantMode(), ItemList()
-  window.professionDropdown:SetShown(not items)
   window.sellDropdown:Refresh(SellLabel())
-  window.sellDropdown:SetShown(not items and state.tab == "crafts") -- Disenchant has its own
   window.deSellDropdown:Refresh(CONTROL.deSell.text())
-  window.deSellDropdown:SetShown(not items and state.tab == "disenchant")
   window.craftDropdown:Refresh(CONTROL.craftMode.text())
-  window.craftDropdown:SetShown(not items)
-  window.crafts:SetShown(not items and state.batchMode ~= "best") -- the batch only applies to recipes
-  window.batchDropdown:SetShown(not items)
   for _, mode in ipairs(BATCH_MODES) do
     if mode[1] == state.batchMode then window.batchDropdown:Refresh(mode[2]) end
   end
   local searched, total = ns.MaterialScanProgress()
-  window.scanButton:SetShown(not items)
-  window.search:Show()
-  window.profitable:SetShown(not items)
   window.profitable:SetOn(state.profitable)
-  window.skillUps:SetShown(not items)
   window.skillUps:SetOn(state.skillUps)
-  window.confident:SetShown(not items)
   window.confident:SetOn(state.confident)
-  window.deSure:SetShown(not items and state.tab == "disenchant")
   window.deSure:SetOn(state.deSure)
   Kit.SetState(window.scanButton, (searched ~= nil or ns.CanScanMaterials()) and "normal" or "disabled")
   window.scanButton.text:SetText(searched and string.format(L["Stop (%d/%d)"], searched, total) or L["Scan materials"])
-  -- Controls hidden in Options, and the filter bar laid out again without them.
-  for key, frames in pairs(window.controls) do
-    if not Shown(key) then for _, control in ipairs(frames) do control:Hide() end end
+  for _, c in ipairs(CONTROLS) do -- tips that read the settings
+    if type(c.tip) == "function" then window[c.field].tipText = c.tip() end
   end
-  window.reset:SetShown(#ChangedFilters() > 0)
-  -- The card is as tall as the tab's lines, and gone on a tab with no filter; the list starts under it, the window
-  -- as tall as that takes.
+  -- The tab's controls show while the card isn't folded away, the advanced line's while that's open too.
+  local applies, folded = Applies(), state.filtersFolded
+  local any, advanced = false, false -- whether the tab has filters, and advanced ones
+  for _, line in ipairs(BAR_LINES) do
+    for _, field in ipairs(line) do
+      window[field]:SetShown(applies[field] and not folded)
+      any = any or applies[field]
+    end
+  end
+  for _, field in ipairs(ADVANCED) do
+    window[field]:SetShown(applies[field] and not folded and state.advancedOpen)
+    advanced = advanced or applies[field]
+  end
+  -- The advanced line's button, with how many of its filters narrow the list, open or not; Reset while one of the
+  -- tab's does, wherever it is; the header's Filters button, which folds the card, with its dot then.
+  local changed, changedAdvanced = #ChangedFilters(), #ChangedFilters(true)
+  window.advanced:SetShown(advanced and not folded)
+  Kit.SetLabel(window.advanced, L["Advanced"] .. (changedAdvanced > 0
+    and "  " .. Kit.Hex(Kit.C_DIFF) .. changedAdvanced .. "|r" or ""))
+  Kit.SetState(window.advanced, state.advancedOpen and "active" or "normal")
+  window.reset:SetShown(changed > 0 and not folded)
+  Kit.SetState(window.fold, (any or advanced) and (folded and "normal" or "active") or "disabled")
+  Kit.Color(window.fold.dot, Kit.C_DIFF)
+  window.fold.dot:SetShown((any or advanced) and changed > 0)
+  -- The card is as tall as the tab's lines, and gone on a tab with no filter or folded away; the list starts under
+  -- it, the window as tall as that takes.
   local lines = LayBar()
   window.filterBar:SetShown(lines > 0)
   window.filterBar:SetHeight(math.max(1, CardHeight(lines)))
@@ -1116,11 +1130,6 @@ function Update()
   local priced = 0
   for _, e in ipairs(list) do if e.profit then priced = priced + 1 end end
   local craftLabel = ""
-  for _, mode in ipairs(ns.CraftModes) do
-    if mode[1] == ns.CraftMode() then
-      craftLabel = string.format(L[" Craft materials: %s (a filter: Settings, Layout)."], mode[2]:lower())
-    end
-  end
   if ns.CraftMode() ~= ns.CraftSetting() then -- Best gold/h, counted as Cheapest with Gold to earn
     craftLabel = string.format(L[" Craft materials: cheapest, for %s (best gold/h in its filter)."],
       state.batchMode == "best" and L["Best batch"] or L["Gold to earn"])
@@ -1136,8 +1145,8 @@ function Update()
       ledger.crafts, ledger.disenchants, Money(ledger.got), Money(ledger.cost), Money(ledger.profit, true),
       Money(ledger.held),
       ledger.used > 0 and string.format(L[" Spent on crafts that make no item: %s."], Money(ledger.used)) or "",
-      ledger.source and "" or string.format(L[" |cffffd100Purchases and sales come from %s, which isn't loaded.|r"],
-        ns.Adapters.Ledger.provider.name))
+      ledger.source and "" or " " .. Kit.Hex(Kit.C_GOLD) .. string.format(L["Purchases and sales come from %s, " ..
+        "which isn't loaded."], ns.Adapters.Ledger.provider.name) .. "|r")
       or L["Recording starts at your next login."])
   elseif UpgradesTab() then
     local names = {}
@@ -1158,21 +1167,23 @@ function Update()
   elseif #list == 0 and filter[1] == "favorites" then
     window.status:SetText(L["No favorites yet: point at a recipe and click the star on its left."])
   elseif todo then
-    window.status:SetText("|cffffd100" .. todo .. "|r")
+    window.status:SetText(Kit.Hex(Kit.C_GOLD) .. todo .. "|r")
   elseif state.batchMode == "best" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
     window.status:SetText(string.format(L["%d recipes, %d with a profitable batch: each at the size that makes the " ..
-      "most, from the auctions seen of its materials%s. |cffff4040-|r: none (select it for why).%s"], #list,
-      #list - without, hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "", craftLabel))
+      "most, from the auctions seen of its materials%s. %s: none (select it for why).%s"], #list,
+      #list - without, hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "", NoBatchMark(),
+      craftLabel))
   elseif state.batchMode ~= "crafts" then
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
     window.status:SetText(string.format(state.batchMode == "spend" and L["%d recipes, %d with a batch for %s%s. " ..
-      "|cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it can't (select it for why).%s"]
-      or L["%d recipes, %d with a batch making %s%s. |cffff4040>%d|r: it takes more crafts; |cffff4040-|r: it " ..
-        "can't (select it for why).%s"], #list, #list - without, ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
-      hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "", ns.MAX_CRAFTS, craftLabel))
+      "%s: it takes more crafts; %s: it can't (select it for why).%s"]
+      or L["%d recipes, %d with a batch making %s%s. %s: it takes more crafts; %s: it can't (select it for why).%s"],
+      #list, #list - without, ns.FormatMoney(math.floor(state.amount * 10000 + 0.5)),
+      hidden and string.format(L[" (%d more hidden by the checks)"], hidden) or "", NoBatchMark(true), NoBatchMark(),
+      craftLabel))
   else
     local without = 0
     for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
@@ -1183,10 +1194,8 @@ function Update()
       SellFor() == "auction" and L["; \"v\" = sells for less than vendor value"]
       or SellFor() == "safe" and L["; Safe counts the AH only for items that sell fast, at no more than the usual price"]
       or SellFor() == "desafe" and L["; each craft disenchanted, its materials sold on the AH only when they sell " ..
-        "fast, at no more than the usual price, else to vendors; Enchanting: the skill it needs, green when one of " ..
-        "your characters can (Stock and Conf: its main material)"]
-      or SellFor() == "disenchant" and L["; each craft disenchanted, its materials sold on the AH; Enchanting: the " ..
-        "skill it needs, green when one of your characters can (Stock and Conf: its main material)"]
+        "fast, at no more than the usual price, else to vendors"]
+      or SellFor() == "disenchant" and L["; each craft disenchanted, its materials sold on the AH"]
       or "", ns.DataBuild or "?", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
@@ -1215,12 +1224,12 @@ function ns.ControlSet(key, value) EnsureState() CONTROL[key].set(value) Apply()
 
 local function CreateWindow()
   EnsureState()
-  local WIDTH = PAD + LIST_WIDTH + 12 + 12 + DETAIL_WIDTH + PAD -- the list, its scroll bar's room, the details
   -- Held by its top, which stays where it is when a tab has fewer filter lines: in the middle of the screen at
-  -- first, left of it for the settings panel's room, and after a drag by its top left corner again (the game picks
-  -- the nearest one), kept so by the kit for next time.
+  -- first, a little left of it for the settings panel's room (no further than keeps it whole on a screen 1366 wide
+  -- at full size; the kit moves it over for the panel when that needs more), and after a drag by its top left corner
+  -- again (the game picks the nearest one), kept so by the kit for next time.
   local f = ns.Window("TiboCraftProfitWindow", WIDTH, WindowHeight(2), "TiboCraftProfit", "HIGH",
-    { "TOP", "CENTER", -190, WindowHeight(2) / 2 }, "tall")
+    { "TOP", "CENTER", -60, WindowHeight(2) / 2 }, "tall")
   f:HookScript("OnDragStop", function()
     local left, top = f:GetLeft(), f:GetTop()
     f:ClearAllPoints()
@@ -1244,22 +1253,39 @@ local function CreateWindow()
     Show()
   end
 
-  -- In the header, from the right: the close button, Settings (the panel docked beside the window, Options.lua)
-  -- and the search.
+  -- In the header, from the right: the close button, Settings (the panel docked beside the window, Options.lua),
+  -- Filters and the search; the title ends before the search.
   f.settings = Kit.FlatButton(f, 40, "", function() ns.ToggleOptions() end)
   Kit.SetLabel(f.settings, L["Settings"])
   f.settings:SetPoint("RIGHT", f.close, "LEFT", -6, 0)
-  Tip(f.settings, L["Settings"], L["Batches and prices, the selling pace, which columns, details and filters the " ..
-    "window shows, the other addons, the minimap button. Also /tcp config."])
+  Tip(f.settings, L["Settings"], L["Batches and prices, the selling pace, which columns and details the window " ..
+    "shows, the other addons, the minimap button, the look of every Tibo window. Also /tcp config."])
+  -- Folds the filter card away and back (state.filtersFolded), gold while it shows; its dot, in the palette's blue
+  -- for what isn't as it starts, while one of the tab's filters isn't (Update), folded or not.
+  f.fold = Kit.FlatButton(f, 40, "", function()
+    state.filtersFolded = not state.filtersFolded
+    Update()
+  end)
+  f.fold:SetWidth(Kit.SetLabel(f.fold, L["Filters"]) + 8) -- room for the dot, the label kept left of it (textX)
+  f.fold.textX = -3
+  f.fold.text:SetPoint("CENTER", f.fold.textX, 0)
+  f.fold:SetPoint("RIGHT", f.settings, "LEFT", -6, 0)
+  f.fold.dot = f.fold:CreateTexture(nil, "OVERLAY")
+  f.fold.dot:SetSize(5, 5)
+  f.fold.dot:SetPoint("TOPRIGHT", -4, -4)
+  f.fold.dot:Hide()
+  Tip(f.fold, L["Filters"], L["Hides the filters above the list, or shows them again; the window is shorter " ..
+    "without them. A blue dot on it: some of the tab's filters aren't as they start, and they still apply while hidden."])
   local search = Kit.EditBox(f, 160, 24)
   search:SetTextInsets(6, 6, 0, 0)
-  search:SetPoint("RIGHT", f.settings, "LEFT", -6, 0)
+  search:SetPoint("RIGHT", f.fold, "LEFT", -6, 0)
   search:SetScript("OnTextChanged", function(self)
     state.search, state.offset = self:GetText(), 0
     Update()
   end)
   Hint(search, L["Search"])
   f.search = search
+  Kit.TitleBefore(f.title, search)
 
   -- The filter card, under the header: the controls that set what the list shows and counts, by tab (CONTROLS).
   -- Update shows the tab's and lays them out on their lines (LayBar), so they're given no place here.
@@ -1267,11 +1293,6 @@ local function CreateWindow()
   bar:ClearAllPoints()
   bar:SetPoint("TOPLEFT", PAD, -(ns.BAND_HEIGHT + 9))
   bar:SetPoint("TOPRIGHT", -PAD, -(ns.BAND_HEIGHT + 9))
-  bar.labels = {}
-  for i, line in ipairs(BAR_LINES) do
-    bar.labels[i] = Kit.Text(bar, "GameFontHighlightSmall", Kit.C_MUTED)
-    bar.labels[i]:SetText(line[1])
-  end
   f.filterBar = bar
   f.listTop = CreateFrame("Frame", nil, f) -- the list's top left corner, which Update puts under the card
   f.listTop:SetSize(1, 1)
@@ -1279,7 +1300,7 @@ local function CreateWindow()
   local function ControlDropdown(key, width)
     local c = CONTROL[key]
     local d = ns.CreateDropdown(bar, width, c.choices, c.get, function(value) c.set(value) Apply() end)
-    if c.tip then Tip(d, c.label, c.tip) end
+    if c.tip then Tip(d, c.label, type(c.tip) == "string" and c.tip or nil) end -- a function's: Update
     return d
   end
   f.filterDropdown = ControlDropdown("filter", 140)
@@ -1312,9 +1333,9 @@ local function CreateWindow()
     "this existed count only what BiS's setting let through: log in on them once."], "upAnyArmor")
 
   f.professionDropdown = ControlDropdown("profession", 140)
-  f.sellDropdown = ControlDropdown("sell", 120)
+  f.sellDropdown = ControlDropdown("sell", 130) -- "Venta: vendedor"
   f.deSellDropdown = ControlDropdown("deSell", 120)
-  f.craftDropdown = ControlDropdown("craftMode", 130)
+  f.craftDropdown = ControlDropdown("craftMode", 170) -- "Materiales: Mejor oro/h"
 
   -- Column titles; click to sort, click again to reverse. Titles are left-aligned (a right-aligned first title would
   -- run into the next one); Update() writes them and their tips.
@@ -1541,28 +1562,34 @@ local function CreateWindow()
     "but 1 in 100: mostly blue and epic gear. Green gear gives dust, an essence or a shard by chance, so its value " ..
     "is an average."], "deSure")
 
-  -- Sets the bar's filters back to what they start as (ChangedFilters); Update shows it when one isn't.
-  local reset = Kit.FlatButton(bar, 60, L["Reset"], function()
+  -- Opens and closes the advanced line (state.advancedOpen), gold while it's open; Update writes how many of its
+  -- filters narrow the list after its name, open or not.
+  f.advanced = Kit.FlatButton(bar, 40, "", function()
+    state.advancedOpen = not state.advancedOpen
+    Update()
+  end)
+  Kit.SetLabel(f.advanced, L["Advanced"])
+  Tip(f.advanced, L["Advanced"], L["The filters you rarely change, on a line of their own: Craft materials, " ..
+    "Confident only and One result only, or Max gold, Best per slot and Any armor type on the Upgrades tab. The " ..
+    "number after its name: how many of them narrow the list now, shown or not."])
+
+  -- Sets the tab's filters back to what they start as (ChangedFilters), those folded away or on the closed advanced
+  -- line too; Update shows it when one isn't.
+  local reset = Kit.FlatButton(bar, 60, "", function()
     for _ = 1, 2 do -- twice: the Filter set back shows the filters Disenchant from AH hides
       for _, c in ipairs(ChangedFilters()) do c.set(c.default) end
       Apply()
     end
   end)
-  Tip(reset, L["Reset"], L["Set the filters back to how they start. Sell, Batch, Craft materials and the search stay."])
+  Kit.SetLabel(reset, L["Reset"], 60)
+  Tip(reset, L["Reset"], L["Set the tab's filters back to how they start, the advanced ones too. Sell, Batch, Craft " ..
+    "materials and the search stay."])
   f.reset = reset
-  -- The frames of each control that Options can hide (ns.WindowControls).
-  f.controls = { filter = { f.filterDropdown }, profession = { f.professionDropdown }, sell = { f.sellDropdown }, deSell = { f.deSellDropdown },
-    craftMode = { f.craftDropdown },
-    batch = { f.batchDropdown, f.crafts }, search = { f.search }, scan = { f.scanButton },
-    profitable = { f.profitable }, skillUps = { f.skillUps }, confident = { f.confident }, deSure = { f.deSure },
-    upChar = { f.charDropdown },
-    upSlot = { f.slotDropdown }, upMaxGold = { f.maxGold }, upAvailable = { f.sourceDropdown },
-    upBest = { f.bestDropdown }, upCheapest = { f.cheapest }, upAnyArmor = { f.anyArmor } }
 
   f.measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- for ColumnWidths
   f.measure:SetAlpha(0) -- invisible but laid out, so its width can be measured
 
-  -- Tabs (TABS) in the header; Update shows those that apply and lays them out (ns.PlaceTabs).
+  -- Tabs (TABS) in the header; Update shows those that apply and lays them out (Kit.PlaceTabs).
   f.tabs = {}
   for i, t in ipairs(TABS) do
     f.tabs[i] = Kit.Tab(f, t[2], 0, ns.BAND_HEIGHT, function() SelectTab(t[1]) end)
@@ -1608,48 +1635,12 @@ function ns.Refresh()
   end)
 end
 
--- A window of selected text for the player to copy with Ctrl+C: the export string, /tcp debug.
+-- A window of selected text for the player to copy with Ctrl+C: the export string, /tcp debug. The kit's
+-- (Kit.TextWindow), with the coin.
 local textWindow
 function ns.ShowText(titleText, helpText, text)
-  if not textWindow then
-    local f = ns.Window("TiboCraftProfitTextWindow", 520, 320 + ns.BAND_HEIGHT - 26, "", "DIALOG")
-    f.help = Kit.Text(f, "GameFontNormalSmall", Kit.C_MUTED)
-    f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
-    f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
-    f.help:SetJustifyH("LEFT")
-    f.scroll = Kit.Scroll(f, 60)
-    f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 52))
-    f.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
-    f.scroll.content:SetWidth(460)
-    local edit = CreateFrame("EditBox", nil, f.scroll.content)
-    edit:SetMultiLine(true)
-    edit:SetFontObject("ChatFontSmall")
-    edit:SetPoint("TOPLEFT")
-    edit:SetWidth(460)
-    edit:SetAutoFocus(false)
-    edit:SetScript("OnEscapePressed", function() f:Hide() end)
-    -- Keep the text as shown if the player types into it.
-    edit:SetScript("OnTextChanged", function(self, userInput)
-      if userInput then self:SetText(f.text) self:HighlightText() end
-    end)
-    -- The text's height, for the scroll area: the box's font, as wide.
-    f.measure = f.scroll.content:CreateFontString(nil, "OVERLAY", "ChatFontSmall")
-    f.measure:SetWidth(460)
-    f.measure:SetAlpha(0)
-    f.edit = edit
-    textWindow = f
-  end
-  textWindow.title:SetText(titleText)
-  textWindow.help:SetText(helpText)
-  textWindow.text = text
-  textWindow.edit:SetText(text)
-  textWindow.measure:SetText(text)
-  local height = textWindow.measure:GetStringHeight() + 8
-  textWindow.edit:SetHeight(height)
-  textWindow.scroll:Fit(height)
-  textWindow:Show()
-  textWindow.edit:SetFocus()
-  textWindow.edit:HighlightText()
+  textWindow = textWindow or Kit.TextWindow("TiboCraftProfitTextWindow", { icon = ns.ICON })
+  textWindow:ShowText(text, titleText, helpText)
 end
 
 function ns.ShowExport()

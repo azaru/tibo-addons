@@ -26,13 +26,18 @@ Run an Auctionator scan, then `/tcp` (or click the minimap button). Settings are
 the window: its **Settings** button, `/tcp config`, a right-click on the minimap button, or Options > AddOns >
 TiboCraftProfit. Besides what's
 named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
-days), your Master Chef and Bartering ranks and how big every Tibo window is drawn (also `/tibo scale 70-150`), and
-forget the saved auctions. The window opens where you left it. The slash commands are in [COMMANDS.md](COMMANDS.md).
+days), your Master Chef and Bartering ranks and the size and theme of every Tibo window (also `/tibo scale 70-150`
+and `/tibo theme`), and forget the saved auctions. The window opens where you left it. The slash commands are in [COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and TiboCraftProfit has read your professions (open each one's window once), the window says
 which step is missing. Point at a column's title or a dropdown for what it means.
 
 ### The window
+
+The filters are on a card above the list: what it lists on the first line, how it's priced on the next.
+**Advanced** opens a line with the ones you rarely change (marked "advanced" below); the number after it counts
+those that narrow the list now. **Filters**, at the top of the window, folds the card away for a shorter window; a
+blue dot on it means a filter still narrows the list. Both stay as you left them.
 
 - **Filter:** Favorites (star a recipe in its row), Known only, Known by my characters, Known + available (what
   you can learn now from a trainer or a pattern on sale), or All recipes.
@@ -56,16 +61,16 @@ which step is missing. Point at a column's title or a dropdown for what it means
     - with AHledger, what sells in the Stock's steady days.
 
     With AHledger, a sale price over the usual one by more than the "inflated price" setting counts at that much:
-    it may not hold for a whole batch. The percentages are set in `/tcp config`, and the details say which limit
-    stopped it.
+    it may not hold for a whole batch. The percentages are set in the settings' Prices page, and the details say
+    which limit stopped it.
 - **Checkboxes:**
   - **Profitable only** hides recipes that make no profit or can't make their batch.
   - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
     that character's skill).
-  - **Confident only** keeps a Conf of 7 or more.
-- **Reset**, after the filters, shows when some aren't as they start and sets them back; Sell, Batch, Craft materials
-  and the search stay. The settings' Layout page hides the filters you don't use (a hidden one still applies).
-- **Craft materials** (starts hidden: show it from the settings' Layout page):
+  - **Confident only** (advanced) keeps a Conf of 7 or more.
+- **Reset**, at the card's right end, shows when some filters aren't as they start, advanced or folded away ones
+  too, and sets them all back; Sell, Batch, Craft materials and the search stay.
+- **Craft materials** (advanced):
   - **Cheapest:** make what you can when that's cheaper.
   - **Best gold/h:** make it only when that gives more gold per hour.
   - **Fastest:** buy everything.
@@ -126,7 +131,7 @@ A red **!** means fewer were listed than the batch needs.
 - **Disenchant:** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe). The
   Enchanting column says the skill each item needs and whether it binds on pickup or on equip, in green when one
   of your characters can disenchant it: for an item that binds on pickup, one who knows the recipe, since the
-  crafter has to. The details say who. **One result only** keeps the crafts that disenchant into the same
+  crafter has to. The details say who. **One result only** (advanced) keeps the crafts that disenchant into the same
   material every time (or all but 1 in 100), mostly blue and epic gear: green gear gives dust, an essence or a
   shard by chance.
 - **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
@@ -134,11 +139,11 @@ A red **!** means fewer were listed than the batch needs.
   the auction house open to search for it.
 - **Upgrades** (Forever Leveling BiS): every way to upgrade each character's gear, bought or crafted, with its gain
   and gain per gold. Each character is scored when it logs in.
-  - Pick a character, a slot or the most you want to pay.
-  - **Best per slot** keeps the biggest upgrade in each slot (the hands count as one), or the best value for
+  - Pick a character or a slot, and (advanced) the most you want to pay.
+  - **Best per slot** (advanced) keeps the biggest upgrade in each slot (the hands count as one), or the best value for
     the gold.
   - Checkboxes add recipes your characters can learn now, keep only the cheaper way to get each item (crafting
-    stays when it gives skill) and count armor lighter than the wearer's class.
+    stays when it gives skill) and (advanced) count armor lighter than the wearer's class.
   - Weapons follow the weapon setup picked in Forever Leveling BiS: no two-handers for a sword-and-board tank.
   - An item with random suffixes is listed once per suffix on the auction house ("of the Bear"), each with its
     own gain and price.

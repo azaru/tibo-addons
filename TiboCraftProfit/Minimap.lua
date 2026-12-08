@@ -1,11 +1,12 @@
 local addonName, ns = ...
 
--- Minimap button: TiboKit's (Kit.MinimapButton). Click opens the window, right-click the options, drag moves it.
+-- Minimap button: TiboKit's (Kit.MinimapButton). Click opens the window, right-click the options, drag moves it. The
+-- game's addon menu, by the minimap, opens the window too (the .toc's AddonCompartmentFunc).
 -- TiboCraftProfitDB.minimap keeps the shape the minimap library TiboCraftProfit used before gave it: { minimapPos = degrees
 -- counter-clockwise from the right, as the kit's angle, hide = bool, lock = bool (no dragging) }.
 
 local L = ns.L
-local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
+local ICON = ns.ICON -- (Theme.lua)
 local button
 
 local function Settings()
@@ -35,17 +36,14 @@ local function OnClick(mouseButton)
   if mouseButton == "RightButton" then ns.OpenOptions() else ns.ToggleWindow() end
 end
 
-local function Tooltip(tooltip)
-  tooltip:AddLine("TiboCraftProfit")
-  tooltip:AddLine(L["Click to open. Right-click for settings. Drag to move."], 1, 1, 1)
-  tooltip:AddLine(L["/tcp minimap to hide this button."], 0.6, 0.6, 0.6)
-end
+-- Its tip, as every Tibo button's: the name, then what a click does (the kit adds dragging).
+local TOOLTIP = { "TiboCraftProfit", L["Click: open or close the window"], L["Right-click: settings"] }
 
 -- Shows or hides the button as the setting says (made the first time it's shown).
 local function Update()
   if not Minimap then return end
   if state.shown and not button then
-    button = TiboKit.MinimapButton("TiboCraftProfitMinimapButton", ICON, state, OnClick, Tooltip)
+    button = TiboKit.MinimapButton("TiboCraftProfitMinimapButton", ICON, state, OnClick, TOOLTIP)
   end
   if button then button.Refresh() end
 end
@@ -63,6 +61,12 @@ function ns.ToggleMinimapButton(quiet)
   if quiet then return end
   print(settings.hide and L["TiboCraftProfit: minimap button hidden; /tcp minimap to show it again"]
     or L["TiboCraftProfit: minimap button shown"])
+end
+
+-- The game's addon menu, by the minimap, calls this (named in the .toc), as it does TiboGearRoute's and TiboRoleBind's.
+-- Not tested in game.
+function TiboCraftProfit_OnAddonCompartmentClick()
+  ns.ToggleWindow()
 end
 
 local frame = CreateFrame("Frame")

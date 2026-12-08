@@ -10,6 +10,8 @@
 ## Dependencies: Auctionator, TiboKit
 ## SavedVariables: TiboCraftProfitDB
 ## SavedVariablesPerCharacter: TiboCraftProfitCharDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## AddonCompartmentFunc: TiboCraftProfit_OnAddonCompartmentClick
 ## OptionalDeps: AHledger
 
 Locale.lua
