@@ -26,11 +26,19 @@ local CHAR = 6.2 -- estimated width of one character of the small font, in pixel
 -- own with SetFont.
 local FONT_SIZE = { GameFontNormalLarge = 15, GameFontNormal = 12 }
 local function FontSize(w) return w._size or FONT_SIZE[w._font] or 10.5 end
--- Estimated width of `text` in the font of the FontString `w`.
-local function TextWidth(w, text) return #text * CHAR * FontSize(w) / 10.5 end
+-- Estimated width of `text` in the font of the FontString `w`: a character
+-- of UTF-8 counts once, an inline texture (|T...|t) as one wide character.
+local function TextWidth(w, text)
+    local icons
+    text, icons = text:gsub("|T.-|t", "")
+    local _, characters = text:gsub("[^\128-\191]", "")
+    return (characters + icons * 1.6) * CHAR * FontSize(w) / 10.5
+end
 
+-- `text` without its escape codes: colours, links (their shown part stays)
+-- and textures (TextWidth counts those); "||" is a "|".
 local function Clean(text)
-    return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("||", "|"))
 end
 
 -- The widget methods the mock answers, by name: a name not here reads nil,
@@ -203,7 +211,8 @@ local function Widget(kind, parent, layer)
     function m.CreateTexture(s, _, l) return Widget("Texture", s, l) end
     function m.CreateFontString(s, _, l, font) local f = Widget("FontString", s, l); f._font = font; return f end
     function m.ClearAllPoints(s) s._points = {}; s._all = nil end
-    function m.SetAllPoints(s) s._all = true end
+    -- (`_all`: the frame it covers, or true for its parent)
+    function m.SetAllPoints(s, target) s._all = target or true end
     function m.SetPoint(s, point, a, b, c, d)
         local p = { point = point }
         if type(a) == "table" then
@@ -215,7 +224,17 @@ local function Widget(kind, parent, layer)
     end
     function m.SetColorTexture(s, r, g, b, a) s._c, s._tex = { r, g, b, a or 1 }, nil end
     function m.SetTexture(s, t) s._tex, s._c = t, nil end
-    function m.SetVertexColor(s, r, g, b) s._vc = { r, g, b } end
+    function m.SetVertexColor(s, r, g, b, a) s._vc = { r, g, b, a } end
+    -- Recorded for the render tool (TiboRoleBind/tools/draw.lua) alone: the
+    -- piece of a texture, strata, level, a scroll frame's child, a slider's
+    -- orientation and an edit box's font and lines.
+    function m.SetTexCoord(s, ...) s._coord = { ... } end
+    function m.SetFrameStrata(s, v) s._strata = v end
+    function m.SetFrameLevel(s, v) s._level = v end
+    function m.SetScrollChild(s, child) s._child = child; child._scrollFrame = s end
+    function m.SetOrientation(s, v) s._orientation = v end
+    function m.SetFontObject(s, font) if type(font) == "string" then s._font = font end end
+    function m.SetMultiLine(s, v) s._multiLine = v end
     function m.SetDesaturated(s, v) s._grey = v end
     function m.SetCooldown(s, start, duration) s._cd = { start, duration } end
     function m.SetAlpha(s, v) s._alpha = v end
@@ -239,6 +258,10 @@ local function Widget(kind, parent, layer)
         return m[k] or function() end
     end })
 end
+
+-- For the render tool (tools/draw.lua), which the cuts below leave out of
+-- reach: every widget made, and how text is measured.
+PREVIEW_MOCK = { all = all, TextWidth = TextWidth, FontSize = FontSize, Clean = Clean }
 
 -- Stand-in for the game API the addon calls.
 UIParent = Widget("Frame"); UIParent._w, UIParent._h = 1366, 768
