@@ -1,9 +1,11 @@
 -- Offline test of TiboKit's window shell (Window.lua), not part of the addon:
 -- how a window fits the screen (Kit.FitScale, frame:Fit(), the docked side
--- panel), the player's scale (Kit.SetWindowScale, /tibo scale), the saved
--- place of a window, adopting an addon's old place and scale, and all of it
--- before TiboKitDB exists. Loads the kit against TiboRoleBind's game mock (the
--- top of TiboRoleBind/tools/preview.lua, up to where it loads the addons).
+-- panel and where it docks), the player's scale (Kit.SetWindowScale, /tibo
+-- scale), the saved place of a window, adopting an addon's old place and
+-- scale, and all of it before TiboKitDB exists; and what Escape, Enter, a
+-- click elsewhere and a fight starting do to a typed value (Kit.ValueBox).
+-- Loads the kit against TiboRoleBind's game mock (the top of
+-- TiboRoleBind/tools/preview.lua, up to where it loads the addons).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/shell_test.lua
 -- License: GPL-3.0-or-later.
@@ -39,9 +41,12 @@ end
 -- What the mock leaves out ------------------------------------------------------
 
 -- Frames run their scripts as the game does: OnShow and OnHide as they show
--- and hide, OnSizeChanged as their size changes. GetPoint answers the first
--- point set; SetClampedToScreen is kept. A slider gets GetValue, which
--- Kit.Scroll reads.
+-- and hide, OnSizeChanged as their size changes, a hook after the script it
+-- hooks. GetPoint answers the first point set; SetClampedToScreen is kept.
+-- A frame's edges come from its points, size and scale (Rect), in its own
+-- scale as the game answers them. An edit box takes and lets go of the
+-- focus, running OnEditFocusGained and OnEditFocusLost. A slider gets
+-- GetValue, which Kit.Scroll reads.
 local made = {}
 local MockCreateFrame = CreateFrame
 local function Script(frame, name, ...)
@@ -50,9 +55,70 @@ local function Script(frame, name, ...)
         run(frame, ...)
     end
 end
+
+-- Where `frame` is on the screen, in UIParent's units: left, bottom, right,
+-- top, from its points (to UIParent or to another frame), its size and its
+-- scale. Nil without a point. Not clamped to the screen.
+local function Side(point, low, high) -- 0, 1, or 0.5 for the middle
+    return point:find(low) and 0 or point:find(high) and 1 or 0.5
+end
+local function Rect(frame)
+    if frame == UIParent then
+        return 0, 0, UIParent._w, UIParent._h
+    end
+    if #frame._points == 0 then
+        return nil
+    end
+    local scale, xs, ys = frame:GetEffectiveScale(), {}, {}
+    for _, p in ipairs(frame._points) do
+        local left, bottom, right, top = Rect(p.rel or UIParent)
+        xs[Side(p.point, "LEFT", "RIGHT")] = left + (right - left) * Side(p.relPoint, "LEFT", "RIGHT") + p.x * scale
+        ys[Side(p.point, "BOTTOM", "TOP")] = bottom + (top - bottom) * Side(p.relPoint, "BOTTOM", "TOP") + p.y * scale
+    end
+    local function Span(at, size)
+        if at[0] and at[1] then
+            return at[0], at[1]
+        end
+        local low = at[0] or at[1] and at[1] - size or at[0.5] - size / 2
+        return low, low + size
+    end
+    local left, right = Span(xs, (frame._w or 0) * scale)
+    local bottom, top = Span(ys, (frame._h or 0) * scale)
+    return left, bottom, right, top
+end
+local function Edge(index)
+    return function(self)
+        local edge = (select(index, Rect(self)))
+        return edge and edge / self:GetEffectiveScale()
+    end
+end
+
 function CreateFrame(kind, name, parent, template)
     local frame = MockCreateFrame(kind, name, parent, template)
     made[#made + 1] = frame
+    function frame:HookScript(script, hook)
+        local run = self._scripts[script]
+        self._scripts[script] = run and function(...)
+            run(...)
+            hook(...)
+        end or hook
+    end
+    frame.GetLeft, frame.GetBottom, frame.GetRight, frame.GetTop = Edge(1), Edge(2), Edge(3), Edge(4)
+    if kind == "EditBox" then
+        function frame:HasFocus() return self._focus or false end
+        function frame:SetFocus()
+            if not self._focus then
+                self._focus = true
+                Script(self, "OnEditFocusGained")
+            end
+        end
+        function frame:ClearFocus()
+            if self._focus then
+                self._focus = false
+                Script(self, "OnEditFocusLost")
+            end
+        end
+    end
     function frame:Show()
         if not self._shown then
             self._shown = true
@@ -465,6 +531,164 @@ local adopted = Shell("TiboKitTestAdopt", 400, 300)
 Check(adopted._points[1].point == "TOP" and adopted._points[1].x == -150, "an adopted place is where it opens")
 Check(Kit.AdoptScale(120) == true and TiboKitDB.scale == 120, "a scale is adopted when none is set")
 Check(Kit.AdoptScale(80) == false and TiboKitDB.scale == 120, "not over a set one")
+Kit.SetWindowScale(100)
+
+-- The side panel stays on the screen --------------------------------------------
+
+-- Whether `frame` is all on the screen; and its edges, in the screen's units.
+local function Inside(frame)
+    local left, bottom, right, top = Rect(frame)
+    return left ~= nil and left > -1e-6 and bottom > -1e-6 and right < UIParent._w + 1e-6
+        and top < UIParent._h + 1e-6
+end
+local function Left(frame) return (Rect(frame)) end
+local function Right(frame) return (select(3, Rect(frame))) end
+local function Top(frame) return (select(4, Rect(frame))) end
+
+-- A narrow screen with the window in its middle: no room on either side, so
+-- the window moves over, its top kept, and nothing is saved.
+UIParent._w, UIParent._h = 1366, 768
+local wide = Shell("TiboKitTestWide", 900, 600)
+local widePanel = Kit.SidePanel(wide, 360, "Settings", ICON, Kit.HEADER)
+wide:Show()
+local wideTop = Top(wide)
+widePanel:Dock()
+widePanel:Show()
+Check(Near(wide:GetScale(), 1) and Inside(wide) and Inside(widePanel),
+    "the window in the middle of a narrow screen: the window and its panel on the screen")
+Check(Left(widePanel) > Right(wide) and Near(Right(widePanel), 1366) and Near(Top(wide), wideTop),
+    "it moved left just enough for the panel on its right, its top kept")
+Check(TiboKitDB.windows.TiboKitTestWide == nil, "the window moved for its panel: no place saved")
+widePanel:Hide()
+wide:Hide()
+
+-- Too wide for both even at the smallest scale: the window goes to the edge
+-- and no further, the panel sticking out.
+local huge = Shell("TiboKitTestHuge", 2400, 300)
+local hugePanel = Kit.SidePanel(huge, 500, "Settings", ICON, Kit.HEADER)
+huge:Show()
+hugePanel:Dock()
+hugePanel:Show()
+Check(Near(huge:GetScale(), 0.5) and Inside(huge) and Near(Left(huge), 0) and Left(hugePanel) > Right(huge),
+    "too wide for both at the smallest scale: the window stays on the screen")
+hugePanel:Hide()
+huge:Hide()
+
+-- The scale raised while the panel shows, then a narrower screen.
+local grow = Shell("TiboKitTestGrow", 600, 400)
+local growPanel = Kit.SidePanel(grow, 300, "Settings", ICON, Kit.HEADER)
+grow:Show()
+growPanel:Dock()
+growPanel:Show()
+Check(Left(growPanel) > Right(grow) and Near(Left(grow), 383) and Inside(growPanel),
+    "room on the right: the panel there, the window where it was")
+Kit.SetWindowScale(130)
+Check(Near(grow:GetScale(), 1.3) and Inside(grow) and Inside(growPanel) and Left(growPanel) > Right(grow),
+    "the scale raised while the panel shows: both still on the screen")
+UIParent._w = 1100
+Fire("DISPLAY_SIZE_CHANGED")
+Check(Near(grow:GetScale(), (1100 - 40) / 904) and Inside(grow) and Inside(growPanel),
+    "a narrower screen while the panel shows: both still on the screen")
+UIParent._w = 1366
+Fire("DISPLAY_SIZE_CHANGED")
+
+-- A drag with the panel open, at 130%, with an OnDragStop hook that holds the
+-- window by its top left corner and saves that, as TiboCraftProfit's does.
+grow:HookScript("OnDragStop", function()
+    local left, top = grow:GetLeft(), grow:GetTop()
+    grow:ClearAllPoints()
+    grow:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    grow:SavePlace()
+end)
+local function Drag(x, y) -- the window's top left corner dropped at x, y, in its own scale
+    grow._scripts.OnDragStart(grow)
+    grow:ClearAllPoints()
+    grow:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+    grow._scripts.OnDragStop(grow)
+end
+local function SavedWhereItIs()
+    local place = TiboKitDB.windows.TiboKitTestGrow
+    return place and place[1] == "TOPLEFT" and place[2] == "BOTTOMLEFT" and Near(place[3], Left(grow))
+        and Near(place[4], Top(grow))
+end
+Drag(440, 500) -- against the right edge, with room on its left
+Check(Right(growPanel) < Left(grow) and Inside(grow) and Inside(growPanel) and Near(Left(grow), 440 * 1.3),
+    "dragged to the right edge: the panel moves to the left, the window stays where it was dropped")
+Check(SavedWhereItIs(), "and the place saved is where it was dropped")
+Drag(225, 500) -- the middle, a little more room on the right: no room on either side
+Check(Left(growPanel) > Right(grow) and Inside(grow) and Inside(growPanel) and Near(Right(growPanel), 1366)
+    and Near(Top(grow), 500 * 1.3), "dragged to the middle: the window moves left for the panel on its right, "
+    .. "its top where it was dropped")
+Check(SavedWhereItIs(), "and the place saved is where the window ends up")
+Drag(235, 500) -- the middle, a little more room on the left
+Check(Right(growPanel) < Left(grow) and Inside(grow) and Inside(growPanel) and Near(Left(growPanel), 0)
+    and Near(Top(grow), 500 * 1.3), "dragged a little right of the middle: the window moves right for the panel "
+    .. "on its left")
+Check(SavedWhereItIs(), "and the place saved is where the window ends up, again")
+growPanel:Hide()
+grow:Hide()
+Kit.SetWindowScale(100)
+
+-- A typed value: only Enter and a click elsewhere take it ----------------------
+
+local settings = Shell("TiboKitTestSettings", 400, 300)
+local commits, redraws = 0, {}
+Kit.SettingsCard(settings, 0, 0, 360, "General", {
+    { "Window size, %", "How big every Tibo window is drawn.", boxes = { {
+        function() return tostring(math.floor(Kit.WindowScale() * 100 + 0.5)) end,
+        function(text)
+            commits = commits + 1
+            local value = tonumber(text)
+            if value then
+                Kit.SetWindowScale(value)
+            end
+        end } } },
+}, { redraws = redraws, onChanged = function() for _, redraw in ipairs(redraws) do redraw() end end })
+local box
+for _, frame in ipairs(made) do
+    if frame._kind == "EditBox" then
+        box = frame
+    end
+end
+settings:Show()
+-- What the box shows and how many commits there were before `text` is typed.
+local function Type(text)
+    local shown, count = box:GetText(), commits
+    box:SetFocus()
+    box:SetText(text)
+    return shown, count
+end
+-- Nothing taken since: the value and the box as they were, no focus.
+local function Unchanged(shown, count)
+    return commits == count and box:GetText() == shown and Near(Kit.WindowScale(), tonumber(shown) / 100)
+        and not box:HasFocus()
+end
+Check(box:GetText() == "100", "the box shows the value")
+local shown, count = Type("1")
+box._scripts.OnEscapePressed(box)
+Check(Unchanged(shown, count), "Escape puts the value back and takes nothing")
+shown, count = Type("1")
+box._scripts.OnEvent(box, "PLAYER_REGEN_DISABLED")
+Check(Unchanged(shown, count), "a fight starting puts it back and takes nothing")
+box._scripts.OnEvent(box, "PLAYER_REGEN_DISABLED") -- (the box without the focus)
+shown, count = Type("120")
+box._scripts.OnEnterPressed(box)
+Check(commits == count + 1 and Near(Kit.WindowScale(), 1.2) and box:GetText() == "120" and not box:HasFocus(),
+    "Enter takes it, a fight started on the box without the focus notwithstanding")
+shown, count = Type("90")
+box:ClearFocus()
+Check(commits == count + 1 and Near(Kit.WindowScale(), 0.9) and box:GetText() == "90", "a click elsewhere takes it")
+shown, count = box:GetText(), commits
+InCombatLockdown = function() return true end
+box:SetFocus()
+InCombatLockdown = function() return false end
+Check(Unchanged(shown, count), "the focus taken in a fight: let go, nothing taken")
+local plainBox = Kit.EditBox(settings, 120, 24)
+plainBox:SetFocus()
+plainBox:SetText("half typed")
+plainBox._scripts.OnEscapePressed(plainBox)
+Check(not plainBox:HasFocus() and plainBox:GetText() == "half typed", "Escape in a plain edit box keeps its text")
+settings:Hide()
 Kit.SetWindowScale(100)
 
 -- The kit's own window ---------------------------------------------------------

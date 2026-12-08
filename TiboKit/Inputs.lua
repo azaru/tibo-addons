@@ -58,8 +58,10 @@ end
 -- An edit box for one value (a number, a name), `width` wide: it shows
 -- read(), and on Enter or when it loses the focus hands its text to
 -- commit(text), then shows read() again, so the caller clamps or refuses
--- what was typed. box:Commit() does that at once. It explains itself on
--- hover (tipTitle, see ShowTip).
+-- what was typed. box:Commit() does that at once. Escape, and the kit's
+-- letting go of the focus as a fight starts (box:Cancel()), show read()
+-- again and hand nothing. It explains itself on hover (tipTitle, see
+-- ShowTip).
 function Kit.ValueBox(parent, width, read, commit)
     local box = Kit.EditBox(parent, width, 24)
     box:SetTextInsets(6, 6, 0, 0)
@@ -67,8 +69,25 @@ function Kit.ValueBox(parent, width, read, commit)
         commit(self:GetText())
         self:SetText(read())
     end
+    -- Marks the focus lost that ClearFocus brings as no commit; only on a
+    -- box with the focus, as a fight starting reaches every box and the
+    -- mark must not wait there for the next Enter. ClearFocus running
+    -- OnEditFocusLost (as Enter's commit needs too): not tested in game.
+    function box:Cancel()
+        if self:HasFocus() then
+            self.cancelled = true
+            self:SetText(read())
+        end
+        self:ClearFocus()
+    end
     box:SetScript("OnEnterPressed", box.ClearFocus)
-    box:HookScript("OnEditFocusLost", function(self) self:Commit() end)
+    box:HookScript("OnEditFocusLost", function(self)
+        if self.cancelled then
+            self.cancelled = nil
+        else
+            self:Commit()
+        end
+    end)
     box:SetScript("OnEnter", ShowTip)
     box:SetScript("OnLeave", HideTip)
     box:SetText(read())

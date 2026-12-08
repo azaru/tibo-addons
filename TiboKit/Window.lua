@@ -25,6 +25,7 @@ Kit.MARGIN, Kit.HEADER, Kit.FOOTER, Kit.FOOTER_TALL = MARGIN, HEADER, FOOTER, FO
 local MIN_SCALE, MAX_SCALE = 70, 150 -- the scale a player may want, in percent
 local MIN_FIT = 0.5 -- smaller is unreadable: the window sticks out instead
 local PANEL_GAP = 4 -- between a window and its side panel
+local ROUNDING = 0.5 -- of the screen's units, short of room: no reason to move a panel
 
 -- Every kit window, its docked side panel, and the ones being fitted.
 local windows = setmetatable({}, { __mode = "k" })
@@ -123,25 +124,62 @@ function Kit.FitScale(width, height, screenWidth, screenHeight, wanted)
     return math.max(MIN_FIT, math.min(wanted, room))
 end
 
--- Keeps `frame` where it is on the screen as its scale changes by `ratio`
--- (the old scale over the new): its offsets are in its own scale. Only a
--- frame held by one point to UIParent (or the screen), as the kit or a drag
--- leaves it; any other anchoring is left alone. GetNumPoints and GetPoint's
--- relativeTo after a drag: not tested in game.
-local function KeepPlace(frame, ratio)
+-- Moves `frame` held by one point to UIParent (or the screen), as the kit
+-- or a drag leaves it: its offsets times `ratio`, which keeps it where it is
+-- on the screen as its scale changes by `ratio` (the old scale over the
+-- new), then `dx` to the right, in its own scale. Any other anchoring is
+-- left alone. GetNumPoints and GetPoint's relativeTo after a drag: not
+-- tested in game.
+local function MovePoint(frame, ratio, dx)
     if frame:GetNumPoints() ~= 1 then
         return
     end
     local point, relativeTo, relative, x, y = frame:GetPoint()
     if (relativeTo == nil or relativeTo == UIParent) and point and relative and x and y then
         frame:ClearAllPoints()
-        frame:SetPoint(point, UIParent, relative, x * ratio, y * ratio)
+        frame:SetPoint(point, UIParent, relative, x * ratio + dx, y * ratio)
+    end
+end
+
+-- Docks `panel` beside `frame`, its window: on the right, or on the left
+-- when the screen has no room there. With room on neither side the window
+-- moves sideways just enough for both, toward the side with more room, its
+-- top where it was; past the kit's smallest scale, where both cannot fit,
+-- only as far as keeps the window itself on the screen. The move is not
+-- saved: only a drag saves a place. Without the window's edges it docks on
+-- the right. Not tested in game: GetLeft and GetRight answering the new
+-- place right after a SetScale or SetPoint.
+local function PlacePanel(frame, panel)
+    local scale = frame:GetScale() or 1
+    local left, right, screen = frame:GetLeft(), frame:GetRight(), UIParent:GetWidth()
+    local onLeft = false
+    if left and right and screen then
+        -- (the window's edges are in its own scale, the screen's width is not)
+        left, right = left * scale, right * scale
+        local need = ((panel:GetWidth() or 0) + PANEL_GAP) * scale
+        local roomLeft, roomRight = left, screen - right
+        local fitsLeft, fitsRight = roomLeft + ROUNDING >= need, roomRight + ROUNDING >= need
+        onLeft = not fitsRight and (fitsLeft or roomLeft > roomRight)
+        if not (fitsLeft or fitsRight) then
+            local shift = onLeft and need - roomLeft or roomRight - need
+            shift = math.max(-left, math.min(screen - right, shift))
+            MovePoint(frame, 1, shift / scale)
+        end
+    end
+    panel:ClearAllPoints()
+    if onLeft then
+        panel:SetPoint("TOPRIGHT", frame, "TOPLEFT", -PANEL_GAP, 0)
+        panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -PANEL_GAP, 0)
+    else
+        panel:SetPoint("TOPLEFT", frame, "TOPRIGHT", PANEL_GAP, 0)
+        panel:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", PANEL_GAP, 0)
     end
 end
 
 -- Sets `frame`'s scale to fit the screen at the player's scale, counting
 -- its docked side panel while that is shown, or with `panelShown` while it
--- is about to be. The window stays where it is on the screen.
+-- is about to be, and then docks that panel again (PlacePanel). The window
+-- stays where it is on the screen, unless the panel needs it to move.
 local function Refit(frame, panelShown)
     local width, height = frame:GetWidth(), frame:GetHeight()
     local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
@@ -149,7 +187,8 @@ local function Refit(frame, panelShown)
         return
     end
     local panel = panels[frame]
-    if panel and (panelShown or panel:IsShown()) then
+    local docked = panel and (panelShown or panel:IsShown())
+    if docked then
         width = width + (panel:GetWidth() or 0) + PANEL_GAP
     end
     local scale, old = Kit.FitScale(width, height, screenWidth, screenHeight, Kit.WindowScale()), frame:GetScale() or 1
@@ -157,8 +196,11 @@ local function Refit(frame, panelShown)
         -- (a window that sets its own size again as it is scaled comes back here)
         fitting[frame] = true
         frame:SetScale(scale)
-        KeepPlace(frame, old / scale)
+        MovePoint(frame, old / scale, 0)
         fitting[frame] = nil
+    end
+    if docked then
+        PlacePanel(frame, panel)
     end
 end
 
@@ -258,7 +300,8 @@ end)
 -- the screen has no room for it: frame:Fit() runs as it is made, as it
 -- shows, as its size changes and when the screen or the scale changes.
 -- frame:SavePlace() keeps where it is for next time; the kit's OnDragStop
--- and frame:StopMovingOrSizing() call it. The kit sets the window's OnShow,
+-- and frame:StopMovingOrSizing() call it, after docking a shown side panel
+-- again, which may move the window. The kit sets the window's OnShow,
 -- OnSizeChanged, OnDragStart and OnDragStop: add to them with HookScript,
 -- and a caller's own OnDragStop calls self:StopMovingOrSizing().
 function Kit.Window(name, width, height, place)
@@ -277,12 +320,17 @@ function Kit.Window(name, width, height, place)
     frame:EnableMouse(true)
     frame:SetMovable(true)
     frame:RegisterForDrag("LeftButton")
-    -- A caller's own OnDragStop calls this: the place is saved all the same.
-    -- Not tested in game: shadowing the game's method on the frame, and
-    -- GetPoint answering the dragged place right after it.
+    -- A caller's own OnDragStop calls this: the place is saved all the same,
+    -- where the window ends up once its panel is docked again (an OnDragStop
+    -- hook reads it there). Not tested in game: shadowing the game's method
+    -- on the frame, and GetPoint answering the dragged place right after it.
     local stop = frame.StopMovingOrSizing
     function frame:StopMovingOrSizing()
         stop(self)
+        local panel = panels[self]
+        if panel and panel:IsShown() then
+            PlacePanel(self, panel)
+        end
         SavePlace(self)
     end
     frame.Fit, frame.SavePlace = Fit, SavePlace
@@ -360,12 +408,15 @@ end
 -- A panel docked beside `window`, `width` wide and as tall as it: the
 -- window's surface, a header (`title`, `icon` and `height` as Kit.Header's)
 -- and a close button (`panel.close`) that runs `onClose`, or hides the
--- panel without one. It starts hidden. panel:Dock() puts it on the
--- window's right, or on its left when the screen has no room there: call
--- it before showing the panel. While the panel is shown the window is
--- fitted to the screen with the panel counted: Dock() fits it, and so do
--- the panel's OnShow and OnHide, which the kit sets (hook them, or dock
--- from your own OnShow).
+-- panel without one. It starts hidden. panel:Dock() fits the window to the
+-- screen with the panel counted and puts the panel on the window's right,
+-- or on its left when the screen has no room there; with room on neither
+-- side the window moves sideways just enough for both, its top where it
+-- was, and that place is not saved. Call it before showing the panel. While
+-- the panel is shown the kit docks it again each time it fits the window
+-- (the panel's OnShow and OnHide, which the kit sets: hook them, or dock
+-- from your own OnShow; a new scale or screen) and when a drag of the
+-- window ends.
 function Kit.SidePanel(window, width, title, icon, height, onClose)
     local panel = CreateFrame("Frame", nil, window)
     panel:SetWidth(width)
@@ -379,16 +430,6 @@ function Kit.SidePanel(window, width, title, icon, height, onClose)
     panel:SetScript("OnHide", function() Fit(window) end)
     function panel:Dock()
         Refit(window, true)
-        self:ClearAllPoints()
-        -- (the window's edge is in its own scale, the screen's width is not)
-        local right, screen, scale = window:GetRight(), UIParent:GetWidth(), window:GetScale() or 1
-        if right and screen and (right + width + PANEL_GAP) * scale > screen then
-            self:SetPoint("TOPRIGHT", window, "TOPLEFT", -PANEL_GAP, 0)
-            self:SetPoint("BOTTOMRIGHT", window, "BOTTOMLEFT", -PANEL_GAP, 0)
-        else
-            self:SetPoint("TOPLEFT", window, "TOPRIGHT", PANEL_GAP, 0)
-            self:SetPoint("BOTTOMLEFT", window, "BOTTOMRIGHT", PANEL_GAP, 0)
-        end
     end
     return panel
 end

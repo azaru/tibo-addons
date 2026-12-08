@@ -564,20 +564,26 @@ end
 -- Edit boxes -----------------------------------------------------------------
 
 -- A plain edit box in the kit's skin; its edge turns gold while it has the
--- focus. The caller places it and sets its insets and lines.
+-- focus. The caller places it and sets its insets and lines. Escape, and a
+-- fight starting or the focus taken in one, call box:Cancel(): here it
+-- only clears the focus, the text kept; Kit.ValueBox's puts its value back.
 function Kit.EditBox(parent, width, height)
     local box = CreateFrame("EditBox", nil, parent)
     box:SetSize(width, height)
     Skin(box, C_WINDOW, C_EDGE_STRONG)
     box:SetFontObject(GameFontHighlightSmall)
     box:SetAutoFocus(false)
-    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box.Cancel = box.ClearFocus
+    local function Cancel(self)
+        self:Cancel()
+    end
+    box:SetScript("OnEscapePressed", Cancel)
     -- A focused edit box swallows every key: never keep it into a fight.
     box:RegisterEvent("PLAYER_REGEN_DISABLED")
-    box:SetScript("OnEvent", box.ClearFocus)
+    box:SetScript("OnEvent", Cancel)
     box:SetScript("OnEditFocusGained", function(self)
         if InCombatLockdown() then
-            self:ClearFocus()
+            self:Cancel()
         else
             SetSkin(self, C_WINDOW, C_GOLD)
         end

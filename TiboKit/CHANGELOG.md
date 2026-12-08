@@ -11,3 +11,4 @@ First version: the look and the widgets the Tibo addons share, taken out of Tibo
 - Auction prices, item scores and profession routes are read from Auctionator, Forever Leveling BiS and SkillUp Forever in one place for every Tibo addon.
 - A drop-down list opens at the size of the window it belongs to.
 - Every Tibo window shrinks to fit a small screen and stays on it; `/tibo scale 70-150` sets how big they are all drawn, and a window you drag opens there again next time. Not tested in game.
+- The settings panel beside a Tibo window stays on the screen, also after a drag or a new size: when neither side has room, the window moves over for it. Escape in a number box puts its value back instead of taking what was typed. Not tested in game.

@@ -59,7 +59,7 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 | For | Use |
 |---|---|
 | A window | `Kit.Shell(name, options)`: the window with its header, close button and status bar. `Kit.Tab` for header tabs. `Kit.Window`, `Kit.Header`, `Kit.CloseButton` and `Kit.StatusBar` are its parts, for a frame that needs only some |
-| Settings beside a window | `Kit.SidePanel`: a panel docked at the window's right (its left with no room), filled with settings cards |
+| Settings beside a window | `Kit.SidePanel`: a panel docked at the window's right (its left with no room; with room on neither side the window moves over for it), filled with settings cards |
 | A group of things in a window | `Kit.Card(parent, width, height, title)` |
 | A card of settings | `Kit.SettingsCard`: rows of switches, buttons, lists, sliders, typed values and colour swatches |
 | An action | `Kit.FlatButton`; `kind` "primary" for the one main action of a panel, "danger" for what destroys |
@@ -90,8 +90,9 @@ addon needs stays in that addon's own wiring file (`TiboGearRoute/Widgets.lua`, 
   asks for another, so the spellbook and bags can sit on top to drag from. They fade in on opening.
 - **Windows fit the screen, in one place.** The kit draws every window at the player's scale (`/tibo scale`, 70 to
   150%, one for all Tibo windows), smaller when it would not fit the screen with `Kit.MARGIN` free on every side, a
-  docked side panel counted while it shows. It keeps the window on the screen and reopens it where the player left
-  it. A window is laid out once, at the size its addon gives it, for scale 1: never size or place a window from
+  docked side panel counted while it shows. It keeps the window on the screen, and its side panel too: it docks the
+  panel again whenever it fits the window and after a drag. It reopens the window where the player left it. A window
+  is laid out once, at the size its addon gives it, for scale 1: never size or place a window from
   the screen's size, and never call `SetScale` on one. What the kit remembers for this is in `TiboKitDB`.
 - **The kit owns four scripts of a window**: `OnShow`, `OnSizeChanged`, `OnDragStart` and `OnDragStop`. Add to
   them with `HookScript`; `SetScript` on one of them takes the fitting or the remembered place away. `OnHide` is
