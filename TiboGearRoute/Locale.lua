@@ -50,10 +50,10 @@ if locale == "esES" or locale == "esMX" then
     L["Ranged"] = "A distancia"
     L["Quests"] = "Misiones"
     L["Dungeons"] = "Mazmorras"
-    L["Crafted"] = "Creado"
+    L["Crafted"] = "Profesiones"
     L["Vendors"] = "Vendedores"
     L["Auction"] = "Subasta"
-    L["Bags"] = "Bolsas"
+    L["Owned"] = "Tuyo"
     L["Not from dungeons"] = "Fuera de mazmorras"
     L["Now"] = "Ahora"
     L["Level %d"] = "Nivel %d"
@@ -114,37 +114,53 @@ if locale == "esES" or locale == "esMX" then
     -- UI.lua: the filter bar
     L["QuestieDB (or Dungeon Journal, for dungeon quests)"] = "QuestieDB (o Dungeon Journal, para las misiones de mazmorra)"
     L["nothing"] = "nada"
-    L["Sources"] = "Fuentes"
-    L["Specs"] = "Talentos"
+    L["The arrow at its right: this kind's own options."] = "La flecha de su derecha: las opciones propias de este tipo."
+    L["Dungeon quests are under Quests."] = "Las misiones de mazmorra están en Misiones."
+    L["This kind's own options. A blue dot: one of them isn't its default."] = "Las opciones propias de este tipo. Un punto azul: alguna no está en su valor predeterminado."
+    L["Leave every dungeon out: then tick the ones you run."] = "Deja fuera todas las mazmorras: luego marca las que hagas."
+    L["The auction house only for items no quest, dungeon, recipe or vendor gives, whatever the other filters: world drops, mostly."] = "La casa de subastas solo para objetos que no da ninguna misión, mazmorra, receta ni vendedor, sean cuales sean los demás filtros: botín del mundo, sobre todo."
+    L["An item to buy is skipped when a better one would replace it within this many levels. It counts when higher than the one in Settings, under Swapping."] = "Un objeto que hay que comprar se salta si uno mejor lo sustituiría en estos niveles. Cuenta cuando es mayor que el de los ajustes, en Cambios."
+    L["Plan no slot: then tick the ones you want."] = "No planea ninguna ranura: luego marca las que quieras."
     L["Several"] = "Varias"
     L["Several specs at once"] = "Varias especializaciones juntas"
     L["Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list."] = "Desactivado: la ruta es para una especialización, la que elijas. Activado: elige varias y cada una tendrá su propia ruta en la misma lista."
     L["Group by"] = "Agrupar"
+    L["How the list is grouped: by level, slot, kind of source or dungeon."] = "Cómo se agrupa la lista: por nivel, ranura, tipo de fuente o mazmorra."
     L["Level"] = "Nivel"
     L["Slot"] = "Ranura"
     L["Source"] = "Fuente"
+    L["Levels shown"] = "Niveles mostrados"
+    L["Which steps the list shows: all of them, those for your level now, or those of the next five levels. The route stays the same."] = "Qué pasos muestra la lista: todos, los de tu nivel actual o los de los próximos cinco niveles. La ruta no cambia."
     L["All levels"] = "Todos"
     L["Next 5"] = "Próximos 5"
-    L["Whether gear from this kind of source is planned. It changes the route."] = "Si se planea el equipo de este tipo de fuente. Cambia la ruta."
+    L["More"] = "Más"
+    L["More filters"] = "Más filtros"
+    L["A line with the slots the route plans, the best quality and the heaviest armor type. A blue dot: one of them isn't its default."] = "Una línea con las ranuras que planea la ruta, la mejor calidad y el tipo de armadura más pesado. Un punto azul: alguno no está en su valor predeterminado."
+    L["Reset"] = "Limpiar"
+    L["Reset filters"] = "Restablecer filtros"
+    L["Puts every filter of this bar back to its default: the kinds of source and their own options, which levels show, and More's line."] = "Devuelve cada filtro de esta barra a su valor predeterminado: los tipos de fuente y sus opciones, qué niveles se muestran y la línea de Más."
+    L["How the list is grouped, the specs and the settings stay."] = "Se mantienen cómo se agrupa la lista, las especializaciones y los ajustes."
+    L["Which slots the route plans."] = "Qué ranuras planea la ruta."
+    L["Best quality planned"] = "Mejor calidad planeada"
     L["%sNothing to plan from here:|r it needs %s, which isn't installed or enabled."] = "%sNada que planear de aquí:|r necesita %s, que no está instalado o activado."
-    L["Settings has the details of each kind, and the addons that are missing."] = "En Opciones están los detalles de cada tipo y los addons que faltan."
+    L["Settings' Addons section says what each addon gives."] = "La sección Addons de los ajustes dice lo que aporta cada addon."
     L["Spec"] = "Especialización"
     L["The spec the route is for, by its own scores. With Several lit, every spec lit gets its own route in the same list: an item they share shows once, the others say which spec they are for."] = "La especialización para la que es la ruta, con sus propias puntuaciones. Con Varias encendido, cada especialización encendida tiene su propia ruta en la misma lista: un objeto que comparten sale una vez y los demás dicen para qué especialización son."
     L["The specs are the lines set up in Forever Leveling BiS."] = "Las especializaciones son las que tienes configuradas en Forever Leveling BiS."
 
     -- UI.lua: the window's header, list and status bar
-    L["Settings"] = "Opciones"
-    L["Every kind of source in detail, how eagerly to swap, which slots and dungeons count."] = "Cada tipo de fuente en detalle, cuánto esperar para cambiar de equipo y qué ranuras y mazmorras cuentan."
+    L["Settings"] = "Ajustes"
+    L["How eagerly to swap and how far to plan, what the list shows, the addons the route is read from, and how big every Tibo window is and its theme."] = "Cuánto esperar para cambiar de equipo y hasta dónde planear, qué muestra la lista, los addons de los que se lee la ruta, y el tamaño y el tema de todas las ventanas Tibo."
+    L["The filters are on the bar above the list."] = "Los filtros están en la barra de encima de la lista."
     L["Vetoed"] = "Vetados"
     L["Vetoed items"] = "Objetos vetados"
     L["Shows the items you vetoed instead of the route, to accept them again. Click again for the route."] = "Muestra los objetos que has vetado en lugar de la ruta, para volver a aceptarlos. Vuelve a hacer clic para ver la ruta."
     L["Veto an item with the cross at its right."] = "Veta un objeto con la cruz a su derecha."
-    L["Refresh"] = "Actualizar"
-    L["Scores every item again instead of using the saved scores."] = "Vuelve a puntuar todos los objetos en lugar de usar las puntuaciones guardadas."
-    L["Rarely needed: the route follows your gear, level, quests and settings on its own."] = "Rara vez hace falta: la ruta sigue sola tu equipo, tu nivel, tus misiones y tus opciones."
+    L["Filters"] = "Filtros"
+    L["Shows or hides the filters above the list. A blue dot: one of them isn't its default."] = "Muestra u oculta los filtros de encima de la lista. Un punto azul: alguno no está en su valor predeterminado."
     L["Undo veto"] = "Deshacer veto"
     L["Vetoed (%d)"] = "Vetados (%d)"
-    L["%s  ·  level %d to %d"] = "%s  ·  nivel %d a %d"
+    L["Level %d to %d"] = "Nivel %d a %d"
     L["No vetoed items.\n\nVeto an item of the route with the cross at its right."] = "No hay objetos vetados.\n\nVeta un objeto de la ruta con la cruz a su derecha."
     L["Pick a spec in Forever Leveling BiS: the route is worked out for it."] = "Elige una especialización en Forever Leveling BiS: la ruta se calcula para ella."
     L["Something went wrong:\n%s"] = "Algo ha fallado:\n%s"
@@ -158,14 +174,14 @@ if locale == "esES" or locale == "esMX" then
     L["%s, %d shown"] = "%s, %d mostrados"
     L["Complete"] = "Completa"
     L["* stat weights change after level %d"] = "* los pesos cambian tras el nivel %d"
-    L["1 addon missing (see Settings)"] = "falta 1 addon (ver Opciones)"
-    L["%d addons missing (see Settings)"] = "faltan %d addons (ver Opciones)"
+    L["1 addon missing"] = "Falta 1 addon"
+    L["%d addons missing"] = "Faltan %d addons"
 
     -- Settings.lua: the panel and its controls
-    L["Route settings"] = "Opciones de la ruta"
-    L["Reset to defaults"] = "Restablecer opciones"
-    L["Puts every setting back to its default, the specs included."] = "Devuelve cada opción a su valor predeterminado, también las especializaciones."
-    L["Vetoed items and saved scores stay."] = "Los objetos vetados y las puntuaciones guardadas se mantienen."
+    L["Route settings"] = "Ajustes de la ruta"
+    L["Reset to defaults"] = "Restablecer ajustes"
+    L["Puts the settings of these sections back to their defaults."] = "Devuelve los ajustes de estas secciones a sus valores predeterminados."
+    L["The filters, the specs, the Look, vetoed items and saved scores stay."] = "Se mantienen los filtros, las especializaciones, el Aspecto, los objetos vetados y las puntuaciones guardadas."
     L["Shift-click - or +: five steps at a time."] = "Mayús-clic en - o +: cinco pasos a la vez."
 
     -- Settings.lua: Addons
@@ -174,21 +190,18 @@ if locale == "esES" or locale == "esMX" then
     L["The addons the route is read from. It needs the first, and uses whichever of the others are there."] = "Los addons de los que se lee la ruta. Necesita el primero y usa los demás que estén."
     L["%s %s%s.\nGives %s."] = "%s %s%s.\nAporta %s."
 
-    -- Settings.lua: Specs
-    L["The route is for one spec, by its own scores. With several at once, each spec switched on gets its own route in the same list: an item they share shows once, the others say which spec they are for."] = "La ruta es para una especialización, con sus propias puntuaciones. Con varias a la vez, cada especialización activada tiene su propia ruta en la misma lista: un objeto que comparten sale una vez y los demás dicen para qué especialización son."
-    L["Off: switching a spec on switches the other off. On: every spec switched on gets its own route, by its own scores and with its own weapons; a quest's reward is planned for one of them only, unless they want the same item."] = "Desactivado: activar una especialización desactiva la otra. Activado: cada especialización activada tiene su propia ruta, con sus propias puntuaciones y sus propias armas; la recompensa de una misión se planea para una sola, salvo que quieran el mismo objeto."
-    L["A spec line set up in Forever Leveling BiS: its main spec or one of its off specs."] = "Una especialización configurada en Forever Leveling BiS: la principal o una de las secundarias."
-    L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."] = "Añade especializaciones secundarias en las opciones de Forever Leveling BiS para planear también para ellas, en lugar de la principal o además de ella."
+    -- UI.lua: the Filters button's tooltip, with one spec line
+    L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."] = "Añade especializaciones secundarias en los ajustes de Forever Leveling BiS para planear también para ellas, en lugar de la principal o además de ella."
 
-    -- Settings.lua: Bags and bank
-    L["Bags and bank"] = "Bolsas y banco"
+    -- UI.lua: the chips' tooltips and their pop-ups
     L["Gear you already have"] = "Equipo que ya tienes"
     L["Gear in your bags or bank that beats what you wear is planned first: a step says where it is. Each copy is scored as it is, its random suffix included, and it stands in for the same item from any other source."] = "El equipo de tus bolsas o tu banco que supera lo que llevas se planea primero: el paso dice dónde está. Cada copia se puntúa tal cual, con su sufijo aleatorio, y sustituye al mismo objeto de cualquier otra fuente."
+    L["Bags"] = "Bolsas"
     L["What is in your bags now."] = "Lo que hay ahora en tus bolsas."
     L["Bank"] = "Banco"
     L["What was in your bank the last time you had it open: the game only tells while it is. Open it to bring this up to date."] = "Lo que había en tu banco la última vez que lo abriste: el juego solo lo dice mientras está abierto. Ábrelo para ponerlo al día."
 
-    -- Settings.lua: Quests
+    -- UI.lua: Quests
     L["Quest rewards"] = "Recompensas de misión"
     L["Gear given by quests you haven't done, open to your faction, race and class. One reward is planned per quest."] = "Equipo que dan las misiones que no has hecho y que están abiertas a tu facción, raza y clase. Se planea una recompensa por misión."
     L["Open world quests"] = "Misiones del mundo abierto"
@@ -214,8 +227,7 @@ if locale == "esES" or locale == "esMX" then
     L["From the quest's own level"] = "Desde el nivel de la misión"
     L["How early a quest counts as doable: this many levels under its own level, and never before the level it asks for."] = "Cuánto antes cuenta una misión como factible: tantos niveles por debajo de su nivel, y nunca antes del nivel que pide."
 
-    -- Settings.lua: Dungeons
-    L["%sDungeon Journal isn't installed or enabled:|r without that addon there is no dungeon loot, no dungeon quests and no list of dungeons."] = "%sDungeon Journal no está instalado o activado:|r sin ese addon no hay botín de mazmorra, ni misiones de mazmorra, ni lista de mazmorras."
+    -- UI.lua: Dungeons
     L["Dungeon loot"] = "Botín de mazmorra"
     L["Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs."] = "Equipo que cae en las mazmorras, según lo lista Dungeon Journal. Ningún botín es seguro: estos pasos pueden obligarte a repetir la mazmorra varias veces."
     L["Trash drops"] = "Botín de enemigos comunes"
@@ -227,12 +239,9 @@ if locale == "esES" or locale == "esMX" then
     L["All"] = "Todas"
     L["Count every dungeon."] = "Cuenta todas las mazmorras."
     L["None"] = "Ninguna"
-    L["Leave every dungeon out: then switch on the ones you run."] = "Deja fuera todas las mazmorras: luego activa las que hagas."
     L["Whether this dungeon's loot and quests count."] = "Si cuentan el botín y las misiones de esta mazmorra."
 
-    -- Settings.lua: Crafting
-    L["Crafting"] = "Profesiones"
-    L["%sSkillUp Forever isn't installed or enabled:|r without that addon there is no crafted gear, and profession quests don't count."] = "%sSkillUp Forever no está instalado o activado:|r sin ese addon no hay equipo de profesión y las misiones de profesión no cuentan."
+    -- UI.lua: Crafted
     L["Crafted gear"] = "Equipo de profesión"
     L["Gear made with professions, as SkillUp Forever lists it."] = "Equipo hecho con profesiones, según lo lista SkillUp Forever."
     L["Made by:"] = "Hecho por:"
@@ -248,9 +257,9 @@ if locale == "esES" or locale == "esMX" then
     L["at the skill they have now"] = "con la habilidad que tienen"
     L["Recipes to learn count too when a character is this many skill points short of them: gear you could make after a little skilling up."] = "Las recetas por aprender también cuentan cuando a un personaje le faltan estos puntos de habilidad: equipo que podrías hacer tras subir un poco la profesión."
     L["only patterns you can get now"] = "solo recetas a tu alcance"
-    L["A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction house settings ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever."] = "Una receta por aprender solo cuenta si la enseña un instructor, la vende un vendedor de tu facción o la vieron los escaneos de Auctionator (con la antigüedad que piden las opciones de Casa de subastas, a cualquier precio). Se dejan fuera las recetas que solo caen como botín o se consiguen con misiones. Los vendedores solo se conocen con un SkillUp Forever reciente."
+    L["A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction chip's options ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever."] = "Una receta por aprender solo cuenta si la enseña un instructor, la vende un vendedor de tu facción o la vieron los escaneos de Auctionator (con la antigüedad que piden las opciones de Subasta, a cualquier precio). Se dejan fuera las recetas que solo caen como botín o se consiguen con misiones. Los vendedores solo se conocen con un SkillUp Forever reciente."
 
-    -- Settings.lua: Vendors
+    -- UI.lua: Vendors
     L["Vendor gear"] = "Equipo de vendedor"
     L["Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone."] = "Equipo que venden los vendedores amistosos con tu facción. El paso dice el vendedor, su título y su zona."
     L["Ordinary merchants"] = "Mercaderes corrientes"
@@ -264,9 +273,8 @@ if locale == "esES" or locale == "esMX" then
     L["PvP rank vendors"] = "Vendedores de rango JcJ"
     L["The officers of the PvP halls: gear that asks for a PvP rank."] = "Los oficiales de las salas JcJ: equipo que pide un rango JcJ."
 
-    -- Settings.lua: Auction house
+    -- UI.lua: Auction
     L["What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer."] = "Lo último que los escaneos de Auctionator vieron a la venta. Está tan al día como tu último escaneo, no en directo: un objeto puede haberse vendido o estar más caro."
-    L["%sAuctionator isn't installed or enabled:|r there are no prices to read."] = "%sAuctionator no está instalado o activado:|r no hay precios que leer."
     L["%sThis version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats."] = "%sEsta versión de Auctionator guarda sus precios de otra forma:|r los objetos con sufijo aleatorio («del oso») no se distinguen y cuentan como el objeto sin sufijo, sin los atributos del sufijo."
     L["Auction house gear"] = "Equipo de la casa de subastas"
     L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows."] = "El equipo visto a la venta en la casa de subastas cuenta como fuente, desde el nivel que pide el objeto. También trae objetos que no da ninguna misión, mazmorra, receta ni vendedor (botín del mundo). Cuando un objeto tiene otra fuente al mismo nivel, se muestra esa."
@@ -284,12 +292,8 @@ if locale == "esES" or locale == "esMX" then
     L["Up to %s gold per level"] = "Hasta %s de oro por nivel"
     L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Both caps apply."] = "Un tope que crece con el objeto: esto por cada nivel que pide el objeto. A 1 de oro por nivel, un yelmo de nivel 41 cuenta hasta 41 de oro y uno de nivel 58, hasta 58. Se aplican los dos topes."
     L["Only what nothing else gives"] = "Solo si no hay otra fuente"
-    L["The auction house only for items no quest, dungeon, recipe or vendor gives, whatever the other settings: world drops, mostly."] = "La casa de subastas solo para objetos que no da ninguna misión, mazmorra, receta ni vendedor, sean cuales sean las demás opciones: botín del mundo, sobre todo."
     L["Bought gear lasts %d levels"] = "Lo comprado dura %d niveles"
     L["Bought gear lasts as any other"] = "Lo comprado dura lo normal"
-    L["An item to buy is skipped when a better one would replace it within this many levels. It counts when higher than Swapping's own."] = "Un objeto que hay que comprar se salta si uno mejor lo sustituiría en estos niveles. Cuenta cuando es mayor que el de Cambios."
-    L["Show auction prices"] = "Mostrar precios de subasta"
-    L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."] = "Un paso de una misión, una mazmorra, una receta o un vendedor dice en su descripción lo que costaba el objeto en la casa de subastas, si se vio allí en las últimas tres semanas."
 
     -- Settings.lua: Swapping
     L["Swapping"] = "Cambios"
@@ -311,7 +315,8 @@ if locale == "esES" or locale == "esMX" then
     L["An item that a clearly better one would replace this soon is skipped: you keep what you wear and wait for the better one. Empty slots take what there is."] = "Se salta un objeto que otro claramente mejor sustituiría tan pronto: conservas lo que llevas y esperas al mejor. Las ranuras vacías toman lo que haya."
     L["Plan %d levels ahead"] = "Planear %d niveles por delante"
     L["How far the route goes, up to the level cap. Steps past your current stat-weight range are marked * (scored with today's weights)."] = "Hasta dónde llega la ruta, como mucho hasta el nivel máximo. Los pasos más allá de tu tramo actual de pesos de atributos llevan * (puntuados con los pesos de hoy)."
-    L["Best quality planned:"] = "Mejor calidad planeada:"
+
+    -- UI.lua: More's line (best quality, armor type)
     L["Items above this quality are left out, whatever their source."] = "Se dejan fuera los objetos de calidad superior, sea cual sea su fuente."
     L["Up to epic"] = "Hasta épico"
     L["Up to rare"] = "Hasta raro"
@@ -319,19 +324,19 @@ if locale == "esES" or locale == "esMX" then
     L["Heaviest armor type only"] = "Solo la armadura más pesada"
     L["Once your class can wear a heavier armor type (mail to plate, leather to mail, at level 40), lighter armor is no longer planned from that level on."] = "Cuando tu clase puede llevar un tipo de armadura más pesado (de malla a placas, de cuero a malla, a nivel 40), la armadura más ligera deja de planearse desde ese nivel."
 
-    -- Settings.lua: Slots and Display
+    -- UI.lua: More's line (slots); Settings.lua: Display
     L["Slots"] = "Ranuras"
     L["Plan every slot."] = "Planea todas las ranuras."
-    L["Plan no slot: then switch on the ones you want."] = "No planea ninguna ranura: luego activa las que quieras."
     L["Whether the route plans this slot."] = "Si la ruta planea esta ranura."
     L["Display"] = "Visualización"
     L["Minimap button"] = "Botón del minimapa"
     L["The button on the minimap's edge that opens this window. /tgr opens it too."] = "El botón del borde del minimapa que abre esta ventana. /tgr también la abre."
     L["Show scores"] = "Mostrar puntuaciones"
     L["Each step's score beside its gain, as Forever Leveling BiS scores it."] = "La puntuación de cada paso junto a su mejora, tal como la puntúa Forever Leveling BiS."
-    L["How the steps are grouped, and which levels show, is picked in the window's Group by line."] = "Cómo se agrupan los pasos y qué niveles se muestran se elige en la línea Agrupar de la ventana."
+    L["Show auction prices"] = "Mostrar precios de subasta"
+    L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."] = "Un paso de una misión, una mazmorra, una receta o un vendedor dice en su descripción lo que costaba el objeto en la casa de subastas, si se vio allí en las últimas tres semanas."
 
     -- Minimap.lua
-    L["Click: the gear route. Right-click: with its settings."] = "Clic: la ruta de equipo. Clic derecho: con sus opciones."
-    L["Drag to move."] = "Arrastra para mover."
+    L["Click: the gear route"] = "Clic: la ruta de equipo"
+    L["Right-click: with its settings"] = "Clic derecho: con sus ajustes"
 end

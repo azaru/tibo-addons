@@ -16,7 +16,13 @@ Plans a character's gear from its level to the cap with as few swaps as possible
   settings' Addons section say what is lost: keep that true for a new source.
 - Settings are account-wide in `TiboGearRouteDB` (`ns.db`), defaults in `Core.DEFAULTS`. A setting that changes the
   route works it out again; Display's only redraw the list.
-- `Widgets.lua` wires TiboKit's widgets to this addon. A widget another addon could use belongs in the kit.
+- Each setting has one place. Filters are on the window's bar (`UI.lua`): a kind of source's own options in its
+  chip's pop-up (`OPTIONS`, built on `W.Form`, a row shown while its `needs` holds), the rest on More's line. The
+  settings panel (`Settings.lua`) holds Addons, Swapping, Display and the kit's Look card. The bar's Reset puts back
+  `UI.FILTERS`, the panel's `Settings.KEYS`; a new key goes into one of them or into `tools/ui_smoke.lua`'s `LEFT`
+  (where things were left), or that run fails.
+- `Widgets.lua` wires TiboKit's widgets to this addon, and builds its own from them: the chips' chevron, their
+  pop-up and `W.Form`. A widget another addon could use belongs in the kit.
 - `Locale.lua`: the player's texts (`ns.L`) as in TiboHekiliPacks: English as written in the code, the English
   sentence its own key, and Spanish on top for esES and esMX. `/tgr debug` and the saved dump stay English; names
   the data gives are shown as given.

@@ -9,8 +9,8 @@ Open it with its minimap button, the game's addon menu, or `/tgr`
 
 ## Addons it reads
 
-None is a hard dependency: the addon always loads, and the window and the
-settings' Addons section say which of these are missing and what is lost
+None is a hard dependency: the addon always loads, the window counts the
+missing ones, and the settings' Addons section says which and what is lost
 without each.
 
 | Addon | Folder in `Interface/AddOns` | Gives | Without it |
@@ -43,7 +43,8 @@ and enable them in the game's addon list.
 
 The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how
 big every Tibo window is drawn; a window shrinks further when the screen has no
-room for it.
+room for it. The Look card, at the end of the route settings, sets the same size
+and the theme.
 
 Nothing is copied from the other addons: their data is read while the game
 runs.

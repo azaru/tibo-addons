@@ -16,7 +16,9 @@ ns.Core = Core
 local Scores = TiboKit.Data.Scores
 local L = ns.L
 
--- Which sources count and how eagerly to swap; the window's Settings change them.
+-- Which sources count and how eagerly to swap: the window's bar of filters
+-- (UI.FILTERS) and its settings panel (Settings.KEYS) change them; the rest
+-- is where things were left.
 Core.DEFAULTS = {
     quests = true,        -- quest rewards
     worldQuests = true,   -- ...those of quests outside dungeons
@@ -50,7 +52,9 @@ Core.DEFAULTS = {
     view = "level",       -- the list grouped by "level", "slot", "source" or "dungeon"
     range = "all",        -- the levels listed: "all", "now" or "soon" (the next five)
     folded = {},          -- list header key -> true: folded
-    settingsOpen = "quests", -- the settings section that is open ("": none)
+    filtersFolded = false, -- the window's bar of filters folded away (its header's Filters button)
+    advancedOpen = false, -- the bar's More line open (slots, best quality, armor type)
+    settingsOpen = "swapping", -- the settings section that is open ("": none)
     showScores = false,   -- scores beside the items
     multiSpec = false,    -- several specs at once: a route for each, as one list
     owned = true,         -- gear the character already has counts, from...
@@ -970,12 +974,29 @@ function Core.Changed()
     Core.Refresh()
 end
 
--- Puts every setting back to its default (caches and notes stay).
-function Core.Defaults()
-    for k, v in pairs(Core.DEFAULTS) do
-        if type(v) == "table" then ns.db[k] = {} else ns.db[k] = v end
+local function Default(key)
+    local v = Core.DEFAULTS[key]
+    if type(v) == "table" then ns.db[key] = {} else ns.db[key] = v end
+end
+
+-- Puts settings back to their defaults (caches and notes stay): those of
+-- `keys` (a list of Core.DEFAULTS' keys), or without it every one and this
+-- character's choice of specs.
+function Core.Defaults(keys)
+    if keys then
+        for _, k in ipairs(keys) do Default(k) end
+        return
     end
+    for k in pairs(Core.DEFAULTS) do Default(k) end
     Character().specs = {}
+end
+
+-- Whether setting `key` isn't its default; for a list or a set, whether
+-- it holds anything (their defaults are empty).
+function Core.Differs(key)
+    local value, default = ns.db[key], Core.DEFAULTS[key]
+    if type(default) == "table" then return type(value) == "table" and next(value) ~= nil end
+    return value ~= default
 end
 
 -- Forgets every cache and starts over.

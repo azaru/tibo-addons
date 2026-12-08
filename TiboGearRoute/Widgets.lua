@@ -5,12 +5,17 @@ local _, ns = ...
 -- them to the addon's settings and keeps what is this addon's own.
 --   palette    W.SOURCE (a colour per kind of source); the rest is TiboKit's
 --   frames     W.ICON (the windows' header icon)
---   controls   W.Button, W.Chip, W.Segmented, W.Switch, W.Stepper, W.Radio
+--   controls   W.Button, W.Chip, W.Segmented, W.Switch, W.Tick, W.Stepper,
+--              W.Radio; W.Chevron and W.Mark on a chip or a button
+--   pop-ups    W.Popup (a list of options under a control), W.ClosePopup
+--   forms      W.Form: rows of settings, for the settings panel and the
+--              pop-ups alike
 --   helpers    W.On (scripts that record their errors), W.Text, W.Fill,
 --              W.Highlight, W.Tip, W.Hex, W.Cross
 -- Every control has Update(), which redraws it from its value (get()).
 
 local Kit = TiboKit
+local L = ns.L
 local W = {}
 ns.W = W
 
@@ -140,7 +145,8 @@ function W.Chip(parent, text, colour, get, set)
 end
 
 -- One choice of a few: the kit's buttons side by side, the chosen one lit.
--- choices: { { value, label }, ... }.
+-- choices: { { value, label }, ... }. holder:Tip(title, text) gives every
+-- button that tooltip.
 function W.Segmented(parent, choices, get, set)
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetHeight(20)
@@ -163,10 +169,14 @@ function W.Segmented(parent, choices, get, set)
             Kit.SetState(b, choices[i][1] == value and "active" or "normal")
         end
     end
+    function holder:Tip(title, text)
+        for _, b in ipairs(segments) do W.Tip(b, title, text) end
+    end
     return holder
 end
 
--- A label and the kit's switch, `width` wide: the whole row clicks.
+-- A label and the kit's switch, `width` wide: the whole row clicks. 20
+-- tall, 24 in the classic theme, whose check box is 24.
 function W.Switch(parent, width, text, get, set)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(width, 20)
@@ -176,6 +186,7 @@ function W.Switch(parent, width, text, get, set)
         row:Update()
     end
     local switch = Kit.Switch(row, W.Safe(Flip))
+    if switch.look then row:SetHeight(24) end
     switch:SetPoint("RIGHT", -4, 0)
     -- (the switch explains itself as its row does)
     switch:SetScript("OnEnter", function() Kit.ShowTip(row) end)
@@ -188,6 +199,38 @@ function W.Switch(parent, width, text, get, set)
         switch:SetOn(on)
         local c = on and Kit.C_TEXT or Kit.C_MUTED
         row.label:SetTextColor(c[1], c[2], c[3])
+    end
+    W.On(row, "OnClick", Flip)
+    row:SetScript("OnEnter", Kit.ShowTip)
+    row:SetScript("OnLeave", Kit.HideTip)
+    return row
+end
+
+-- A tick (the kit's check box) and its label, `width` wide: the whole row
+-- clicks, and a longer label is cut with "...". The label is grey while
+-- the tick is off, as a switch row's is.
+function W.Tick(parent, width, text, get, set)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetSize(width, 20)
+    W.Highlight(row)
+    local function Flip()
+        set(not get())
+        row:Update()
+    end
+    local check = Kit.Check(row, text, W.Safe(Flip))
+    check:SetPoint("LEFT", 4, 0)
+    check.label:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+    check.label:SetJustifyH("LEFT")
+    check.label:SetWordWrap(false)
+    -- (the tick explains itself as its row does)
+    check:SetScript("OnEnter", function() Kit.ShowTip(row) end)
+    check:SetScript("OnLeave", function() Kit.HideTip(row) end)
+    row.label = check.label
+    function row:Update()
+        local on = get() and true or false
+        check:SetOn(on)
+        local c = on and Kit.C_TEXT or Kit.C_MUTED
+        check.label:SetTextColor(c[1], c[2], c[3])
     end
     W.On(row, "OnClick", Flip)
     row:SetScript("OnEnter", Kit.ShowTip)
@@ -221,4 +264,380 @@ function W.Radio(parent, width, text, picked, pick)
         row:SetOn(picked() and true or false)
     end
     return row
+end
+
+---------------------------------------------------------------- chevrons
+
+-- A small blue dot in the top right corner of `owner`, hidden: shown, it
+-- says that something behind `owner` isn't its default (Kit.C_DIFF). Flat in
+-- both themes, as the kit's dots are.
+function W.Mark(owner)
+    local mark = W.Fill(owner, "OVERLAY", Kit.C_DIFF)
+    mark:SetSize(4, 4)
+    mark:SetPoint("TOPRIGHT", -3, -3)
+    mark:Hide()
+    return mark
+end
+
+-- A chevron over the right end of `owner` (a chip or a button: see
+-- W.WithChevron) that runs open(), for a list of `owner`'s own options. A
+-- small arrowhead drawn with three bars, as the kit's drop-down has; in the
+-- classic theme the game's chat arrow, as the kit's drop-down has there.
+-- chevron:Paint(marked, disabled): its W.Mark while one of those options
+-- isn't its default; grey and deaf to clicks while `disabled` (none of them
+-- applies now). It explains itself as any control does (tipTitle).
+function W.Chevron(owner, open)
+    local chevron = CreateFrame("Button", nil, owner)
+    chevron:SetPoint("TOPRIGHT")
+    chevron:SetPoint("BOTTOMRIGHT")
+    chevron:SetWidth(18)
+    local arrow, bars, hover = nil, {}, false
+    if owner.look then
+        chevron.look = "arrow"
+        arrow = chevron:CreateTexture(nil, "ARTWORK")
+        arrow:SetSize(18, 18)
+        arrow:SetPoint("RIGHT", -1, 0)
+        local light = chevron:CreateTexture(nil, "HIGHLIGHT")
+        Kit.Art(light, "arrowLight")
+        light:SetAllPoints(arrow)
+        Kit.Glow(light)
+    else
+        for step = 0, 2 do
+            local bar = chevron:CreateTexture(nil, "ARTWORK")
+            bar:SetSize(7 - step * 2, 1)
+            bar:SetPoint("RIGHT", -(7 + step), 1 - step)
+            bars[#bars + 1] = bar
+        end
+    end
+    local mark = W.Mark(chevron)
+    function chevron:Paint(marked, disabled)
+        self.marked, self.disabled = marked, disabled
+        mark:SetShown(marked and true or false)
+        self:EnableMouse(not disabled)
+        if arrow then
+            Kit.Art(arrow, disabled and "arrowOff" or "arrow")
+        else
+            local c = disabled and Kit.C_FAINT or hover and Kit.C_TEXT or Kit.C_MUTED
+            for _, bar in ipairs(bars) do Kit.Color(bar, c) end
+        end
+    end
+    chevron:SetScript("OnEnter", function(self)
+        hover = true
+        self:Paint(self.marked, self.disabled)
+        Kit.ShowTip(self)
+    end)
+    chevron:SetScript("OnLeave", function(self)
+        hover = false
+        self:Paint(self.marked, self.disabled)
+        Kit.HideTip(self)
+    end)
+    W.On(chevron, "OnClick", open)
+    chevron:Paint(false, false)
+    return chevron
+end
+
+-- Gives `button` (W.Chip's or W.Button's) a chevron at its right end that
+-- runs open(): `button` grows `extra` pixels for it, now and on each
+-- SetLabel, and its label moves left to stay centred in what is left
+-- (`textX`, the kit's offset of a button's label). Returns the chevron.
+function W.WithChevron(button, extra, open)
+    button.textX = (button.textX or 0) - extra / 2
+    button.text:SetPoint("CENTER", button.textX, 0)
+    local SetLabel = button.SetLabel
+    function button:SetLabel(text)
+        SetLabel(self, text)
+        self:SetWidth(self:GetWidth() + extra)
+    end
+    button:SetWidth(button:GetWidth() + extra)
+    button.chevron = W.Chevron(button, open)
+    return button.chevron
+end
+
+---------------------------------------------------------------- pop-ups
+
+-- One pop-up open at a time, and an invisible button over the whole screen
+-- under it: a click outside the pop-up closes it, as the kit's drop-down
+-- lists do.
+local POPUP_MAX = 420 -- (taller content scrolls)
+local opened, catcher
+
+local function Forget(popup)
+    if opened == popup then
+        opened = nil
+        if catcher then catcher:Hide() end
+    end
+end
+
+-- Closes the pop-up that is open, if any.
+function W.ClosePopup()
+    if opened then
+        local popup = opened
+        Forget(popup)
+        popup:Hide()
+    end
+end
+
+-- A list of options that opens under a control of `parent` (a window),
+-- `width` wide: the kit's drop-down list's look, above everything, and it
+-- stays open while its options are used. Returns it hidden, with
+-- `content` (`width` less 18 wide: the caller fills it);
+-- popup:Fit(height) sizes it to `height` of content, scrolling past 420;
+-- popup:Open(...) shows it, anchored with SetPoint(...), and closes any
+-- other; popup:Close() closes it, as a click outside it does.
+function W.Popup(parent, width)
+    local popup = CreateFrame("Frame", nil, parent)
+    popup:SetFrameStrata("FULLSCREEN_DIALOG")
+    popup:SetClampedToScreen(true)
+    popup:EnableMouse(true)
+    popup:SetSize(width, 40)
+    popup:Hide()
+    if Kit.Theme() == "classic" then
+        Kit.Framed(popup, "tooltip", Kit.C_HEADER)
+    else
+        Kit.Skin(popup, Kit.C_HEADER, Kit.C_EDGE_STRONG)
+        Kit.Shadow(popup, 4)
+    end
+    popup.scroll = Kit.Scroll(popup, 44)
+    popup.scroll:SetPoint("TOPLEFT", 4, -6)
+    popup.scroll:SetPoint("BOTTOMRIGHT", -14, 6)
+    popup.content = popup.scroll.content
+    popup.content:SetWidth(width - 18)
+    function popup:Fit(height)
+        self:SetHeight(math.min(POPUP_MAX, height) + 12)
+        self.scroll:Fit(height)
+    end
+    function popup:Open(...)
+        if opened and opened ~= self then W.ClosePopup() end
+        if not catcher then
+            catcher = CreateFrame("Button", nil, UIParent)
+            catcher:SetFrameStrata("FULLSCREEN")
+            catcher:SetAllPoints(UIParent)
+            catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            W.On(catcher, "OnClick", W.ClosePopup)
+        end
+        self:ClearAllPoints()
+        self:SetPoint(...)
+        opened = self
+        catcher:Show()
+        self:Show()
+    end
+    function popup:Close()
+        if opened == self then W.ClosePopup() else self:Hide() end
+    end
+    -- (hidden with its window)
+    popup:SetScript("OnHide", Forget)
+    return popup
+end
+
+---------------------------------------------------------------- forms
+
+-- Rows of settings on `parent`, `width` wide, top to bottom: the settings
+-- panel's sections and the bar's pop-ups are made of these. A row shows
+-- ns.db[key] (Core.DEFAULTS) and sets it, unless its opts give `get` and
+-- `set`; `changed(displayOnly)` runs after a row is used (`displayOnly`:
+-- the setting only changes how the list looks). Each row's opts: indent
+-- (levels of 12 pixels), needs (a function: the row shows only while it is
+-- true), height (a number, or a function for one that changes), display,
+-- and what each kind below adds. A row is 20 tall, 24 in the classic theme
+-- (its check box), 2 apart.
+--   form:Layout(top)  shows the rows whose `needs` holds, from `top` down,
+--                     and returns where they end
+--   form:Any()        whether any row would show
+--   form.controls     { { frame, key, indent, needs, height }, ... }
+function W.Form(parent, width, changed)
+    local form = { controls = {} }
+    -- (the look the rows are made in, kept: a theme picked later shows
+    -- after a /reload)
+    local ROW = Kit.Theme() == "classic" and 24 or 20
+
+    local function Add(frame, opts, key)
+        opts = opts or {}
+        form.controls[#form.controls + 1] = { frame = frame, key = key, indent = (opts.indent or 0) * 12,
+            needs = opts.needs, height = opts.height or ROW }
+        return frame
+    end
+
+    local function Width(opts)
+        return width - 12 - ((opts and opts.indent or 0) * 12)
+    end
+
+    local function Accessors(key, opts)
+        return opts.get or function() return ns.db[key] end, opts.set or function(on) ns.db[key] = on end
+    end
+
+    -- A switch row. opts: get/set, label (a function, for a label that
+    -- changes).
+    function form:Switch(key, label, tip, opts)
+        opts = opts or {}
+        local get, set = Accessors(key, opts)
+        local row = W.Switch(parent, Width(opts), label, get, function(on)
+            set(on)
+            changed(opts.display)
+        end)
+        W.Tip(row, label, tip)
+        if opts.label then
+            local Update = row.Update
+            function row:Update()
+                row.label:SetText(opts.label() or "")
+                W.Tip(row, opts.label(), tip)
+                Update(row)
+            end
+        end
+        return Add(row, opts, key)
+    end
+
+    -- A tick row (W.Tick). opts: get/set.
+    function form:Tick(key, label, tip, opts)
+        opts = opts or {}
+        local get, set = Accessors(key, opts)
+        local row = W.Tick(parent, Width(opts), label, get, function(on)
+            set(on)
+            changed(opts.display)
+        end)
+        row:SetHeight(ROW)
+        W.Tip(row, label, tip)
+        return Add(row, opts, key)
+    end
+
+    -- Ticks in `columns` columns, read down each column first: `items`, {
+    -- { label, get, set }, ... }, each with tooltip `tip`. Saved under
+    -- `key` (for form.controls).
+    function form:Ticks(key, items, columns, tip, opts)
+        opts = opts or {}
+        local holder = CreateFrame("Frame", nil, parent)
+        local cell = math.floor((Width(opts) - (columns - 1) * 4) / columns)
+        local perColumn = math.ceil(#items / columns)
+        holder:SetSize(Width(opts), math.max(1, perColumn * (ROW + 2) - 2))
+        local ticks = {}
+        for i, item in ipairs(items) do
+            local tick = W.Tick(holder, cell, item[1], item[2], function(on)
+                item[3](on)
+                changed()
+            end)
+            tick:SetHeight(ROW)
+            W.Tip(tick, item[1], tip)
+            tick:SetPoint("TOPLEFT", math.floor((i - 1) / perColumn) * (cell + 4), -((i - 1) % perColumn) * (ROW + 2))
+            ticks[i] = tick
+        end
+        function holder:Update()
+            for _, tick in ipairs(ticks) do tick:Update() end
+        end
+        return Add(holder, { indent = opts.indent, needs = opts.needs, height = holder:GetHeight() }, key)
+    end
+
+    -- A number setting `key` on the kit's stepper. `format`: its line with
+    -- the value (`zero`: the line at 0, if another).
+    function form:Stepper(key, format, zero, tip, low, high, step, opts)
+        opts = opts or {}
+        local row = W.Stepper(parent, Width(opts), function(value)
+            return ((value == 0 and zero) or format):format(value)
+        end, function() return ns.db[key] end, function(value)
+            ns.db[key] = value
+            changed(opts.display)
+        end, low, high, step)
+        local Update = row.Update
+        function row:Update()
+            Update(row)
+            W.Tip(row, row.label:GetText(), tip, L["Shift-click - or +: five steps at a time."])
+        end
+        return Add(row, opts, key)
+    end
+
+    -- A number setting `key` that moves along `values` (ascending) instead
+    -- of by a fixed step. text(value) gives its line.
+    function form:Scale(key, values, text, tip, opts)
+        opts = opts or {}
+        local function At()
+            for i, v in ipairs(values) do
+                if v >= ns.db[key] then return i end
+            end
+            return #values
+        end
+        local row = W.Stepper(parent, Width(opts), function(i) return text(values[i]) end, At, function(i)
+            ns.db[key] = values[i]
+            changed(opts.display)
+        end, 1, #values, 1)
+        local Update = row.Update
+        function row:Update()
+            Update(row)
+            W.Tip(row, row.label:GetText(), tip, L["Shift-click - or +: five steps at a time."])
+        end
+        return Add(row, opts, key)
+    end
+
+    -- A line of grey text (wrapped). `text` may be a function.
+    function form:Note(text, opts)
+        opts = opts or {}
+        local holder = CreateFrame("Frame", nil, parent)
+        holder:SetSize(Width(opts), 14)
+        local fs = W.Text(holder, "small")
+        fs:SetPoint("TOPLEFT", 4, 0)
+        fs:SetWidth(Width(opts) - 8)
+        fs:SetWordWrap(true)
+        function holder:Update()
+            fs:SetText(type(text) == "function" and text() or text)
+        end
+        return Add(holder, { indent = opts.indent, needs = opts.needs,
+            height = function() return math.max(12, fs:GetStringHeight() or 12) + 4 end })
+    end
+
+    -- A pick-one setting `key`: its question, then a line per choice.
+    -- choices: { { value, label, tip }, ... } (`tip` for every choice
+    -- without its own).
+    function form:Choice(key, question, tip, choices, opts)
+        opts = opts or {}
+        form:Note(question, { indent = opts.indent, needs = opts.needs })
+        for _, choice in ipairs(choices) do
+            local row = W.Radio(parent, Width(opts), choice[2],
+                function() return ns.db[key] == choice[1] end,
+                function()
+                    ns.db[key] = choice[1]
+                    changed(opts.display)
+                end)
+            W.Tip(row, choice[2], choice[3] or tip)
+            Add(row, { indent = opts.indent, needs = opts.needs }, key)
+        end
+    end
+
+    -- A line of small buttons: { { label, tip, run }, ... }.
+    function form:Buttons(list, opts)
+        local holder = CreateFrame("Frame", nil, parent)
+        holder:SetSize(Width(opts), 20)
+        local x = 4
+        for _, item in ipairs(list) do
+            local b = W.Button(holder, item[1], nil, 18, function()
+                item[3]()
+                changed()
+            end)
+            b:SetPoint("LEFT", x, 0)
+            x = x + b:GetWidth() + 4
+            W.Tip(b, item[1], item[2])
+        end
+        function holder:Update() end
+        return Add(holder, opts)
+    end
+
+    function form:Layout(top)
+        local at = top
+        for _, c in ipairs(self.controls) do
+            local shown = not c.needs or c.needs()
+            c.frame:SetShown(shown and true or false)
+            if shown then
+                c.frame:Update()
+                c.frame:ClearAllPoints()
+                c.frame:SetPoint("TOPLEFT", 6 + c.indent, -at)
+                at = at + (type(c.height) == "function" and c.height() or c.height) + 2
+            end
+        end
+        return at
+    end
+
+    function form:Any()
+        for _, c in ipairs(self.controls) do
+            if not c.needs or c.needs() then return true end
+        end
+        return false
+    end
+
+    return form
 end

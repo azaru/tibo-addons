@@ -1,7 +1,9 @@
 -- Development tool, not part of the addon: draws the window for the render
 -- tool (tools/render.sh at the repository root), in the small fixed world of
--- tools/fakes.lua: the window in each view, then with the route settings
--- docked beside it, each section open in turn. Loads TiboKit and the addon
+-- tools/fakes.lua: the window in each view, with a chip's pop-up open (then
+-- the longer pop-ups alone), with More's line and its slots' pop-up, with
+-- the bar folded away, then with the route settings docked beside it, each
+-- section open in turn. Loads TiboKit and the addon
 -- against TiboRoleBind's game mock (the top of its tools/preview.lua) and its
 -- render engine (TiboRoleBind/tools/draw.lua).
 -- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
@@ -92,6 +94,38 @@ end
 ns.db.view = "level"
 ns.UI.Update()
 
+-- The bar: a chip's pop-up open, over the window once (the engine's overlap
+-- check ignores strata, so it lists the pop-up over the bar), then each
+-- of the longer ones alone; More's line with its slots' pop-up; the bar
+-- folded away.
+local function Click(f)
+    f._scripts.OnClick(f, "LeftButton")
+    Pump()
+end
+for _, chip in ipairs(frame.bar.sources) do
+    if chip.kind == "quest" then
+        Click(chip.chevron)
+        Shot("bar-popup", "Window (/tgr)", "Pop-up open over the window (its overlaps are its strata)", { frame })
+        Click(chip.chevron)
+    end
+end
+for _, chip in ipairs(frame.bar.sources) do
+    if chip.kind == "quest" or chip.kind == "dungeon" or chip.kind == "craft" or chip.kind == "auction" then
+        Click(chip.chevron)
+        Shot("bar-popup-" .. chip.kind, "Chip pop-up", chip.kind, { chip.popup })
+        Click(chip.chevron)
+    end
+end
+Click(frame.bar.more)
+Shot("bar-more", "Window (/tgr)", "More's line open", { frame })
+Click(frame.bar.slots)
+Shot("bar-popup-slots", "Chip pop-up", "slots", { frame.bar.slots.popup })
+Click(frame.bar.slots)
+Click(frame.bar.more)
+Click(frame.filters)
+Shot("bar-folded", "Window (/tgr)", "Filters folded away", { frame })
+Click(frame.filters)
+
 -- With its route settings, each section open (tools/ui_smoke.lua's list).
 ns.Settings.Show()
 local panel
@@ -99,8 +133,7 @@ for _, w in ipairs(PREVIEW_MOCK.all) do
     if w._frame and w._parent == frame and w.close and w.scroll then panel = w end
 end
 assert(panel, "no settings panel")
-for _, key in ipairs({ "addons", "specs", "owned", "quests", "dungeons", "crafting", "vendors", "auction", "swapping",
-    "slots", "display" }) do
+for _, key in ipairs({ "addons", "swapping", "display" }) do
     ns.db.settingsOpen = key
     ns.Settings.Update()
     Shot("settings-" .. key, "Window with its route settings", "Section open: " .. key, { frame, panel })

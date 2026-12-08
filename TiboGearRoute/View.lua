@@ -21,7 +21,7 @@ View.SLOT_NAME = {
 }
 View.SOURCE_ORDER = { "quest", "dungeon", "craft", "vendor", "auction", "owned" }
 View.SOURCE_NAME = { quest = L["Quests"], dungeon = L["Dungeons"], craft = L["Crafted"], vendor = L["Vendors"],
-    auction = L["Auction"], owned = L["Bags"] }
+    auction = L["Auction"], owned = L["Owned"] }
 
 local RANK = {}
 for i, key in ipairs(View.SLOT_ORDER) do RANK[key] = i end

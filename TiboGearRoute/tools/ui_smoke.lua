@@ -1,8 +1,10 @@
 -- Development tool, not part of the addon: loads TiboKit and the addon
 -- against the widget mock of TiboRoleBind's preview tool and tools/fakes.lua,
 -- opens the window and its settings, runs the slash commands, checks the
--- window's old saved place is handed to TiboKit and fires every script of
--- every frame. Exits non-zero if anything raised an error.
+-- window's old saved place is handed to TiboKit, checks the bar (each
+-- chip's pop-up, the Filters button, More's line, both resets, a gone open
+-- section) and fires every script of every frame. Exits non-zero if
+-- anything raised an error or a check failed.
 -- In another language than English it also fails on a text the run reads
 -- that has no translation, and on a translation whose placeholders aren't its
 -- key's or that doesn't format with what its key takes (every one, read or
@@ -161,13 +163,121 @@ for _, view in ipairs({ "level", "slot", "source", "dungeon" }) do
         Check(("view %s, %s"):format(view, range))
     end
 end
-local SECTIONS = { "addons", "specs", "owned", "quests", "dungeons", "crafting", "vendors", "auction", "swapping",
-    "slots", "display", "" }
+local SECTIONS = { "addons", "swapping", "display", "" }
 for _, key in ipairs(SECTIONS) do
     ns.db.settingsOpen = key
     ns.Settings.Update()
     Check("settings section " .. key)
 end
+-- (an open section an older version saved, gone since: Swapping opens)
+ns.db.settingsOpen = "quests"
+ns.Settings.Update()
+Check("settings section quests, gone")
+assert(ns.db.settingsOpen == "swapping", "an open section that is gone doesn't fall back to Swapping")
+
+---------------------------------------------------------------- the bar and the resets
+
+local frame, DEFAULTS = ns.UI.Frame(), ns.Core.DEFAULTS
+local bar = frame.bar
+local function Click(f)
+    f._scripts.OnClick(f, "LeftButton")
+    Pump(400)
+    Check("a click")
+end
+
+-- Every setting is the bar's (UI.FILTERS), the settings panel's
+-- (Settings.KEYS) or where things were left, the specs' or the panel's own:
+-- one of them, and never two.
+local LEFT = { view = true, folded = true, settingsOpen = true, panelOpen = true, minimapAngle = true,
+    filtersFolded = true, advancedOpen = true, multiSpec = true }
+local owner = {}
+for _, key in ipairs(ns.UI.FILTERS) do
+    assert(not owner[key] and not LEFT[key] and DEFAULTS[key] ~= nil, "bar filter " .. key)
+    owner[key] = "bar"
+end
+for _, key in ipairs(ns.Settings.KEYS) do
+    assert(not owner[key] and not LEFT[key] and DEFAULTS[key] ~= nil, "setting " .. key)
+    owner[key] = "settings"
+end
+for key in pairs(DEFAULTS) do assert(owner[key] or LEFT[key], key .. " is in no reset and not left alone") end
+
+-- Each chip's chevron opens its pop-up, which stays open while a tick in it
+-- changes its setting, and marks the chevron; a second click closes it.
+ns.Core.Defaults(ns.UI.FILTERS)
+ns.db.auction, ns.db.vendors = true, true
+ns.UI.Update()
+for _, chip in ipairs(bar.sources) do
+    assert(not chip.chevron.disabled, chip.kind .. ": the chevron is grey with its kind on")
+    assert(not chip.chevron.marked, chip.kind .. ": the chevron is marked with its options at their defaults")
+    Click(chip.chevron)
+    assert(chip.popup:IsShown(), chip.kind .. ": the chevron opens no pop-up")
+    local tick
+    for _, c in ipairs(chip.popup.form.controls) do
+        if not tick and c.key and type(ns.db[c.key]) == "boolean" and c.frame:IsShown() then tick = c end
+    end
+    assert(tick, chip.kind .. ": no tick in its pop-up")
+    local before = ns.db[tick.key]
+    Click(tick.frame)
+    assert(ns.db[tick.key] == not before, chip.kind .. ": a tick doesn't change " .. tick.key)
+    assert(chip.popup:IsShown(), chip.kind .. ": the pop-up closes on a tick")
+    assert(chip.chevron.marked, chip.kind .. ": the chevron isn't marked with " .. tick.key .. " off its default")
+    assert(bar.reset:IsShown() and frame.filters.mark:IsShown(), chip.kind .. ": no Reset or no dot with a filter changed")
+    Click(tick.frame)
+    Click(chip.chevron)
+    assert(not chip.popup:IsShown(), chip.kind .. ": a second click doesn't close the pop-up")
+end
+-- (grey with its kind off; the dungeon list counts for dungeon quests too)
+for _, chip in ipairs(bar.sources) do
+    if chip.kind == "vendor" then
+        ns.db.vendors = false
+        ns.UI.Update()
+        assert(chip.chevron.disabled, "vendor: the chevron isn't grey with vendors off")
+        ns.db.vendors = true
+    elseif chip.kind == "dungeon" and ns.Sources.DungeonList()[1] then
+        ns.db.dungeons = false
+        ns.UI.Update()
+        assert(not chip.chevron.disabled, "dungeon: the dungeon list is out of reach with dungeon loot off")
+        ns.db.dungeons = true
+    end
+end
+ns.UI.Update()
+
+-- The header's Filters button folds the bar away and back.
+Click(frame.filters)
+assert(ns.db.filtersFolded == true and not bar:IsShown(), "Filters doesn't fold the bar away")
+Click(frame.filters)
+assert(ns.db.filtersFolded == false and bar:IsShown(), "Filters doesn't bring the bar back")
+
+-- More opens its line; its slots open their pop-up.
+Click(bar.more)
+assert(ns.db.advancedOpen == true and bar.slots:IsShown() and bar.armor:IsShown(), "More doesn't open its line")
+Click(bar.slots)
+assert(bar.slots.popup:IsShown(), "Slots opens no pop-up")
+Click(bar.more)
+assert(ns.db.advancedOpen == false and not bar.slots:IsShown() and not bar.slots.popup:IsShown(), "More doesn't close its line")
+
+-- The bar's Reset puts its filters back and leaves the settings, the
+-- grouping and the specs; the settings' Reset to defaults the other way round.
+ns.db.vendors, ns.db.slotsOff.HEAD, ns.db.tolerance, ns.db.view, ns.db.multiSpec = false, true, 40, "slot", true
+ns.UI.Update()
+assert(bar.reset:IsShown() and frame.filters.mark:IsShown() and bar.more.mark:IsShown(), "no Reset or dots with filters changed")
+Click(bar.reset)
+assert(ns.db.vendors == DEFAULTS.vendors and next(ns.db.slotsOff) == nil, "the bar's Reset leaves a filter")
+assert(ns.db.tolerance == 40 and ns.db.view == "slot" and ns.db.multiSpec == true, "the bar's Reset changes a setting")
+assert(not bar.reset:IsShown() and not frame.filters.mark:IsShown(), "Reset or the dot shows with every filter at its default")
+local defaults
+for _, f in ipairs(frames) do
+    if f.tipTitle == ns.L["Reset to defaults"] then defaults = f end
+end
+assert(defaults, "no Reset to defaults in the settings")
+ns.db.vendors = false
+Click(defaults)
+assert(ns.db.tolerance == DEFAULTS.tolerance, "the settings' Reset to defaults leaves a setting")
+assert(ns.db.vendors == false and ns.db.view == "slot" and ns.db.multiSpec == true, "the settings' Reset to defaults changes a filter")
+ns.db.view, ns.db.multiSpec = "level", false
+ns.db.auction, ns.db.vendors = true, true
+ns.UI.Update()
+Check("the bar")
 
 ---------------------------------------------------------------- every script
 
@@ -198,7 +308,7 @@ local function FireAll(pass)
     end
 end
 
-for _, key in ipairs({ "quests", "auction", "dungeons" }) do
+for _, key in ipairs({ "swapping", "addons", "display" }) do
     ns.db.settingsOpen = key
     ns.Settings.Update()
     FireAll("section " .. key)

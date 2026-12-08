@@ -1,9 +1,12 @@
 local _, ns = ...
 
 -- The window (/tgr, /tibogearroute), in TiboKit's look (Widgets.lua).
---   header       the character and level range; Refresh, Vetoed, Settings
---   filter bar   Sources and Specs (they change the route), Group by (level,
---                slot, source or dungeon) and which levels show (the list only)
+--   header       the level range; Filters (folds the bar away), Vetoed,
+--                Settings
+--   filter bar   every filter, without labels: the kinds of source, each
+--                with its own options in a pop-up, the specs (they change
+--                the route), how the list is grouped and which levels show
+--                (the list only), More's line, Reset (see "filter bar")
 --   list         the steps under folding headers. A step:
 --                  [icon] Item name                          +18%
 --                         Legs · Quest: Name          until level 38
@@ -11,7 +14,9 @@ local _, ns = ...
 --                Shift-click links it. The cross at its right vetoes it:
 --                a vetoed item is never planned again.
 --   Vetoed       the vetoed items instead of the route, to accept them again
---   footer       the state: working, loading (the list may change), complete
+--   footer       the state: working, loading (the list may change), complete;
+--                on its right Undo veto, and the kit's red notice while
+--                addons are missing (Settings' Addons section says which)
 -- /tgr debug | reset | refresh | shot (a screenshot of the window, for
 -- checking how it looks).
 -- Where the window opens is TiboKit's to keep (TiboKitDB); an ns.db.window
@@ -201,7 +206,6 @@ local function Row(i)
     row.name:SetPoint("TOPRIGHT", -104, -5)
     row.sub = W.Text(row, "small")
     row.sub:SetPoint("BOTTOMLEFT", 46, 5)
-    row.sub:SetPoint("BOTTOMRIGHT", -140, 5)
     row.chip = W.Fill(row, "BORDER", C_BOUND, 0.14)
     row.gain = W.Text(row, "body")
     row.gain:SetPoint("TOPRIGHT", -40, -5)
@@ -210,6 +214,7 @@ local function Row(i)
     row.lasts = W.Text(row, "small")
     row.lasts:SetPoint("BOTTOMRIGHT", -40, 5)
     row.lasts:SetJustifyH("RIGHT")
+    row.sub:SetPoint("BOTTOMRIGHT", row.lasts, "BOTTOMLEFT", -8, 0) -- (cut before how long it lasts)
     -- the veto cross (the route) or the Accept button (the vetoed items)
     row.veto = CreateFrame("Button", nil, row)
     row.veto:SetSize(22, 22)
@@ -365,28 +370,54 @@ end
 
 ---------------------------------------------------------------- filter bar
 
--- The bar's lines: a grey label, then controls left to right. The Specs line
--- shows only when Forever Leveling BiS has more than one spec line.
-local LINE, LABEL = 26, 58
+-- The bar holds every filter, its lines without labels, top to bottom:
+--   the kinds of source: a chip each, on or off, whose chevron opens that
+--     kind's own options (OPTIONS) in a pop-up, the chevron marked while one
+--     of them isn't its default and grey while none applies
+--   the specs, when Forever Leveling BiS has more than one spec line
+--   how the list is grouped and which levels show; at its right end More
+--     and Reset, Reset only while a filter isn't its default
+--   More's line (ns.db.advancedOpen): the slots (in a pop-up), the best
+--     quality, the heaviest armor type
+-- A line longer than the bar wraps, its right-hand controls staying on its
+-- first row. The header's Filters button folds the bar away
+-- (ns.db.filtersFolded), and has a dot while a filter isn't its default.
+local LINE, GAP, INSET, TOP = 26, 4, 8, 4
+local BAR_WIDTH = WIDTH - 2 * PAD
 
-local function BarLine(bar, n, text)
-    local label = W.Text(bar, "small", text)
-    label:SetPoint("LEFT", bar, "TOPLEFT", 8, -(4 + (n - 1) * LINE + 11))
-    return label
+-- Each kind of source: the setting its chip switches, and the settings its
+-- chevron's pop-up holds.
+local KINDS = {
+    { kind = "quest", key = "quests", own = { "worldQuests", "dungeonQuests", "questClass", "questProfession",
+        "questRepeatable", "questRaid", "questRep", "questBelow" } },
+    { kind = "dungeon", key = "dungeons", own = { "trash", "dungeonBelow", "dungeonsOff" } },
+    { kind = "craft", key = "crafting", own = { "craftBy", "craftLearnable", "craftSkillAhead", "craftObtainable" } },
+    { kind = "vendor", key = "vendors", own = { "vendorOrdinary", "vendorLimited", "vendorReputation",
+        "vendorBattleground", "vendorPvP" } },
+    { kind = "auction", key = "auction", own = { "auctionLastScan", "auctionMaxAge", "auctionMaxPrice",
+        "auctionPerLevel", "auctionOnlyAlone", "auctionMinLast" } },
+    { kind = "owned", key = "owned", own = { "ownedBags", "ownedBank" } },
+}
+local MORE = { "slotsOff", "maxQuality", "classArmor" }
+
+-- The bar's filters: what its Reset puts back. Not how the list is grouped
+-- (view), nor the specs: who the route is for, not a filter.
+UI.FILTERS = { "range" }
+for _, k in ipairs(KINDS) do
+    UI.FILTERS[#UI.FILTERS + 1] = k.key
+    for _, key in ipairs(k.own) do UI.FILTERS[#UI.FILTERS + 1] = key end
 end
+for _, key in ipairs(MORE) do UI.FILTERS[#UI.FILTERS + 1] = key end
 
-local function Place(bar, n, controls)
-    local x = LABEL
-    for _, control in ipairs(controls) do
-        control:ClearAllPoints()
-        control:SetPoint("LEFT", bar, "TOPLEFT", x, -(4 + (n - 1) * LINE + 11))
-        x = x + control:GetWidth() + 4
+local function Differs(keys)
+    for _, key in ipairs(keys) do
+        if Core.Differs(key) then return true end
     end
+    return false
 end
 
 local function Rerun()
     UI.UpdateSettings()
-    ns.Settings.Update() -- (its spec switches)
     Core.Refresh()
 end
 
@@ -402,50 +433,297 @@ local SOURCE_NEEDS = {
     owned = { text = L["nothing"], has = function() return true end },
 }
 
+-- Each chip's tooltip: its title, what it plans, and a hint (the chevron's
+-- otherwise).
+local TIPS = {
+    quest = { L["Quest rewards"], L["Gear given by quests you haven't done, open to your faction, race and class. One reward is planned per quest."] },
+    dungeon = { L["Dungeon loot"], L["Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs."],
+        L["The arrow at its right: this kind's own options."] .. " " .. L["Dungeon quests are under Quests."] },
+    craft = { L["Crafted gear"], L["Gear made with professions, as SkillUp Forever lists it."] },
+    vendor = { L["Vendor gear"], L["Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone."] },
+    auction = { L["Auction house gear"], L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows."]
+        .. "\n\n" .. L["What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer."] },
+    owned = { L["Gear you already have"], L["Gear in your bags or bank that beats what you wear is planned first: a step says where it is. Each copy is scored as it is, its random suffix included, and it stands in for the same item from any other source."] },
+}
+
+local function On(key) return function() return ns.db[key] end end
+
+-- What each pop-up holds, built once on `F` (a W.Form): a kind of source's
+-- own options, or More's slots. A row shows while it applies (`needs`).
+local OPTIONS = {}
+
+function OPTIONS.quest(F)
+    local quest = { needs = On("quests") }
+    F:Tick("worldQuests", L["Open world quests"], L["Quests done outside dungeons. Off: only dungeon quests count."], quest)
+    F:Tick("dungeonQuests", L["Dungeon quests"], L["Quests done inside a dungeon, as Dungeon Journal lists them. Off: only quests of the open world count."], quest)
+    F:Tick("questClass", L["Class quests"], L["Quests only your class can do."], quest)
+    F:Tick("questProfession", L["Profession quests"], L["Quests that ask for a profession: counted when this character has it at the skill asked (as SkillUp Forever knows it). Off: never."], quest)
+    F:Tick("questRepeatable", L["Repeatable quests"], L["Quests you can hand in again and again, usually for tokens or materials."], quest)
+    F:Tick("questRaid", L["Raid quests"], L["Quests marked as raid quests."], quest)
+    F:Choice("questRep", L["Quests that ask for reputation:"], nil, {
+        { "never", L["Never"], L["Quests only open at some standing with a faction are left out."] },
+        { "have", L["When I have the reputation"], L["Only those whose standing this character has reached."] },
+        { "always", L["Always"], L["All of them; those you can't do yet say \"needs reputation\"."] },
+    }, quest)
+    F:Stepper("questBelow", L["From %d levels under the quest's"], L["From the quest's own level"],
+        L["How early a quest counts as doable: this many levels under its own level, and never before the level it asks for."], 0, 10, 1, quest)
+end
+
+function OPTIONS.dungeon(F)
+    local loot = { needs = On("dungeons") }
+    F:Tick("trash", L["Trash drops"], L["Loot of a dungeon's ordinary enemies, not its bosses: rarer and less certain still."], loot)
+    F:Stepper("dungeonBelow", L["From %d levels under the boss's"], L["From the boss's own level"],
+        L["How early a boss's loot counts: this many levels under the boss's level, and never before the dungeon's lowest level."], 0, 10, 1, loot)
+    local dungeons = ns.Sources.DungeonList()
+    if not dungeons[1] then return end
+    -- (the list counts for dungeon quests too, with the loot left out)
+    local live = function() return ns.db.dungeons or (ns.db.quests and ns.db.dungeonQuests) end
+    F:Note(L["Dungeons that count, for their loot and their quests:"], { needs = live })
+    F:Buttons({
+        { L["All"], L["Count every dungeon."], function() ns.db.dungeonsOff = {} end },
+        { L["None"], L["Leave every dungeon out: then tick the ones you run."], function()
+            for _, d in ipairs(dungeons) do ns.db.dungeonsOff[d.name] = true end
+        end },
+    }, { needs = live })
+    local items = {}
+    for i, d in ipairs(dungeons) do
+        items[i] = { ("%s  %s%s|r"):format(d.name, W.Hex(Kit.C_MUTED), d.level),
+            function() return not ns.db.dungeonsOff[d.name] end,
+            function(on) ns.db.dungeonsOff[d.name] = not on or nil end }
+    end
+    F:Ticks("dungeonsOff", items, 2, L["Whether this dungeon's loot and quests count."], { needs = live })
+end
+
+function OPTIONS.craft(F)
+    local craft = { needs = On("crafting") }
+    F:Choice("craftBy", L["Made by:"], nil, {
+        { "known", L["Recipes my characters know"], L["Only what one of your characters can make today."] },
+        { "mine", L["My professions, at any skill"], L["Anything this character's professions can ever make."] },
+        { "anyone", L["Anyone"], L["Every recipe: to buy, or to have made."] },
+    }, craft)
+    local known = { indent = 1, needs = function() return ns.db.crafting and ns.db.craftBy == "known" end }
+    F:Tick("craftLearnable", L["and recipes they can learn"], L["Also recipes none of your characters knows yet, when one has the skill to learn it. Each character's skill is noted when you play it."], known)
+    local learnable = { indent = 2, needs = function() return ns.db.crafting and ns.db.craftBy == "known" and ns.db.craftLearnable end }
+    F:Stepper("craftSkillAhead", L["or are %d skill points short of"], L["at the skill they have now"],
+        L["Recipes to learn count too when a character is this many skill points short of them: gear you could make after a little skilling up."], 0, 75, 5,
+        learnable)
+    F:Tick("craftObtainable", L["only patterns you can get now"], L["A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction chip's options ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever."], learnable)
+end
+
+function OPTIONS.vendor(F)
+    local vendor = { needs = On("vendors") }
+    F:Tick("vendorOrdinary", L["Ordinary merchants"], L["Common gear anyone buys for money: armor and weapon merchants."], vendor)
+    F:Tick("vendorLimited", L["Merchants' better stock"], L["Uncommon or better gear sold for money that doesn't bind when picked up. Much of it is limited stock: the vendor may be sold out."], vendor)
+    F:Tick("vendorReputation", L["Reputation vendors"], L["Gear that binds when bought and isn't PvP gear: faction quartermasters, as a rule. The data doesn't say which standing each item asks."], vendor)
+    F:Tick("vendorBattleground", L["Battleground vendors"], L["The battleground factions' supply officers: gear for reputation with that battleground's faction."], vendor)
+    F:Tick("vendorPvP", L["PvP rank vendors"], L["The officers of the PvP halls: gear that asks for a PvP rank."], vendor)
+end
+
+function OPTIONS.auction(F)
+    local auction = { needs = On("auction") }
+    F:Note(L["%sThis version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats."]:format(W.Hex(C_EMPTY)),
+        { needs = function()
+            local a = Core.auction
+            return ns.db.auction and a and a.suffixes and a.suffixes.unreadable or false
+        end })
+    F:Tick("auctionLastScan", L["Only my last scan"], L["Only what was for sale the day of your last scan (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."], auction)
+    F:Stepper("auctionMaxAge", L["Seen in the last %d days"], L["Seen today"], L["How old a sighting still counts. Lower: closer to what is really for sale, if you scan often."], 0, 21, 1,
+        { indent = 1, needs = function() return ns.db.auction and not ns.db.auctionLastScan end })
+    F:Scale("auctionMaxPrice", { 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 2000, 5000 },
+        function(gold)
+            if gold == 0 then return L["At any price"] end
+            return gold < 1 and L["Up to %d silver"]:format(gold * 100 + 0.5) or L["Up to %s gold"]:format(gold)
+        end, L["Items whose lowest price was above this are left out."], auction)
+    F:Scale("auctionPerLevel", { 0, 0.05, 0.1, 0.15, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
+        function(gold)
+            if gold == 0 then return L["No cap per level"] end
+            return gold < 1 and L["Up to %d silver per level"]:format(gold * 100 + 0.5) or L["Up to %s gold per level"]:format(gold)
+        end, L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Both caps apply."], auction)
+    F:Tick("auctionOnlyAlone", L["Only what nothing else gives"], L["The auction house only for items no quest, dungeon, recipe or vendor gives, whatever the other filters: world drops, mostly."], auction)
+    F:Stepper("auctionMinLast", L["Bought gear lasts %d levels"], L["Bought gear lasts as any other"], L["An item to buy is skipped when a better one would replace it within this many levels. It counts when higher than the one in Settings, under Swapping."], 0, 20, 1, auction)
+end
+
+function OPTIONS.owned(F)
+    local owned = { needs = On("owned") }
+    F:Tick("ownedBags", L["Bags"], L["What is in your bags now."], owned)
+    F:Tick("ownedBank", L["Bank"], L["What was in your bank the last time you had it open: the game only tells while it is. Open it to bring this up to date."], owned)
+end
+
+function OPTIONS.slots(F)
+    F:Buttons({
+        { L["All"], L["Plan every slot."], function() ns.db.slotsOff = {} end },
+        { L["None"], L["Plan no slot: then tick the ones you want."], function()
+            for _, key in ipairs(View.SLOT_ORDER) do ns.db.slotsOff[key] = true end
+        end },
+    })
+    local items = {}
+    for i, key in ipairs(View.SLOT_ORDER) do
+        items[i] = { View.SLOT_NAME[key], function() return not ns.db.slotsOff[key] end,
+            function(on) ns.db.slotsOff[key] = not on or nil end }
+    end
+    F:Ticks("slotsOff", items, 3, L["Whether the route plans this slot."])
+end
+
+-- How wide each pop-up is (the dungeons' and the slots' in columns).
+local POPUP_WIDTH = { quest = 300, dungeon = 520, craft = 310, vendor = 280, auction = 310, owned = 220, slots = 400 }
+
+local UpdateBar
+
+-- `owner`'s pop-up (owner.popup), holding OPTIONS[name]: built hidden with
+-- the bar, so that a filter's key is known before its pop-up first opens.
+local function MakePopup(owner, name)
+    local popup = W.Popup(frame, POPUP_WIDTH[name])
+    popup.form = W.Form(popup.content, POPUP_WIDTH[name] - 18, Rerun)
+    OPTIONS[name](popup.form)
+    owner.popup = popup
+end
+
+-- Lays `owner`'s pop-up out from what applies now, under `owner`, from its
+-- left edge, moved left to stay within the bar.
+local function Anchor(owner)
+    local popup = owner.popup
+    popup:Fit(popup.form:Layout(6) + 4)
+    local x = math.max(0, math.min(owner.barX or 0, BAR_WIDTH - popup:GetWidth()))
+    return "TOPLEFT", frame.bar, "TOPLEFT", x, (owner.barY or 0) - 12
+end
+
+local function TogglePopup(owner)
+    if owner.popup:IsShown() then
+        owner.popup:Close()
+    else
+        owner.popup:Open(Anchor(owner))
+    end
+end
+
+-- Lays line `row` of the bar out: `left` from its left edge, `right` from
+-- its right end (the first rightmost); hidden controls take no room. A
+-- control of `left` that would run into `right`, or past the bar's edge,
+-- starts a new row. Returns how many rows the line took.
+local function PlaceLine(bar, row, left, right)
+    local function Put(control, x, r)
+        local y = -(TOP + (r - 1) * LINE + 11)
+        control:ClearAllPoints()
+        control:SetPoint("LEFT", bar, "TOPLEFT", x, y)
+        control.barX, control.barY = x, y
+    end
+    local x = BAR_WIDTH - INSET
+    for _, control in ipairs(right or {}) do
+        if control:IsShown() then
+            x = x - control:GetWidth()
+            Put(control, x, row)
+            x = x - GAP
+        end
+    end
+    local stop, cx, r = x - GAP, INSET, row
+    for _, control in ipairs(left) do
+        if control:IsShown() then
+            local w = control:GetWidth()
+            if cx > INSET and cx + w > (r == row and stop or BAR_WIDTH - INSET) then
+                r, cx = r + 1, INSET
+            end
+            Put(control, cx, r)
+            cx = cx + w + GAP
+        end
+    end
+    return r - row + 1
+end
+
 local function CreateBar()
-    local bar = Kit.Card(frame, WIDTH - 2 * PAD, 60)
+    local bar = Kit.Card(frame, BAR_WIDTH, 60)
     bar:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 9))
     bar:SetPoint("TOPRIGHT", -PAD, -(Kit.HEADER + 9))
     frame.bar = bar
-    bar.sourcesLabel = BarLine(bar, 1, L["Sources"])
     bar.sources = {}
-    for i, key in ipairs({ "quests", "dungeons", "crafting", "vendors", "auction", "owned" }) do
-        local kind = View.SOURCE_ORDER[i]
-        local chip = W.Chip(bar, View.SOURCE_NAME[kind], W.SOURCE[kind],
-            function() return ns.db[key] end,
-            function(on) ns.db[key] = on Rerun() end)
-        chip.kind = kind
-        chip.needs = SOURCE_NEEDS[kind]
+    for i, k in ipairs(KINDS) do
+        local chip = W.Chip(bar, View.SOURCE_NAME[k.kind], W.SOURCE[k.kind],
+            function() return ns.db[k.key] end,
+            function(on) ns.db[k.key] = on Rerun() end)
+        W.WithChevron(chip, 10, function() TogglePopup(chip) end)
+        chip.kind, chip.own, chip.needs = k.kind, k.own, SOURCE_NEEDS[k.kind]
+        MakePopup(chip, k.kind)
         bar.sources[i] = chip
     end
-    Place(bar, 1, bar.sources)
-    bar.specsLabel = BarLine(bar, 2, L["Specs"])
     bar.specs = {}
     bar.multi = W.Chip(bar, L["Several"], nil,
         function() return ns.db.multiSpec end,
         function(on) ns.db.multiSpec = on Rerun() end)
     W.Tip(bar.multi, L["Several specs at once"], L["Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list."])
-    bar.viewLabel = W.Text(bar, "small", L["Group by"])
     bar.view = W.Segmented(bar, { { "level", L["Level"] }, { "slot", L["Slot"] }, { "source", L["Source"] },
         { "dungeon", L["Dungeon"] } },
         function() return ns.db.view end,
         function(value) ns.db.view = value UI.Update() end)
+    bar.view:Tip(L["Group by"], L["How the list is grouped: by level, slot, kind of source or dungeon."])
     bar.range = W.Segmented(bar, { { "all", L["All levels"] }, { "now", L["Now"] }, { "soon", L["Next 5"] } },
         function() return ns.db.range end,
         function(value) ns.db.range = value UI.Update() end)
+    bar.range:Tip(L["Levels shown"], L["Which steps the list shows: all of them, those for your level now, or those of the next five levels. The route stays the same."])
+    bar.more = W.Button(bar, L["More"], nil, 20, function()
+        ns.db.advancedOpen = not ns.db.advancedOpen
+        UpdateBar()
+    end)
+    bar.more.mark = W.Mark(bar.more)
+    W.Tip(bar.more, L["More filters"], L["A line with the slots the route plans, the best quality and the heaviest armor type. A blue dot: one of them isn't its default."])
+    bar.reset = W.Button(bar, L["Reset"], nil, 20, function()
+        W.ClosePopup()
+        Core.Defaults(UI.FILTERS)
+        Rerun()
+    end)
+    W.Tip(bar.reset, L["Reset filters"], L["Puts every filter of this bar back to its default: the kinds of source and their own options, which levels show, and More's line."],
+        L["How the list is grouped, the specs and the settings stay."])
+
+    -- More's line
+    bar.slots = W.Button(bar, L["Slots"], nil, 20, function() TogglePopup(bar.slots) end)
+    W.WithChevron(bar.slots, 14, function() TogglePopup(bar.slots) end)
+    W.Tip(bar.slots, L["Slots"], L["Which slots the route plans."])
+    W.Tip(bar.slots.chevron, L["Slots"], L["Which slots the route plans."])
+    MakePopup(bar.slots, "slots")
+    bar.quality = W.Segmented(bar, { { 4, L["Up to epic"] }, { 3, L["Up to rare"] }, { 2, L["Up to uncommon"] } },
+        function() return ns.db.maxQuality end,
+        function(value) ns.db.maxQuality = value Rerun() end)
+    bar.quality:Tip(L["Best quality planned"], L["Items above this quality are left out, whatever their source."])
+    bar.armor = W.Chip(bar, L["Heaviest armor type only"], nil,
+        function() return ns.db.classArmor end,
+        function(on) ns.db.classArmor = on Rerun() end)
+    W.Tip(bar.armor, L["Heaviest armor type only"], L["Once your class can wear a heavier armor type (mail to plate, leather to mail, at level 40), lighter armor is no longer planned from that level on."])
 end
 
-local function UpdateBar()
+function UpdateBar()
     local bar = frame.bar
+    local lines = Core.Lines()
+    local changed, folded = Differs(UI.FILTERS), ns.db.filtersFolded and true or false
+    frame.filters:SetActive(not folded)
+    frame.filters.mark:SetShown(changed)
+    W.Tip(frame.filters, L["Filters"], L["Shows or hides the filters above the list. A blue dot: one of them isn't its default."],
+        #lines < 2 and L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."] or nil)
+    bar:SetShown(not folded)
+    frame.list:ClearAllPoints()
+    if folded then
+        W.ClosePopup()
+        frame.list:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 9))
+    else
+        frame.list:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -8)
+    end
+    frame.list:SetPoint("BOTTOMRIGHT", -(PAD + 10), 34)
+    if folded then return end
+
     for _, chip in ipairs(bar.sources) do
         chip:Update()
         local has = chip.needs.has()
         chip:SetAlpha(has and 1 or 0.35) -- (its addon is missing)
-        W.Tip(chip, View.SOURCE_NAME[chip.kind], has and L["Whether gear from this kind of source is planned. It changes the route."]
-            or L["%sNothing to plan from here:|r it needs %s, which isn't installed or enabled."]:format(W.Hex(C_EMPTY), chip.needs.text),
-            L["Settings has the details of each kind, and the addons that are missing."])
+        local tip = TIPS[chip.kind]
+        if has then
+            W.Tip(chip, tip[1], tip[2], tip[3] or L["The arrow at its right: this kind's own options."])
+        else
+            W.Tip(chip, tip[1], L["%sNothing to plan from here:|r it needs %s, which isn't installed or enabled."]:format(W.Hex(C_EMPTY), chip.needs.text),
+                L["Settings' Addons section says what each addon gives."])
+        end
+        local applies = chip.popup.form:Any()
+        chip.chevron:Paint(Differs(chip.own), not applies)
+        W.Tip(chip.chevron, tip[1], L["This kind's own options. A blue dot: one of them isn't its default."])
+        if not applies then chip.popup:Close() end
     end
-    local lines = Core.Lines()
+    local rows = PlaceLine(bar, 1, bar.sources)
+
     local several = #lines > 1
     for i, line in ipairs(lines) do
         local chip = bar.specs[i]
@@ -467,22 +745,41 @@ local function UpdateBar()
         chip:SetShown(several)
     end
     for i = #lines + 1, #bar.specs do bar.specs[i]:Hide() end
-    bar.specsLabel:SetShown(several)
     bar.multi:Update()
     bar.multi:SetShown(several)
     if several then
         local controls = {}
         for i = 1, #lines do controls[i] = bar.specs[i] end
         controls[#controls + 1] = bar.multi
-        Place(bar, 2, controls)
+        rows = rows + PlaceLine(bar, rows + 1, controls)
     end
-    local viewLine = several and 3 or 2
-    bar.viewLabel:ClearAllPoints()
-    bar.viewLabel:SetPoint("LEFT", bar, "TOPLEFT", 8, -(4 + (viewLine - 1) * LINE + 11))
-    Place(bar, viewLine, { bar.view, bar.range })
+
     bar.view:Update()
     bar.range:Update()
-    bar:SetHeight(4 + viewLine * LINE + 2)
+    bar.reset:SetShown(changed)
+    bar.more:SetActive(ns.db.advancedOpen)
+    bar.more.mark:SetShown(Differs(MORE))
+    rows = rows + PlaceLine(bar, rows + 1, { bar.view, bar.range }, { bar.more, bar.reset })
+
+    local more = ns.db.advancedOpen and true or false
+    bar.slots:SetShown(more)
+    bar.quality:SetShown(more)
+    bar.armor:SetShown(more)
+    if more then
+        bar.slots.chevron:Paint(Differs({ "slotsOff" }), false)
+        bar.quality:Update()
+        bar.armor:Update()
+        rows = rows + PlaceLine(bar, rows + 1, { bar.slots, bar.quality, bar.armor })
+    else
+        bar.slots.popup:Close()
+    end
+    bar:SetHeight(TOP + rows * LINE + 2)
+
+    -- (an open pop-up follows: what applies, and where its chip went)
+    for _, owner in ipairs(bar.sources) do
+        if owner.popup:IsShown() then owner.popup:Open(Anchor(owner)) end
+    end
+    if bar.slots.popup:IsShown() then bar.slots.popup:Open(Anchor(bar.slots)) end
 end
 
 ---------------------------------------------------------------- the window
@@ -504,7 +801,8 @@ local function Create()
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)
     local settings = W.Button(frame, L["Settings"], nil, 24, function() ns.Settings.Toggle() end)
     settings:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
-    W.Tip(settings, L["Settings"], L["Every kind of source in detail, how eagerly to swap, which slots and dungeons count."])
+    W.Tip(settings, L["Settings"], L["How eagerly to swap and how far to plan, what the list shows, the addons the route is read from, and how big every Tibo window is and its theme."],
+        L["The filters are on the bar above the list."])
     frame.settings = settings
     local vetoed = W.Button(frame, L["Vetoed"], nil, 24, function()
         mode = mode == "veto" and "route" or "veto"
@@ -514,18 +812,26 @@ local function Create()
     W.Tip(vetoed, L["Vetoed items"], L["Shows the items you vetoed instead of the route, to accept them again. Click again for the route."],
         L["Veto an item with the cross at its right."])
     frame.vetoed = vetoed
-    local refresh = W.Button(frame, L["Refresh"], nil, 24, function() Core.Refresh(true) end)
-    refresh:SetPoint("RIGHT", vetoed, "LEFT", -4, 0)
-    frame.subtitle:SetPoint("RIGHT", refresh, "LEFT", -8, -1) -- (a long name is cut, not run under the buttons)
-    W.Tip(refresh, L["Refresh"], L["Scores every item again instead of using the saved scores."],
-        L["Rarely needed: the route follows your gear, level, quests and settings on its own."])
+    local filters = W.Button(frame, L["Filters"], nil, 24, function()
+        ns.db.filtersFolded = not ns.db.filtersFolded
+        UpdateBar()
+    end)
+    filters:SetPoint("RIGHT", vetoed, "LEFT", -4, 0)
+    filters.mark = W.Mark(filters)
+    frame.filters = filters
+    frame.subtitle:SetPoint("RIGHT", filters, "LEFT", -8, -1) -- (cut, not run under the buttons)
+    Kit.TitleBefore(frame.title, filters)
 
     CreateBar()
 
+    -- (placed under the bar, or under the header with the bar folded away:
+    -- UpdateBar)
     frame.list = Kit.Scroll(frame, ROW * 2)
     frame.list:SetPoint("TOPLEFT", frame.bar, "BOTTOMLEFT", 0, -8)
     frame.list:SetPoint("BOTTOMRIGHT", -(PAD + 10), 34)
     frame.list.content:SetWidth(LIST_WIDTH)
+    -- (a pop-up of the bar goes with the window)
+    frame:HookScript("OnHide", W.Safe(W.ClosePopup))
 
     frame.message = W.Text(frame, "header")
     frame.message:SetPoint("CENTER", frame.list, "CENTER")
@@ -568,8 +874,17 @@ function UI.Update()
     frame.vetoed:SetLabel(nVetoes > 0 and L["Vetoed (%d)"]:format(nVetoes) or L["Vetoed"])
     frame.vetoed:SetActive(mode == "veto")
     frame.undo:SetShown(undo ~= nil and vetoes[undo] == true)
-    frame.note:SetWidth(WIDTH - 64 - (frame.undo:IsShown() and frame.undo:GetWidth() or 0)) -- (room for Undo veto)
-    frame.subtitle:SetText(result and L["%s  ·  level %d to %d"]:format(UnitName("player"), result.level, result.maxLevel) or "")
+    -- (Undo veto, then the kit's notice of missing addons, at the status
+    -- bar's right end: the line stops 8 before them)
+    local missing = MissingCount()
+    frame.statusNotice:SetText(missing == 0 and "" or missing == 1 and L["1 addon missing"]
+        or L["%d addons missing"]:format(missing))
+    local right = frame.undo:IsShown() and PAD + frame.undo:GetWidth() + 8 or 20
+    frame.statusNotice:ClearAllPoints()
+    frame.statusNotice:SetPoint("BOTTOMRIGHT", -right, 9)
+    if missing > 0 then right = right + (frame.statusNotice:GetStringWidth() or 0) + 8 end
+    frame.note:SetWidth(WIDTH - 32 - math.max(32, right))
+    frame.subtitle:SetText(result and L["Level %d to %d"]:format(result.level, result.maxLevel) or "")
 
     local lines, shown, message = {}, 0, ""
     if mode == "veto" then
@@ -613,11 +928,6 @@ function UI.Update()
         if shown < #steps and mode == "route" then count = L["%s, %d shown"]:format(count, shown) end
         local parts = { W.Hex(C_BOUND) .. L["Complete"] .. "|r", table.concat(result.specs, " + "), count }
         if late then parts[#parts + 1] = L["* stat weights change after level %d"]:format(result.weightsTo) end
-        local missing = MissingCount()
-        if missing > 0 then
-            parts[#parts + 1] = W.Hex(C_EMPTY) .. (missing == 1 and L["1 addon missing (see Settings)"]
-                or L["%d addons missing (see Settings)"]:format(missing)) .. "|r"
-        end
         note = table.concat(parts, "  ·  ")
     end
     frame.note:SetText(note)

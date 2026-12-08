@@ -3,8 +3,9 @@ local _, ns = ...
 -- The minimap button: click opens or closes the window, right-click opens it
 -- with its settings, dragging moves the button around the minimap's edge
 -- (ns.db.minimapAngle). Display's "Minimap button" hides it. The button is
--- the kit's (Kit.MinimapButton). The game's addon menu opens the window too.
--- Its tooltip is in the player's language (ns.L).
+-- the kit's (Kit.MinimapButton), and so is the look of its tooltip. The
+-- game's addon menu opens the window too. Its tooltip is in the player's
+-- language (ns.L).
 
 local Map = {}
 ns.Minimap = Map
@@ -36,17 +37,14 @@ local function OnClick(which)
     end
 end
 
-local function Tooltip(tip)
-    tip:SetText("TiboGearRoute", 1, 1, 1)
-    tip:AddLine(L["Click: the gear route. Right-click: with its settings."], Kit.C_GOLD[1], Kit.C_GOLD[2], Kit.C_GOLD[3])
-    tip:AddLine(L["Drag to move."], Kit.C_MUTED[1], Kit.C_MUTED[2], Kit.C_MUTED[3])
-end
+-- (the kit draws it as every Tibo button's tip, and adds its line on dragging)
+local TOOLTIP = { "TiboGearRoute", L["Click: the gear route"], L["Right-click: with its settings"] }
 
 -- Shows or hides the button as the setting says.
 function Map.Update()
     if not (ns.db and Minimap) then return end
     if ns.db.minimap and not button then
-        button = Kit.MinimapButton("TiboGearRouteMinimapButton", ICON, state, W.Safe(OnClick), W.Safe(Tooltip))
+        button = Kit.MinimapButton("TiboGearRouteMinimapButton", ICON, state, W.Safe(OnClick), TOOLTIP)
     end
     if button then button:Refresh() end
 end
