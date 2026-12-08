@@ -32,6 +32,13 @@ if locale == "esES" or locale == "esMX" then
     L["classic"] = "clásico"
     L["; a window opened before changes after /reload"] = "; una ventana abierta antes cambia tras /reload"
 
+    -- Widgets.lua: the look card, at the end of every addon's settings
+    L["Look"] = "Aspecto"
+    L["Window size, %"] = "Tamaño de ventana, %"
+    L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen has no room for it. On all your characters. Also /tibo scale."] = "El tamaño con que se dibuja cada ventana Tibo, de 70 a 150; menor cuando no cabe en la pantalla. En todos tus personajes. También /tibo scale."
+    L["Theme"] = "Tema"
+    L["How every Tibo window is drawn: dark, or classic as the game's own windows. A window opened before changes after /reload. On all your characters. Also /tibo theme."] = "Cómo se dibuja cada ventana Tibo: oscuro, o clásico como las ventanas del propio juego. Una ventana abierta antes cambia tras /reload. En todos tus personajes. También /tibo theme."
+
     -- Minimap.lua: the last line of a minimap button's tip
     L["Drag: move"] = "Arrastrar: mover"
 

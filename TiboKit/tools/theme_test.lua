@@ -7,8 +7,9 @@
 -- when the theme changes; /tibo theme. The pieces every window shares, in
 -- both themes: the header's title and tabs (Kit.PlaceTabs), the status
 -- bar's two lines and dot, a settings label kept clear of its controls,
--- the text window (Kit.TextWindow), the minimap button's tip and the page in
--- the game's options (Kit.OptionsPage). Loads the kit against TiboRoleBind's
+-- the text window (Kit.TextWindow), the minimap button's tip, the page in
+-- the game's options (Kit.OptionsPage) and the look card (Kit.LookCard)
+-- setting the window size and the theme. Loads the kit against TiboRoleBind's
 -- game mock (the top of TiboRoleBind/tools/preview.lua, up to where it loads
 -- the addons). Shows nothing of the look: that needs the game.
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -306,6 +307,45 @@ local function Shared(theme)
     InterfaceOptions_AddCategory = nil
     local ok = pcall(Kit.OptionsPage, "TiboKitTest", "Text", "Open", function() end)
     Check(ok, "with neither, an options page is made and not listed, without an error" .. is)
+
+    -- The look card: every window's size, typed in percent, and the theme,
+    -- two buttons; the window redraws its cards after each change, as here.
+    local redraws, changed = {}, 0
+    from = #PREVIEW_MOCK.all + 1
+    local height = Kit.LookCard(window, 0, 0, 300, { redraws = redraws, onTip = function() end,
+        onChanged = function()
+            changed = changed + 1
+            for _, redraw in ipairs(redraws) do
+                redraw()
+            end
+        end })
+    for _, redraw in ipairs(redraws) do
+        redraw()
+    end
+    local size
+    for index = from, #PREVIEW_MOCK.all do
+        size = PREVIEW_MOCK.all[index]._kind == "EditBox" and PREVIEW_MOCK.all[index] or size
+    end
+    local buttons = { dark = TextsSince(from, "dark")[1], classic = TextsSince(from, "classic")[1] }
+    buttons.dark, buttons.classic = buttons.dark and buttons.dark._parent, buttons.classic and buttons.classic._parent
+    Check(height == 42 + 2 * 32 + 6 and #TextsSince(from, "Look") == 1 and #TextsSince(from, "Window size, %") == 1
+        and #TextsSince(from, "Theme") == 1 and size and size:GetText() == "100" and buttons.dark and buttons.classic,
+        "Kit.LookCard: a card of the window size and the theme" .. is)
+    if size and buttons.dark and buttons.classic then
+        size:SetText("120")
+        size:Commit()
+        Check(Kit.WindowScale() == 1.2 and size:GetText() == "120" and changed == 1,
+            "the size typed in it is every Tibo window's" .. is)
+        local other = theme == "dark" and "classic" or "dark"
+        Check(buttons[theme].state == "active" and buttons[other].state == "normal",
+            "the theme in use is the gold one of its two buttons" .. is)
+        buttons[other]._scripts.OnClick(buttons[other])
+        Check(Kit.Theme() == other and buttons[other].state == "active" and buttons[theme].state == "normal"
+            and changed == 2, "a click on the other button sets the theme" .. is)
+        Check(buttons.dark.tipText:find("/reload", 1, true), "the theme's tip says when it shows in full" .. is)
+    end
+    Kit.SetTheme(theme)
+    Kit.SetWindowScale(100)
 end
 
 local built, err = pcall(Shared, "dark")

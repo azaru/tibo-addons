@@ -31,7 +31,7 @@ screen, `/tibo scale`, saved places, the side panel kept on the screen, a value 
 cut before the header's controls, the text window) and
 `luajit tools/check_test.lua` (`/tibo check`, and the comparison `tools/methods_check.lua` makes of its dump with the
 mock's widget methods) and `luajit tools/theme_test.lua` (the themes, `/tibo theme`, and every widget built and
-drawn in classic, and in both themes the status bar, settings labels, tabs, minimap tip and options page). `tools/themed.lua` runs another addon's tool with every window in a theme, from that addon's
+drawn in classic, and in both themes the status bar, settings labels, tabs, minimap tip, options page and look card). `tools/themed.lua` runs another addon's tool with every window in a theme, from that addon's
 folder: `luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua`. The other widgets and adapters have no
 test of their own here: they are checked through the other addons, as listed in
 [../docs/checking.md](../docs/checking.md).

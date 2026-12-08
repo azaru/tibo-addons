@@ -110,6 +110,7 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 | Settings beside a window | `Kit.SidePanel`: a panel docked at the window's right (its left with no room; with room on neither side the window moves over for it), filled with settings cards |
 | A group of things in a window | `Kit.Card(parent, width, height, title)` |
 | A card of settings | `Kit.SettingsCard`: rows of switches, buttons, lists, sliders, typed values and colour swatches |
+| The settings of an addon | End them with `Kit.LookCard(page, x, y, width, options)`: the size of every Tibo window and the theme, `options` as `Kit.SettingsCard`'s |
 | An action | `Kit.FlatButton`; `kind` "primary" for the one main action of a panel, "danger" for what destroys |
 | On or off | `Kit.Switch` in a settings row, `Kit.Check` with a label beside other text, `Kit.Chip` for a filter |
 | One of a few, all in view | `Kit.Segments`, or `Kit.Radio` lines |
