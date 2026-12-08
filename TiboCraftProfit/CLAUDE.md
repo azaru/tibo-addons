@@ -49,7 +49,11 @@ the data pipeline and the recording workflow.
   Also the copyable text window, and the Create All time at the bottom of the
   recipe's details in the game's Professions window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
-  an update. Add an entry at the top for every release, written for players.
+  an update. Add an entry at the top for every release, written for players, and its Spanish to
+  `ns.ChangelogSpanish` (a note for each English one, in the same order: too long to be keys in `Locale.lua`).
+- `Locale.lua`: the texts players read (`ns.L`): English as written in the code, the English sentence its own key,
+  and Spanish for esES and esMX (`ns.Spanish`). Slash commands, saved values, `/tcp debug` and the export string
+  stay English; profession names stay English in the data and are shown through `ns.ProfessionText` (Core.lua).
 - `Minimap.lua`: minimap button, TiboKit's (`TiboKit.MinimapButton`), its place and whether it's hidden in
   `TiboCraftProfitDB.minimap` (LibDBIcon's shape, from when TiboCraftProfit used that library).
 - `CURSEFORGE.md`: the CurseForge project description, pasted into CurseForge by hand (not packaged).
@@ -105,6 +109,8 @@ stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/
   logic changes on purpose, check the diff and write the new output to `tools/golden.expected`.
 - `luajit tools/ui_smoke.lua`: loads TiboKit and TiboCraftProfit, opens every window and tab and runs every widget's
   handlers; exits non-zero on any error, or on a widget made from a game template.
+  `luajit tools/ui_smoke.lua esES` runs every window in Spanish (without `bare`). Every run checks that each version
+  in `ns.Changelog` has as many notes in `ns.ChangelogSpanish`.
 
 Neither shows how anything looks: anything in the UI needs an in-game check, so say what needs checking in game.
 

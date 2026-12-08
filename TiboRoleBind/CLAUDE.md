@@ -48,5 +48,8 @@ luajit tools/test.lua
 
 Runs `tools/test_cases.lua` for every class in every language; add a case there for a behaviour change.
 `tools/preview.lua` is also the game mock of every other addon's tools: after changing it, run their checks too.
+`tools/draw.lua` is the engine of the repository's render tool (`tools/render.sh`), loaded by every addon's
+`tools/render.lua`; it reaches the mock's own locals (every widget made, how text is measured) through
+`PREVIEW_MOCK`, a global `preview.lua` sets above every cut the tools make of it.
 The release zip is built from the repository root: `tools/package.sh TiboRoleBind` writes it to the root's `dist/`
 (ignored) from the files the `.toc` lists, with `Bindings.xml`.

@@ -37,11 +37,15 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a typed value taken only on Enter or a click elsewhere |
 | `TiboKit/` | `luajit tools/check_test.lua` | `/tibo check`: what it records, that it saves no window; `methods_check.lua` on files it writes |
 | `TiboKit/` | `luajit tools/methods_check.lua <file>` | the mock's widget methods against a `/tibo check` dump (an account's `SavedVariables/TiboKit.lua`, [game.md](game.md)); exits 77, a skip, without one |
+| `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`; every widget of the kit built and drawn in classic |
+| each addon's folder | `luajit ../TiboKit/tools/themed.lua classic <tool> [arguments]` | that tool with every window in TiboKit's classic theme; fails too when no window was made, or one was made in another theme. `tools/check.sh` runs TiboCraftProfit's `tools/ui_smoke.lua` and `tools/ui_smoke.lua bare`, TiboGearRoute's `tools/ui_smoke.lua`, TiboHekiliPacks' `tools/ui_smoke.lua "$ADDONS"` and TiboRoleBind's `tools/test.lua ROGUE enUS` this way. A new process the tool starts stays in dark, so each is run apart: the `bare` run that TiboCraftProfit's run without arguments starts, TiboRoleBind's other classes and languages |
 | `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data; empty when unchanged |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template |
+| `TiboCraftProfit/` | `luajit tools/ui_smoke.lua esES` | the same in Spanish, without the `bare` run; fails too when the Crafts tab is still in English |
 | `TiboGearRoute/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the routes and what the sources answer; empty when unchanged |
 | `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboKit's data adapters, with each outside addon present and missing |
 | `TiboGearRoute/` | `luajit tools/ui_smoke.lua` and `luajit tools/ui_smoke.lua few` | the window, settings and slash commands; `few` with only Forever Leveling BiS and QuestieDB |
+| `TiboGearRoute/` | `luajit tools/ui_smoke.lua esES` and `luajit tools/ui_smoke.lua few esES` | the same in Spanish; fails too on a text the run reads that has no Spanish, and on any Spanish whose placeholders are not its key's or that does not format |
 | `TiboRoleBind/` | `luajit tools/test.lua` | `tools/test_cases.lua` for every class in every language (`luajit tools/test.lua MAGE esES` for one) |
 | `TiboRoleBind/` | `luajit tools/hekili_keys.lua "$ADDONS" [CLASS]` | a report, not a pass or fail: the spells Hekili's priorities ask for that no key casts |
 | `TiboRoleBind/` | `luajit tools/preview.lua <outDir>` | writes one SVG per tab: layout only (overlaps, alignment), not the real look |
@@ -49,6 +53,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons |
 | `TiboHekiliPacks/` | `luajit tools/pvp_sim.lua <level> [stealth] ...` | prints a dry run of the rogue's PvP lists, to read |
 | `wow-fight-review/` | `node check.js` | the parser against four known fights; needs the combat logs of 2026-12-03 and 2026-12-04 in the game's `Logs/` |
+| repository root | `tools/render.sh <outDir> [enUS\|esES] [dark\|classic]` | not run by `tools/check.sh`: it writes files and reports, it does not pass or fail. Every window drawn as SVG, with an `index.html` and a list of likely layout problems; not the game's look, fonts or textures |
 
 When a golden output changes on purpose, read the diff, then write the new output to the golden file. By hand,
 the pipe hides a crash of the golden run (after the whole output it reads as identical): `tools/check.sh` looks
@@ -66,12 +71,14 @@ default.
 | Changed | Also run |
 |---|---|
 | `TiboKit/` look, widgets, window | every addon's `ui_smoke.lua`, and TiboRoleBind's `test.lua`; for `Window.lua`, TiboKit's `shell_test.lua` and `check_test.lua` too |
+| `TiboKit/Theme.lua`, or any widget | TiboKit's `theme_test.lua`, and the classic runs through `themed.lua` (TiboCraftProfit's `ui_smoke.lua` and `ui_smoke.lua bare`, TiboGearRoute's and TiboHekiliPacks' `ui_smoke.lua`, TiboRoleBind's `test.lua ROGUE enUS`): a widget made in classic is drawn by its own branch, which no dark run reaches |
 | `TiboKit/Data/` | TiboGearRoute's `adapters.lua` and `golden.lua`, TiboCraftProfit's `golden.lua` |
 | `TiboKit/Rested.lua`, `Commands.lua` | TiboKit's `rested_test.lua`, `shell_test.lua` and `check_test.lua` (it reads the events the kit registers under `pcall`), TiboHekiliPacks' `ui_smoke.lua` (it adds `/tibo hekili` as it loads) |
 | `TiboRoleBind/tools/preview.lua` | everything in the table above: it is the game mock of every folder's tools |
 | `TiboRoleBind/ClassData/` (`first = ...`), `Record.lua`'s row format | `wow-fight-review`'s `node check.js`, and its parser |
 | A `.toc`, or a file added, moved or removed in an addon | `tools/package.sh --check` for that addon: a file the `.toc` misses is not loaded by the game, nor packaged |
 | A player text added or changed (an `L["..."]` key, or its Spanish) | `luajit tools/locale_check.lua <addon>`: the new text has its Spanish, and no entry is left for the old one; in TiboRoleBind, its `test.lua` |
+| TiboGearRoute's, TiboCraftProfit's or TiboHekiliPacks' `Locale.lua` | that addon's runs in Spanish: TiboGearRoute's `ui_smoke.lua esES` and `ui_smoke.lua few esES`, TiboCraftProfit's `ui_smoke.lua esES`, TiboHekiliPacks' `ui_smoke.lua "$ADDONS" esES` (`locale_check.lua` reads the texts; these draw them) |
 
 `preview.lua` is cut by the tools that load it, at lines to keep as they are (`TiboCraftProfit/tools/stubs.lua`
 and `TiboKit/tools/methods_check.lua` cut at a third, `-- Stand-in for the game API`, the second to return the

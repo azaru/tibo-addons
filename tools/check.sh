@@ -1,9 +1,10 @@
 #!/bin/bash
 # Runs every offline check of docs/checking.md, each from the folder it needs, and says what passed:
 # a syntax pass over each addon's Lua, the files each .toc lists (tools/package.sh --check), each addon's Spanish
-# against the texts its code reads (tools/locale_check.lua), the tests, the smoke runs, the golden runs (exit status
-# and output both), the reports (by exit status only), the mock's widget methods against what /tibo check recorded
-# in game, and wow-fight-review's check.js.
+# against the texts its code reads (tools/locale_check.lua), the tests and the smoke runs (some of them again in
+# Spanish, or with every window in TiboKit's classic theme through TiboKit/tools/themed.lua), the golden runs (exit
+# status and output both), the reports (by exit status only), the mock's widget methods against what /tibo check
+# recorded in game, and wow-fight-review's check.js.
 #
 # Usage, from anywhere:
 #   tools/check.sh                        every folder
@@ -196,6 +197,7 @@ if wanted TiboKit; then
     check TiboKit rested_test "luajit tools/rested_test.lua" luajit tools/rested_test.lua
     check TiboKit shell_test "luajit tools/shell_test.lua" luajit tools/shell_test.lua
     check TiboKit check_test "luajit tools/check_test.lua" luajit tools/check_test.lua
+    check TiboKit theme_test "luajit tools/theme_test.lua" luajit tools/theme_test.lua
     if dump=$(kit_dump); then
         account=${dump%/SavedVariables/TiboKit.lua}
         check TiboKit "methods_check (${account##*/})" "luajit tools/methods_check.lua \"$dump\"" \
@@ -209,6 +211,13 @@ if wanted TiboCraftProfit; then
     check TiboCraftProfit syntax "luajit -bl on every .lua" syntax
     check TiboCraftProfit golden "luajit tools/golden.lua, its output compared with tools/golden.expected" golden
     check TiboCraftProfit ui_smoke "luajit tools/ui_smoke.lua" luajit tools/ui_smoke.lua
+    check TiboCraftProfit "ui_smoke esES" "luajit tools/ui_smoke.lua esES" luajit tools/ui_smoke.lua esES
+    check TiboCraftProfit "ui_smoke classic" "luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua" \
+        luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua
+    # Run apart: the bare run the one above starts is a new process, which themed.lua does not reach.
+    check TiboCraftProfit "ui_smoke bare classic" \
+        "luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua bare" \
+        luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua bare
 fi
 
 if wanted TiboGearRoute; then
@@ -217,11 +226,19 @@ if wanted TiboGearRoute; then
     check TiboGearRoute adapters "luajit tools/adapters.lua" luajit tools/adapters.lua
     check TiboGearRoute ui_smoke "luajit tools/ui_smoke.lua" luajit tools/ui_smoke.lua
     check TiboGearRoute "ui_smoke few" "luajit tools/ui_smoke.lua few" luajit tools/ui_smoke.lua few
+    check TiboGearRoute "ui_smoke esES" "luajit tools/ui_smoke.lua esES" luajit tools/ui_smoke.lua esES
+    check TiboGearRoute "ui_smoke few esES" "luajit tools/ui_smoke.lua few esES" luajit tools/ui_smoke.lua few esES
+    check TiboGearRoute "ui_smoke classic" "luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua" \
+        luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua
 fi
 
 if wanted TiboRoleBind; then
     check TiboRoleBind syntax "luajit -bl on every .lua" syntax
     check TiboRoleBind test "luajit tools/test.lua" luajit tools/test.lua
+    # One run: themed.lua does not reach the new processes test.lua starts for each class and language.
+    check TiboRoleBind "test classic (ROGUE enUS)" \
+        "luajit ../TiboKit/tools/themed.lua classic tools/test.lua ROGUE enUS" \
+        luajit ../TiboKit/tools/themed.lua classic tools/test.lua ROGUE enUS
     if lack=$(hekili_missing $HEKILI_CLASSES); then
         skip TiboRoleBind "hekili_keys (report)" "no $lack"
     else
@@ -242,8 +259,15 @@ if wanted TiboHekiliPacks; then
     fi
     if lack=$(hekili_missing Rogue); then
         skip TiboHekiliPacks ui_smoke "no $lack"
+        skip TiboHekiliPacks "ui_smoke classic" "no $lack"
+        skip TiboHekiliPacks "ui_smoke esES" "no $lack"
     else
         check TiboHekiliPacks ui_smoke "luajit tools/ui_smoke.lua \"$ADDONS\"" luajit tools/ui_smoke.lua "$ADDONS"
+        check TiboHekiliPacks "ui_smoke classic" \
+            "luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua \"$ADDONS\"" \
+            luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua "$ADDONS"
+        check TiboHekiliPacks "ui_smoke esES" "luajit tools/ui_smoke.lua \"$ADDONS\" esES" \
+            luajit tools/ui_smoke.lua "$ADDONS" esES
     fi
     check TiboHekiliPacks "pvp_sim 60 stealth (report)" "luajit tools/pvp_sim.lua 60 stealth" \
         luajit tools/pvp_sim.lua 60 stealth
