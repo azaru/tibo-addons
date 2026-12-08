@@ -66,9 +66,16 @@ function W.Fill(parent, layer, c, alpha)
     return t
 end
 
--- A button's row lighter under the mouse, as the kit's rows are.
+-- A button's row lighter under the mouse, as the kit's rows are: in the
+-- classic theme with the game's quest log light (Kit.Light).
 function W.Highlight(frame)
-    local t = W.Fill(frame, "HIGHLIGHT", Kit.C_WHITE, 0.035)
+    local t
+    if Kit.Theme() == "classic" then
+        t = frame:CreateTexture(nil, "HIGHLIGHT")
+        Kit.Light(t)
+    else
+        t = W.Fill(frame, "HIGHLIGHT", Kit.C_WHITE, 0.035)
+    end
     t:SetAllPoints()
     return t
 end

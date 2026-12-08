@@ -21,6 +21,16 @@ set it (`Kit.SetTheme`). Classic is not tested in game.
 - A widget is built of its theme's parts when it is made, and keeps them: it carries `look` when it was made in
   classic, and its paint functions follow that, not the theme. So a new theme shows on the windows opened after
   it, and on all of them after a `/reload`; a window made before only repaints its colours.
+- An addon's own surface is drawn as the kit draws the same kind: picked with `Kit.Theme()` when it is made and
+  stamped `look`, its repaints and hover scripts following that. In classic a row's light is `Kit.Light`, a row that
+  can be selected `Kit.ListRow`, a surface drawn as a button in dark `Kit.FlatButton`, a one-line well the input
+  frame (`Kit.Slice`, cut as `Kit.EditBox` cuts it), a rule `Kit.Divider`, a card `Kit.Card` or `Kit.Framed`. The
+  tooltip border's corners are 16 pixels: nothing under 32 tall takes it, nor TiboGearRoute's list rows, whose
+  icon ring sits 3 pixels from their edges (they keep their flat fill). Drawings (TiboRoleBind's keys and mouse),
+  swatches, dots, coloured bars and rims around icons stay flat, in the theme's colours, with their meaning.
+- TiboRoleBind's on-screen overlay is not a window and keeps its look in both themes: it sits on the game world
+  beside the action bars, and a skinning addon may draw its icons (Masque, through `TiboHub.Skins`). Only the
+  palette colours it uses (gold, `C_WINDOW` in an empty cell) take classic's values.
 - A surface is `Kit.Skin(frame, background, edge)`: a flat fill, a 1px border and a faint light line under its
   top edge. `Kit.SetSkin` repaints it. Depth comes from stacked translucent layers: `Kit.Shadow` around a window,
   `Kit.Fade` for a vertical fade.
@@ -150,8 +160,10 @@ measure.
 
 - TiboRoleBind's welcome panel and check box are `Kit.Window` with the kit's header and a "Close" button at the
   bottom, without the shell's X.
-- In classic, an addon's own surfaces (`Kit.Skin` and `Kit.Color` on its own frames) stay flat, and what an addon
-  paints once or writes as a `|cff` code keeps the colour it had then.
+- In a window made before a theme change, what an addon paints once or writes as a `|cff` code keeps the colour it
+  had then.
+- In classic, TiboGearRoute's closed settings sections are cards 28 tall, under the 32 the tooltip border needs:
+  its corners overlap. Not seen in game.
 
 ## Words on screen
 

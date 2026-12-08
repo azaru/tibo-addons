@@ -44,9 +44,19 @@ local function Section(key, title)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD)
-    local band = W.Fill(head, "BACKGROUND", Kit.C_WHITE, 0.05)
-    band:SetAllPoints()
-    W.Highlight(head)
+    if box.look then
+        -- A classic card (`look`): no band, an open section is ruled off
+        -- below as a card's title is, and the light stays inside the border
+        -- (5 in, as the kit's own rows).
+        local light = W.Highlight(head)
+        light:ClearAllPoints()
+        light:SetPoint("TOPLEFT", 5, -5)
+        light:SetPoint("BOTTOMRIGHT", -5, 5)
+    else
+        local band = W.Fill(head, "BACKGROUND", Kit.C_WHITE, 0.05)
+        band:SetAllPoints()
+        W.Highlight(head)
+    end
     local text = W.Text(head, "body")
     text:SetPoint("LEFT", 8, 0)
     local sign = W.Text(head, "header")
@@ -55,6 +65,9 @@ local function Section(key, title)
     local body = CreateFrame("Frame", nil, box)
     body:SetPoint("TOPLEFT", 0, -HEAD)
     body:SetPoint("TOPRIGHT", 0, -HEAD)
+    if box.look then
+        Kit.Divider(body:CreateTexture(nil, "ARTWORK"), "TOP", 8, 0) -- (shown with the body)
+    end
     section = { key = key, box = box, body = body, sign = sign, text = text, title = title, controls = {} }
     W.On(head, "OnClick", function()
         ns.db.settingsOpen = ns.db.settingsOpen ~= key and key or ""
