@@ -1,8 +1,8 @@
 #!/bin/bash
 # Runs every offline check of docs/checking.md, each from the folder it needs, and says what passed:
-# a syntax pass over each addon's Lua, the tests, the smoke runs, the golden runs (exit status and output both),
-# the reports (by exit status only), the mock's widget methods against what /tibo check recorded in game, and
-# wow-fight-review's check.js.
+# a syntax pass over each addon's Lua, the files each .toc lists (tools/package.sh --check), the tests, the smoke
+# runs, the golden runs (exit status and output both), the reports (by exit status only), the mock's widget methods
+# against what /tibo check recorded in game, and wow-fight-review's check.js.
 #
 # Usage, from anywhere:
 #   tools/check.sh                        every folder
@@ -242,6 +242,13 @@ if wanted TiboHekiliPacks; then
     check TiboHekiliPacks "pvp_sim 60 stealth (report)" "luajit tools/pvp_sim.lua 60 stealth" \
         luajit tools/pvp_sim.lua 60 stealth
 fi
+
+for folder in $ADDON_FOLDERS; do
+    if wanted "$folder"; then
+        check "$folder" package "tools/package.sh --check $folder (from the repository root)" \
+            "$ROOT/tools/package.sh" --check "$folder"
+    fi
+done
 
 if wanted wow-fight-review; then
     if ! command -v node > /dev/null 2>&1; then

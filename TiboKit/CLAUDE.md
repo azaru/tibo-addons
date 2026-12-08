@@ -22,7 +22,7 @@ change to the palette or a widget is a change to that page too.
 - What a player would notice goes into `CHANGELOG.md`.
 
 Checks, from `TiboKit/`: `luajit tools/rested_test.lua`, `luajit tools/shell_test.lua` (a window fitting the
-screen, `/tibo scale`, saved places) and `luajit tools/check_test.lua` (`/tibo check`, and the comparison
-`tools/methods_check.lua` makes of its dump with the mock's widget methods). The other widgets and adapters have no
-test of their own here: they are checked through the other addons, as listed in
-[../docs/checking.md](../docs/checking.md).
+screen, `/tibo scale`, saved places, the side panel kept on the screen, a value box's Enter and Escape) and
+`luajit tools/check_test.lua` (`/tibo check`, and the comparison `tools/methods_check.lua` makes of its dump with the
+mock's widget methods). The other widgets and adapters have no test of their own here: they are checked through the
+other addons, as listed in [../docs/checking.md](../docs/checking.md).

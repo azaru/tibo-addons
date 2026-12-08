@@ -32,7 +32,8 @@ What `tools/check.sh` runs, for running one by hand.
 | From | Command | Checks |
 |---|---|---|
 | `TiboKit/` | `luajit tools/rested_test.lua` | rested XP and `/tibo` |
-| `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places |
+| repository root | `tools/package.sh --check [addon...]` | every file a `.toc` lists is there, and every `.lua` and `.xml` of the addon is listed (except under `tools/`, `tmp/`, `dist/`, `docs/`, and `Bindings.xml`) |
+| `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a typed value taken only on Enter or a click elsewhere |
 | `TiboKit/` | `luajit tools/check_test.lua` | `/tibo check`: what it records, that it saves no window; `methods_check.lua` on files it writes |
 | `TiboKit/` | `luajit tools/methods_check.lua <file>` | the mock's widget methods against a `/tibo check` dump (an account's `SavedVariables/TiboKit.lua`, [game.md](game.md)); exits 77, a skip, without one |
 | `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data; empty when unchanged |
@@ -68,6 +69,7 @@ default.
 | `TiboKit/Rested.lua`, `Commands.lua` | TiboKit's `rested_test.lua`, `shell_test.lua` and `check_test.lua` (it reads the events the kit registers under `pcall`), TiboHekiliPacks' `ui_smoke.lua` (it adds `/tibo hekili` as it loads) |
 | `TiboRoleBind/tools/preview.lua` | everything in the table above: it is the game mock of every folder's tools |
 | `TiboRoleBind/ClassData/` (`first = ...`), `Record.lua`'s row format | `wow-fight-review`'s `node check.js`, and its parser |
+| A `.toc`, or a file added, moved or removed in an addon | `tools/package.sh --check` for that addon: a file the `.toc` misses is not loaded by the game, nor packaged |
 
 `preview.lua` is cut by the tools that load it, at lines to keep as they are (`TiboCraftProfit/tools/stubs.lua`
 and `TiboKit/tools/methods_check.lua` cut at a third, `-- Stand-in for the game API`, the second to return the
@@ -119,7 +121,8 @@ been seen in game. Each step says what to do, what a pass looks like and what to
 
 ### Setup
 
-1. Log in on any character. `/console scriptErrors 1`: from now on a Lua error opens a window.
+1. Log in on any character but your warrior: step 26 needs its first login with this build.
+   `/console scriptErrors 1`: from now on a Lua error opens a window.
 2. `/tibo check` ([the mock's list of widget methods](#the-mocks-list-of-widget-methods) says what it records).
    Pass: the chat says `TiboKit: /tibo check recorded <n> widget methods from 11 of 11 widgets; failed: none`, and
    a movement key still moves the character (the check makes a hidden edit box, which must not take the
@@ -150,7 +153,7 @@ used by other Forever addons; what is not known is how they behave here.
    ```
 
    Pass: `1`, a point, `UIParent` or `nil`, a point and two numbers. Report: the line it printed. Settles: the
-   notes in `Window.lua` on what `GetPoint` answers after a drag (`KeepPlace`, the window's
+   notes in `Window.lua` on what `GetPoint` answers after a drag (`MovePoint`, the window's
    `StopMovingOrSizing`).
 8. `/reload`, then `/tibo rested`. Pass: it opens where you left it. Report: where it opened instead.
 9. Drag it a little again, then `/tibo scale 70`, `/tibo scale 150` and `/tibo scale` alone. Pass: the window
@@ -175,15 +178,34 @@ used by other Forever addons; what is not known is how they behave here.
 14. `/tcp`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Switch
     through the tabs it shows: the window's top edge stays where it is while its height changes, and it stays
     whole on the screen. Change a filter on the Recipes line, then press Reset after it: the filter goes back.
-    Report: a tab that moves the top or pushes the window off the screen; a filter Reset did not set back.
+    Then, on a UI of 1366 by 768 (`/run print(UIParent:GetSize())` prints yours; skip a size you cannot set):
+    `/run TiboKitDB.windows.TiboCraftProfitWindow=nil`, `/reload`, `/tcp`. Pass: from its default place, its left
+    edge is on the screen. Report: a tab that moves the top or pushes the window off the screen; a filter Reset
+    did not set back; where the left edge was. Settles: the note in `TiboKit/Window.lua` on `SetClampedToScreen`.
 15. The window's Settings button. Pass: the settings open beside the window, as tall as it, on its right; both
     fit on the screen, the window smaller if it must be. The settings' X closes them and the window grows back.
-    Drag the window to the right edge and open the settings again: they open on its left. Report: a screenshot
-    with the settings open, and what overlaps or is cut.
+    Then the settings kept on the screen; each pass is both wholly on the screen:
+    - 1366 by 768 UI, `/tibo scale 100`: drag `/tcp` to the middle, click Settings. The window slides left, the
+      settings sit at its right, and the window's top does not move. Close the settings, `/reload`, `/tcp`: it
+      opens where you dropped it, not where it slid.
+    - 1920 by 1080 UI, `/tibo scale 120`: the first `/tcp config` after a `/reload`.
+    - With the settings open: after `/tibo scale 150`, after 130 typed in "Window size, %" (General page) and
+      Enter, and after a change of the game's UI scale.
+    - With the settings open, drag the window to the right edge and release: the settings go to its left. Drag it
+      to the middle and release: the window slides. `/reload`, `/tcp`: it opens where it ended after the release.
+
+    Then `/tibo scale 100`, and your UI scale back. Report: the item that failed, your UI size, and a screenshot.
+    Settles: the notes in `TiboKit/Window.lua` on `GetLeft` and `GetRight` right after a `SetScale` or
+    `SetPoint` (`PlacePanel`) and on a dragged window held by one point (`MovePoint`).
 16. In the settings, the four pages (Prices, Selling, Layout, General) switch. On Layout, show the "Craft
     materials" filter: it appears on the window's Batch line. On General, type 80 in "Window size, %" and press
-    Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200: the box shows 150. Then type 100. Report: a
-    filter that did not show; what the box showed, if it kept something else.
+    Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200 and Enter: the box shows 150. Clear it, type 1
+    and press Escape: the old value comes back and no window shrinks. The same with the window's Batch box and,
+    on the Upgrades tab, Max gold. Type 1 in a box and, while it still has the focus, start a fight: the old value
+    comes back and nothing changes. In the fight, click a box: its edge does not turn gold and your keys still
+    work. Then type 100 in "Window size, %". Report: a filter that did not show; a box that kept or applied what
+    Escape or the fight should have dropped. Settles: the note in `TiboKit/Inputs.lua` on `ClearFocus` running
+    `OnEditFocusLost`.
 17. With the settings open, `/reload`, then `/tcp`: the window opens where step 15 left it, with its settings.
     Close the settings with their X, `/reload`, `/tcp`: the window opens alone. `/tcp config`, and a right click
     on the minimap button, open the settings too. Report: what did not.
@@ -204,7 +226,8 @@ used by other Forever addons; what is not known is how they behave here.
 21. `/tgr`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Its Settings
     button docks the route settings beside it as in step 15, and their sections open one at a time. In Quests,
     "Open world quests" off takes out the quests done outside dungeons; on, they come back. `/tgr shot` opens
-    both and takes a screenshot. Report: that the shot is taken, and what you saw wrong.
+    both and takes a screenshot. Then the items of step 15 that keep the settings on the screen, with `/tgr` and
+    its settings: the same passes. Report: that the shot is taken, the item that failed, and what you saw wrong.
 22. On a character with a crafting profession: `/dump TiboKit.Data.Crafting.Supports("RecipeSources")`. Then in
     the settings, Crafting: "Crafted gear" on, "Made by" on "Recipes my characters know". Pass: the dump says
     `true`. Every Craft step names a character. A step whose item binds when picked up (its tooltip says so) names
@@ -241,18 +264,33 @@ On a rogue, a paladin or a warrior, the classes its priorities are for; the wind
 priority of this character is managed here." These steps settle what `TiboHekiliPacks/tools/test.lua` only
 imitates: the hook on Hekili's `RestoreDefaults`, Hekili reloading the priorities, the window opening by itself.
 
-26. `/tibo hekili`. Pass: the window fades in with one card per priority (a rogue has four, a paladin or a warrior
+26. Your warrior's first login with this build: its Hekili profile holds a `Warrior Protection (contextual)` that
+    TiboHekiliPacks did not build. Before logging in on it, log out (the game writes its files then) and copy the
+    account's `SavedVariables/Hekili.lua` to a folder of your own. Pass: the window opens by itself, and the
+    `Warrior Protection (contextual)` card says `The earlier Warrior Protection (contextual) is kept as Warrior
+    Protection (contextual) (before TiboHekiliPacks): delete it in Hekili's options once you have compared them.`
+    In `/hekili` the copy is listed, opens without a Lua error and shows the old lists. Then paste:
+
+    ```
+    /run local p=Hekili.DB.profile.packs local a,b=rawget(p,"Warrior Protection (contextual)"),rawget(p,"Warrior Protection (contextual) (before TiboHekiliPacks)") print(a and a.id,b and tostring(b.id) or "no copy")
+    ```
+
+    It prints the two ids: the second is `nil` or a `custom-...` id, never the first. (`rawget`, not a plain read
+    or `/dump` of a name: a plain read of a missing name makes a priority there.) Close the window and `/reload`:
+    no `... 2` copy is listed in `/hekili`, and the window does not open again. Report: the card's lines, the two
+    ids, any Lua error. Settles: the note on keeping the copy in `TiboHekiliPacks/Core.lua` (`Keep`).
+27. `/tibo hekili`. Pass: the window fades in with one card per priority (a rogue has four, a paladin or a warrior
     one), each saying `Your edits in this priority: <n>`, and the status bar says `<n> managed priorities`; its X
     and Esc close it. In Hekili's options (`/hekili`), its priorities include them by the same names. Report: the
     cards' titles, and any red line.
-27. In Hekili's options, turn off one line of one of those priorities. `/tibo hekili`: that card counts one edit
+28. In Hekili's options, turn off one line of one of those priorities. `/tibo hekili`: that card counts one edit
     more and has a "Discard my edits" button. Report: the count.
-28. Make it rebuild. This rebuilds this class's priorities in your Hekili profile for real, as a Hekili update
+29. Make it rebuild. This rebuilds this class's priorities in your Hekili profile for real, as a Hekili update
     does, and your edits are to come back: that is what is checked.
     `/run for _,m in pairs(TiboHekiliPacksDB[Hekili.DB:GetCurrentProfile()]) do m.revision=0 end`, then `/reload`.
     Pass: once loaded, the window opens by itself; each card says `Rebuilt on <Hekili's priority>, version <n>.`,
-    and the edited one `Your edits put back: <n>` with the count of step 27; in Hekili's options the line is
+    and the edited one `Your edits put back: <n>` with the count of step 28; in Hekili's options the line is
     still off. Close the window and `/reload`: it does not open again. Report: whether it opened, and each card's
     lines.
-29. "Discard my edits" on that card. Pass: its count goes to 0 and, in Hekili's options (opened again), the line is
+30. "Discard my edits" on that card. Pass: its count goes to 0 and, in Hekili's options (opened again), the line is
     back on. Report: whether the line came back.
