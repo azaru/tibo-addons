@@ -1,11 +1,14 @@
 ## Interface: 16001
 ## Title: TiboKit
 ## Notes: The shared look and widgets of the Tibo addons.
+## Notes-esES: El aspecto y los widgets compartidos de los addons Tibo.
+## Notes-esMX: El aspecto y los widgets compartidos de los addons Tibo.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
 ## SavedVariables: TiboKitDB
 
 Theme.lua
+Locale.lua
 Commands.lua
 Widgets.lua
 Window.lua

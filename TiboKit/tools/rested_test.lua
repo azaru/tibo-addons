@@ -5,7 +5,8 @@
 -- before the kit, and checks that /tibo rested shows the lines
 -- TiboCraftProfit's rested command made from the same data (its
 -- ns.RestedLines, compared live until rested XP left TiboCraftProfit; its
--- lines are kept below as they were).
+-- lines are kept below as they were). Last, the kit loaded again on an esES
+-- client: /tibo and the rested window in Spanish (Locale.lua).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/rested_test.lua
 -- License: GPL-3.0-or-later.
@@ -131,9 +132,10 @@ TiboCraftProfitDB = { wellRested = 2, characters = {
 
 -- The kit, as the game loads it -------------------------------------------------
 
+local kitNs = {} -- (the game gives every file of an addon the same private table)
 for line in io.lines("TiboKit.toc") do
     if line:match("%.lua$") then
-        assert(loadfile(line))("TiboKit", {})
+        assert(loadfile(line))("TiboKit", kitNs)
     end
 end
 local kitFrames = EventFrames(1)
@@ -298,6 +300,42 @@ Check(listed, "/tibo lists rested")
 count = #printed
 SlashCmdList.TIBO("nope")
 Check(printed[count + 1] == "TiboKit: no command \"nope\"", "an unknown command is named")
+
+-- The kit's own texts in Spanish: the kit loaded again, on an esES client ---------
+
+GetLocale = function() return "esES" end
+local spanishFrames, spanishNs = #made + 1, {}
+for line in io.lines("TiboKit.toc") do
+    if line:match("%.lua$") then
+        assert(loadfile(line))("TiboKit", spanishNs)
+    end
+end
+Fire(EventFrames(spanishFrames), "PLAYER_LOGIN")
+count = #printed
+SlashCmdList.TIBO("nope")
+Check(printed[count + 1] == "TiboKit: no hay ningún comando \"nope\"", "Spanish: an unknown command is named")
+Check(printed[count + 2] == "|cffffd100TiboKit|r, comandos:", "Spanish: the list of commands")
+count = #printed
+SlashCmdList.TIBO("scale")
+Check(printed[count + 1] == "TiboKit: las ventanas Tibo se dibujan al 100%", "Spanish: /tibo scale")
+SlashCmdList.TIBO("rested")
+Check(TiboKitRestedFrame.title._text == "XP de descanso", "Spanish: the window's title")
+local SPANISH = {
+    "Alta: nivel 20 [||||||||||] 31% (0.5 niveles, 3455 / 11100) llena en 6.9 días desconectado descansando",
+    "Bravo: nivel máximo, sin XP de descanso",
+    "Charlie: nivel 24 [||||||||||] 18% (0.3 niveles, 2369 / 13200) llena en 32.8 días desconectado fuera de una"
+        .. " posada (8.2 en una posada)",
+    "Delta: aún sin datos: conéctate con él una vez",
+    "Echo: nivel 40 [||||||||||] 100% (1.5 niveles, 60000 / 60000) llena",
+    "Foxtrot: nivel 33 [||||||||||] 12% (0.2 niveles, 4000 / 32550) llena en 35.1 días sin descansar (8.8 en una"
+        .. " posada)",
+}
+local spanish = WindowLines()
+Check(#spanish == #SPANISH, "Spanish: " .. #spanish .. " lines, " .. #SPANISH .. " expected")
+for index = 1, math.max(#spanish, #SPANISH) do
+    local line = spanish[index] and Plain(spanish[index])
+    Check(line == SPANISH[index], "Spanish, line " .. index .. ": " .. tostring(line))
+end
 
 io.write("compared " .. compared .. " lines with TiboCraftProfit's ns.RestedLines (as it was)\n")
 io.write(failures == 0 and "all rested checks passed\n" or (failures .. " check(s) failed\n"))

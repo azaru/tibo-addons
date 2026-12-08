@@ -3,6 +3,7 @@
 local _, ns = ...
 local L = ns.L
 local UI = ns.UI
+local Kit = TiboKit
 local C_CONTROL, C_EDGE, C_EDGE_STRONG, C_GOLD = UI.C_CONTROL, UI.C_EDGE, UI.C_EDGE_STRONG, UI.C_GOLD
 local C_GOLD_BG, C_MUTED, C_PANEL, C_TEXT = UI.C_GOLD_BG, UI.C_MUTED, UI.C_PANEL, UI.C_TEXT
 local C_WINDOW, C_HOVER, UNKNOWN_ICON, WIDTH = UI.C_WINDOW, UI.C_HOVER, UI.UNKNOWN_ICON, UI.WIDTH
@@ -147,6 +148,17 @@ local function TakeCursor()
     end
 end
 
+-- The drop slot's edge, gold under the mouse as an edit box's with the
+-- focus; the classic one's untinted at rest, as the kit's.
+local function LightDrop(drop, on)
+    if drop.look then
+        local color = on and C_GOLD or C_WHITE
+        Kit.Each(drop.border, "SetVertexColor", color[1], color[2], color[3])
+    else
+        SetSkin(drop, C_WINDOW, on and C_GOLD or C_EDGE_STRONG)
+    end
+end
+
 -- The group a role belongs to (UI.GROUPS).
 local function GroupOf(role)
     for _, group in ipairs(UI.GROUPS) do
@@ -174,9 +186,25 @@ local function CreateRolesPage(page)
             end
         end
         local color = UI.GROUP_COLORS[group[1]]
-        local header = CreateFrame("Button", nil, page)
-        header:SetSize(LIST_W, GROUP - 2)
-        Skin(header, C_CONTROL, C_EDGE)
+        local function Open()
+            UI.detailRole = roles[1]
+            detail.macro:ClearFocus()
+            UI.Refresh()
+        end
+        local header
+        if Kit.Theme() == "classic" then
+            -- A button in the dark theme too: the kit's, which is the game's
+            -- panel button in this one (`look`).
+            header = FlatButton(page, LIST_W, "", Open)
+            header:SetHeight(GROUP - 2)
+        else
+            header = CreateFrame("Button", nil, page)
+            header:SetSize(LIST_W, GROUP - 2)
+            Skin(header, C_CONTROL, C_EDGE)
+            header:SetScript("OnClick", Open)
+            header:SetScript("OnEnter", function(self) SetSkin(self, C_HOVER, C_EDGE_STRONG) end)
+            header:SetScript("OnLeave", function(self) SetSkin(self, C_CONTROL, self.open and C_EDGE_STRONG or C_EDGE) end)
+        end
         local bar = header:CreateTexture(nil, "ARTWORK")
         Color(bar, color)
         bar:SetPoint("TOPLEFT", 1, -1)
@@ -188,21 +216,31 @@ local function CreateRolesPage(page)
         header.count = Text(header, "GameFontHighlightSmall", C_MUTED)
         header.count:SetPoint("RIGHT", -10, 0)
         header.count:SetText(tostring(#roles))
-        header:SetScript("OnClick", function()
-            UI.detailRole = roles[1]
-            detail.macro:ClearFocus()
-            UI.Refresh()
-        end)
-        header:SetScript("OnEnter", function(self) SetSkin(self, C_HOVER, C_EDGE_STRONG) end)
-        header:SetScript("OnLeave", function(self) SetSkin(self, C_CONTROL, self.open and C_EDGE_STRONG or C_EDGE) end)
         header.group, header.roles = group[1], roles
         groupHeaders[#groupHeaders + 1] = header
 
         for _, role in ipairs(roles) do
-            local row = CreateFrame("Button", nil, page)
-            row:SetSize(LIST_W - 8, ROW - 2)
-            Skin(row, C_PANEL, C_PANEL)
-            row.sheen:Hide()
+            local row
+            if Kit.Theme() == "classic" then
+                -- The kit's list row: the quest log's light, and the role in
+                -- view tinted gold with a gold bar (`look`).
+                row = Kit.ListRow(page, LIST_W - 8, ROW - 2)
+            else
+                row = CreateFrame("Button", nil, page)
+                row:SetSize(LIST_W - 8, ROW - 2)
+                Skin(row, C_PANEL, C_PANEL)
+                row.sheen:Hide()
+                row:SetScript("OnEnter", function(self)
+                    if self.roleId ~= UI.detailRole then
+                        SetSkin(self, C_HOVER, C_HOVER)
+                    end
+                end)
+                row:SetScript("OnLeave", function(self)
+                    if self.roleId ~= UI.detailRole then
+                        SetSkin(self, C_PANEL, C_PANEL)
+                    end
+                end)
+            end
             row.icon = row:CreateTexture(nil, "ARTWORK")
             row.icon:SetSize(ROW - 6, ROW - 6)
             row.icon:SetPoint("LEFT", 6, 0)
@@ -226,16 +264,6 @@ local function CreateRolesPage(page)
                 UI.detailRole = role
                 detail.macro:ClearFocus() -- so the box shows the new role's macro
                 UI.Refresh()
-            end)
-            row:SetScript("OnEnter", function(self)
-                if self.roleId ~= UI.detailRole then
-                    SetSkin(self, C_HOVER, C_HOVER)
-                end
-            end)
-            row:SetScript("OnLeave", function(self)
-                if self.roleId ~= UI.detailRole then
-                    SetSkin(self, C_PANEL, C_PANEL)
-                end
             end)
             row.roleId, row.group = role, group[1]
             roleRows[#roleRows + 1] = row
@@ -342,7 +370,15 @@ local function CreateRolesPage(page)
 
     detail.drop = CreateFrame("Button", nil, card)
     detail.drop:SetSize(width - 230, 30) -- placed under the grid by UpdateRolesPage
-    Skin(detail.drop, C_WINDOW, C_EDGE_STRONG)
+    if Kit.Theme() == "classic" then
+        -- An edit box's well in the dark theme: the kit's one-line edit box
+        -- in this one, the game's input frame cut as TiboKit's Widgets.lua
+        -- cuts it (`look`).
+        detail.drop.look = "input"
+        detail.drop.border = Kit.Slice(detail.drop, "BACKGROUND", "input", 128, 32, { 0, 128, 0, 20 }, 8, 6)
+    else
+        Skin(detail.drop, C_WINDOW, C_EDGE_STRONG)
+    end
     local dropText = Text(detail.drop, "GameFontHighlightSmall", C_MUTED)
     dropText:SetPoint("CENTER")
     dropText:SetText(L["Or drop a spell or an item here."])
@@ -351,8 +387,8 @@ local function CreateRolesPage(page)
     -- Seen in game (/trb check, 2026-11-26): OnReceiveDrag is accepted.
     detail.drop:SetScript("OnReceiveDrag", TakeCursor)
     detail.drop:SetScript("OnClick", TakeCursor)
-    detail.drop:SetScript("OnEnter", function(self) SetSkin(self, C_WINDOW, C_GOLD) end)
-    detail.drop:SetScript("OnLeave", function(self) SetSkin(self, C_WINDOW, C_EDGE_STRONG) end)
+    detail.drop:SetScript("OnEnter", function(self) LightDrop(self, true) end)
+    detail.drop:SetScript("OnLeave", function(self) LightDrop(self, false) end)
 
     detail.reset = FlatButton(card, 222, L["Back to class default"], function()
         SetOverride(UI.detailRole, nil)
@@ -420,7 +456,9 @@ local function UpdateRolesPage(page)
         header.open = header.group == open
         header:ClearAllPoints()
         header:SetPoint("TOPLEFT", 0, -y)
-        SetSkin(header, C_CONTROL, header.open and C_EDGE_STRONG or C_EDGE)
+        if not header.look then
+            SetSkin(header, C_CONTROL, header.open and C_EDGE_STRONG or C_EDGE)
+        end
         local color = header.open and C_TEXT or C_MUTED
         header.name:SetTextColor(color[1], color[2], color[3])
         y = y + GROUP
@@ -443,7 +481,9 @@ local function UpdateRolesPage(page)
             row:SetPoint("TOPLEFT", 8, -rowY[role])
             row:Show()
             local action = ns.ResolveRole(role)
-            if role == UI.detailRole then
+            if row.look then
+                row:SetSelected(role == UI.detailRole)
+            elseif role == UI.detailRole then
                 SetSkin(row, C_GOLD_BG, C_GOLD)
             else
                 SetSkin(row, C_PANEL, C_PANEL)

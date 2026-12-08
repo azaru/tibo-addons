@@ -31,7 +31,7 @@ What `tools/check.sh` runs, for running one by hand.
 
 | From | Command | Checks |
 |---|---|---|
-| `TiboKit/` | `luajit tools/rested_test.lua` | rested XP and `/tibo` |
+| `TiboKit/` | `luajit tools/rested_test.lua` | rested XP and `/tibo`, in English and in Spanish |
 | repository root | `tools/package.sh --check [addon...]` | every file a `.toc` lists is there, and every `.lua` and `.xml` of the addon is listed (except under `tools/`, `tmp/`, `dist/`, `docs/`, and `Bindings.xml`) |
 | repository root | `luajit tools/locale_check.lua <addon>` | every text the code reads as `L["..."]` (outside `tools/`) has Spanish in `Locale.lua`, every Spanish entry is read, each with its key's placeholders in the same order, and esES and esMX get the same; an `L[...]` whose key is not a literal is counted, not checked. Exits 77, a skip, for an addon without `Locale.lua` or with `Locales/` (TiboRoleBind: its `test.lua`) |
 | `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a typed value taken only on Enter or a click elsewhere |
@@ -118,7 +118,8 @@ been seen in game. Each step says what to do, what a pass looks like and what to
   ([game.md](game.md)). Say which step it is for.
 - A step for a class or a profession you are not playing waits until you play one: say it was skipped.
 - What a step writes to the saved variables is read from the files after a `/reload`: say only that it is done.
-- Texts are quoted in English; TiboRoleBind and TiboHekiliPacks show them in Spanish on a Spanish client.
+- Texts are quoted in English; TiboKit, TiboCraftProfit, TiboGearRoute, TiboRoleBind and TiboHekiliPacks show
+  them in Spanish on a Spanish client.
 - A step that passes settles the code comments it names: they then say "Seen in game" with the date.
 
 ### Setup

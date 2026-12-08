@@ -6,7 +6,9 @@ repository's rules and map are in [../CLAUDE.md](../CLAUDE.md); the adapters are
 change to the palette or a widget is a change to that page too.
 
 - `TiboKit.toc` is the load order; each file's header says what it holds. `Theme.lua` loads first and creates
-  `TiboKit`, the kit's only global; the other files start `local Kit = TiboKit`.
+  `TiboKit`, the kit's only global; the other files start `local Kit = TiboKit`. `Locale.lua`, second, puts the
+  kit's own texts on the addon's private table (`ns.L`, English and Spanish); a file that shows one reads
+  `local L = select(2, ...).L`, so a tool that loads the kit gives every file the same table, as the game does.
 - The kit never names an addon that uses it, and keeps no state between uses of a widget: whatever a widget
   reports goes to the callbacks its creator gives. Its own saved data (`TiboKitDB`) is rested XP (`Rested.lua`),
   how every window is drawn: the theme (`Theme.lua`), the player's scale and where each window was left

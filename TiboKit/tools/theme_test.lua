@@ -66,9 +66,10 @@ IsShiftKeyDown = function() return false end
 -- `event`, the game then reads TiboKitDB (ADDON_LOADED).
 local function LoadKit(saved, event)
     TiboKitDB = nil
+    local ns = {} -- (the kit's private table, one for all its files as in the game)
     for line in io.lines("TiboKit.toc") do
         if line:match("%.lua$") then
-            assert(loadfile(line))("TiboKit", {})
+            assert(loadfile(line))("TiboKit", ns)
         end
     end
     TiboKitDB = saved

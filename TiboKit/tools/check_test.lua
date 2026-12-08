@@ -102,10 +102,11 @@ end
 
 TiboKitDB = nil
 local files = {}
+local kitNs = {} -- (the game gives every file of an addon the same private table)
 for line in io.lines("TiboKit.toc") do
     if line:match("%.lua$") then
         files[#files + 1] = line
-        assert(loadfile(line))("TiboKit", {})
+        assert(loadfile(line))("TiboKit", kitNs)
     end
 end
 local Kit = TiboKit

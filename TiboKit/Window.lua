@@ -14,6 +14,7 @@
 --     window's scale, so the place holds whatever the scale is
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
+local L = select(2, ...).L
 local Color, Text, Skin, Shadow, Fade = Kit.Color, Kit.Text, Kit.Skin, Kit.Shadow, Kit.Fade
 local Art, Glow, Framed, Divider, Slice = Kit.Art, Kit.Glow, Kit.Framed, Kit.Divider, Kit.Slice
 local C_WINDOW, C_HEADER, C_EDGE, C_EDGE_STRONG = Kit.C_WINDOW, Kit.C_HEADER, Kit.C_EDGE, Kit.C_EDGE_STRONG
@@ -265,26 +266,29 @@ function Kit.AdoptScale(percent)
 end
 
 Kit.AddCommand("scale", "[70-150]",
-    "how big every Tibo window is drawn, in percent; a window shrinks further when the screen has no room for it",
+    L["how big every Tibo window is drawn, in percent; a window shrinks further when the screen has no room for it"],
     function(rest)
         if rest ~= "" and not Kit.SetWindowScale(rest) then
-            print("TiboKit: /tibo scale <70-150> sets how big every Tibo window is drawn, in percent")
+            print(L["TiboKit: /tibo scale <70-150> sets how big every Tibo window is drawn, in percent"])
             return
         end
-        print("TiboKit: Tibo windows are drawn at " .. math.floor(Kit.WindowScale() * 100 + 0.5) .. "%")
+        print(L["TiboKit: Tibo windows are drawn at %d%%"]:format(math.floor(Kit.WindowScale() * 100 + 0.5)))
     end)
+
+-- The themes' names as the chat shows them, by the name typed and saved.
+local THEME_NAMES = { dark = L["dark"], classic = L["classic"] }
 
 -- A window keeps the parts it was made of: a new theme shows in full on the
 -- windows opened after it, and on every window after a /reload.
 Kit.AddCommand("theme", "[dark|classic]",
-    "how every Tibo window is drawn: dark, or classic as the game's own windows",
+    L["how every Tibo window is drawn: dark, or classic as the game's own windows"],
     function(rest)
         if rest ~= "" and not Kit.SetTheme(rest:lower()) then
-            print("TiboKit: /tibo theme dark or /tibo theme classic sets how every Tibo window is drawn")
+            print(L["TiboKit: /tibo theme dark or /tibo theme classic sets how every Tibo window is drawn"])
             return
         end
-        print("TiboKit: Tibo windows are drawn in the " .. Kit.Theme() .. " theme"
-            .. (rest ~= "" and "; a window opened before changes after /reload" or ""))
+        print(L["TiboKit: Tibo windows are drawn in the %s theme"]:format(THEME_NAMES[Kit.Theme()] or Kit.Theme())
+            .. (rest ~= "" and L["; a window opened before changes after /reload"] or ""))
     end)
 
 -- UI_SCALE_CHANGED and DISPLAY_SIZE_CHANGED: not tested in game. Without

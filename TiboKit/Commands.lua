@@ -2,6 +2,7 @@
 -- its own command; /tibo alone lists them.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
+local L = select(2, ...).L
 
 local commands, names = {}, {}
 
@@ -17,7 +18,7 @@ function Kit.AddCommand(name, usage, help, run)
 end
 
 local function List()
-    print("|cffffd100TiboKit|r commands:")
+    print(L["|cffffd100TiboKit|r commands:"])
     for _, name in ipairs(names) do
         local command = commands[name]
         local usage = command.usage and command.usage ~= "" and (" " .. command.usage) or ""
@@ -34,7 +35,7 @@ function Kit.RunCommand(msg)
         command.run(rest)
     else
         if name ~= "" then
-            print("TiboKit: no command \"" .. name .. "\"")
+            print(L["TiboKit: no command \"%s\""]:format(name))
         end
         List()
     end

@@ -3,6 +3,7 @@
 -- and faction.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
+local L = select(2, ...).L
 local Text = Kit.Text
 
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; `scale` and
@@ -109,7 +110,7 @@ function Kit.RestedLines()
     ScanRested()
     local names, lines = {}, {}
     if (db.wellRested or 0) > 0 then
-        lines[1] = Paint(GREY, "With Well Rested rank " .. db.wellRested .. " (set with /tibo rested <0-5>)")
+        lines[1] = Paint(GREY, L["With Well Rested rank %d (set with /tibo rested <0-5>)"]:format(db.wellRested))
     end
     local characters = Characters()
     for name in pairs(characters) do
@@ -120,26 +121,26 @@ function Kit.RestedLines()
         local entry, line = characters[name], nil
         local r, well = entry.rested, db.wellRested or 0
         if not r or not r.max and not (r.bar and r.bar > 0) then
-            line = Paint(GREY, "no data yet: log in on it once")
+            line = Paint(GREY, L["no data yet: log in on it once"])
         elseif r.max then
-            line = Paint(GREY, "top level, no rested XP")
+            line = Paint(GREY, L["top level, no rested XP"])
         else
             local bonus = 1 + well * WELL_RESTED
             local cap, rate = r.bar * RESTED_CAP * bonus, r.bar * RESTED_PER_HOUR * bonus
             local xp = math.min(cap, r.xp + (time() - r.at) / 3600 * rate * (r.resting and 1 or 0.25))
             local days, share = (cap - xp) / rate / 24, xp / cap
-            local where = name == myName and (r.resting and "resting" or "not resting")
-                or (r.resting and "logged out resting" or "logged out away from an inn")
-            line = string.format("%s %s %s %s ", Paint(GREY, "level " .. r.level), Bar(share),
+            local where = name == myName and (r.resting and L["resting"] or L["not resting"])
+                or (r.resting and L["logged out resting"] or L["logged out away from an inn"])
+            line = string.format("%s %s %s %s ", Paint(GREY, L["level %d"]:format(r.level)), Bar(share),
                 Paint(share >= 1 and GREEN or share >= 0.5 and YELLOW or WHITE, string.format("%.0f%%", share * 100)),
-                Paint(GREY, string.format("(%.1f levels, %d / %d)", xp / r.bar, math.floor(xp), math.floor(cap))))
+                Paint(GREY, L["(%.1f levels, %d / %d)"]:format(xp / r.bar, math.floor(xp), math.floor(cap))))
             if xp >= cap then
-                line = line .. Paint(GREEN, "full")
+                line = line .. Paint(GREEN, L["full"])
             elseif r.resting then
-                line = line .. string.format("full in %s %s", Paint(WHITE, string.format("%.1f days", days)), Paint(GREEN, where))
+                line = line .. L["full in %s %s"]:format(Paint(WHITE, L["%.1f days"]:format(days)), Paint(GREEN, where))
             else
-                line = line .. string.format("full in %s %s%s", Paint(WHITE, string.format("%.1f days", days * 4)),
-                    Paint(ORANGE, where), Paint(GREY, string.format(" (%.1f in an inn)", days)))
+                line = line .. L["full in %s %s"]:format(Paint(WHITE, L["%.1f days"]:format(days * 4)),
+                    Paint(ORANGE, where)) .. Paint(GREY, L[" (%.1f in an inn)"]:format(days))
             end
         end
         local color = entry.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.class]
@@ -155,7 +156,7 @@ local PAD = 34 -- above and below the list, with 2px to spare so no scroll bar s
 local frame
 
 local function CreateWindow()
-    frame = Kit.Shell("TiboKitRestedFrame", { width = WIDTH, height = HEADER + PAD + ROW, title = "Rested XP",
+    frame = Kit.Shell("TiboKitRestedFrame", { width = WIDTH, height = HEADER + PAD + ROW, title = L["Rested XP"],
         icon = "Interface\\Icons\\Spell_Nature_Sleep" })
     frame.list = Kit.Scroll(frame, ROW * 3)
     frame.list:SetPoint("TOPLEFT", 20, -(HEADER + 16))
@@ -191,10 +192,11 @@ function Kit.ShowRested()
     frame:Show()
 end
 
-Kit.AddCommand("rested", "[0-5]", "every character's rested XP and when it's full; a number sets your Well Rested rank (Legacy)",
+Kit.AddCommand("rested", "[0-5]",
+    L["every character's rested XP and when it's full; a number sets your Well Rested rank (Legacy)"],
     function(rest)
         if rest ~= "" and not Kit.SetWellRested(tonumber(rest)) then
-            print("TiboKit: /tibo rested <0-5> sets your Well Rested rank (the Legacy perk) for every character")
+            print(L["TiboKit: /tibo rested <0-5> sets your Well Rested rank (the Legacy perk) for every character"])
             return
         end
         Kit.ShowRested()

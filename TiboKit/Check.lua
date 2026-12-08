@@ -44,6 +44,7 @@
 -- LibTime-1.0).
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
+local L = select(2, ...).L
 
 -- The frame types the Tibo addons make (a Frame first), and CheckButton,
 -- whose GetChecked and SetChecked are on the offline checks' list.
@@ -258,11 +259,11 @@ local function Run()
             failed[#failed + 1] = part .. " (" .. Short(check[part].error) .. ")"
         end
     end
-    print("TiboKit: /tibo check recorded " .. count .. " widget methods from " .. listed .. " of "
-        .. #check.objects .. " widgets; failed: " .. (#failed > 0 and table.concat(failed, ", ") or "none"))
-    print("TiboKit: /reload writes it to disk, where tools/check.sh reads it.")
+    print(L["TiboKit: /tibo check recorded %d widget methods from %d of %d widgets; failed: %s"]:format(count, listed,
+        #check.objects, #failed > 0 and table.concat(failed, ", ") or L["none"]))
+    print(L["TiboKit: /reload writes it to disk, where tools/check.sh reads it."])
 end
 
 Kit.AddCommand("check", "",
-    "records the game's widget methods and how it places a window, for the offline checks; /reload to save",
+    L["records the game's widget methods and how it places a window, for the offline checks; /reload to save"],
     Run)

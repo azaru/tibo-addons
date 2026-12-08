@@ -19,7 +19,8 @@ the end: new code follows the standard, and a file is brought to it whole, in a 
    and what it leaves to other files. In TiboKit, TiboRoleBind and TiboHekiliPacks it ends with
    `-- License: GPL-3.0-or-later.` (TiboCraftProfit is MIT, its `LICENSE`).
 2. `local _, ns = ...`, or `local addonName, ns = ...` when the file uses the addon's name; no other name for
-   it. TiboKit's files start `local Kit = TiboKit` instead.
+   it. TiboKit's files start `local Kit = TiboKit` instead, then `local L = select(2, ...).L` when they show a
+   text (its `Locale.lua` makes `ns.L`).
 3. Locals for what the file uses from `ns`, the kit and its palette.
 4. Constants, then the code. Long files are cut into sections with a ruled comment:
    `-- Buttons ----------------------------------------------------------------`.
@@ -70,8 +71,8 @@ A new file is listed in the `.toc`, after the files it reads from.
   its key, and sets the Spanish once for both `esES` and `esMX`. The English sentence is its own key
   (`L["Keep mine"]`), with `%s` and `%d` for what varies, the same ones in the same order in every language.
   `tools/locale_check.lua` checks it ([checking.md](checking.md)). TiboRoleBind is the exception: its languages,
-  French and German too, are in `Locales/`, and its own `tools/test.lua` checks them. TiboKit translates nothing
-  and shows what it is given.
+  French and German too, are in `Locales/`, and its own `tools/test.lua` checks them. TiboKit translates its own
+  texts (`/tibo`, its chat lines, the rested XP window) and shows an addon's as it is given.
 - A chat line starts with the addon's name. Only answers to a command, refusals and errors always go to chat.
 - TiboCraftProfit: money is copper, shown with `ns.FormatMoney`.
 - Release notes are written for players, newest first, in the addon's `CHANGELOG.md`, under the `.toc`'s version.
@@ -98,10 +99,6 @@ is in one: `TiboGearRoute: add a switch for open world quests`. No prefix when i
 
 - **Indentation**: TiboCraftProfit is written with two spaces. Keep two inside its files until it is reindented
   whole.
-- **TiboKit's own texts** are English only: the texts an addon gives the kit come translated, but the kit's own,
-  such as `/tibo rested` and `/tibo scale`'s chat lines, do not go through `L`.
-- **Translation**: TiboGearRoute and TiboCraftProfit are being converted to `ns.L`; until each has its
-  `Locale.lua`, `tools/locale_check.lua` skips it.
 - **Category colours**: TiboGearRoute's `W.SOURCE` has a yellow and a blue close to the kit's gold and blue
   ([style-ui.md](style-ui.md)).
 - **Licence**: TiboKit, TiboRoleBind and TiboHekiliPacks are GPL-3.0-or-later, TiboCraftProfit is MIT, and
