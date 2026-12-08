@@ -16,11 +16,13 @@ local _, ns = ...
 -- checking how it looks).
 -- Where the window opens is TiboKit's to keep (TiboKitDB); an ns.db.window
 -- of this addon's is handed to it the first time the window is made.
+-- Its texts are in the player's language (ns.L, Locale.lua); /tgr debug's
+-- lines stay English, for bug reports.
 
 local UI = {}
 ns.UI = UI
 
-local Core, W, View = ns.Core, ns.W, ns.View
+local Core, W, View, L = ns.Core, ns.W, ns.View, ns.L
 local Kit = TiboKit
 local C_GOLD, C_MUTED, C_BOUND, C_EMPTY, C_WHITE = Kit.C_GOLD, Kit.C_MUTED, Kit.C_BOUND, Kit.C_EMPTY, Kit.C_WHITE
 
@@ -45,7 +47,7 @@ local Icon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 local function ItemName(id, suffix)
     local name, _, quality = Info(id)
     name = suffix and Info(ns.Sources.ItemString(id, suffix)) or name
-        or ns.Catalog.Name(id) or ("item " .. id)
+        or ns.Catalog.Name(id) or L["item %d"]:format(id)
     local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     if c and c.hex then return c.hex .. name .. "|r", quality end
     return name, quality
@@ -66,67 +68,71 @@ local function RingColour(quality)
     return Kit.C_EDGE_STRONG[1], Kit.C_EDGE_STRONG[2], Kit.C_EDGE_STRONG[3], 1
 end
 
-local VENDOR_KIND = { ordinary = "Vendor", limited = "Vendor (limited stock?)", reputation = "Reputation vendor",
-    battleground = "Battleground vendor", pvp = "PvP rank vendor" }
+local VENDOR_KIND = { ordinary = L["Vendor"], limited = L["Vendor (limited stock?)"],
+    reputation = L["Reputation vendor"], battleground = L["Battleground vendor"], pvp = L["PvP rank vendor"] }
 
 -- A source as text: its kind in the kind's colour, then where (`short`:
 -- without the dungeon's name, under that dungeon's header).
 -- 12g 40s: a price in copper, in words.
 local function Money(copper)
     local gold, silver = math.floor(copper / 10000), math.floor(copper % 10000 / 100)
-    if gold > 0 then return silver > 0 and ("%dg %ds"):format(gold, silver) or ("%dg"):format(gold) end
-    return silver > 0 and ("%ds"):format(silver) or ("%dc"):format(copper)
+    if gold > 0 then return silver > 0 and L["%dg %ds"]:format(gold, silver) or L["%dg"]:format(gold) end
+    return silver > 0 and L["%ds"]:format(silver) or L["%dc"]:format(copper)
 end
 
 -- "12g, seen today": what the price addon last saw of an item.
 local function AuctionText(price, age)
-    return ("%s, seen %s"):format(Money(price), age == 0 and "today" or age == 1 and "yesterday" or ("%d days ago"):format(age))
+    if age == 0 then return L["%s, seen today"]:format(Money(price)) end
+    if age == 1 then return L["%s, seen yesterday"]:format(Money(price)) end
+    return L["%s, seen %d days ago"]:format(Money(price), age)
 end
 
 local function SourceText(s, short)
     local kind, where
     if s.type == "quest" then
-        kind, where = "Quest", tostring(s.name or s.quest)
+        kind, where = L["Quest"], tostring(s.name or s.quest)
         if s.dungeon and not short then where = where .. " (" .. s.dungeon .. ")" end
-        if s.reputation then where = where .. W.Hex(C_EMPTY) .. " needs reputation|r" end
+        if s.reputation then where = where .. W.Hex(C_EMPTY) .. " " .. L["needs reputation"] .. "|r" end
     elseif s.type == "vendor" then
-        kind = VENDOR_KIND[s.kind] or "Vendor"
+        kind = VENDOR_KIND[s.kind] or L["Vendor"]
         where = (s.name or "?") .. (s.title and s.title ~= "" and (" <%s>"):format(s.title) or "")
             .. (s.zone and (", " .. s.zone) or "")
     elseif s.type == "auction" then
-        kind, where = "Auction house", AuctionText(s.price, s.age)
+        kind, where = L["Auction house"], AuctionText(s.price, s.age)
     elseif s.type == "owned" then
-        kind, where = s.where == "bank" and "In your bank" or "In your bags", "equip it"
+        kind, where = s.where == "bank" and L["In your bank"] or L["In your bags"], L["equip it"]
     elseif s.type == "craft" then
         local Name = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
-        kind = "Craft"
+        kind = L["Craft"]
         -- (s.by: a character key, "Name-realm")
-        where = s.by and s.by:match("^[^-]+") or s.profession or (Name and Name(s.recipe)) or ("recipe " .. s.recipe)
+        where = s.by and s.by:match("^[^-]+") or s.profession or (Name and Name(s.recipe)) or L["recipe %d"]:format(s.recipe)
         if s.learn then
-            where = ("%s, once the recipe is learned (skill %d)"):format(where, s.skill)
+            where = L["%s, once the recipe is learned (skill %d)"]:format(where, s.skill)
         elseif s.skill and not s.by then
-            where = ("%s (skill %d)"):format(where, s.skill)
+            where = L["%s (skill %d)"]:format(where, s.skill)
         end
     else
-        kind, where = short and "Drop" or "Dungeon", short and (s.boss or "?") or ("%s, %s"):format(s.dungeon or "?", s.boss or "?")
+        -- (Dungeon Journal's English name for a dungeon's ordinary enemies, as a boss)
+        local boss = s.boss == ns.DungeonSource.TRASH and L["Trash Drops"] or s.boss
+        kind, where = short and L["Drop"] or L["Dungeon"], short and (boss or "?") or ("%s, %s"):format(s.dungeon or "?", boss or "?")
     end
     return ("%s%s|r %s"):format(W.Hex(W.SOURCE[s.type] or C_MUTED), kind, where)
 end
 
 local function Lasts(step)
-    return step.untilLevel and ("until level %d"):format(step.untilLevel) or "to the end"
+    return step.untilLevel and L["until level %d"]:format(step.untilLevel) or L["to the end"]
 end
 
 -- "+12%": what a step (or one spec's part of it) adds over what it replaces.
 local function Gain(step)
-    return step.prevScore > 0 and ("+%d%%"):format((step.score / step.prevScore - 1) * 100 + 0.5) or "new"
+    return step.prevScore > 0 and ("+%d%%"):format((step.score / step.prevScore - 1) * 100 + 0.5) or L["new"]
 end
 
 -- The specs a step is for, with several planned at once: "All specs" or
 -- their names; nil with one spec.
 local function SpecTag(step)
     if not step.specs then return end
-    if step.all then return "All specs" end
+    if step.all then return L["All specs"] end
     local names = {}
     for i, own in ipairs(step.specs) do names[i] = own.label end
     return table.concat(names, " + ")
@@ -137,7 +143,7 @@ local function MissingText()
     local parts = {}
     for _, a in ipairs(ns.Sources.Addons()) do
         if a.missing then
-            parts[#parts + 1] = ("%s%s|r %s.\nIt gives %s: without it %s."):format(W.Hex(C_EMPTY), a.name,
+            parts[#parts + 1] = L["%s %s.\nIt gives %s: without it %s."]:format(W.Hex(C_EMPTY) .. a.name .. "|r",
                 ns.Sources.STATE[a.state], a.gives, a.without)
         end
     end
@@ -210,7 +216,7 @@ local function Row(i)
     row.veto:SetPoint("RIGHT", -8, 0)
     local Colour = W.Cross(row.veto, 10)
     Colour(C_MUTED, 0.5)
-    W.Tip(row.veto, "Veto this item", "It is never planned again, from any source, and the route is worked out without it. An auction house item with a random suffix (\"of the Bear\") is vetoed with that suffix only. Vetoed (in the title bar) lists the vetoed items, to accept them again.")
+    W.Tip(row.veto, L["Veto this item"], L["It is never planned again, from any source, and the route is worked out without it. An auction house item with a random suffix (\"of the Bear\") is vetoed with that suffix only. Vetoed (in the title bar) lists the vetoed items, to accept them again."])
     W.On(row.veto, "OnEnter", function(self)
         Colour(C_EMPTY)
         Kit.ShowTip(self)
@@ -220,19 +226,19 @@ local function Row(i)
         Kit.HideTip(self)
     end)
     W.On(row.veto, "OnClick", function() Veto(row.key) end)
-    row.accept = W.Button(row, "Accept", 60, 20, function() Accept(row.key) end)
+    row.accept = W.Button(row, L["Accept"], 60, 20, function() Accept(row.key) end)
     row.accept:SetPoint("RIGHT", -8, 0)
-    W.Tip(row.accept, "Accept this item again", "It can be planned again.")
+    W.Tip(row.accept, L["Accept this item again"], L["It can be planned again."])
     W.On(row, "OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or "item:" .. self.id)
         local step = self.step
         GameTooltip:AddLine(" ")
         if step then
-            TipLine(("TiboGearRoute: %s, kept %s"):format(
-                step.level <= Core.result.level and "now" or ("at level %d"):format(step.level), Lasts(step)), C_GOLD)
+            TipLine(step.level <= Core.result.level and L["TiboGearRoute: now, kept %s"]:format(Lasts(step))
+                or L["TiboGearRoute: at level %d, kept %s"]:format(step.level, Lasts(step)), C_GOLD)
             TipLine(SourceText(step.source), C_WHITE, true)
-            TipLine(step.prevId and ("Replaces " .. ItemName(step.prevId)) or "Fills an empty slot", C_WHITE, true)
+            TipLine(step.prevId and L["Replaces %s"]:format((ItemName(step.prevId))) or L["Fills an empty slot"], C_WHITE, true)
             -- (what it costs at the auction house, when that isn't its source already)
             local price, age
             if ns.db.auctionHint and step.source.type ~= "auction" and step.source.type ~= "owned" then
@@ -240,18 +246,21 @@ local function Row(i)
             end
             if price then
                 -- (an item with random suffixes: its price by ID is its cheapest suffix's)
-                TipLine(("%sAlso at the auction house|r for %s%s"):format(W.Hex(W.SOURCE.auction), AuctionText(price, age),
-                    ns.Sources.AuctionVariants(step.id) and " (its cheapest suffix)" or ""), C_WHITE, true)
+                local text = ns.Sources.AuctionVariants(step.id) and L["%sAlso at the auction house|r for %s (its cheapest suffix)"]
+                    or L["%sAlso at the auction house|r for %s"]
+                TipLine(text:format(W.Hex(W.SOURCE.auction), AuctionText(price, age)), C_WHITE, true)
             end
             -- (several specs at once: what it is for each spec that plans it)
             for _, own in ipairs(step.specs or {}) do
-                TipLine(("%s: %s at level %d, kept %s, replaces %s"):format(own.label, Gain(own), own.level,
-                    Lasts(own), own.prevId and ItemName(own.prevId) or "nothing"), C_MUTED, true)
+                TipLine(own.prevId and L["%s: %s at level %d, kept %s, replaces %s"]:format(own.label, Gain(own), own.level,
+                    Lasts(own), (ItemName(own.prevId)))
+                    or L["%s: %s at level %d, kept %s, replaces nothing"]:format(own.label, Gain(own), own.level, Lasts(own)),
+                    C_MUTED, true)
             end
-            TipLine("Shift-click: link in chat. The cross vetoes it (never planned again).", C_MUTED, true)
+            TipLine(L["Shift-click: link in chat. The cross vetoes it (never planned again)."], C_MUTED, true)
         else
-            TipLine("Vetoed: never planned.", C_EMPTY)
-            TipLine("Accept puts it back.", C_MUTED, true)
+            TipLine(L["Vetoed: never planned."], C_EMPTY)
+            TipLine(L["Accept puts it back."], C_MUTED, true)
         end
         GameTooltip:Show()
     end)
@@ -303,8 +312,8 @@ local function Draw(lines)
             h.key = line.key
             Kit.Color(h.bar, line.source and W.SOURCE[line.source] or C_GOLD)
             h.title:SetText(line.title)
-            h.count:SetText((line.note and ("levels " .. line.note .. "  ·  ") or "")
-                .. (line.count == 1 and "1 item" or ("%d items"):format(line.count)))
+            h.count:SetText((line.note and (L["levels %s"]:format(line.note) .. "  ·  ") or "")
+                .. (line.count == 1 and L["1 item"] or L["%d items"]:format(line.count)))
             h.sign:SetText(line.key and (line.folded and "+" or "-") or "")
             h:Show()
         else
@@ -329,7 +338,7 @@ local function Draw(lines)
                 local tag = SpecTag(step)
                 if tag then parts[1] = W.Hex(step.all and C_MUTED or C_GOLD) .. tag .. "|r" end
                 if ns.db.view ~= "level" then
-                    parts[#parts + 1] = step.level <= result.level and "Now" or ("Level %d"):format(step.level)
+                    parts[#parts + 1] = step.level <= result.level and L["Now"] or L["Level %d"]:format(step.level)
                 end
                 if ns.db.view ~= "slot" then parts[#parts + 1] = View.SLOT_NAME[step.group] or step.group end
                 parts[#parts + 1] = SourceText(step.source, ns.db.view == "dungeon")
@@ -341,7 +350,7 @@ local function Draw(lines)
                 row.chip:Show()
                 row.lasts:SetText(Lasts(step) .. (step.level > result.weightsTo and " *" or ""))
             else
-                row.sub:SetText("Vetoed: never planned")
+                row.sub:SetText(L["Vetoed: never planned"])
                 row.gain:SetText("")
                 row.chip:Hide()
                 row.lasts:SetText("")
@@ -384,12 +393,13 @@ end
 -- The addons each kind of source is read from.
 local function Has(key) return ns.Sources.Has(key) end
 local SOURCE_NEEDS = {
-    quest = { text = "QuestieDB (or Dungeon Journal, for dungeon quests)", has = function() return Has("questie") or Has("journal") end },
+    quest = { text = L["QuestieDB (or Dungeon Journal, for dungeon quests)"],
+        has = function() return Has("questie") or Has("journal") end },
     dungeon = { text = "Dungeon Journal", has = function() return Has("journal") end },
     craft = { text = "SkillUp Forever", has = function() return Has("skillup") end },
     vendor = { text = "QuestieDB", has = function() return Has("questie") end },
     auction = { text = "Auctionator", has = function() return Has("auctionator") end },
-    owned = { text = "nothing", has = function() return true end },
+    owned = { text = L["nothing"], has = function() return true end },
 }
 
 local function CreateBar()
@@ -397,7 +407,7 @@ local function CreateBar()
     bar:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 9))
     bar:SetPoint("TOPRIGHT", -PAD, -(Kit.HEADER + 9))
     frame.bar = bar
-    bar.sourcesLabel = BarLine(bar, 1, "Sources")
+    bar.sourcesLabel = BarLine(bar, 1, L["Sources"])
     bar.sources = {}
     for i, key in ipairs({ "quests", "dungeons", "crafting", "vendors", "auction", "owned" }) do
         local kind = View.SOURCE_ORDER[i]
@@ -409,17 +419,18 @@ local function CreateBar()
         bar.sources[i] = chip
     end
     Place(bar, 1, bar.sources)
-    bar.specsLabel = BarLine(bar, 2, "Specs")
+    bar.specsLabel = BarLine(bar, 2, L["Specs"])
     bar.specs = {}
-    bar.multi = W.Chip(bar, "Several", nil,
+    bar.multi = W.Chip(bar, L["Several"], nil,
         function() return ns.db.multiSpec end,
         function(on) ns.db.multiSpec = on Rerun() end)
-    W.Tip(bar.multi, "Several specs at once", "Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list.")
-    bar.viewLabel = W.Text(bar, "small", "Group by")
-    bar.view = W.Segmented(bar, { { "level", "Level" }, { "slot", "Slot" }, { "source", "Source" }, { "dungeon", "Dungeon" } },
+    W.Tip(bar.multi, L["Several specs at once"], L["Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list."])
+    bar.viewLabel = W.Text(bar, "small", L["Group by"])
+    bar.view = W.Segmented(bar, { { "level", L["Level"] }, { "slot", L["Slot"] }, { "source", L["Source"] },
+        { "dungeon", L["Dungeon"] } },
         function() return ns.db.view end,
         function(value) ns.db.view = value UI.Update() end)
-    bar.range = W.Segmented(bar, { { "all", "All levels" }, { "now", "Now" }, { "soon", "Next 5" } },
+    bar.range = W.Segmented(bar, { { "all", L["All levels"] }, { "now", L["Now"] }, { "soon", L["Next 5"] } },
         function() return ns.db.range end,
         function(value) ns.db.range = value UI.Update() end)
 end
@@ -430,9 +441,9 @@ local function UpdateBar()
         chip:Update()
         local has = chip.needs.has()
         chip:SetAlpha(has and 1 or 0.35) -- (its addon is missing)
-        W.Tip(chip, View.SOURCE_NAME[chip.kind], has and "Whether gear from this kind of source is planned. It changes the route."
-            or (W.Hex(C_EMPTY) .. "Nothing to plan from here:|r it needs " .. chip.needs.text .. ", which isn't installed or enabled."),
-            "Settings has the details of each kind, and the addons that are missing.")
+        W.Tip(chip, View.SOURCE_NAME[chip.kind], has and L["Whether gear from this kind of source is planned. It changes the route."]
+            or L["%sNothing to plan from here:|r it needs %s, which isn't installed or enabled."]:format(W.Hex(C_EMPTY), chip.needs.text),
+            L["Settings has the details of each kind, and the addons that are missing."])
     end
     local lines = Core.Lines()
     local several = #lines > 1
@@ -447,8 +458,8 @@ local function UpdateBar()
                     if l and (on or ns.db.multiSpec) then Core.SelectLine(l.key, on) Rerun() end
                     UpdateBar()
                 end)
-            W.Tip(chip, "Spec", "The spec the route is for, by its own scores. With Several lit, every spec lit gets its own route in the same list: an item they share shows once, the others say which spec they are for.",
-                "The specs are the lines set up in Forever Leveling BiS.")
+            W.Tip(chip, L["Spec"], L["The spec the route is for, by its own scores. With Several lit, every spec lit gets its own route in the same list: an item they share shows once, the others say which spec they are for."],
+                L["The specs are the lines set up in Forever Leveling BiS."])
             bar.specs[i] = chip
         end
         chip:SetLabel(line.label)
@@ -491,23 +502,23 @@ local function Create()
 
     frame.subtitle = W.Text(frame, "small")
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)
-    local settings = W.Button(frame, "Settings", nil, 24, function() ns.Settings.Toggle() end)
+    local settings = W.Button(frame, L["Settings"], nil, 24, function() ns.Settings.Toggle() end)
     settings:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
-    W.Tip(settings, "Settings", "Every kind of source in detail, how eagerly to swap, which slots and dungeons count.")
+    W.Tip(settings, L["Settings"], L["Every kind of source in detail, how eagerly to swap, which slots and dungeons count."])
     frame.settings = settings
-    local vetoed = W.Button(frame, "Vetoed", nil, 24, function()
+    local vetoed = W.Button(frame, L["Vetoed"], nil, 24, function()
         mode = mode == "veto" and "route" or "veto"
         UI.Update()
     end)
     vetoed:SetPoint("RIGHT", settings, "LEFT", -4, 0)
-    W.Tip(vetoed, "Vetoed items", "Shows the items you vetoed instead of the route, to accept them again. Click again for the route.",
-        "Veto an item with the cross at its right.")
+    W.Tip(vetoed, L["Vetoed items"], L["Shows the items you vetoed instead of the route, to accept them again. Click again for the route."],
+        L["Veto an item with the cross at its right."])
     frame.vetoed = vetoed
-    local refresh = W.Button(frame, "Refresh", nil, 24, function() Core.Refresh(true) end)
+    local refresh = W.Button(frame, L["Refresh"], nil, 24, function() Core.Refresh(true) end)
     refresh:SetPoint("RIGHT", vetoed, "LEFT", -4, 0)
     frame.subtitle:SetPoint("RIGHT", refresh, "LEFT", -8, -1) -- (a long name is cut, not run under the buttons)
-    W.Tip(refresh, "Refresh", "Scores every item again instead of using the saved scores.",
-        "Rarely needed: the route follows your gear, level, quests and settings on its own.")
+    W.Tip(refresh, L["Refresh"], L["Scores every item again instead of using the saved scores."],
+        L["Rarely needed: the route follows your gear, level, quests and settings on its own."])
 
     CreateBar()
 
@@ -525,7 +536,7 @@ local function Create()
 
     -- (the kit's status bar: the state on the left, Undo veto on the right)
     frame.note = frame.statusLine
-    frame.undo = W.Button(frame, "Undo veto", nil, 18, function()
+    frame.undo = W.Button(frame, L["Undo veto"], nil, 18, function()
         if undo then Accept(undo) end
     end)
     frame.undo:SetPoint("BOTTOMRIGHT", -PAD, 5)
@@ -554,36 +565,36 @@ function UI.Update()
     local vetoes = Core.Vetoed()
     local nVetoes = Count(vetoes)
     if nVetoes == 0 and mode == "veto" and not undo then mode = "route" end
-    frame.vetoed:SetLabel(nVetoes > 0 and ("Vetoed (%d)"):format(nVetoes) or "Vetoed")
+    frame.vetoed:SetLabel(nVetoes > 0 and L["Vetoed (%d)"]:format(nVetoes) or L["Vetoed"])
     frame.vetoed:SetActive(mode == "veto")
     frame.undo:SetShown(undo ~= nil and vetoes[undo] == true)
-    frame.note:SetWidth(WIDTH - 64 - (frame.undo:IsShown() and 70 or 0)) -- (room for Undo veto)
-    frame.subtitle:SetText(result and ("%s  ·  level %d to %d"):format(UnitName("player"), result.level, result.maxLevel) or "")
+    frame.note:SetWidth(WIDTH - 64 - (frame.undo:IsShown() and frame.undo:GetWidth() or 0)) -- (room for Undo veto)
+    frame.subtitle:SetText(result and L["%s  ·  level %d to %d"]:format(UnitName("player"), result.level, result.maxLevel) or "")
 
     local lines, shown, message = {}, 0, ""
     if mode == "veto" then
         local ids = {}
         for id in pairs(vetoes) do ids[#ids + 1] = id end
         table.sort(ids, function(a, b) return ItemName(KeyParts(a)) < ItemName(KeyParts(b)) end)
-        if ids[1] then lines[1] = { header = true, title = "Vetoed items", count = #ids } end
+        if ids[1] then lines[1] = { header = true, title = L["Vetoed items"], count = #ids } end
         for _, id in ipairs(ids) do lines[#lines + 1] = { vetoed = id } end
-        message = ids[1] and "" or "No vetoed items.\n\nVeto an item of the route with the cross at its right."
+        message = ids[1] and "" or L["No vetoed items.\n\nVeto an item of the route with the cross at its right."]
     elseif Core.status == "missing" then
         message = MissingText()
-        if message == "" then message = "Pick a spec in Forever Leveling BiS: the route is worked out for it." end
+        if message == "" then message = L["Pick a spec in Forever Leveling BiS: the route is worked out for it."] end
     elseif Core.status == "error" then
-        message = "Something went wrong:\n" .. tostring(Core.error)
+        message = L["Something went wrong:\n%s"]:format(tostring(Core.error))
     elseif not result then
-        message = "Working out the route...\n" .. (Core.progress or "")
+        message = L["Working out the route...\n%s"]:format(Core.progressShown or "")
     else
         local dungeons = {}
         for _, d in ipairs(ns.Sources.DungeonList()) do dungeons[d.name] = d.level end
         lines, shown = View.Lines(steps, { view = ns.db.view, range = ns.db.range, level = result.level,
             folded = ns.db.folded, dungeons = dungeons })
         if #steps == 0 then
-            message = result.loading == 0 and "Nothing to change: what you wear lasts." or ""
+            message = result.loading == 0 and L["Nothing to change: what you wear lasts."] or ""
         elseif shown == 0 then
-            message = ns.db.range == "now" and "Nothing to get at your level." or "Nothing to get in the next 5 levels."
+            message = ns.db.range == "now" and L["Nothing to get at your level."] or L["Nothing to get in the next 5 levels."]
         end
     end
     frame.message:SetText(message)
@@ -591,21 +602,23 @@ function UI.Update()
 
     -- The state, always: still working, still loading (the list may change), or complete.
     local note = ""
-    if result and Core.progress then
-        note = Core.progress
+    if result and Core.progressShown then
+        note = Core.progressShown
     elseif result and not result.complete then
-        note = ("Loading %d items, the route may change..."):format(result.loading)
+        note = L["Loading %d items, the route may change..."]:format(result.loading)
     elseif result then
         local late = false
         for _, step in ipairs(steps) do late = late or step.level > result.weightsTo end
-        note = ("%sComplete|r  ·  %s  ·  %d step%s%s%s"):format(W.Hex(C_BOUND), table.concat(result.specs, " + "), #steps,
-            #steps == 1 and "" or "s",
-            shown < #steps and mode == "route" and (", %d shown"):format(shown) or "",
-            late and ("  ·  * stat weights change after level %d"):format(result.weightsTo) or "")
+        local count = #steps == 1 and L["1 step"] or L["%d steps"]:format(#steps)
+        if shown < #steps and mode == "route" then count = L["%s, %d shown"]:format(count, shown) end
+        local parts = { W.Hex(C_BOUND) .. L["Complete"] .. "|r", table.concat(result.specs, " + "), count }
+        if late then parts[#parts + 1] = L["* stat weights change after level %d"]:format(result.weightsTo) end
         local missing = MissingCount()
         if missing > 0 then
-            note = ("%s  ·  %s%d addon%s missing (see Settings)|r"):format(note, W.Hex(C_EMPTY), missing, missing == 1 and "" or "s")
+            parts[#parts + 1] = W.Hex(C_EMPTY) .. (missing == 1 and L["1 addon missing (see Settings)"]
+                or L["%d addons missing (see Settings)"]:format(missing)) .. "|r"
         end
+        note = table.concat(parts, "  ·  ")
     end
     frame.note:SetText(note)
 end
@@ -613,8 +626,8 @@ end
 -- The job's progress line alone (Core.progress), without redrawing the list.
 function UI.Progress()
     if not (frame and frame:IsShown()) then return end
-    if Core.result and Core.progress and Core.status ~= "missing" and Core.status ~= "error" then
-        frame.note:SetText(Core.progress)
+    if Core.result and Core.progressShown and Core.status ~= "missing" and Core.status ~= "error" then
+        frame.note:SetText(Core.progressShown)
     else
         UI.Update()
     end

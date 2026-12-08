@@ -3,9 +3,14 @@
 -- opens the window and its settings, runs the slash commands, checks the
 -- window's old saved place is handed to TiboKit and fires every script of
 -- every frame. Exits non-zero if anything raised an error.
+-- In another language than English it also fails on a text the run reads
+-- that has no translation, and on a translation whose placeholders aren't its
+-- key's or that doesn't format with what its key takes (every one, read or
+-- not: the run doesn't reach every state).
 -- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
---   luajit tools/ui_smoke.lua        (every addon it reads there)
---   luajit tools/ui_smoke.lua few    (only Forever Leveling BiS and QuestieDB)
+--   luajit tools/ui_smoke.lua             (every addon it reads there)
+--   luajit tools/ui_smoke.lua few         (only Forever Leveling BiS and QuestieDB)
+--   luajit tools/ui_smoke.lua [few] esES  (the game in Spanish, or another locale)
 -- License: GPL-3.0-or-later.
 
 local function Read(path)
@@ -18,8 +23,17 @@ end
 -- The mock is the part of the preview tool before it loads TiboKit and TiboRoleBind.
 local preview = Read("../TiboRoleBind/tools/preview.lua")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
-local few = arg and arg[1] == "few"
-arg = { [0] = arg and arg[0], ".", "enUS", "WARRIOR" } -- (the mock reads its locale and class from arg)
+local few, locale = false, "enUS"
+for _, word in ipairs(arg or {}) do
+    if word == "few" then
+        few = true
+    elseif word:match("^%l%l%u%u$") then
+        locale = word
+    else
+        error("ui_smoke: unknown argument " .. word)
+    end
+end
+arg = { [0] = arg and arg[0], ".", locale, "WARRIOR" } -- (the mock reads its locale and class from arg)
 assert(loadstring(preview:sub(1, cut), "=mock"))()
 
 local Fake = dofile("tools/fakes.lua")
@@ -85,8 +99,17 @@ for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kit) end
 end
 local ns = {}
+local untranslated = {} -- key -> true: read in another language, and no translation answered
 for line in io.lines("TiboGearRoute.toc") do
     if line:match("%.lua$") then assert(loadfile(line))("TiboGearRoute", ns) end
+    -- (before the files that read texts as they load)
+    if line == "Locale.lua" and locale ~= "enUS" then
+        assert(next(ns.L), "ui_smoke: no translation for " .. locale)
+        setmetatable(ns.L, { __index = function(_, key)
+            untranslated[key] = true
+            return key
+        end })
+    end
 end
 Send("ADDON_LOADED", "TiboGearRoute")
 Send("PLAYER_LOGIN")
@@ -188,4 +211,40 @@ FireAll("vetoed list")
 Pump()
 Check("the end")
 
-io.write(("ui_smoke%s: ok, %d frames, %d scripts fired\n"):format(few and " few" or "", #frames, fired))
+---------------------------------------------------------------- the translations
+
+-- The placeholders of format string `text`, in order ("sd" for "%s ... %d"),
+-- and arguments that fill them.
+local function Placeholders(text)
+    local kinds, args = {}, {}
+    for spec in text:gsub("%%%%", ""):gmatch("%%[-+ #0]*%d*%.?%d*(%a)") do
+        kinds[#kinds + 1] = spec
+        args[#args + 1] = (spec == "s" or spec == "q") and "x" or 1
+    end
+    return table.concat(kinds), args
+end
+
+local translated = 0
+if locale ~= "enUS" then
+    local problems = {}
+    for key in pairs(untranslated) do problems[#problems + 1] = ("no translation: %q"):format(key) end
+    for key, text in pairs(ns.L) do
+        translated = translated + 1
+        local want, args = Placeholders(key)
+        local got = Placeholders(text)
+        if got ~= want then
+            problems[#problems + 1] = ("placeholders %q, its key's %q: %q"):format(got, want, key)
+        elseif not pcall(string.format, text, unpack(args)) then
+            problems[#problems + 1] = ("doesn't format: %q"):format(key)
+        end
+    end
+    if problems[1] then
+        table.sort(problems)
+        io.stderr:write(("ui_smoke: %s:\n"):format(locale), table.concat(problems, "\n"), "\n")
+        os.exit(1)
+    end
+end
+
+io.write(("ui_smoke%s%s: ok, %d frames, %d scripts fired%s\n"):format(few and " few" or "",
+    locale ~= "enUS" and " " .. locale or "", #frames, fired,
+    locale ~= "enUS" and (", %d translations checked"):format(translated) or ""))

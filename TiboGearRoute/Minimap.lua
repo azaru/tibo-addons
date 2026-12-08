@@ -4,11 +4,12 @@ local _, ns = ...
 -- with its settings, dragging moves the button around the minimap's edge
 -- (ns.db.minimapAngle). Display's "Minimap button" hides it. The button is
 -- the kit's (Kit.MinimapButton). The game's addon menu opens the window too.
+-- Its tooltip is in the player's language (ns.L).
 
 local Map = {}
 ns.Minimap = Map
 
-local W = ns.W
+local W, L = ns.W, ns.L
 local Kit = TiboKit
 local ICON = "Interface\\Icons\\INV_Misc_Map_01"
 
@@ -37,8 +38,8 @@ end
 
 local function Tooltip(tip)
     tip:SetText("TiboGearRoute", 1, 1, 1)
-    tip:AddLine("Click: the gear route. Right-click: with its settings.", Kit.C_GOLD[1], Kit.C_GOLD[2], Kit.C_GOLD[3])
-    tip:AddLine("Drag to move.", Kit.C_MUTED[1], Kit.C_MUTED[2], Kit.C_MUTED[3])
+    tip:AddLine(L["Click: the gear route. Right-click: with its settings."], Kit.C_GOLD[1], Kit.C_GOLD[2], Kit.C_GOLD[3])
+    tip:AddLine(L["Drag to move."], Kit.C_MUTED[1], Kit.C_MUTED[2], Kit.C_MUTED[3])
 end
 
 -- Shows or hides the button as the setting says.

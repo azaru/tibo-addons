@@ -14,11 +14,12 @@ local _, ns = ...
 --   Slots      which slots the route covers
 --   Display    what the list's lines show
 -- "Reset to defaults" (the footer) puts every setting back; vetoes stay.
+-- Its texts are in the player's language (ns.L, Locale.lua).
 
 local Settings = {}
 ns.Settings = Settings
 
-local Core, W, View = ns.Core, ns.W, ns.View
+local Core, W, View, L = ns.Core, ns.W, ns.View, ns.L
 local Kit = TiboKit
 local C_EMPTY = Kit.C_EMPTY
 
@@ -111,7 +112,7 @@ local function Stepper(key, format, zero, tip, low, high, step, opts)
     local Update = row.Update
     function row:Update()
         Update(row)
-        W.Tip(row, row.label:GetText(), tip, "Shift-click - or +: five steps at a time.")
+        W.Tip(row, row.label:GetText(), tip, L["Shift-click - or +: five steps at a time."])
     end
     return Add(row, opts)
 end
@@ -132,7 +133,7 @@ local function Scale(key, values, text, tip, opts)
     local Update = row.Update
     function row:Update()
         Update(row)
-        W.Tip(row, row.label:GetText(), tip, "Shift-click - or +: five steps at a time.")
+        W.Tip(row, row.label:GetText(), tip, L["Shift-click - or +: five steps at a time."])
     end
     return Add(row, opts)
 end
@@ -198,170 +199,173 @@ local function Build()
         for _, a in ipairs(ns.Sources.Addons()) do
             if a.missing then missing = missing + 1 end
         end
-        return missing == 0 and "Addons" or ("Addons  %s%d missing|r"):format(W.Hex(C_EMPTY), missing)
+        return missing == 0 and L["Addons"] or L["Addons  %s%d missing|r"]:format(W.Hex(C_EMPTY), missing)
     end)
-    Note("The addons the route is read from. It needs the first, and uses whichever of the others are there.")
+    Note(L["The addons the route is read from. It needs the first, and uses whichever of the others are there."])
     for i = 1, #ns.Sources.Addons() do
         Note(function()
             local a = ns.Sources.Addons()[i]
             local ok = a.state == "ok"
-            return ("%s%s|r %s%s.\n%s"):format(W.Hex(ok and Kit.C_BOUND or a.missing and C_EMPTY or Kit.C_MUTED), a.name, ns.Sources.STATE[a.state],
-                ok and a.version and (" (" .. a.version .. ")") or "",
-                ok and ("Gives " .. a.gives .. ".") or ("It gives " .. a.gives .. ": without it " .. a.without .. "."))
+            local name = W.Hex(ok and Kit.C_BOUND or a.missing and C_EMPTY or Kit.C_MUTED) .. a.name .. "|r"
+            if not ok then
+                return L["%s %s.\nIt gives %s: without it %s."]:format(name, ns.Sources.STATE[a.state], a.gives, a.without)
+            end
+            return L["%s %s%s.\nGives %s."]:format(name, ns.Sources.STATE[a.state], a.version and (" (" .. a.version .. ")") or "",
+                a.gives)
         end)
     end
 
-    Section("specs", "Specs")
-    Note("The route is for one spec, by its own scores. With several at once, each spec switched on gets its own route in the same list: an item they share shows once, the others say which spec they are for.")
-    Switch("multiSpec", "Several specs at once", "Off: switching a spec on switches the other off. On: every spec switched on gets its own route, by its own scores and with its own weapons; a quest's reward is planned for one of them only, unless they want the same item.",
+    Section("specs", L["Specs"])
+    Note(L["The route is for one spec, by its own scores. With several at once, each spec switched on gets its own route in the same list: an item they share shows once, the others say which spec they are for."])
+    Switch("multiSpec", L["Several specs at once"], L["Off: switching a spec on switches the other off. On: every spec switched on gets its own route, by its own scores and with its own weapons; a quest's reward is planned for one of them only, unless they want the same item."],
         { needs = function() return #Core.Lines() > 1 end })
     for i = 1, 6 do
         local function Line() return Core.Lines()[i] end
-        Switch(nil, "Spec", "A spec line set up in Forever Leveling BiS: its main spec or one of its off specs.", {
+        Switch(nil, L["Spec"], L["A spec line set up in Forever Leveling BiS: its main spec or one of its off specs."], {
             needs = function() return Line() ~= nil end,
             label = function() local line = Line() return line and line.label end,
             get = function() local line = Line() return line and line.on end,
             set = function(on) local line = Line() if line then Core.SelectLine(line.key, on) end end })
     end
-    Note("Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well.",
+    Note(L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."],
         { needs = function() return #Core.Lines() < 2 end })
 
-    Section("owned", "Bags and bank")
-    Switch("owned", "Gear you already have", "Gear in your bags or bank that beats what you wear is planned first: a step says where it is. Each copy is scored as it is, its random suffix included, and it stands in for the same item from any other source.")
+    Section("owned", L["Bags and bank"])
+    Switch("owned", L["Gear you already have"], L["Gear in your bags or bank that beats what you wear is planned first: a step says where it is. Each copy is scored as it is, its random suffix included, and it stands in for the same item from any other source."])
     local owned = { indent = 1, needs = On("owned") }
-    Switch("ownedBags", "Bags", "What is in your bags now.", owned)
-    Switch("ownedBank", "Bank", "What was in your bank the last time you had it open: the game only tells while it is. Open it to bring this up to date.", owned)
+    Switch("ownedBags", L["Bags"], L["What is in your bags now."], owned)
+    Switch("ownedBank", L["Bank"], L["What was in your bank the last time you had it open: the game only tells while it is. Open it to bring this up to date."], owned)
 
-    Section("quests", "Quests")
-    Switch("quests", "Quest rewards", "Gear given by quests you haven't done, open to your faction, race and class. One reward is planned per quest.")
+    Section("quests", L["Quests"])
+    Switch("quests", L["Quest rewards"], L["Gear given by quests you haven't done, open to your faction, race and class. One reward is planned per quest."])
     local quest = { indent = 1, needs = On("quests") }
-    Switch("worldQuests", "Open world quests", "Quests done outside dungeons. Off: only dungeon quests count.", quest)
-    Switch("dungeonQuests", "Dungeon quests", "Quests done inside a dungeon, as Dungeon Journal lists them. Off: only quests of the open world count.", quest)
-    Switch("questClass", "Class quests", "Quests only your class can do.", quest)
-    Switch("questProfession", "Profession quests", "Quests that ask for a profession: counted when this character has it at the skill asked (as SkillUp Forever knows it). Off: never.", quest)
-    Switch("questRepeatable", "Repeatable quests", "Quests you can hand in again and again, usually for tokens or materials.", quest)
-    Switch("questRaid", "Raid quests", "Quests marked as raid quests.", quest)
-    Choice("questRep", "Quests that ask for reputation:", nil, {
-        { "never", "Never", "Quests only open at some standing with a faction are left out." },
-        { "have", "When I have the reputation", "Only those whose standing this character has reached." },
-        { "always", "Always", "All of them; those you can't do yet say \"needs reputation\"." },
+    Switch("worldQuests", L["Open world quests"], L["Quests done outside dungeons. Off: only dungeon quests count."], quest)
+    Switch("dungeonQuests", L["Dungeon quests"], L["Quests done inside a dungeon, as Dungeon Journal lists them. Off: only quests of the open world count."], quest)
+    Switch("questClass", L["Class quests"], L["Quests only your class can do."], quest)
+    Switch("questProfession", L["Profession quests"], L["Quests that ask for a profession: counted when this character has it at the skill asked (as SkillUp Forever knows it). Off: never."], quest)
+    Switch("questRepeatable", L["Repeatable quests"], L["Quests you can hand in again and again, usually for tokens or materials."], quest)
+    Switch("questRaid", L["Raid quests"], L["Quests marked as raid quests."], quest)
+    Choice("questRep", L["Quests that ask for reputation:"], nil, {
+        { "never", L["Never"], L["Quests only open at some standing with a faction are left out."] },
+        { "have", L["When I have the reputation"], L["Only those whose standing this character has reached."] },
+        { "always", L["Always"], L["All of them; those you can't do yet say \"needs reputation\"."] },
     }, quest)
-    Stepper("questBelow", "From %d levels under the quest's", "From the quest's own level",
-        "How early a quest counts as doable: this many levels under its own level, and never before the level it asks for.", 0, 10, 1, quest)
+    Stepper("questBelow", L["From %d levels under the quest's"], L["From the quest's own level"],
+        L["How early a quest counts as doable: this many levels under its own level, and never before the level it asks for."], 0, 10, 1, quest)
 
-    Section("dungeons", "Dungeons")
-    Note(W.Hex(C_EMPTY) .. "Dungeon Journal isn't installed or enabled:|r without that addon there is no dungeon loot, no dungeon quests and no list of dungeons.",
+    Section("dungeons", L["Dungeons"])
+    Note(L["%sDungeon Journal isn't installed or enabled:|r without that addon there is no dungeon loot, no dungeon quests and no list of dungeons."]:format(W.Hex(C_EMPTY)),
         { needs = function() return not ns.Sources.Has("journal") end })
-    Switch("dungeons", "Dungeon loot", "Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs.")
+    Switch("dungeons", L["Dungeon loot"], L["Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs."])
     local loot = { indent = 1, needs = On("dungeons") }
-    Switch("trash", "Trash drops", "Loot of a dungeon's ordinary enemies, not its bosses: rarer and less certain still.", loot)
-    Stepper("dungeonBelow", "From %d levels under the boss's", "From the boss's own level",
-        "How early a boss's loot counts: this many levels under the boss's level, and never before the dungeon's lowest level.", 0, 10, 1, loot)
+    Switch("trash", L["Trash drops"], L["Loot of a dungeon's ordinary enemies, not its bosses: rarer and less certain still."], loot)
+    Stepper("dungeonBelow", L["From %d levels under the boss's"], L["From the boss's own level"],
+        L["How early a boss's loot counts: this many levels under the boss's level, and never before the dungeon's lowest level."], 0, 10, 1, loot)
     local dungeons = ns.Sources.DungeonList()
     if dungeons[1] then
         local live = function() return ns.db.dungeons or (ns.db.quests and ns.db.dungeonQuests) end
-        Note("Dungeons that count, for their loot and their quests:", { needs = live })
+        Note(L["Dungeons that count, for their loot and their quests:"], { needs = live })
         Buttons({
-            { "All", "Count every dungeon.", function() ns.db.dungeonsOff = {} end },
-            { "None", "Leave every dungeon out: then switch on the ones you run.", function()
+            { L["All"], L["Count every dungeon."], function() ns.db.dungeonsOff = {} end },
+            { L["None"], L["Leave every dungeon out: then switch on the ones you run."], function()
                 for _, d in ipairs(dungeons) do ns.db.dungeonsOff[d.name] = true end
             end },
         }, { needs = live })
         for _, d in ipairs(dungeons) do
-            Switch(nil, ("%s  %s%s|r"):format(d.name, W.Hex(Kit.C_MUTED), d.level), "Whether this dungeon's loot and quests count.", {
+            Switch(nil, ("%s  %s%s|r"):format(d.name, W.Hex(Kit.C_MUTED), d.level), L["Whether this dungeon's loot and quests count."], {
                 needs = live,
                 get = function() return not ns.db.dungeonsOff[d.name] end,
                 set = function(on) ns.db.dungeonsOff[d.name] = not on or nil end })
         end
     end
 
-    Section("crafting", "Crafting")
-    Note(W.Hex(C_EMPTY) .. "SkillUp Forever isn't installed or enabled:|r without that addon there is no crafted gear, and profession quests don't count.",
+    Section("crafting", L["Crafting"])
+    Note(L["%sSkillUp Forever isn't installed or enabled:|r without that addon there is no crafted gear, and profession quests don't count."]:format(W.Hex(C_EMPTY)),
         { needs = function() return not ns.Sources.Has("skillup") end })
-    Switch("crafting", "Crafted gear", "Gear made with professions, as SkillUp Forever lists it.")
+    Switch("crafting", L["Crafted gear"], L["Gear made with professions, as SkillUp Forever lists it."])
     local craft = { indent = 1, needs = On("crafting") }
-    Choice("craftBy", "Made by:", nil, {
-        { "known", "Recipes my characters know", "Only what one of your characters can make today." },
-        { "mine", "My professions, at any skill", "Anything this character's professions can ever make." },
-        { "anyone", "Anyone", "Every recipe: to buy, or to have made." },
+    Choice("craftBy", L["Made by:"], nil, {
+        { "known", L["Recipes my characters know"], L["Only what one of your characters can make today."] },
+        { "mine", L["My professions, at any skill"], L["Anything this character's professions can ever make."] },
+        { "anyone", L["Anyone"], L["Every recipe: to buy, or to have made."] },
     }, craft)
     local known = { indent = 2, needs = function() return ns.db.crafting and ns.db.craftBy == "known" end }
-    Switch("craftLearnable", "and recipes they can learn", "Also recipes none of your characters knows yet, when one has the skill to learn it. Each character's skill is noted when you play it.", known)
+    Switch("craftLearnable", L["and recipes they can learn"], L["Also recipes none of your characters knows yet, when one has the skill to learn it. Each character's skill is noted when you play it."], known)
     local learnable = { indent = 2, needs = function() return ns.db.crafting and ns.db.craftBy == "known" and ns.db.craftLearnable end }
-    Stepper("craftSkillAhead", "or are %d skill points short of", "at the skill they have now",
-        "Recipes to learn count too when a character is this many skill points short of them: gear you could make after a little skilling up.", 0, 75, 5,
+    Stepper("craftSkillAhead", L["or are %d skill points short of"], L["at the skill they have now"],
+        L["Recipes to learn count too when a character is this many skill points short of them: gear you could make after a little skilling up."], 0, 75, 5,
         learnable)
-    Switch("craftObtainable", "only patterns you can get now", "A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction house settings ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever.", learnable)
+    Switch("craftObtainable", L["only patterns you can get now"], L["A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction house settings ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever."], learnable)
 
-    Section("vendors", "Vendors")
-    Switch("vendors", "Vendor gear", "Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone.")
+    Section("vendors", L["Vendors"])
+    Switch("vendors", L["Vendor gear"], L["Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone."])
     local vendor = { indent = 1, needs = On("vendors") }
-    Switch("vendorOrdinary", "Ordinary merchants", "Common gear anyone buys for money: armor and weapon merchants.", vendor)
-    Switch("vendorLimited", "Merchants' better stock", "Uncommon or better gear sold for money that doesn't bind when picked up. Much of it is limited stock: the vendor may be sold out.", vendor)
-    Switch("vendorReputation", "Reputation vendors", "Gear that binds when bought and isn't PvP gear: faction quartermasters, as a rule. The data doesn't say which standing each item asks.", vendor)
-    Switch("vendorBattleground", "Battleground vendors", "The battleground factions' supply officers: gear for reputation with that battleground's faction.", vendor)
-    Switch("vendorPvP", "PvP rank vendors", "The officers of the PvP halls: gear that asks for a PvP rank.", vendor)
+    Switch("vendorOrdinary", L["Ordinary merchants"], L["Common gear anyone buys for money: armor and weapon merchants."], vendor)
+    Switch("vendorLimited", L["Merchants' better stock"], L["Uncommon or better gear sold for money that doesn't bind when picked up. Much of it is limited stock: the vendor may be sold out."], vendor)
+    Switch("vendorReputation", L["Reputation vendors"], L["Gear that binds when bought and isn't PvP gear: faction quartermasters, as a rule. The data doesn't say which standing each item asks."], vendor)
+    Switch("vendorBattleground", L["Battleground vendors"], L["The battleground factions' supply officers: gear for reputation with that battleground's faction."], vendor)
+    Switch("vendorPvP", L["PvP rank vendors"], L["The officers of the PvP halls: gear that asks for a PvP rank."], vendor)
 
-    Section("auction", "Auction house")
-    Note("What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer.")
-    Note(W.Hex(C_EMPTY) .. "Auctionator isn't installed or enabled:|r there are no prices to read.",
+    Section("auction", L["Auction house"])
+    Note(L["What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer."])
+    Note(L["%sAuctionator isn't installed or enabled:|r there are no prices to read."]:format(W.Hex(C_EMPTY)),
         { needs = function() return not ns.Sources.Has("auctionator") end })
-    Note(W.Hex(C_EMPTY) .. "This version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats.",
+    Note(L["%sThis version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats."]:format(W.Hex(C_EMPTY)),
         { needs = function() local a = Core.auction return a and a.suffixes and a.suffixes.unreadable or false end })
-    Switch("auction", "Auction house gear", "Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows.")
+    Switch("auction", L["Auction house gear"], L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows."])
     local auction = { indent = 1, needs = On("auction") }
-    Switch("auctionLastScan", "Only my last scan", "Only what was for sale the day of your last scan (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets.", auction)
-    Stepper("auctionMaxAge", "Seen in the last %d days", "Seen today", "How old a sighting still counts. Lower: closer to what is really for sale, if you scan often.", 0, 21, 1,
+    Switch("auctionLastScan", L["Only my last scan"], L["Only what was for sale the day of your last scan (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."], auction)
+    Stepper("auctionMaxAge", L["Seen in the last %d days"], L["Seen today"], L["How old a sighting still counts. Lower: closer to what is really for sale, if you scan often."], 0, 21, 1,
         { indent = 2, needs = function() return ns.db.auction and not ns.db.auctionLastScan end })
     Scale("auctionMaxPrice", { 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 2000, 5000 },
         function(gold)
-            if gold == 0 then return "At any price" end
-            return gold < 1 and ("Up to %d silver"):format(gold * 100 + 0.5) or ("Up to %s gold"):format(gold)
-        end, "Items whose lowest price was above this are left out.", auction)
+            if gold == 0 then return L["At any price"] end
+            return gold < 1 and L["Up to %d silver"]:format(gold * 100 + 0.5) or L["Up to %s gold"]:format(gold)
+        end, L["Items whose lowest price was above this are left out."], auction)
     Scale("auctionPerLevel", { 0, 0.05, 0.1, 0.15, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
         function(gold)
-            if gold == 0 then return "No cap per level" end
-            return gold < 1 and ("Up to %d silver per level"):format(gold * 100 + 0.5) or ("Up to %s gold per level"):format(gold)
-        end, "A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Both caps apply.", auction)
-    Switch("auctionOnlyAlone", "Only what nothing else gives", "The auction house only for items no quest, dungeon, recipe or vendor gives, whatever the other settings: world drops, mostly.", auction)
-    Stepper("auctionMinLast", "Bought gear lasts %d levels", "Bought gear lasts as any other", "An item to buy is skipped when a better one would replace it within this many levels. It counts when higher than Swapping's own.", 0, 20, 1, auction)
-    Switch("auctionHint", "Show auction prices", "A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks.", { display = true })
+            if gold == 0 then return L["No cap per level"] end
+            return gold < 1 and L["Up to %d silver per level"]:format(gold * 100 + 0.5) or L["Up to %s gold per level"]:format(gold)
+        end, L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Both caps apply."], auction)
+    Switch("auctionOnlyAlone", L["Only what nothing else gives"], L["The auction house only for items no quest, dungeon, recipe or vendor gives, whatever the other settings: world drops, mostly."], auction)
+    Stepper("auctionMinLast", L["Bought gear lasts %d levels"], L["Bought gear lasts as any other"], L["An item to buy is skipped when a better one would replace it within this many levels. It counts when higher than Swapping's own."], 0, 20, 1, auction)
+    Switch("auctionHint", L["Show auction prices"], L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."], { display = true })
 
-    Section("swapping", "Swapping")
-    Note("Keep an item until the best one you can get scores this much more:")
-    Stepper("tolerance", "Armor: +%d%%", "Armor: any gain", "For armor pieces and cloaks. Higher: fewer swaps, further from the best.", 0, 100, 5)
-    Stepper("jewelryTolerance", "Jewelry: +%d%%", "Jewelry: any gain", "For necks, rings and trinkets.", 0, 100, 5)
-    Stepper("weaponTolerance", "Weapons: +%d%%", "Weapons: any gain", "For weapons, shields and off-hand items, where a swap usually matters more.", 0, 100, 5)
-    Stepper("minGain", "Ignore gains under %d points", "No minimum gain",
-        "Whatever the percentages, a swap worth fewer score points than this is left out. It stops slots with tiny scores (trinkets) from filling the route.", 0, 20, 1)
-    Stepper("minLast", "Skip items replaced within %d levels", "Take items however briefly they last",
-        "An item that a clearly better one would replace this soon is skipped: you keep what you wear and wait for the better one. Empty slots take what there is.", 0, 20, 1)
-    Stepper("ahead", "Plan %d levels ahead", nil,
-        "How far the route goes, up to the level cap. Steps past your current stat-weight range are marked * (scored with today's weights).", 1, 60, 1)
-    Choice("maxQuality", "Best quality planned:", "Items above this quality are left out, whatever their source.", {
-        { 4, "Up to epic" }, { 3, "Up to rare" }, { 2, "Up to uncommon" },
+    Section("swapping", L["Swapping"])
+    Note(L["Keep an item until the best one you can get scores this much more:"])
+    Stepper("tolerance", L["Armor: +%d%%"], L["Armor: any gain"], L["For armor pieces and cloaks. Higher: fewer swaps, further from the best."], 0, 100, 5)
+    Stepper("jewelryTolerance", L["Jewelry: +%d%%"], L["Jewelry: any gain"], L["For necks, rings and trinkets."], 0, 100, 5)
+    Stepper("weaponTolerance", L["Weapons: +%d%%"], L["Weapons: any gain"], L["For weapons, shields and off-hand items, where a swap usually matters more."], 0, 100, 5)
+    Stepper("minGain", L["Ignore gains under %d points"], L["No minimum gain"],
+        L["Whatever the percentages, a swap worth fewer score points than this is left out. It stops slots with tiny scores (trinkets) from filling the route."], 0, 20, 1)
+    Stepper("minLast", L["Skip items replaced within %d levels"], L["Take items however briefly they last"],
+        L["An item that a clearly better one would replace this soon is skipped: you keep what you wear and wait for the better one. Empty slots take what there is."], 0, 20, 1)
+    Stepper("ahead", L["Plan %d levels ahead"], nil,
+        L["How far the route goes, up to the level cap. Steps past your current stat-weight range are marked * (scored with today's weights)."], 1, 60, 1)
+    Choice("maxQuality", L["Best quality planned:"], L["Items above this quality are left out, whatever their source."], {
+        { 4, L["Up to epic"] }, { 3, L["Up to rare"] }, { 2, L["Up to uncommon"] },
     })
-    Switch("classArmor", "Heaviest armor type only", "Once your class can wear a heavier armor type (mail to plate, leather to mail, at level 40), lighter armor is no longer planned from that level on.")
+    Switch("classArmor", L["Heaviest armor type only"], L["Once your class can wear a heavier armor type (mail to plate, leather to mail, at level 40), lighter armor is no longer planned from that level on."])
 
-    Section("slots", "Slots")
+    Section("slots", L["Slots"])
     Buttons({
-        { "All", "Plan every slot.", function() ns.db.slotsOff = {} end },
-        { "None", "Plan no slot: then switch on the ones you want.", function()
+        { L["All"], L["Plan every slot."], function() ns.db.slotsOff = {} end },
+        { L["None"], L["Plan no slot: then switch on the ones you want."], function()
             for _, key in ipairs(View.SLOT_ORDER) do ns.db.slotsOff[key] = true end
         end },
     })
     for _, key in ipairs(View.SLOT_ORDER) do
-        Switch(nil, View.SLOT_NAME[key], "Whether the route plans this slot.", {
+        Switch(nil, View.SLOT_NAME[key], L["Whether the route plans this slot."], {
             get = function() return not ns.db.slotsOff[key] end,
             set = function(on) ns.db.slotsOff[key] = not on or nil end })
     end
 
-    Section("display", "Display")
-    Switch("minimap", "Minimap button", "The button on the minimap's edge that opens this window. /tgr opens it too.", {
+    Section("display", L["Display"])
+    Switch("minimap", L["Minimap button"], L["The button on the minimap's edge that opens this window. /tgr opens it too."], {
         get = function() return ns.db.minimap end,
         set = function(on) ns.db.minimap = on ns.Minimap.Update() end, display = true })
-    Switch("showScores", "Show scores", "Each step's score beside its gain, as Forever Leveling BiS scores it.", { display = true })
-    Note("How the steps are grouped, and which levels show, is picked in the window's Group by line.")
+    Switch("showScores", L["Show scores"], L["Each step's score beside its gain, as Forever Leveling BiS scores it."], { display = true })
+    Note(L["How the steps are grouped, and which levels show, is picked in the window's Group by line."])
 end
 
 ---------------------------------------------------------------- the panel
@@ -370,18 +374,18 @@ local function Create()
     local frame = ns.UI.Frame()
     -- (the kit's side panel: the window's surface and header, docked beside
     -- it and counted when the window is fitted to the screen)
-    panel = Kit.SidePanel(frame, WIDTH, "Route settings", W.ICON, Kit.HEADER, W.Safe(function() Settings.Hide() end))
+    panel = Kit.SidePanel(frame, WIDTH, L["Route settings"], W.ICON, Kit.HEADER, W.Safe(function() Settings.Hide() end))
     panel.scroll = Kit.Scroll(panel, 60)
     panel.scroll:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 10))
     panel.scroll:SetPoint("BOTTOMRIGHT", -(PAD + 10), 40)
     panel.scroll.content:SetWidth(INNER)
-    local defaults = W.Button(panel, "Reset to defaults", nil, 22, function()
+    local defaults = W.Button(panel, L["Reset to defaults"], nil, 22, function()
         Core.Defaults()
         Apply()
         ns.UI.Update()
     end)
     defaults:SetPoint("BOTTOMLEFT", PAD, 9)
-    W.Tip(defaults, "Reset to defaults", "Puts every setting back to its default, the specs included.", "Vetoed items and saved scores stay.")
+    W.Tip(defaults, L["Reset to defaults"], L["Puts every setting back to its default, the specs included."], L["Vetoed items and saved scores stay."])
     Build()
 end
 

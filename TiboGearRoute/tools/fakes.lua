@@ -22,6 +22,8 @@ time = function() return 1700000000 + math.floor(now) end
 date = function(format) return os.date(format, 1700000000) end
 GetBuildInfo = function() return "1.16.1", "60001", "Dec 1 2026", 16001 end
 GetMaxPlayerLevel = function() return 60 end
+-- (English, unless the game mock loaded first has set a language: ui_smoke.lua's)
+GetLocale = GetLocale or function() return "enUS" end
 
 local timers = {}
 C_Timer = { After = function(seconds, fn) timers[#timers + 1] = { at = now + seconds, fn = fn } end }

@@ -16,6 +16,7 @@ local addonName, ns = ...
 local Sources = {}
 ns.Sources = Sources
 
+local L = ns.L
 local Data = TiboKit.Data
 local Crafting, Prices = Data.Crafting, Data.Prices
 local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSource, ns.VendorSource, ns.DungeonSource
@@ -27,21 +28,23 @@ local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSo
 -- one it can't do without; of the other three it uses those there are.
 -- Each is a TiboKit.Data surface (with what this addon needs of it) or one
 -- of this addon's own adapters (its `provider`); their names, states and
--- versions are TiboKit.Data.Registry's.
+-- versions are TiboKit.Data.Registry's. `gives` and `without` are only
+-- shown, in the player's language.
 local ADDONS = {
     { key = "bis", surface = Data.Scores, need = { minVersion = 4 }, required = true,
-        gives = "item scores, specs and stat weights", without = "there is no route at all" },
+        gives = L["item scores, specs and stat weights"], without = L["there is no route at all"] },
     { key = "questie", provider = Catalog.provider,
-        gives = "quest rewards and vendor gear", without = "no open-world quests and no vendors are planned" },
+        gives = L["quest rewards and vendor gear"],
+        without = L["no open-world quests and no vendors are planned"] },
     { key = "journal", provider = DungeonSource.provider,
-        gives = "dungeon loot, dungeon quests and the list of dungeons", without = "no dungeon loot is planned" },
+        gives = L["dungeon loot, dungeon quests and the list of dungeons"], without = L["no dungeon loot is planned"] },
     { key = "skillup", surface = Crafting,
-        gives = "crafted gear and profession quests", without = "no crafted gear is planned" },
+        gives = L["crafted gear and profession quests"], without = L["no crafted gear is planned"] },
     -- (only wanted while the auction house is a source, its prices show, or
     -- recipes to learn count patterns seen there)
     { key = "auctionator", surface = Prices,
-        gives = "the prices its scans saw at the auction house",
-        without = "nothing is planned from the auction house and no pattern counts as sold there",
+        gives = L["the prices its scans saw at the auction house"],
+        without = L["nothing is planned from the auction house and no pattern counts as sold there"],
         wanted = function()
             local db = ns.db
             return db and (db.auction or db.auctionHint
@@ -54,9 +57,9 @@ local function Status(a)
     return Data.Registry.Status(a.provider)
 end
 
--- An addon's state in words, after its name.
-Sources.STATE = { ok = "is enabled", old = "is too old a version: update it", disabled = "is installed but not enabled",
-    absent = "is not installed" }
+-- An addon's state in words, after its name, in the player's language.
+Sources.STATE = { ok = L["is enabled"], old = L["is too old a version: update it"],
+    disabled = L["is installed but not enabled"], absent = L["is not installed"] }
 
 -- Whether addon `key` ("bis", "questie", "journal", "skillup", "auctionator") is there to read.
 function Sources.Has(key)

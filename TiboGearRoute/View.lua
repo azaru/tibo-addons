@@ -3,21 +3,25 @@ local _, ns = ...
 -- What the window lists: pure logic, no game API (tested outside the game).
 -- The route's steps, filtered by level range and grouped under headers by
 -- level, by slot, by kind of source or by dungeon. These choices only change what is
--- shown, never the route.
+-- shown, never the route. Names and titles are in the player's language
+-- (ns.L); the keys beside them are not.
 
 local View = {}
 ns.View = View
 
+local L = ns.L
+
 View.SLOT_ORDER = { "HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET",
     "FINGER", "TRINKET", "MAINHAND", "OFFHAND", "RANGED" }
 View.SLOT_NAME = {
-    HEAD = "Head", NECK = "Neck", SHOULDER = "Shoulder", BACK = "Back", CHEST = "Chest", WRIST = "Wrist",
-    HANDS = "Hands", WAIST = "Waist", LEGS = "Legs", FEET = "Feet", FINGER = "Ring", TRINKET = "Trinket",
-    MAINHAND = "Main hand", OFFHAND = "Off hand", RANGED = "Ranged",
+    HEAD = L["Head"], NECK = L["Neck"], SHOULDER = L["Shoulder"], BACK = L["Back"], CHEST = L["Chest"],
+    WRIST = L["Wrist"], HANDS = L["Hands"], WAIST = L["Waist"], LEGS = L["Legs"], FEET = L["Feet"],
+    FINGER = L["Ring"], TRINKET = L["Trinket"], MAINHAND = L["Main hand"], OFFHAND = L["Off hand"],
+    RANGED = L["Ranged"],
 }
 View.SOURCE_ORDER = { "quest", "dungeon", "craft", "vendor", "auction", "owned" }
-View.SOURCE_NAME = { quest = "Quests", dungeon = "Dungeons", craft = "Crafted", vendor = "Vendors", auction = "Auction",
-    owned = "Bags" }
+View.SOURCE_NAME = { quest = L["Quests"], dungeon = L["Dungeons"], craft = L["Crafted"], vendor = L["Vendors"],
+    auction = L["Auction"], owned = L["Bags"] }
 
 local RANK = {}
 for i, key in ipairs(View.SLOT_ORDER) do RANK[key] = i end
@@ -46,7 +50,7 @@ function View.Lines(steps, o)
                     title, source = key, "dungeon"
                     rank = (tonumber(tostring(note or ""):match("^%d+")) or 999) + shown / 100000
                 else
-                    key, title, rank = "", "Not from dungeons", math.huge
+                    key, title, rank = "", L["Not from dungeons"], math.huge
                 end
             elseif o.view == "slot" then
                 key, title, rank = s.group, View.SLOT_NAME[s.group] or s.group, RANK[s.group] or 99
@@ -55,7 +59,7 @@ function View.Lines(steps, o)
                 title, rank, source = View.SOURCE_NAME[key] or key, RANK[key] or 99, key
             else
                 local now = s.level <= o.level
-                key, title, rank = now and 0 or s.level, now and "Now" or ("Level %d"):format(s.level), now and 0 or s.level
+                key, title, rank = now and 0 or s.level, now and L["Now"] or L["Level %d"]:format(s.level), now and 0 or s.level
             end
             local g = groups[key]
             if not g then

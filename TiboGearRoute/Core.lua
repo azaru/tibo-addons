@@ -14,6 +14,7 @@ local Core = {}
 ns.Core = Core
 
 local Scores = TiboKit.Data.Scores
+local L = ns.L
 
 -- Which sources count and how eagerly to swap; the window's Settings change them.
 Core.DEFAULTS = {
@@ -125,10 +126,13 @@ local function Breathe()
     if debugprofilestop() > deadline then coroutine.yield() end
 end
 
--- Says how far the job is ("Scoring items", 1200 of 3000), every few hundred.
-local function Progress(what, i, n)
+-- Says how far the job is, every few hundred: Core.progress in English for
+-- the dump ("Scoring items", 1200 of 3000), Core.progressShown for the
+-- window, from `shown`, a format string for the two numbers.
+local function Progress(what, shown, i, n)
     if i % 200 ~= 0 and i ~= n then return end
     Core.progress = ("%s %d/%d"):format(what, i, n)
+    Core.progressShown = shown:format(i, n)
     ns.UI.Progress()
 end
 
@@ -235,7 +239,7 @@ local function Scan()
         local ids = ns.Catalog.Ids() or {}
         for i, id in ipairs(ids) do
             Add(id)
-            Progress("Scanning items", i, #ids)
+            Progress("Scanning items", L["Scanning items %d/%d"], i, #ids)
             Breathe()
         end
         for id in pairs(ns.Sources.ExtraIds()) do Add(id) end
@@ -464,7 +468,7 @@ local function Score(lines)
             end
             if asked then
                 ScoreOne(item, lines)
-                Progress("Scoring items", i, #items)
+                Progress("Scoring items", L["Scoring items %d/%d"], i, #items)
                 Breathe()
             end
         end
@@ -869,7 +873,7 @@ local function Work()
     ns.Sources.RecordProfessions(ns.db)
     local scoring = GetTime()
     Score(lines)
-    Core.progress = nil
+    Core.progress, Core.progressShown = nil, nil
     Core.timing.score = GetTime() - scoring
     -- The route shows with what has loaded, and again as the rest comes in:
     -- each item still loading is scored when the game says it has arrived
@@ -935,7 +939,7 @@ end
 -- its work again.
 local function Cancel()
     if not job then return end
-    job, again, Core.progress = nil, false, nil
+    job, again, Core.progress, Core.progressShown = nil, false, nil, nil
     driver:SetScript("OnUpdate", nil)
 end
 
