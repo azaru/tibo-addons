@@ -113,6 +113,7 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 | The settings of an addon | End them with `Kit.LookCard(page, x, y, width, options)`: the size of every Tibo window and the theme, `options` as `Kit.SettingsCard`'s |
 | An action | `Kit.FlatButton`; `kind` "primary" for the one main action of a panel, "danger" for what destroys |
 | On or off | `Kit.Switch` in a settings row, `Kit.Check` with a label beside other text, `Kit.Chip` for a filter |
+| Filters above a list, folding away | No kit piece: TiboCraftProfit and TiboGearRoute each build it in their own code, the same way. Every filter on a `Kit.Card` under the header, on lines without labels, none in the settings panel. A header `Kit.FlatButton` "Filters", gold while the card shows, folds the card away; a small `C_DIFF` dot on it while a filter is not its default. The rarely used filters on a line a button on the card opens: TiboCraftProfit's "Advanced", its label followed by a `C_DIFF` count of those not at their default; TiboGearRoute's "More". Reset at a line's right end (TiboCraftProfit's first, TiboGearRoute's with More), shown only while a filter differs |
 | One of a few, all in view | `Kit.Segments`, or `Kit.Radio` lines |
 | One of many | `Kit.Dropdown` |
 | A number in a range | `Kit.FlatSlider`; `Kit.Stepper` for - and + |
@@ -124,7 +125,9 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 
 A widget two addons need goes into the kit, in the file it fits or a new one listed in `TiboKit.toc`. One only an
 addon needs stays in that addon's own wiring file (`TiboGearRoute/Widgets.lua`, `TiboRoleBind/UI/Common.lua`,
-`TiboCraftProfit/Theme.lua`).
+`TiboCraftProfit/Theme.lua`). TiboGearRoute's source chips carry an arrow (`W.Chevron`) that opens a pop-up of that
+source's options (`W.Popup`, built from kit pieces); a blue dot (`W.Mark`, `C_DIFF`) on an arrow, on Filters or on
+More means something behind it is not its default.
 
 ## How the pieces behave
 
@@ -165,8 +168,6 @@ measure.
 
 ## Not there yet
 
-- TiboRoleBind's welcome panel and check box are `Kit.Window` with the kit's header and a "Close" button at the
-  bottom, without the shell's X.
 - In a window made before a theme change, what an addon paints once or writes as a `|cff` code keeps the colour it
   had then.
 - In classic, TiboGearRoute's closed settings sections are cards 28 tall, under the 32 the tooltip border needs:
@@ -176,4 +177,5 @@ measure.
 
 - Sentences a player understands without knowing the code: what it does, not what it is called inside.
 - Name a state by what it means to the player ("Complete", "2 missing"), with the meaning's colour.
-- A missing addon is said where its feature would be, with what is lost without it.
+- A missing addon is said where its feature would be, with what is lost without it. In a settings row its state is
+  written in `C_EMPTY` (`Kit.Hex` in the text) until `Kit.SettingsCard` can paint it.

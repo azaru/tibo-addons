@@ -182,7 +182,7 @@ Otros
 Bienvenida
 - [ ] En una cuenta sin datos de TiboRoleBind (o tras borrar `TiboRoleBindDB.welcomed` con `/run TiboRoleBindDB.welcomed=nil` y `/reload`) aparece el panel al entrar, centrado, con los textos sin cortar.
 - [ ] Los botones de teclado y ratón cambian el perfil; "Dejar la rueda para el zoom" devuelve el zoom a la rueda y deja Corte y Aturdir sin tecla.
-- [ ] Cerrar, "Abrir ajustes" y Esc lo cierran y no vuelve a salir tras `/reload`. `/trb welcome` lo reabre.
+- [ ] Su X, "Abrir ajustes" (abajo a la derecha) y Esc lo cierran y no vuelve a salir tras `/reload`. `/trb welcome` lo reabre.
 
 Teclas por personaje y deshacer
 - [ ] "Cambios para: Este personaje": cambia una tecla; aparece la barra azul, el bind funciona, y otro personaje de la cuenta sigue con la tecla de la cuenta.
@@ -206,7 +206,7 @@ Teclas por personaje y deshacer
 - [ ] General → "Segunda capa" en `Cmd`: los huecos Libre 7 a 15 y la montura pasan a Cmd+tecla y lanzan su hechizo (el prefijo `META-` solo tiene una fuente). Comprobar una a una Cmd+`C`, `V`, `X`, `Z`, `T`, `R`, `F`, `1`, `2`, `4`: macOS puede quedarse alguna (copiar, pegar, deshacer). Volver a `Shift` las devuelve. `/trb check` lista `IsMetaKeyDown` e `IsMacClient`. Al mantener Cmd el visor cambia de capa (`MODIFIER_STATE_CHANGED` salta con Cmd). Mirar si el cliente de Mac tiene una opción que convierta Cmd en Ctrl: con ella activa `META-` no llegaría nunca.
 - [ ] General → "Teclas vacías: Dejadas al juego": Shift+`M4` vuelve a lanzar el Generador y el visor lo enseña al mantener Shift; una tecla con rol sin hechizo recupera su atajo del juego. "Teclas con el visor: Encendido": ocultar el visor (clic derecho en el minimapa) devuelve todas las teclas al juego y enseñarlo las recupera; en combate el cambio espera al final.
 - [ ] `/trb welcome`: caben las cinco notas (visor, segunda capa, solo lo que se ve, atajos tapados, programa del ratón).
-- [ ] `/trb welcome`: las tres notas (visor, segunda capa, programa del ratón) caben sin pisar el bloque de la rueda ni los botones de abajo. La pestaña Roles lista los roles en el orden de la paleta.
+- [ ] `/trb welcome`: las tres notas (visor, segunda capa, programa del ratón) caben sin pisar el bloque de la rueda ni "Abrir ajustes", abajo. La pestaña Roles lista los roles en el orden de la paleta.
 - [ ] Abalorio en una tecla: tras usarlo, su casilla del visor enseña el barrido de reutilización, también en combate; sin equipar (o si el juego no deja usarlo) sale en gris. Anota si en combate el barrido no aparece o sale un error de TiboRoleBind.
 - [ ] Arrastrar a una tecla: un abalorio equipado soltado sobre la `5` del dibujo hace que la `5` lo use (visor con su icono); un hechizo del libro sobre una tecla sin rol (`H`) le da un hueco libre solo en este personaje; con el objeto en el cursor, un clic sobre la tecla hace lo mismo. "Elegir qué lanza..." abre Roles con el rol seleccionado.
 - [ ] Reparto nuevo: tras actualizar, Defensa mayor está en el G11, Libre 2 en el G10, Poción en el G9, y los huecos libres en `T`, `G`, `5`, `V`, `X`, `Z` y la capa (Cmd o Shift) como dice el manual; una tecla que hubieras cambiado a mano no se mueve. Pulsar una tecla vacía (o un G sin rol) hace destellar su casilla en el visor.
@@ -263,7 +263,7 @@ Atajos tapados, teclados y mascota
 - [ ] Guerrero sin Sweeping Strikes: Libre 5 lanza Thunder Clap. Cazador sin Strider Kick: Libre 2 lanza Raptor Strike.
 
 Comprobación y atajo propio
-- [ ] `/trb check` abre una ventana con el informe; se puede seleccionar todo y copiar. Pega el informe entero al reportar: resuelve de una vez qué funciones existen, si el barrido de reutilización se crea, qué árbol se detecta y cómo se llaman tus atajos.
+- [ ] `/trb check` abre una ventana con el informe, ya seleccionado para copiarlo con Ctrl+C. Pega el informe entero al reportar: resuelve de una vez qué funciones existen, si el barrido de reutilización se crea, qué árbol se detecta y cómo se llaman tus atajos.
 - [ ] En combate, `/trb check` no abre la ventana y lo dice en el chat.
 - [ ] Opciones del juego → Atajos de teclado: aparece "TiboRoleBind" con "Abrir o cerrar TiboRoleBind"; al ponerle una tecla, abre y cierra la ventana.
 - [ ] Con el juego en francés o alemán, la ventana sale en ese idioma y ningún texto se sale de su sitio.

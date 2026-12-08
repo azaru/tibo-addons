@@ -187,11 +187,16 @@ used by other Forever addons; what is not known is how they behave here.
 
 14. `/tcp`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Switch
     through the tabs it shows: the window's top edge stays where it is while its height changes, and it stays
-    whole on the screen. Change a filter on the Recipes line, then press Reset after it: the filter goes back.
+    whole on the screen. Change "Profitable only", then press Reset at the filter card's right end: the filter
+    goes back and Reset hides. Open Advanced, turn on "Confident only", close Advanced: Advanced shows 1 in blue
+    and Reset shows; Reset clears it. Click Filters in the header: the card folds away and the window gets
+    shorter, with a blue dot on Filters while a filter is changed; `/reload`, `/tcp`: still folded, and Advanced
+    is as left. Click Filters again: the card comes back. On Flow, Filters is greyed and does nothing.
     Then, on a UI of 1366 by 768 (`/run print(UIParent:GetSize())` prints yours; skip a size you cannot set):
     `/run TiboKitDB.windows.TiboCraftProfitWindow=nil`, `/reload`, `/tcp`. Pass: from its default place, its left
     edge is on the screen. Report: a tab that moves the top or pushes the window off the screen; a filter Reset
-    did not set back; where the left edge was. Settles: the note in `TiboKit/Window.lua` on `SetClampedToScreen`.
+    did not set back; what Filters or Advanced did instead; where the left edge was. Settles: the note in
+    `TiboKit/Window.lua` on `SetClampedToScreen`.
 15. The window's Settings button. Pass: the settings open beside the window, as tall as it, on its right; both
     fit on the screen, the window smaller if it must be. The settings' X closes them and the window grows back.
     Then the settings kept on the screen; each pass is both wholly on the screen:
@@ -207,39 +212,50 @@ used by other Forever addons; what is not known is how they behave here.
     Then `/tibo scale 100`, and your UI scale back. Report: the item that failed, your UI size, and a screenshot.
     Settles: the notes in `TiboKit/Window.lua` on `GetLeft` and `GetRight` right after a `SetScale` or
     `SetPoint` (`PlacePanel`) and on a dragged window held by one point (`MovePoint`).
-16. In the settings, the four pages (Prices, Selling, Layout, General) switch. On Layout, show the "Craft
-    materials" filter: it appears on the window's Batch line. On General, type 80 in "Window size, %" and press
-    Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200 and Enter: the box shows 150. Clear it, type 1
-    and press Escape: the old value comes back and no window shrinks. The same with the window's Batch box and,
-    on the Upgrades tab, Max gold. Type 1 in a box and, while it still has the focus, start a fight: the old value
-    comes back and nothing changes. In the fight, click a box: its edge does not turn gold and your keys still
-    work. Then type 100 in "Window size, %". Report: a filter that did not show; a box that kept or applied what
-    Escape or the fight should have dropped. Settles: the note in `TiboKit/Inputs.lua` on `ClearFocus` running
-    `OnEditFocusLost`.
+16. In the settings, the four pages (Prices, Selling, Layout, General) switch. Layout has only "Columns in Crafts
+    and Disenchant" and "Recipe details". On General, the last card is Look: the current theme's button is lit.
+    Type 80 in "Window size, %" and press Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200 and Enter:
+    the box shows 150. Clear it, type 1 and press Escape: the old value comes back and no window shrinks. The same
+    with the window's Batch box and, on the Upgrades tab, Max gold (under Advanced). Type 1 in a box and, while it
+    still has the focus, start a fight: the old value comes back and nothing changes. In the fight, click a box:
+    its edge does not turn gold and your keys still work. Then type 100 in "Window size, %". Report: what Layout
+    or the Look card shows instead; a box that kept or applied what Escape or the fight should have dropped.
+    Settles: the note in `TiboKit/Inputs.lua` on `ClearFocus` running `OnEditFocusLost`.
 17. With the settings open, `/reload`, then `/tcp`: the window opens where step 15 left it, with its settings.
     Close the settings with their X, `/reload`, `/tcp`: the window opens alone. `/tcp config`, and a right click
-    on the minimap button, open the settings too. Report: what did not.
+    on the minimap button, open the settings too. With the game started after this build (a `.toc`'s new fields
+    are read when the game starts, not on `/reload`), the minimap's addon menu lists TiboCraftProfit with the coin
+    icon; clicking it opens or closes the window. Report: what did not; no entry in the addon menu. Settles: the
+    note in `TiboCraftProfit/Minimap.lua` on `TiboCraftProfit_OnAddonCompartmentClick`.
 18. The game's options, AddOns, TiboCraftProfit: one line of text and a button. The button closes the options and
     opens the window with its settings. Report: what the page shows instead.
 19. `/tcp changelog`, `/tcp debug` and, on a character with Enchanting and a profession that makes gear,
     `/tcp path` (elsewhere it says so in the chat): each window fades in above the main one, can be dragged,
     closes with its X and with Esc, and after `/reload` opens where it was left. `/tcp path` lists the steps of
-    both professions. Report: which window, and what failed.
+    both professions; its title is "Profession path", and the text under the title starts with the route. Report:
+    which window, and what failed.
 20. What the tabs draw, which the golden run computes but nobody has seen. The Disenchant tab lists crafts with
     what their materials sell for, its Enchanting column green where one of your characters can disenchant the
-    item. With Journalator, the Flow tab lists your sales. Point at a column's title, and at a drop-down list: a
-    tip says what it means. On a character whose professions were never opened, the window says which step is
-    missing. Report: a screenshot of a tab that looks wrong; a title with no tip.
+    item; point at that column's title: the tip explains the skill, BoP or BoE, and the green. With Journalator,
+    the Flow tab lists your sales. Point at a column's title, and at a drop-down list: a tip says what it means. On
+    a character whose professions were never opened, the window says which step is missing. Report: a screenshot
+    of a tab that looks wrong; a title with no tip.
 
 ### TiboGearRoute
 
 21. `/tgr`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Its Settings
-    button docks the route settings beside it as in step 15, and their sections open one at a time. In Quests,
-    "Open world quests" off takes out the quests done outside dungeons; on, they come back. `/tgr shot` opens
-    both and takes a screenshot. Then the items of step 15 that keep the settings on the screen, with `/tgr` and
-    its settings: the same passes. Report: that the shot is taken, the item that failed, and what you saw wrong.
-22. On a character with a crafting profession: `/dump TiboKit.Data.Crafting.Supports("RecipeSources")`. Then in
-    the settings, Crafting: "Crafted gear" on, "Made by" on "Recipes my characters know". Pass: the dump says
+    button docks the route settings beside it as in step 15, and their sections open one at a time. The arrow on
+    the Quests chip opens its options: "Open world quests" off takes out the quests done outside dungeons, and the
+    arrow and Filters show a blue dot. Reset on the bar puts it back and leaves the settings alone. Filters folds
+    the bar away, and again brings it back. More opens a line with Slots, the best quality and "Heaviest armor
+    type only". A click outside a pop-up closes it, as does closing the window. With a source off, its arrow is
+    grey. The settings show Addons, Swapping, Display and the Look card; "Reset to defaults" leaves the filters
+    alone. With an addon missing, the status bar says `<n> addons missing` in red beside Undo veto. `/tgr shot`
+    opens both and takes a screenshot. Then the items of step 15 that keep the settings on the screen, with `/tgr`
+    and its settings: the same passes. Report: that the shot is taken, the item that failed, and what you saw
+    wrong.
+22. On a character with a crafting profession: `/dump TiboKit.Data.Crafting.Supports("RecipeSources")`. Then on
+    the bar, Crafted on, then its arrow: "Made by" on "Recipes my characters know". Pass: the dump says
     `true`. Every Craft step names a character. A step whose item binds when picked up (its tooltip says so) names
     this character, never another of yours, and a piece this character can make shows with this character's
     name. With "only patterns you can get now" on, the steps "once the recipe is learned" are recipes a trainer
@@ -255,8 +271,19 @@ TiboRoleBind keeps its own list of what to try in game, in Spanish:
 window's new look. Here only what the kit's windows changed and what that list lacks.
 
 23. `/trb`: its X and Esc close it. Open it again, then `/trb welcome` and `/trb check`. Pass: each opens above
-    it, fades in, can be dragged, closes with Esc, and after `/reload` opens where it was left. Report: which one,
-    and what failed.
+    it, fades in, can be dragged, closes with its X and with Esc, and after `/reload` opens where it was left. The
+    text of `/trb check` is all selected (Ctrl+C, then paste it elsewhere: it is whole), scrolls with the wheel
+    and with its bar to the last line, and typing into it changes nothing. Then, each with its pass:
+    - `/trb help`: a heading and 15 lines `/trb <command> - <what it does>`, in Spanish on a Spanish client; the
+      `set` line shows `spell:<id> | item:<id> | none`.
+    - The game's options, AddOns, TiboRoleBind: a line of text and an "Open settings" button that closes the
+      options and opens TiboRoleBind's window, or leaves it open.
+    - General tab: point at the Look card's "Theme": both lines of its help are inside the help panel, in dark
+      and, after `/tibo theme classic` and `/reload`, in classic (then `/tibo theme dark`). On a priest or a
+      druid, Roles tab: "Save macro" is inside its card.
+
+    Report: which one, and what failed; a garbled or cut line of `/trb help`. Settles: the "Not tested in game" in
+    `TiboKit/OptionsPage.lua`.
 24. With Hekili on: `/trb record` (the chat ends `... and your casts on`). Fight a few enemies, with `/combatlog`
     on if the fight is to be reviewed. `/reload`, then `/run print(#TiboRoleBindCharDB.record)`. Pass: a number
     above 0. `/trb record` again turns it off and erases it: leave it on until the rows are read. Report: the
