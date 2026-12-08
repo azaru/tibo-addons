@@ -1311,3 +1311,19 @@ sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=
 1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
 1205 {} false
 1208 {} false
+== later runs while patterns are read
+== Sources.Of: patterns, RecipeSources loading again
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {} false
+1205 {} false
+1208 {} false
+waiting after a loading answer true then false
+== Sources.Of: patterns, RecipeSources loaded again
+1203 {[1]={by="Tester",learn=true,level=18,recipe=3003,skill=125,type="craft"}} false
+1204 {[1]={by="Tester",learn=true,level=26,recipe=3009,skill=200,type="craft"}} false
+1205 {} false
+1208 {} false
+waiting after a loaded answer false
+patterns always waiting: later runs 3
+three runs before the later one: later runs so far 0
+three runs before the later one: later runs 3

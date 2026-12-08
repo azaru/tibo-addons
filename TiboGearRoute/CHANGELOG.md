@@ -16,4 +16,4 @@
 - `/tgr refresh` or `/tgr reset` while the route is still being worked out no longer ends in an error that showed the route as failed until the next run.
 - The window and its settings fit the screen and follow `/tibo scale`; the window still opens where you left it. Not tested in game.
 - Crafted gear that binds when picked up is only planned when this character can make it, not another of your characters.
-- A recipe to learn only counts when a trainer teaches it, or a vendor of your faction or the auction house has its pattern: patterns that only drop or come from quests are left out. A switch under "and recipes they can learn" in the Crafted chip's options turns this off.
+- A recipe to learn only counts when a trainer teaches it, or a vendor of your faction or the auction house has its pattern: patterns that only drop or come from quests are left out. A switch under "and recipes they can learn" in the Crafted chip's options turns this off. SkillUp Forever reads where patterns come from only once asked: an open window works the route out again a few seconds later to count them. Not tested in game.

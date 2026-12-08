@@ -846,6 +846,29 @@ end
 local lastSig
 local lastLines = {} -- the lines of the last run (the dump's)
 
+-- Asks an open window for another run after a while: for what came in after
+-- the route was worked out (an item, a recipe's pattern). `onRun`, if given,
+-- is called as that run is made. While one is waited for, a call does
+-- nothing.
+local LATE_WAIT = 10
+local late = false
+local function Later(onRun)
+    if late then return end
+    late = true
+    C_Timer.After(LATE_WAIT, function()
+        late = false
+        if not ns.UI.IsShown() then return end
+        if onRun then onRun() end
+        Core.Refresh()
+    end)
+end
+
+-- (the crafting addon reads a profession's patterns only once asked: at most
+-- this many later runs a session wait for it, counted when one is made, not
+-- when the window was closed by then)
+local PATTERN_RUNS = 3
+local patternRuns = 0
+
 local function Work()
     local started = GetTime()
     Core.status, Core.error = "working", nil
@@ -933,6 +956,10 @@ local function Work()
                 Breathe()
             end
         end
+    end
+    -- (recipes whose pattern was still being read: counted on a later run. Not tested in game)
+    if ns.Sources.PatternsWaiting() and patternRuns < PATTERN_RUNS then
+        Later(function() patternRuns = patternRuns + 1 end)
     end
     Core.timing.total = GetTime() - started
     Core.Dump()
@@ -1111,9 +1138,7 @@ end
 -- One the running job waits for goes to its next batch. One the game doesn't
 -- have is remembered as missing (Missing), so no later session asks for it.
 -- One set aside or called missing that has loaded after all is scored on the
--- next run, which an open window asks for after a while.
-local LATE_WAIT = 10
-local late = false
+-- next run, which an open window asks for after a while (Later).
 local function ItemEvent(id, success)
     if not (ns.db and itemById[id]) then return end
     local missing = Missing()
@@ -1129,12 +1154,7 @@ local function ItemEvent(id, success)
     end
     if (tries[id] or 0) >= 2 or not (gaveUp[id] or missing[id]) then return end
     gaveUp[id], missing[id] = nil, nil
-    if late then return end
-    late = true
-    C_Timer.After(LATE_WAIT, function()
-        late = false
-        if ns.UI.IsShown() then Core.Refresh() end
-    end)
+    Later()
 end
 
 local loader = CreateFrame("Frame")

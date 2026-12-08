@@ -372,12 +372,14 @@ end
 -- a session; not kept while the crafting addon is still reading it (it starts
 -- on the first ask): the next run asks again.
 local patterns = {}
+local patternsWaiting = false -- a pattern was still being read since the last PatternsWaiting
 
 -- (the crafting addon's RecipeSources: an older version lacks it. Not tested in game)
 local function Pattern(recipe)
     if patterns[recipe] ~= nil then return patterns[recipe] or nil end
     if not Crafting.Supports("RecipeSources") then return nil end
     local ok, where, why = pcall(Crafting.RecipeSources, recipe)
+    if ok and why == "loading" then patternsWaiting = true end
     if not ok or why == "loading" then return nil end
     local p = false
     if type(where) == "table" then
@@ -388,6 +390,14 @@ local function Pattern(recipe)
     end
     patterns[recipe] = p
     return p or nil
+end
+
+-- Whether a recipe's pattern was still being read by the crafting addon
+-- since the last call (so a later run may count it); clears the flag.
+function Sources.PatternsWaiting()
+    local waiting = patternsWaiting
+    patternsWaiting = false
+    return waiting
 end
 
 -- Whether pattern item `item` was seen at the auction house as recently as

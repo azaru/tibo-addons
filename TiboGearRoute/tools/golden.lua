@@ -419,4 +419,50 @@ Patterns("last scan only (seen that day)", { auctionLastScan = true })
 Auctionator, Fake.addons.Auctionator = nil, nil
 Patterns("Auctionator absent")
 
+-- Sources tells when a pattern was still being read; a run that saw one asks
+-- an open window for a later run, three at most a session.
+P("== later runs while patterns are read")
+Fake.SkillUp(true)
+ns.Sources.Forget()
+ns.Sources.PatternsWaiting()
+Fake.skillUpLoading = true
+Patterns("RecipeSources loading again")
+P("waiting after a loading answer", ns.Sources.PatternsWaiting(), "then", ns.Sources.PatternsWaiting())
+Fake.skillUpLoading = false
+Patterns("RecipeSources loaded again")
+P("waiting after a loaded answer", ns.Sources.PatternsWaiting())
+ns.UI.IsShown = function() return true end
+local runs, refresh, waiting = 0, ns.Core.Refresh, ns.Sources.PatternsWaiting
+ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+ns.Sources.PatternsWaiting = function() return true end
+ns.Core.Refresh()
+Pump()
+P("patterns always waiting: later runs", runs - 1)
+ns.Sources.PatternsWaiting = waiting
+Errors()
+
+-- Runs made before the later one is due (the player clicking settings) leave
+-- all three: each is let finish, the timer still waiting.
+ns = Load(nil)
+ns.Core.Refresh()
+Pump()
+ns.UI.IsShown = function() return true end
+ns.Sources.PatternsWaiting = function() return true end
+runs, refresh = 0, ns.Core.Refresh
+ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+local function JobDone()
+    for _, f in ipairs(frames) do
+        if f.scripts.OnUpdate then return false end
+    end
+    return true
+end
+for _ = 1, 3 do
+    refresh()
+    Pump(JobDone)
+end
+P("three runs before the later one: later runs so far", runs)
+Pump()
+P("three runs before the later one: later runs", runs)
+Errors()
+
 io.write(table.concat(out, "\n"), "\n")
