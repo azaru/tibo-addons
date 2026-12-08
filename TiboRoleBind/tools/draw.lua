@@ -9,7 +9,8 @@
 -- is worked out at each frame's effective scale, in UIParent's units.
 -- Draw.Render writes one SVG of a window (and its docked side panel) and
 -- lists what looks wrong in it: text that does not fit its box (or the lines
--- SetMaxLines allows, then cut with "...") or runs past its frame, sibling controls and texts on top of each other, a frame out of
+-- SetMaxLines allows, then cut with "...") or runs past its frame, sibling
+-- controls and texts on top of each other in the same strata, a frame out of
 -- its window, a window off the screen or not at scale 1. Text widths are
 -- estimates (tools/preview.lua's TextWidth) and the font is not the game's;
 -- a texture set by file path is a stand-in with the path in its <title>:
@@ -1237,7 +1238,8 @@ function Draw.Render(name, spec)
     end
     -- On top of each other, by what each shows: a text or a control with a
     -- text or a control (not one in the other); surfaces, and a surface and
-    -- a control, that share a parent.
+    -- a control, that share a parent. Only in the same strata: the game
+    -- draws a higher one over a lower one (a pop-up over its window).
     -- (a control stands for the texts in it: one sticking out of it is past
     -- its edge)
     local function Control(w)
@@ -1260,7 +1262,7 @@ function Draw.Render(name, spec)
             or w._frame and w.bg and "surface"
         local shape = kind == "text" and Intersect(texts[w].extent, item.clip) or kind and item.shown
         if shape and w ~= item.root then
-            shapes[#shapes + 1] = { w = w, r = shape, kind = kind }
+            shapes[#shapes + 1] = { w = w, r = shape, kind = kind, strata = item.strata }
         end
     end
     for i = 1, #shapes do
@@ -1269,7 +1271,7 @@ function Draw.Render(name, spec)
             local b = shapes[j]
             local pair = a.kind ~= "surface" and b.kind ~= "surface"
                 or a.w._parent == b.w._parent and (a.kind ~= "text" and b.kind ~= "text")
-            if pair and Overlap(a.r, b.r) and not Inside(a.w, b.w) and not Inside(b.w, a.w) then
+            if pair and a.strata == b.strata and Overlap(a.r, b.r) and not Inside(a.w, b.w) and not Inside(b.w, a.w) then
                 Problem(("overlap: %s and %s"):format(Describe(a.w), Describe(b.w)), Intersect(a.r, b.r))
             end
         end

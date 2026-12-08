@@ -94,10 +94,8 @@ end
 ns.db.view = "level"
 ns.UI.Update()
 
--- The bar: a chip's pop-up open, over the window once (the engine's overlap
--- check ignores strata, so it lists the pop-up over the bar), then each
--- of the longer ones alone; More's line with its slots' pop-up; the bar
--- folded away.
+-- The bar: a chip's pop-up open, over the window once, then each of the
+-- longer ones alone; More's line with its slots' pop-up; the bar folded away.
 local function Click(f)
     f._scripts.OnClick(f, "LeftButton")
     Pump()
@@ -105,7 +103,7 @@ end
 for _, chip in ipairs(frame.bar.sources) do
     if chip.kind == "quest" then
         Click(chip.chevron)
-        Shot("bar-popup", "Window (/tgr)", "Pop-up open over the window (its overlaps are its strata)", { frame })
+        Shot("bar-popup", "Window (/tgr)", "Pop-up open over the window", { frame })
         Click(chip.chevron)
     end
 end
