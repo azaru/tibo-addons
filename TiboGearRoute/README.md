@@ -41,5 +41,9 @@ and enable them in the game's addon list.
 | `/tgr debug` | prints a summary; the full dump is saved with the settings |
 | `/tgr shot` | opens the window with its settings and takes a screenshot |
 
+The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how
+big every Tibo window is drawn; a window shrinks further when the screen has no
+room for it.
+
 Nothing is copied from the other addons: their data is read while the game
 runs.

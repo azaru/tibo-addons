@@ -2,9 +2,9 @@
 
 TiboCraftProfit shows which of your profession crafts actually make gold: what the materials cost, what the item sells for and the profit left, from Auctionator's auction house prices.
 
-*   **Requires Auctionator.** Built for WoW Forever.
+*   **Requires Auctionator and TiboKit** (the look every Tibo addon shares). Built for WoW Forever.
 *   **English clients only for now:** in another language TiboCraftProfit can't read your professions, and lists recipes only with Filter: All recipes.
-*   **Optional:** AHledger, Journalator, SkillUp Forever and Forever Leveling BiS each add features when installed, and each can be switched off in the options.
+*   **Optional:** AHledger, Journalator, SkillUp Forever and Forever Leveling BiS each add features when installed, and each can be switched off in the settings.
 
 ## How to use
 
@@ -26,13 +26,13 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **Sell:** the auction house (after the cut), a vendor, whichever pays more, or **Safe** (AHledger): the auction house only for items that sell fast, at no more than their usual price, and the vendor otherwise.
 *   **Batch:** a number of crafts, the gold you want to spend, the profit you want to make, or **Best batch**: where to stop buying, before the materials get dearer, the margin gets thin, your gold runs out or (AHledger) you make more than sells in a few days.
 *   **Profitable only**, **Skill-ups only** and **Confident only** (a Confidence of 7 or more). The first two together show what levels a profession at a profit.
-*   **Filters**, in the title bar, hides the filters or shows them again; its number says how many you've changed, and **Reset** sets those back.
+*   **Reset** sets back the filters you've changed. The settings' Layout page hides the ones you don't use.
 *   **Shopping list** fills an Auctionator shopping list with the batch's materials, less what you already hold.
 *   **Scan materials** searches the auction house for each material of the listed recipes.
 
 ## What it counts
 
-*   **Material cost:** auction prices, vendor prices for vendor materials like thread, dye and vials, or what it costs to make a material yourself (like bolts of cloth) when that's cheaper. The **Craft** setting picks between cheapest, best gold per hour and fastest.
+*   **Material cost:** auction prices, vendor prices for vendor materials like thread, dye and vials, or what it costs to make a material yourself (like bolts of cloth) when that's cheaper. The **Craft materials** filter (shown from the settings' Layout page) picks between cheapest, best gold per hour and fastest.
 *   **Market depth:** a batch's materials are priced from every auction TiboCraftProfit has seen of them, cheapest first, so one cheap listing doesn't set the price of the whole batch.
 *   **Time** and **gold per hour**, from the cast times of the recipe and of the materials you make yourself.
 *   **Confidence:** 0 to 10, how far to trust the profit: the chance it sells against what you lose if it doesn't.
@@ -42,7 +42,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **All your characters:** what your other characters on the realm can craft, and the materials each one holds in bags and bank, so the details say what you already have and shopping lists leave it out.
 *   **Skill color** at your skill. Grey recipes are listed too: they can still be profitable.
 *   **Where to learn it:** the trainer (with the skill needed and the cost), the pattern (with its vendor or auction price), the drop or the quest. SkillUp Forever fills in what TiboCraftProfit hasn't recorded.
-*   **Settings**, in a panel beside the window (its Settings button, `/tcp config`, right-click the minimap button, or Options > AddOns > TiboCraftProfit): which columns, details and filters the window shows, the Stock colors, what counts as an inflated price, your Master Chef and Bartering ranks (Legacy perks), tooltips, the window's size and the minimap button. The window remembers its filters, sort and batch for each character.
+*   **Settings**, in a panel beside the window (its Settings button, `/tcp config`, right-click the minimap button, or Options > AddOns > TiboCraftProfit): which columns, details and filters the window shows, the Stock colors, what counts as an inflated price, your Master Chef and Bartering ranks (Legacy perks), tooltips, how big every Tibo window is drawn (also `/tibo scale 70-150`) and the minimap button. The window opens where you left it, and remembers its filters, sort and batch for each character.
 
 ## Other tabs
 
@@ -61,7 +61,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 `/tibocraftprofit` works too, wherever `/tcp` is written below.
 
 *   `/tcp`: open the window
-*   `/tcp config`: TiboCraftProfit's options
+*   `/tcp config`: TiboCraftProfit's settings, beside the window
 *   `/tcp top [count] [profession]`: most profitable crafts, in chat
 *   `/tcp <recipe>`: breakdown of one recipe, in chat
 *   `/tcp path` (SkillUp Forever): level Enchanting and your other profession together, step by step, disenchanting your crafts once Enchanting can

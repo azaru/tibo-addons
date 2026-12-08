@@ -36,7 +36,7 @@ end
 
 local function Tooltip(tooltip)
   tooltip:AddLine("TiboCraftProfit")
-  tooltip:AddLine("Click to open. Right-click for options. Drag to move.", 1, 1, 1)
+  tooltip:AddLine("Click to open. Right-click for settings. Drag to move.", 1, 1, 1)
   tooltip:AddLine("/tcp minimap to hide this button.", 0.6, 0.6, 0.6)
 end
 

@@ -3,6 +3,8 @@ package-as: TiboCraftProfit
 
 required-dependencies:
   - auctionator
+  # TODO: TiboKit's CurseForge slug once it has a project; "tibokit" is a guess.
+  - tibokit
 
 # Development files; the addon itself is TiboCraftProfit.toc, *.lua and Data/.
 ignore:

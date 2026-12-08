@@ -7,13 +7,81 @@ local addonName, ns = ...
 ns.Changelog = {
   { "0.3.5", {
     "Profit is now called TiboCraftProfit. Its commands are /tcp and /tibocraftprofit; /prof and /profit no " ..
-      "longer work. The Auctionator shopping lists it makes are now named \"TiboCraftProfit: <recipe>\".",
-    "Upgrades: random suffixes are now kept by their ID instead of their name. A character's upgrades are " ..
-      "scored again when it next logs in.",
-    "Rested XP moved to TiboKit: /tibo rested shows every character's rested XP as /prof rested did, " ..
-      "with what Profit had recorded and your Well Rested rank. /tcp rested still opens it.",
+      "longer work. The Auctionator shopping lists it makes are now named \"TiboCraftProfit: <recipe>\". " ..
+      "Profit's saved data (favorites, settings, recordings) is only read once copied to the new name, which " ..
+      "tools/migrate-saved-variables.sh in the source repository does with the game closed; otherwise " ..
+      "TiboCraftProfit starts afresh: open each profession window once again.",
+    "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it along with " ..
+      "Auctionator. Every TiboCraftProfit window has its look (not tested in game).",
+    "Upgrades tab, with Forever Leveling BiS: every way to upgrade each of your characters' gear, bought on the " ..
+      "auction house today or crafted by one of your characters, with its gain, its gain as a share of what it " ..
+      "replaces, and its gain per gold. Each character is scored when it logs in. Filters for the character, " ..
+      "the slot, the most gold, recipes you can learn now, the best per slot, the cheaper way and lighter armor. " ..
+      "An item with random suffixes gets a row for each suffix, with its own gain and price.",
+    "Disenchant tab: every craft priced as if you disenchanted it and sold the materials (Sell: AH, or Safe " ..
+      "with AHledger), in place of the Crafts tab's Disenchant column. Its Enchanting column says whether the " ..
+      "item binds on pickup or on equip, in green when one of your characters can disenchant it. One result " ..
+      "only keeps the crafts that always give the same material. Disenchant from AH lists what each item " ..
+      "gives, in green what your SkillUp Forever Enchanting route still needs. Not tested in game.",
+    "Flow tab: what each sale really made, first in, first out. TiboCraftProfit logs your crafts and " ..
+      "disenchants, and Journalator your purchases and sales, so materials bought, crafted, mailed to an " ..
+      "enchanter, disenchanted and sold as dust show the profit of the whole chain. Not tested in game.",
+    "With AHledger: a Stock column (days for what's listed, plus your batch, to sell), the usual price in " ..
+      "recipe details, a red ^ on a price well above it, and Sell: Safe, which counts the auction house only " ..
+      "for items that sell fast, at no more than their usual price, and the vendor otherwise, so sorting by " ..
+      "Profit ranks low-risk crafts.",
+    "Batches: the list's money is for a batch, set as a number of crafts, gold to spend, gold to earn or Best " ..
+      "batch; right-click a money column's title for one craft instead. New Gold/h, Time, % (profit over " ..
+      "cost) and Crafts columns. A red ! means fewer materials were listed than the batch needs.",
+    "Best batch: where to stop buying, at the first of a material's price jump, a thinning margin, your gold, " ..
+      "the materials listed and, with AHledger, what sells in a few days. Recipe details show the batch sizes " ..
+      "and which limit stopped it.",
+    "Market depth: TiboCraftProfit keeps every auction it sees of each material and prices a batch cheapest " ..
+      "first, so one cheap listing doesn't set the price of a whole batch. Scan materials, with the auction " ..
+      "house open, searches each material of the listed recipes.",
+    "Craft materials: Cheapest makes a material yourself when that's cheaper, Best gold/h only when that pays " ..
+      "more per hour, Fastest buys everything.",
+    "Shopping list, in a recipe's details: fills Auctionator's list with the batch's auction materials, less " ..
+      "what you and your other characters hold, with what you can make broken down when that's cheaper. " ..
+      "Vendor materials go to chat, and the crafted item is searched too, to refresh its price.",
+    "Recipe details open with the batch's profit, then whether it will sell: a Confidence score from 0 to 10 " ..
+      "(also a Conf column), a suggested price, how long to post for, what you get back if it doesn't sell, " ..
+      "and a warning when a price is from a previous day. With Journalator, your last sale and return and what " ..
+      "you paid for each material. Also the materials made along the way, and how many crafts pay back a " ..
+      "trainer's fee.",
+    "Filters: Known by my characters (your other characters' recipes, each added when it logs in), Known + " ..
+      "available (what you can learn now from a trainer or a pattern on sale) in place of Known + trainable, " ..
+      "and Profitable only, Skill-ups only and Confident only. The Skill column names where a pattern comes " ..
+      "from, with a book when a trainer can teach it now and a coin when its pattern is on the auction house. " ..
+      "The window keeps its filters, sort and batch for each character.",
+    "With SkillUp Forever: the trainer levels, fees and pattern sources TiboCraftProfit hasn't recorded, and " ..
+      "/tcp path, which levels Enchanting and another profession together, disenchanting your crafts once " ..
+      "Enchanting can. Not tested in game.",
+    "The Professions window shows how many crafts Create All makes and how long they take.",
+    "Until Auctionator has scanned and your professions are read, the window says which step is missing. " ..
+      "Point at a column's title or a dropdown for what it means. Not tested in game.",
+    "Settings: a panel beside the window, on its right, or on its left when the screen has no room there. Open " ..
+      "it with Settings at the top of the window, /tcp config or a right-click on the minimap button. Its pages " ..
+      "are Prices (Best batch's limits, your Master Chef and Bartering ranks, what shopping lists leave out), " ..
+      "Selling (AHledger's Stock colors and prices), Layout (which columns, details and filters show) and " ..
+      "General (tooltips, the minimap button, the window's size, a switch for each optional addon); point at " ..
+      "a setting for what it does. Left open, it opens again with the window. Not tested in game.",
+    "The window's filters sit on labelled lines above the list: Recipes and Batch, or Upgrades and Only on the " ..
+      "Upgrades tab. Scan materials is on the Batch line. Reset, after the filters, sets back the ones that " ..
+      "narrow the list. You pick a filter's choice in the window; the Layout page of Settings shows or hides " ..
+      "it (Craft materials starts hidden). Not tested in game.",
+    "Every Tibo window fits the screen and opens where you left it. /tibo scale 70-150, or Window size on the " ..
+      "General page of Settings, sets how big they are all drawn; a window shrinks further when the screen has " ..
+      "no room for it. Not tested in game.",
+    "Rested XP: /tcp rested opens TiboKit's /tibo rested, every character's rested XP and when it's full, " ..
+      "counting your Well Rested rank.",
     "The minimap button is now drawn by TiboKit, like the other Tibo addons' buttons, and keeps its place. " ..
       "TiboCraftProfit no longer uses LibDBIcon, so minimap button collectors no longer gather it.",
+    "Updated for client build 70959 and its November hotfixes: tailoring bags take one more bolt, campsite " ..
+      "recipes turn grey sooner, and crafted bind on pickup armor sells to vendors for about half. Vendor " ..
+      "prices and the materials of recipes you know come from the game when they differ from the data. Any " ..
+      "enchanter can disenchant anything in WoW Forever, so Disenchant from AH no longer leaves out gear above " ..
+      "your skill, and three brackets of gear give Forever's own disenchant results.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..

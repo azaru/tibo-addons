@@ -36,6 +36,8 @@ These images are layout previews rendered outside the game: coloured squares sta
 1. Download the release zip and extract it into the Forever AddOns folder, so that you end up with `…/AddOns/TiboRoleBind/TiboRoleBind.toc`:
    - Windows: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`
    - macOS: `/Applications/World of Warcraft/_forever_/Interface/AddOns/`
+
+   TiboRoleBind needs TiboKit, the look and widgets every Tibo addon shares: put it there too (`…/AddOns/TiboKit/TiboKit.toc`).
 2. Restart the game and enable TiboRoleBind in the addon list.
 3. Type `/trb`, or click the minimap button.
 
@@ -81,6 +83,8 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 | `/trb check` | Opens a report of what the game answers to the calls TiboRoleBind relies on, to copy into a bug report |
 | `/trb debug` | Prints the internal state, for bug reports |
 | `/trb record` | Turns on or off (and erases) a recording of what Hekili asked for and what you cast, kept in this character's saved variables to review fights outside the game. Off by default |
+
+The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how big every Tibo window is drawn; a window shrinks further when the screen has no room for it.
 
 ## Known limits
 

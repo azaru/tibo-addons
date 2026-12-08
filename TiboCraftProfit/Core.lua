@@ -3201,7 +3201,7 @@ SlashCmdList.TIBOCRAFTPROFIT = function(msg)
     if ns.ToggleWindow then ns.ToggleWindow() end
   elseif cmd == "help" then
     print("/tcp - open the TiboCraftProfit window")
-    print("/tcp config - TiboCraftProfit's options")
+    print("/tcp config - TiboCraftProfit's settings")
     print("/tcp top [count] [profession] - most profitable known or learnable crafts")
     print("/tcp <recipe name> - cost and profit breakdown for one recipe")
     print("/tcp path - level Enchanting and your other profession together, from SkillUp Forever's routes")

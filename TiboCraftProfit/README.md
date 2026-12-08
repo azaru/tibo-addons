@@ -26,8 +26,8 @@ Run an Auctionator scan, then `/tcp` (or click the minimap button). Settings are
 the window: its **Settings** button, `/tcp config`, a right-click on the minimap button, or Options > AddOns >
 TiboCraftProfit. Besides what's
 named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
-days), your Master Chef and Bartering ranks and the window's size, and forget the saved auctions. The slash commands are in
-[COMMANDS.md](COMMANDS.md).
+days), your Master Chef and Bartering ranks and how big every Tibo window is drawn (also `/tibo scale 70-150`), and
+forget the saved auctions. The window opens where you left it. The slash commands are in [COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and TiboCraftProfit has read your professions (open each one's window once), the window says
 which step is missing. Point at a column's title or a dropdown for what it means.
@@ -41,7 +41,7 @@ which step is missing. Point at a column's title or a dropdown for what it means
   - **AH:** the lowest auction, after the cut.
   - **Vendor**, or **Highest** (whichever pays more).
   - **Safe** (AHledger): the auction house only for items that sell fast, at no more than their usual price;
-    else the vendor. Sorting by Profit then ranks low-risk crafts. The options can count instead the lower of
+    else the vendor. Sorting by Profit then ranks low-risk crafts. The settings can count instead the lower of
     the 7 and 30 day medians, or the lowest price in 30 days.
 - **Batch:**
   - **Crafts:** a set number.
@@ -63,9 +63,9 @@ which step is missing. Point at a column's title or a dropdown for what it means
   - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
     that character's skill).
   - **Confident only** keeps a Conf of 7 or more.
-- **Filters**, in the title bar, hides the filters (they still apply) or shows them again. Its number says how
-  many aren't as they start, and **Reset** sets those back; Sell, Batch, Craft materials and the search stay.
-- **Craft materials:**
+- **Reset**, after the filters, shows when some aren't as they start and sets them back; Sell, Batch, Craft materials
+  and the search stay. The settings' Layout page hides the filters you don't use (a hidden one still applies).
+- **Craft materials** (starts hidden: show it from the settings' Layout page):
   - **Cheapest:** make what you can when that's cheaper.
   - **Best gold/h:** make it only when that gives more gold per hour.
   - **Fastest:** buy everything.
@@ -101,7 +101,7 @@ recipe for its details; if you know it, it also opens in your profession window.
 - **Learn:** the trainer, vendor, drop or quest, with what training costs and how many crafts pay it back.
 
 **Shopping list** fills Auctionator's "TiboCraftProfit: \<recipe\>" list with the batch's auction materials, less what you
-hold. The options say what counts: bags, the bank (as of each character's last visit) and your other characters.
+hold. The settings say what counts: bags, the bank (as of each character's last visit) and your other characters.
 Costs and profit never count it.
 
 - A material you can make (like bolts of cloth) is replaced by what it's made from, when making that many is
