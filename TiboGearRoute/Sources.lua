@@ -3,12 +3,13 @@ local addonName, ns = ...
 -- Where items come from, read at run time from other addons' public data,
 -- each through an adapter:
 --   * the item catalog, quest rewards and vendors: ns.Catalog,
---     ns.QuestSource, ns.VendorSource (Data/QuestieDB.lua);
+--     ns.QuestSource, ns.VendorSource (TiboHub.Items, .Quests,
+--     .Vendors; Data.lua);
 --   * boss loot and dungeon quest rewards: ns.DungeonSource
---     (Data/DungeonJournal.lua);
+--     (TiboHub.Dungeons; Data.lua);
 --   * crafted gear, and where its recipes' patterns come from:
---     TiboKit.Data.Crafting;
---   * what the auction house scans saw: TiboKit.Data.Prices.
+--     TiboHub.Crafting;
+--   * what the auction house scans saw: TiboHub.Prices.
 -- Each is used if it is there (Sources.Addons says which are).
 -- Nothing is copied into this addon. Which kinds count, and from what level,
 -- is the player's choice (Core.lua: ns.db).
@@ -17,7 +18,7 @@ local Sources = {}
 ns.Sources = Sources
 
 local L = ns.L
-local Data = TiboKit.Data
+local Data = TiboHub
 local Crafting, Prices = Data.Crafting, Data.Prices
 local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSource, ns.VendorSource, ns.DungeonSource
 
@@ -26,9 +27,9 @@ local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSo
 -- None is a hard dependency: the addon loads without them and says what is
 -- missing (the window, and the settings' Addons section). The scores are the
 -- one it can't do without; of the other three it uses those there are.
--- Each is a TiboKit.Data surface (with what this addon needs of it) or one
--- of this addon's own adapters (its `provider`); their names, states and
--- versions are TiboKit.Data.Registry's. `gives` and `without` are only
+-- Each is a TiboHub surface (with what this addon needs of it) or a
+-- surface's registered `provider`; their names, states and
+-- versions are TiboHub.Registry's. `gives` and `without` are only
 -- shown, in the player's language.
 local ADDONS = {
     { key = "bis", surface = Data.Scores, need = { minVersion = 4 }, required = true,
@@ -313,7 +314,7 @@ end
 -- An item with a random suffix ("... of the Bear") is another item for its
 -- stats, and the price addon keeps each suffix's price apart, but by item ID
 -- it answers with the cheapest of any suffix. So the suffixes seen are read
--- apart (TiboKit.Data.Prices.Variants). Without them (a price addon that
+-- apart (TiboHub.Prices.Variants). Without them (a price addon that
 -- doesn't keep them that way) there are no variants, and such an item counts
 -- as its plain self.
 --   variants[item ID] = { { suffix (bonus ID), price, age } }, seen in the last three weeks

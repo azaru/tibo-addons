@@ -10,7 +10,7 @@
 - In Spanish when the game is in Spanish (esES or esMX): the window, its settings, the minimap button's tooltip and the addon's description in the addon list (that one not tested in game). `/tgr debug` stays in English, for bug reports.
 - Renamed from Forever Gear Route to TiboGearRoute: the addon folder and `.toc` are `TiboGearRoute` and the saved variables are `TiboGearRouteDB`, and the commands are `/tgr` and `/tibogearroute` (`/gearroute` and `/groute` are gone). `tools/migrate-saved-variables.sh`, in the repository, copies the old settings over.
 - The window is drawn with TiboKit, now a required addon, and the minimap button is TiboKit's.
-- Prices, item scores and crafted gear are read through TiboKit.
+- Prices, item scores, crafted gear, QuestieDB and Dungeon Journal are read through TiboHub, also a new required addon: its `TiboHub` folder goes into the AddOns folder too.
 - A switch for open world quests, in the Quests chip's options.
 - The item list is only taken as complete once its scan has ended.
 - `/tgr refresh` or `/tgr reset` while the route is still being worked out no longer ends in an error that showed the route as failed until the next run.

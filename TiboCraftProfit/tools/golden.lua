@@ -4,21 +4,19 @@
 --   luajit tools/golden.lua | diff -u tools/golden.expected -
 --   luajit tools/golden.lua esES > /dev/null   the same in a client's language (Locale.lua): no comparison, but a
 --                                               text whose format fails stops it with an error
--- Only the data and logic files are loaded (no windows): TiboKit's data adapters (TiboKit/Data, which read the
--- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Adapters/*.lua, Core, Path, Record, Known
+-- Only the data and logic files are loaded (no windows): TiboHub's surfaces and providers (which read the
+-- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Core, Path, Record, Known
 -- and Flow.
 local S = dofile("tools/stubs.lua")
 local LOCALE = arg[1] or "enUS"
 GetLocale = function() return LOCALE end
-TiboKit = {}
-for line in io.lines("../TiboKit/TiboKit.toc") do
-  if line:match("^Data/.*%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", {}) end
+for line in io.lines("../TiboHub/TiboHub.toc") do
+  if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
 end
 local ns = {}
 S.ns = ns
 S.Load("", "TiboCraftProfit.toc", "TiboCraftProfit", ns, { ["Locale.lua"] = true, ["Data/Items.lua"] = true,
-  ["Data/Recipes.lua"] = true, ["Data/Disenchant.lua"] = true, ["Adapters/Market.lua"] = true,
-  ["Adapters/Pace.lua"] = true, ["Adapters/Ledger.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true,
+  ["Data/Recipes.lua"] = true, ["Data/Disenchant.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true,
   ["Record.lua"] = true, ["Known.lua"] = true, ["Flow.lua"] = true })
 S.Setup(ns)
 S.Login("TiboCraftProfit")

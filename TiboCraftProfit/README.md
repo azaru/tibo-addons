@@ -3,10 +3,14 @@
 A WoW Forever addon that ranks profession crafts by profit, using Auctionator's prices for the
 materials and the crafted items.
 
-**Requires** Auctionator and TiboKit (the Tibo addons' shared look, `TiboKit/` in this repository). **Optional:** each one adds features and can be switched off in `/tcp config`.
+**Requires** TiboKit (the Tibo addons' shared look, `TiboKit/` in this repository) and TiboHub (which reads the other
+addons for it, `TiboHub/`). **Uses** Auctionator, AHledger and Journalator when installed. **Optional:** each one adds
+features, and all but Auctionator can be switched off in `/tcp config`. Without Auctionator, which gives every price,
+the window lists your recipes unpriced and says a price addon is needed.
 
 | Addon | Adds |
 |---|---|
+| Auctionator | Every auction price, shopping lists, searches from the window, market depth from its scans |
 | [AHledger](https://ahledger.com) | Selling pace (Stock), usual prices, Sell: Safe, how long to post |
 | Journalator | Your last sale and return of each craft, what you paid for each material, the Flow tab's purchases and sales |
 | SkillUp Forever | Trainer levels and fees, pattern sources, `/tcp path` |

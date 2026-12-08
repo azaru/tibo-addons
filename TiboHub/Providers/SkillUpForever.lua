@@ -1,8 +1,8 @@
--- TiboKit data: SkillUp Forever as the provider of Crafting
--- (Data/Crafting.lua), from its public API, SkillUpForever.API, whose
+-- TiboHub: SkillUp Forever as the provider of Crafting
+-- (Crafting.lua), from its public API, SkillUpForever.API, whose
 -- functions have the same names as Crafting's.
 -- License: GPL-3.0-or-later.
-local Data = TiboKit.Data
+local Hub = TiboHub
 
 local S = { key = "SkillUpForever", name = "SkillUp Forever" }
 
@@ -22,4 +22,4 @@ for _, name in ipairs({ "Professions", "Recipes", "Recipe", "RecipeRequirement",
     S[name] = function(...) return S.Api()[name](...) end
 end
 
-Data.Registry.Add("crafting", S)
+Hub.Registry.Add("crafting", S)

@@ -7,20 +7,17 @@
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1719723
 ## X-Website: https://github.com/ExcEssIv3/profit
-## Dependencies: Auctionator, TiboKit
+## Dependencies: TiboKit, TiboHub
 ## SavedVariables: TiboCraftProfitDB
 ## SavedVariablesPerCharacter: TiboCraftProfitCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 ## AddonCompartmentFunc: TiboCraftProfit_OnAddonCompartmentClick
-## OptionalDeps: AHledger
+## OptionalDeps: Auctionator, AHledger
 
 Locale.lua
 Data\Items.lua
 Data\Recipes.lua
 Data\Disenchant.lua
-Adapters\Market.lua
-Adapters\Pace.lua
-Adapters\Ledger.lua
 Core.lua
 Path.lua
 Record.lua

@@ -636,10 +636,13 @@ function SkillText(e)
     .. (pattern and AH_ICONS[pattern] or "")
 end
 
--- What a new player still has to do, each nil once done: a first price scan (no material has a price), and
--- opening the profession windows TiboCraftProfit hasn't read. The status line says the one the list is empty or unpriced
--- for; the details say both until a recipe is selected.
+-- What a new player still has to do, each nil once done: an auction price addon, a first price scan (no material has
+-- a price), and opening the profession windows TiboCraftProfit hasn't read. The status line says the one the list is
+-- empty or unpriced for; the details say both until a recipe is selected.
 local function ScanHint()
+  if not TiboHub.Prices.Ok() then
+    return L["No auction price addon is loaded: install Auctionator, which TiboCraftProfit takes every price from."]
+  end
   return not ns.HasPrices()
     and L["Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."] or nil
 end
@@ -1591,7 +1594,7 @@ local function CreateWindow()
     f.tabs[i]:Hide()
   end
   if ns.Installed("scores") then
-    Kit.Data.Scores.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
+    TiboHub.Scores.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
       if UpgradesTab() then ns.Refresh() end
     end)
   end

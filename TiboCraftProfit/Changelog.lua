@@ -15,8 +15,8 @@ ns.Changelog = {
       "Profit's saved data (favorites, settings, recordings) is only read once copied to the new name, which " ..
       "tools/migrate-saved-variables.sh in the source repository does with the game closed; otherwise " ..
       "TiboCraftProfit starts afresh: open each profession window once again.",
-    "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it along with " ..
-      "Auctionator. Every TiboCraftProfit window has its look (not tested in game).",
+    "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
+      "TiboCraftProfit window has its look (not tested in game).",
     "Upgrades tab, with Forever Leveling BiS: every way to upgrade each of your characters' gear, bought on the " ..
       "auction house today or crafted by one of your characters, with its gain, its gain as a share of what it " ..
       "replaces, and its gain per gold. Each character is scored when it logs in. Filters for the character, " ..
@@ -91,6 +91,9 @@ ns.Changelog = {
       "prices and the materials of recipes you know come from the game when they differ from the data. Any " ..
       "enchanter can disenchant anything in WoW Forever, so Disenchant from AH no longer leaves out gear above " ..
       "your skill, and three brackets of gear give Forever's own disenchant results.",
+    "Auctionator is now optional: TiboCraftProfit needs TiboKit and TiboHub, which reads Auctionator, AHledger " ..
+      "and Journalator for it. Without an auction price addon it still lists your recipes, without prices, and " ..
+      "the window says one is needed. Not tested in game.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
@@ -169,8 +172,8 @@ ns.ChangelogSpanish = {
       "Los datos guardados de Profit (favoritas, ajustes, registros) solo se leen una vez copiados al nombre " ..
       "nuevo, lo que hace tools/migrate-saved-variables.sh del repositorio de código con el juego cerrado; si no, " ..
       "TiboCraftProfit empieza de cero: vuelve a abrir cada ventana de profesión.",
-    "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo junto con " ..
-      "Auctionator. Todas las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
+    "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
+      "las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
     "Pestaña Mejoras, con Forever Leveling BiS: cada forma de mejorar el equipo de tus personajes, comprándolo hoy " ..
       "en la casa de subastas o fabricándolo uno de tus personajes, con su ganancia, su ganancia respecto a lo que " ..
       "sustituye y su ganancia por oro. Cada personaje se puntúa al conectarse. Filtros por personaje, ranura, oro " ..
@@ -250,6 +253,9 @@ ns.ChangelogSpanish = {
       "las recetas que conoces vienen del juego cuando no coinciden con los datos. En WoW Forever cualquier " ..
       "encantador puede desencantar cualquier cosa, así que Para desencantar ya no deja fuera el equipo por encima " ..
       "de tu habilidad, y tres tramos de equipo dan los resultados de desencantamiento propios de Forever.",
+    "Auctionator pasa a ser opcional: TiboCraftProfit necesita TiboKit y TiboHub, que lee Auctionator, AHledger " ..
+      "y Journalator por él. Sin un addon de precios de subasta sigue listando tus recetas, sin precios, y la " ..
+      "ventana dice que hace falta uno. Sin probar en el juego.",
   },
   ["0.3.4"] = {
     "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..

@@ -1,12 +1,18 @@
--- TiboKit data: Auctionator as the provider of Prices (Data/Prices.lua).
+-- TiboHub: Auctionator as the provider of Prices (Prices.lua) and of
+-- AuctionHouse (AuctionHouse.lua): two provider tables, one per surface.
 -- Prices and ages come from its public API (Auctionator.API.v1). Random
 -- suffixes, item lists and listed counts come from its own tables, which
 -- aren't part of that API: read only while they have the shape expected
 -- (Auctionator.Database.db, keys "<item ID>" and "gr:<item ID>:<index>";
 -- Auctionator.Utilities.SuffixBonusIDs, bonus ID -> index, and SuffixLabels,
 -- index -> the name's ending), else answered as unknown.
+-- AuctionHouse: only its shopping lists and searches are its public API
+-- (Auctionator.API.v1); the rest reads its own tables (Config, EventBus, AH,
+-- Constants), each capability only while the paths it needs are there.
+-- Through the hub: not tested in game.
+-- Parts adapted from MIT-licensed code, (c) 2026 seth: see NOTICE.
 -- License: GPL-3.0-or-later.
-local Data = TiboKit.Data
+local Hub = TiboHub
 
 local A = { key = "Auctionator", name = "Auctionator" }
 
@@ -137,4 +143,107 @@ function A.SuffixBonuses(suffix)
     return list
 end
 
-Data.Registry.Add("prices", A)
+Hub.Registry.Add("prices", A)
+
+-- AuctionHouse -------------------------------------------------------------
+
+local H = { key = "Auctionator", name = "Auctionator" }
+
+function H.Api()
+    return type(Auctionator) == "table" and Auctionator or nil
+end
+
+-- Each capability (AuctionHouse.lua) and the paths it needs, from the global
+-- table.
+local NEEDS = {
+    duration = { "Auctionator.Config.Get", "Auctionator.Config.Options.AUCTION_DURATION" },
+    fullScan = { "Auctionator.EventBus.Register", "Auctionator.FullScan.Events.ScanComplete" },
+    quickScan = { "Auctionator.EventBus.Register", "Auctionator.IncrementalScan.Events.ScanComplete" },
+    searchItem = { "Auctionator.AH.SendSearchQueryByItemKey", "Auctionator.Constants.CommodityResultsSorts",
+        "Auctionator.AH.Events.CommoditySearchResultsReady" },
+    shoppingList = { "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
+    search = { "Auctionator.API.v1.MultiSearchExact" },
+}
+
+local function Exists(path)
+    local value = _G
+    for key in path:gmatch("[^.]+") do
+        if type(value) ~= "table" then return false end
+        value = value[key]
+    end
+    return value ~= nil
+end
+
+-- (not Has: the registry's Has(api, need) means something else)
+function H.Supports(name)
+    local absent = {}
+    for _, path in ipairs(NEEDS[name]) do
+        if not Exists(path) then table.insert(absent, path) end
+    end
+    if #absent == 0 then return true end
+    return false, "no " .. table.concat(absent, ", ")
+end
+
+-- Auctionator labels its durations 12, 24 and 48 hours, but the Forever
+-- client's auction house runs them for 2, 8 and 24 (checked in game).
+local DURATIONS = { [12] = 2, [24] = 8, [48] = 24 } -- Auctionator's setting -> hours in game
+function H.PostHours()
+    local ok, setting = pcall(function() return Auctionator.Config.Get(Auctionator.Config.Options.AUCTION_DURATION) end)
+    return ok and DURATIONS[setting] or nil
+end
+
+-- A full scan reads every auction on the legacy auction house, or with "Use
+-- alternate slower scan mode" in Auctionator's Advanced options on the
+-- modern one.
+function H.OnFullScan(func)
+    pcall(function()
+        Auctionator.EventBus:Register({ ReceiveEvent = function(_, _, rawFullScan)
+            if type(rawFullScan) == "table" then func(rawFullScan) end
+        end }, { Auctionator.FullScan.Events.ScanComplete })
+    end)
+end
+
+function H.OnQuickScan(func)
+    pcall(function()
+        Auctionator.EventBus:Register({ ReceiveEvent = function(_, _, rawScan)
+            if type(rawScan) == "table" then func(rawScan) end
+        end }, { Auctionator.IncrementalScan.Events.ScanComplete })
+    end)
+end
+
+function H.OnSearchResults(func)
+    pcall(function()
+        Auctionator.EventBus:Register({ ReceiveEvent = function() func() end },
+            { Auctionator.AH.Events.CommoditySearchResultsReady, Auctionator.AH.Events.ItemSearchResultsReady })
+    end)
+end
+
+function H.CanSearchItem()
+    return C_AuctionHouse and C_AuctionHouse.MakeItemKey and Auctionator.AH
+        and Auctionator.AH.SendSearchQueryByItemKey and Auctionator.Constants
+        and Auctionator.Constants.CommodityResultsSorts and true or false
+end
+
+function H.SearchItem(itemID)
+    Auctionator.AH.SendSearchQueryByItemKey(C_AuctionHouse.MakeItemKey(itemID),
+        Auctionator.Constants.CommodityResultsSorts, false)
+end
+
+function H.CanMakeLists()
+    return Auctionator.API and Auctionator.API.v1 and Auctionator.API.v1.CreateShoppingList ~= nil or false
+end
+
+function H.SearchTerm(caller, name, quantity)
+    return Auctionator.API.v1.ConvertToSearchString(caller, { searchString = name, isExact = true, quantity = quantity })
+end
+
+function H.MakeList(caller, name, terms)
+    Auctionator.API.v1.CreateShoppingList(caller, name, terms)
+end
+
+function H.Search(caller, names, loose)
+    local search = loose and Auctionator.API.v1.MultiSearch or Auctionator.API.v1.MultiSearchExact
+    pcall(search, caller, names)
+end
+
+Hub.Registry.Add("auctionhouse", H)

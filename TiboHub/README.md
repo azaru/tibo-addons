@@ -1,0 +1,66 @@
+# TiboHub
+
+A World of Warcraft addon (Forever client, interface 16001) for addon authors: one place to read other addons'
+data. Each kind of data is a *surface*, the same functions whichever addon has the data, so an addon that reads
+prices through TiboHub works with any price addon TiboHub knows, and a new one is added here once for all of them.
+
+It has no window, no commands and no settings. Players only install it when an addon needs it.
+
+## Surfaces
+
+| Surface | Gives | Read today from |
+|---|---|---|
+| `TiboHub.Prices` | auction house prices and when they were seen, item variants with random suffixes | Auctionator |
+| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades | Forever Leveling BiS |
+| `TiboHub.Crafting` | professions, recipes, what they need and where their patterns come from | SkillUp Forever |
+| `TiboHub.Items` | the game's items: their IDs, names and required levels | QuestieDB |
+| `TiboHub.Quests` | the quests that give an item, and what each asks for | QuestieDB |
+| `TiboHub.Vendors` | the NPCs that sell an item, and who they are | QuestieDB |
+| `TiboHub.Dungeons` | dungeon loot, dungeon quests and the list of dungeons | Dungeon Journal |
+| `TiboHub.Rotation` | the spell a rotation helper recommends now, in three displays (`"Primary"`, `"Defensives"`, `"Interrupts"`), and the talent tree it settled on | Hekili Forever |
+| `TiboHub.Skins` | skins for your buttons and icons, in a group of yours the player sets up in the skinning addon | Masque |
+| `TiboHub.AuctionHouse` | what an auction addon does beyond prices: its auction duration, its scans' auctions, searching an item through its queue, shopping lists and its own search, each asked with `Has(capability)` | Auctionator |
+| `TiboHub.Sales` | how fast an item sells and what it usually goes for (medians over 7 and 30 days), and the addon's credit line | AHledger |
+| `TiboHub.Ledger` | the player's auction house and vendor trades on this realm, as one log | Journalator |
+| `TiboHub.Glow` | highlight marks around a frame (`"pixel"` dashes, the `"glow"` of spell alerts, a `"proc"` burst), under your addon's name | LibCustomGlow-1.0, when an addon has loaded it |
+
+Each function is described in its file's comments (`Prices.lua`, ...). While none of a surface's addons is
+installed, its functions answer nil, or empty. Every surface also has:
+
+- `Status(need)`: `{ key, name, surface, state, version, apiVersion, minVersion }` of the addon it reads, `state`
+  being `"ok"`, `"old"`, `"disabled"` or `"absent"`; nil when it has no provider.
+- `Ok(need)`: whether that addon is there and serves `need` (`{ minVersion = n }`, its API's version).
+- `Version()`: that addon's version, as its `.toc` gives it.
+
+## Using it from an addon
+
+Declare it in your `.toc`, so the game loads it first:
+
+```
+## Dependencies: TiboHub
+```
+
+(or `## OptionalDeps: TiboHub`, and check that `TiboHub` exists before using it). Then read a surface:
+
+```lua
+local Prices = TiboHub.Prices
+if Prices.Ok() then
+    local copper = Prices.Price("MyAddon", 2589) -- the lowest price seen for Linen Cloth, or nil
+end
+```
+
+Calls that name a caller, like `Prices.Price`, `AuctionHouse.MakeList` or `Glow.Start`, take your addon's own name. `Rotation.Subscribe` keeps one
+subscriber at a time: a second one takes the place of the first. Errors of the addon behind a surface are
+not caught: wrap a call in `pcall` if you want them caught.
+
+## Adding a provider
+
+A provider is one file, `Providers/<Addon>.lua`, the only one that names that addon's globals. It is a table with
+`key` (the addon's folder name), `name` (its name for players), `Api()` (its API, or nil while it is not loaded)
+and, optionally, `Has`, `Old` and `ApiVersion` (see `Registry.lua`), plus the surface's functions over that API.
+It ends with `TiboHub.Registry.Add("<surface>", provider)` and is listed in `TiboHub.toc` after the surfaces. A
+surface reads from the first of its providers, in `.toc` order, whose addon is loaded.
+
+## License
+
+GPL-3.0-or-later (`LICENSE`). Parts are adapted from MIT-licensed code; its notice is in `NOTICE`.

@@ -13,7 +13,7 @@ local _, ns = ...
 local Core = {}
 ns.Core = Core
 
-local Scores = TiboKit.Data.Scores
+local Scores = TiboHub.Scores
 local L = ns.L
 
 -- Which sources count and how eagerly to swap: the window's bar of filters
@@ -184,7 +184,7 @@ local MISSING_DAYS = 14
 local CANARY = 60 -- cached answers checked against fresh ones
 
 -- The version of the addon behind `source` (an adapter: ns.Catalog,
--- ns.DungeonSource, TiboKit.Data.Crafting...), as its TOC gives it.
+-- ns.DungeonSource, TiboHub.Crafting...), as its TOC gives it.
 local function Version(source)
     return source.Version() or "?"
 end
@@ -224,7 +224,7 @@ local function Scan()
     -- (an addon installed but not loaded still has a version: whether it is there counts too)
     local has = ns.Sources.Has
     local key = table.concat({ GameBuild(), Version(ns.Catalog), Version(ns.DungeonSource),
-        Version(TiboKit.Data.Crafting), tostring(has("questie")), tostring(has("journal")), tostring(has("skillup")) }, "|")
+        Version(TiboHub.Crafting), tostring(has("questie")), tostring(has("journal")), tostring(has("skillup")) }, "|")
     local list, seen = {}, {}
     local function Add(id, known)
         if seen[id] then return end
@@ -304,7 +304,7 @@ end
 -- The route is for the line the player picked (ns.db.chars[name].specs; the
 -- main spec when none is), or with ns.db.multiSpec for several lines: a
 -- route for each by its own scores, shown as one list.
--- The scores and spec lines are TiboKit.Data.Scores'.
+-- The scores and spec lines are TiboHub.Scores'.
 -- Nothing here depends on the character's level: a level-up keeps the scores
 -- unless it moves the spec to other stat weights (the weights are in `sig`),
 -- or changes what the BiS addon lets you wear (the saved scores' check, Canary).

@@ -1,19 +1,19 @@
--- Development tool, not part of the addon: checks TiboKit's data adapters
--- (TiboKit/Data) against tools/fakes.lua, the parts the golden run doesn't
--- reach: two subscribers at once, the functions only a second addon calls
--- (listed counts, suffix labels, scoring both armor types), and every
--- surface with its addon missing. Exits non-zero on the first failure.
+-- Development tool, not part of the addon: checks TiboHub's Registry and its
+-- Prices, Scores and Crafting surfaces and providers against
+-- tools/fakes.lua, the parts the golden run doesn't reach: two subscribers
+-- at once, the functions only a second addon calls (listed counts, suffix
+-- labels, scoring both armor types), and each of the three surfaces with
+-- its addon missing. Exits non-zero on the first failure.
 -- Usage (from TiboGearRoute/, needs LuaJIT or Lua 5.1):
 --   luajit tools/adapters.lua
 -- License: GPL-3.0-or-later.
 
 local Fake = dofile("tools/fakes.lua")
 Fake.All()
-TiboKit = {}
-for line in io.lines("../TiboKit/TiboKit.toc") do
-    if line:match("^Data/.*%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", {}) end
+for line in io.lines("../TiboHub/TiboHub.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
 end
-local D = TiboKit.Data
+local D = TiboHub
 
 local checks = 0
 local function Is(got, want, what)

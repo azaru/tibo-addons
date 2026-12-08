@@ -5,7 +5,7 @@
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\Icons\INV_Misc_Key_03
 ## AddonCompartmentFunc: TiboRoleBind_OnAddonCompartmentClick
-## Dependencies: TiboKit
+## Dependencies: TiboKit, TiboHub
 ## OptionalDeps: Masque
 ## SavedVariables: TiboRoleBindDB
 ## SavedVariablesPerCharacter: TiboRoleBindCharDB
@@ -32,7 +32,6 @@ Devices/Keyboard/FR_AZERTY.lua
 Devices/Keyboard/DE_QWERTZ.lua
 Devices/Mouse/G502X.lua
 Devices/Mouse/Generic5.lua
-Adapters/Hekili.lua
 Integrations.lua
 Recommendations.lua
 Template.lua

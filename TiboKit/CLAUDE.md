@@ -1,9 +1,10 @@
 # TiboKit
 
-The shared look, widgets and data adapters of the Tibo addons; a required dependency of all of them. The
-repository's rules and map are in [../CLAUDE.md](../CLAUDE.md); the adapters are explained in
-[../docs/architecture.md](../docs/architecture.md), the look in [../docs/style-ui.md](../docs/style-ui.md): a
-change to the palette or a widget is a change to that page too.
+The shared look of the Tibo addons (theme, widgets, windows, `/tibo`, rested XP, `/tibo check`); a required
+dependency of all of them. What they read from other addons goes through TiboHub
+([../TiboHub/CLAUDE.md](../TiboHub/CLAUDE.md)), not the kit. The repository's rules and map are in
+[../CLAUDE.md](../CLAUDE.md), the look in [../docs/style-ui.md](../docs/style-ui.md): a change to the palette or a
+widget is a change to that page too.
 
 - `TiboKit.toc` is the load order; each file's header says what it holds. `Theme.lua` loads first and creates
   `TiboKit`, the kit's only global; the other files start `local Kit = TiboKit`. `Locale.lua`, second, puts the
@@ -20,11 +21,8 @@ change to the palette or a widget is a change to that page too.
   no game templates, in either. A widget made in classic carries `look` and is painted by it, not by the theme:
   a change to a widget keeps its dark branch as it was and gets checked in both themes. Icons and the minimap
   button's ring are the game's textures.
-- `Data/`: a surface (`Prices.lua`, `Scores.lua`, `Crafting.lua`) answers nil, or empty, while no provider is
-  loaded, and does not catch the provider's errors. A provider (`Data/Providers/*.lua`) is the only file that names
-  its addon's globals, and must be listed in the `.toc`.
-- A change here reaches four addons. A widget's arguments and a surface's answers are read by all of them: grep
-  the other folders before changing one.
+- A change here reaches four addons. A widget's arguments are read by all of them: grep the other folders before
+  changing one.
 - Files carry `-- License: GPL-3.0-or-later.` in their header.
 - What a player would notice goes into `CHANGELOG.md`.
 
@@ -33,7 +31,6 @@ screen, `/tibo scale`, saved places, the side panel kept on the screen, a value 
 cut before the header's controls, the text window) and
 `luajit tools/check_test.lua` (`/tibo check`, and the comparison `tools/methods_check.lua` makes of its dump with the
 mock's widget methods) and `luajit tools/theme_test.lua` (the themes, `/tibo theme`, and every widget built and
-drawn in classic, and in both themes the status bar, settings labels, tabs, a folding filter card's toggles and their dot and count, minimap tip, options page and look card, and the kit's French and German). `tools/themed.lua` runs another addon's tool with every window in a theme, from that addon's
-folder: `luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua`. The other widgets and adapters have no
-test of their own here: they are checked through the other addons, as listed in
-[../docs/checking.md](../docs/checking.md).
+drawn in classic, and in both themes the status bar, settings labels, tabs, a folding filter card's toggles and their dot and count, minimap tip, options page and look card, and the kit's French and German). These load the kit alone, without TiboHub. `tools/themed.lua` runs another addon's tool with
+every window in a theme, from that addon's folder: `luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua`. The other widgets have no test of their own
+here: they are checked through the other addons, as listed in [../docs/checking.md](../docs/checking.md).

@@ -20,10 +20,27 @@ local addonName, ns = ...
 local L = ns.L
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
 
--- What TiboCraftProfit reads from other addons: prices, gear scores and profession routes through TiboKit's data adapters
--- (TiboKit.Data), the rest through its own (Adapters/*.lua).
-local Data = TiboKit.Data
+-- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices, gear scores and profession
+-- routes, and, under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's other
+-- services (Market: TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and your
+-- trades (Ledger: TiboHub.Ledger). Each one's `provider` is the addon behind it, named even while it isn't loaded.
+local Data = TiboHub
 local Prices, Scores, Crafting = Data.Prices, Data.Scores, Data.Crafting
+local function Seam(surface, key, own)
+  own.provider = Data.Registry.Pick(key)
+  return setmetatable(own, { __index = surface })
+end
+local AuctionHouse = Data.AuctionHouse
+ns.Adapters = {
+  Market = Seam(AuctionHouse, "auctionhouse", {
+    SearchTerm = function(name, quantity) return AuctionHouse.SearchTerm(addonName, name, quantity) end,
+    MakeList = function(name, terms) AuctionHouse.MakeList(addonName, name, terms) end,
+    Search = function(names, loose) AuctionHouse.Search(addonName, names, loose) end }),
+  Pace = Seam(Data.Sales, "sales", {
+    Credit = function() return Data.Sales.Credit() or L["Prices from AHledger (ahledger.com)"] end }),
+  Ledger = Seam(Data.Ledger, "ledger", {}),
+}
+ns.Adapters.Market.name = ns.Adapters.Market.provider.name
 local Market, PaceSource, Ledger = ns.Adapters.Market, ns.Adapters.Pace, ns.Adapters.Ledger
 
 -- What a vendor pays for one of an item: the game's own price once it has the item's data (server hotfixes change it
@@ -151,7 +168,7 @@ end
 -- Other addons TiboCraftProfit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your trades),
 -- "crafting" (trainers, pattern sources, profession routes) and "scores" (gear scores). Each is optional: without it,
 -- or switched off in Options (TiboCraftProfitDB.off[key], key: its addon's folder name), TiboCraftProfit leaves out what it adds. The
--- price addon isn't one: TiboCraftProfit needs its prices.
+-- price addon isn't one: without it nothing has a price, and the window says one is needed (UI.lua's ScanHint).
 local function Addon(provider) return provider and provider.key, provider and provider.name end
 local scoresKey, scoresName = Addon(Data.Registry.Pick("scores"))
 local craftingKey, craftingName = Addon(Data.Registry.Pick("crafting"))
@@ -176,7 +193,7 @@ function ns.Installed(use) return integrations[use].installed() and true or fals
 function ns.SwitchedOff(use) return TiboCraftProfitDB and TiboCraftProfitDB.off and TiboCraftProfitDB.off[integrations[use].key] == true end
 function ns.Uses(use) return ns.Installed(use) and not ns.SwitchedOff(use) end
 
--- An item's sales row (Adapters/Pace.lua, optional), kept a minute: the list asks for it several times per recipe on
+-- An item's sales row (TiboHub.Sales, optional), kept a minute: the list asks for it several times per recipe on
 -- every redraw. nil without the sales addon or a row.
 local paceRows, paceTime = {}, 0
 local function PaceRow(itemID)
@@ -322,7 +339,7 @@ local function RealmHour()
 end
 
 -- Your latest sale and return of each item over 90 days on this realm and faction, from the ledger addon's log
--- (Adapters/Ledger.lua), by item name: { sold = { price, time }, returned = { price, time, how }, bought = { count,
+-- (TiboHub.Ledger), by item name: { sold = { price, time }, returned = { price, time, how }, bought = { count,
 -- spent, price, time } (what you bought on the auction house, any of your characters: how many, for how much, and
 -- the latest one's price) }, kept a minute; nil without the ledger addon.
 -- A return's log has no price: it's the posting it came back from, the oldest one of that item with some left after
@@ -2016,7 +2033,7 @@ function ns.DisenchantLines(itemID)
 end
 
 -- Upgrades: the ways to upgrade each of your characters' gear, buying it on the auction house or crafting it, from
--- Forever Leveling BiS's gains (TiboKit.Data.Scores, its API version 2 at least). BiS scores only for the character
+-- Forever Leveling BiS's gains (TiboHub.Scores, its API version 2 at least). BiS scores only for the character
 -- logged in, so each character's gains are kept in its entry (ns.AllCharacters): gearGains[itemID] = { gain, pct,
 -- lighter }, for gear seen on the auction house today and gear any of your characters makes or can learn to, scored
 -- a few seconds after login, when BiS says something changed, and while the tab is open; gearScanned is when. Only
@@ -2359,7 +2376,7 @@ end
 -- A skill color's name (ns.Color's), as the details show it.
 local COLOR_TEXT = { red = L["red"], orange = L["orange"], yellow = L["yellow"], green = L["green"], grey = L["grey"] }
 local function ColorText(color) return COLOR_TEXT[color] or color end
--- How an auction came back (Adapters/Ledger.lua's `how`), as the details show it.
+-- How an auction came back (TiboHub.Ledger's `how`), as the details show it.
 local RETURN_TEXT = { expired = L["expired"], cancelled = L["cancelled"] }
 -- A line of ns.PatternWhere, whose first words stay English in the data (UI.lua reads them), in the player's language.
 local WHERE_TEXT = { { "^Vendor", L["Vendor"] }, { "^Drop:", L["Drop:"] }, { "^World drop", L["World drop"] },
@@ -3089,7 +3106,7 @@ local function ProfessionName(text)
   return false
 end
 
--- Alternatives read through another addon (TiboKit.Data's surfaces, TiboCraftProfit's Adapters/*.lua): { name, check, game
+-- Alternatives read through another addon (TiboHub's surfaces): { name, check, game
 -- function, ... }, check() -> true, or false and what's missing.
 local STATES = { old = "too old a version", disabled = "installed, not loaded", absent = "not installed" }
 local function Via(name, check, ...) return { name, check = check, ... } end
@@ -3104,7 +3121,7 @@ local function Serves(surface, need, has) -- the surface's provider serves `need
 end
 local function CraftingHas(name) return function() return Crafting.Supports(name), "no " .. name end end
 local function MarketHas(capability) return function() return Market.Has(capability) end end
-local function Loaded(provider) -- one of TiboCraftProfit's adapters' addons
+local function Loaded(provider) -- the addon behind one of ns.Adapters
   return function()
     if Data.Registry.Ok(provider) then return true end
     return false, STATES[Data.Registry.Status(provider).state]
@@ -3117,7 +3134,7 @@ local function PriceDatabase() return Prices.ItemIds() ~= nil, "its price databa
 -- in the order the code tries them, as { name, function, ... } (or Via's); the first whose functions all
 -- exist is in use. Keep in step with the code when adding or changing an API call.
 local API_FEATURES = {
-  { "Prices", Via(pricesName, Serves(Prices)) },
+  { "Prices", Via(pricesName, Serves(Prices)), optional = true },
   { "Price updates", Via(pricesName, Serves(Prices)), optional = true },
   { "Skill levels", { "skill list", "GetNumSkillLines", "GetSkillLineInfo" },
     { "professions", "GetProfessions", "GetProfessionInfo" } },

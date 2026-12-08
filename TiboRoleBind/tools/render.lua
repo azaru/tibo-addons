@@ -2,9 +2,9 @@
 -- the render tool (tools/render.sh at the repository root): the window on
 -- each tab (a rogue knowing every spell, the E key or the mouse's G7 button
 -- selected, as tools/preview.lua draws it), the overlay with a key in each
--- state, the welcome panel and the /trb check box. Loads TiboKit and the
--- addon against the game mock (the top of tools/preview.lua) and the render
--- engine (tools/draw.lua).
+-- state, the welcome panel and the /trb check box. Loads TiboKit, TiboHub
+-- and the addon against the game mock (the top of tools/preview.lua) and the
+-- render engine (tools/draw.lua).
 -- Usage (from the project root, needs LuaJIT or Lua 5.1):
 --   luajit tools/render.lua <outDir> [locale] [theme]
 -- Writes <outDir>/TiboRoleBind/*.svg and index.part.html.
@@ -30,12 +30,15 @@ local NOW = 1764000000
 time = function() return NOW end
 date = function(format) return os.date("!" .. (format or "%c"):gsub("^!", ""), NOW) end
 
--- TiboKit, then the addon, as the game loads them.
+-- TiboKit, TiboHub, then the addon, as the game loads them.
 local kitNs, ns = {}, {}
 for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. (line:gsub("\\", "/"))))("TiboKit", kitNs) end
 end
 Draw.Theme(THEME)
+for line in io.lines("../TiboHub/TiboHub.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
+end
 for line in io.lines("TiboRoleBind.toc") do
     if line:match("%.lua$") then assert(loadfile((line:gsub("\\", "/"))))("TiboRoleBind", ns) end
 end

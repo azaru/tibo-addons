@@ -1,11 +1,11 @@
--- TiboKit data: Forever Leveling BiS as the provider of Scores
--- (Data/Scores.lua), from its public API, ForeverLevelingBiS_API (version 1:
+-- TiboHub: Forever Leveling BiS as the provider of Scores
+-- (Scores.lua), from its public API, ForeverLevelingBiS_API (version 1:
 -- OnChanged; 2: GetSpec, GetWeights, ScoreItem, GetGain; 4: GetSpecLines and
 -- spec lines for ScoreItem and GetGain). The one thing outside that API is
 -- its "class armor type only" setting (ForeverLevelingBiSDB.classArmorOnly),
 -- flipped by GainAnyArmor alone and always put back.
 -- License: GPL-3.0-or-later.
-local Data = TiboKit.Data
+local Hub = TiboHub
 
 local F = { key = "ForeverLevelingBiS", name = "Forever Leveling BiS" }
 
@@ -69,4 +69,4 @@ function F.GainAnyArmor(item)
     return any, any and class == nil, loading or otherLoading
 end
 
-Data.Registry.Add("scores", F)
+Hub.Registry.Add("scores", F)

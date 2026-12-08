@@ -9,18 +9,19 @@ the end: new code follows the standard, and a file is brought to it whole, in a 
   are globals. The offline tools run under LuaJIT.
 - Four spaces, no tabs.
 - Double quotes for strings. Lines up to about 120 columns; comments wrap where the file's other comments do
-  (around 80 in TiboKit, TiboGearRoute and TiboRoleBind, 120 in TiboCraftProfit).
+  (around 80 in TiboKit, TiboHub, TiboGearRoute and TiboRoleBind, 120 in TiboCraftProfit).
 - No library is embedded and nothing is downloaded: what an addon needs is in this repository or is another
   installed addon read through its seam.
 
 ## A file
 
 1. A comment that says what the file holds, the shape of the data it owns (saved variable keys, table fields),
-   and what it leaves to other files. In TiboKit, TiboRoleBind and TiboHekiliPacks it ends with
+   and what it leaves to other files. In TiboKit, TiboHub, TiboRoleBind and TiboHekiliPacks it ends with
    `-- License: GPL-3.0-or-later.` (TiboCraftProfit is MIT, its `LICENSE`).
 2. `local _, ns = ...`, or `local addonName, ns = ...` when the file uses the addon's name; no other name for
    it. TiboKit's files start `local Kit = TiboKit` instead, then `local L = select(2, ...).L` when they show a
-   text (its `Locale.lua` makes `ns.L`).
+   text (its `Locale.lua` makes `ns.L`). TiboHub's start `local Hub = TiboHub` (`Registry.lua`, loaded first,
+   makes `TiboHub`).
 3. Locals for what the file uses from `ns`, the kit and its palette.
 4. Constants, then the code. Long files are cut into sections with a ruled comment:
    `-- Buttons ----------------------------------------------------------------`.
@@ -38,8 +39,8 @@ A new file is listed in the `.toc`, after the files it reads from.
 | Globals | the addon's name first | `TiboRoleBindDB`, `SLASH_TIBOGEARROUTE1`, `TiboRoleBind_OnAddonCompartmentClick` |
 
 - Names say what the thing is to the player or the data, in full words: `missing`, `baseline`, `pending`.
-- What a file shares goes on `ns` (or `Kit` in the kit). In the kit a function used inside its own file is a
-  local first, then published: `local function Skin(...) ... end` and `Kit.Skin = Skin`.
+- What a file shares goes on `ns` (or `Kit` in the kit, `Hub` in the hub). In the kit a function used inside its
+  own file is a local first, then published: `local function Skin(...) ... end` and `Kit.Skin = Skin`.
 - One addon's seam to another addon is asked what it can do (`Market.Has`, `Prices.Ok`), never which addon it is.
 
 ## Comments
@@ -57,7 +58,7 @@ A new file is listed in the `.toc`, after the files it reads from.
 
 - A game function that may not exist in this client: check it before calling (`if C_Spell and
   C_Spell.GetSpellInfo then`), or `pcall`, and keep a fallback.
-- Another addon's API: TiboKit's surfaces do not catch its errors, so a caller that must survive them wraps the
+- Another addon's API: TiboHub's surfaces do not catch its errors, so a caller that must survive them wraps the
   call in `pcall`.
 - A handler that redraws a window reports its failure in chat rather than leaving the window stale
   (`TiboRoleBind/UI/Window.lua`, `W.On` in `TiboGearRoute/Widgets.lua`).
@@ -102,5 +103,5 @@ is in one: `TiboGearRoute: add a switch for open world quests`. No prefix when i
   whole.
 - **Category colours**: TiboGearRoute's `W.SOURCE` has a yellow and a blue close to the kit's gold and blue
   ([style-ui.md](style-ui.md)).
-- **Licence**: TiboKit, TiboRoleBind and TiboHekiliPacks are GPL-3.0-or-later, TiboCraftProfit is MIT, and
+- **Licence**: TiboKit, TiboHub, TiboRoleBind and TiboHekiliPacks are GPL-3.0-or-later, TiboCraftProfit is MIT, and
   TiboGearRoute has no `LICENSE` file. Not decided.

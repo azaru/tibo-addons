@@ -358,6 +358,10 @@ local kitNs = {}
 for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kitNs) end
 end
+-- TiboHub the same way, as a player who has it installed loads it.
+for line in io.lines("../TiboHub/TiboHub.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
+end
 local ns = {}
 for line in io.lines("TiboRoleBind.toc") do
     if line:match("%.lua$") then assert(loadfile(line))("TiboRoleBind", ns) end

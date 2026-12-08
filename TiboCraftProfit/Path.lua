@@ -4,8 +4,8 @@ local addonName, ns = ...
 -- SkillUp Forever's two routes (public API, Professions, minor 6: each route's crafts with their counts and skill
 -- ranges, priced live by SkillUp) and crosses them. The crafter's items are disenchanted once Enchanting is high
 -- enough, and what they give goes into Enchanting's crafts before anything is bought. SkillUp is read through
--- TiboKit.Data.Crafting.
-local Crafting = TiboKit.Data.Crafting
+-- TiboHub.Crafting.
+local Crafting = TiboHub.Crafting
 local L = ns.L
 
 -- Expected materials from disenchanting one item, { [itemID] = count }, or nil if it doesn't disenchant.

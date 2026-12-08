@@ -1,14 +1,19 @@
--- Development tool, not part of the addon: loads TiboKit and then TiboCraftProfit as the game does (.toc order) against the
--- widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover, click, drag,
--- scroll and text handler of every widget shown, and the chat commands. Exits non-zero on any error. From
+-- Development tool, not part of the addon: loads TiboKit, TiboHub and TiboCraftProfit as the game does (.toc order)
+-- against the widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover,
+-- click, drag, scroll and text handler of every widget shown, and the chat commands. Exits non-zero on any error. From
 -- TiboCraftProfit/, with LuaJIT:
---   luajit tools/ui_smoke.lua [locale]    the client's language, enUS by default; esES runs every window in Spanish
+--   luajit tools/ui_smoke.lua [locale]       the client's language, enUS by default; esES runs every window in Spanish
+--   luajit tools/ui_smoke.lua bare [locale]  without Auctionator, AHledger and Journalator (no prices, no auction
+--                                            house services, no sales, no ledger); a run
+--                                            without arguments runs this one too, as a second process
 -- The mock answers only the widget methods on its list. On top of that this is stricter than the game, where a
 -- leftover from the game's templates would go unnoticed: text and enabling go through the kit on its buttons, checks
 -- only on check buttons, and no widget may be made from a template.
 local S = dofile("tools/stubs.lua")
-local LOCALE = arg[1] or "enUS"
+local BARE = arg[1] == "bare"
+local LOCALE = arg[BARE and 2 or 1] or "enUS"
 GetLocale = function() return LOCALE end
+if BARE then Auctionator, AHledgerAPI, Journalator = nil, nil, nil end
 local errors, fired, widgets = {}, 0, {}
 
 local function Fail(what, err)
@@ -134,10 +139,11 @@ Minimap._w = 140
 Minimap.GetCenter = function() return 1200, 650 end
 GetCursorPosition = function() return 1150, 600 end
 
--- Load, as the game does: the kit, then TiboCraftProfit and its saved data, then the login. ------------------------------
+-- Load, as the game does: the kit, the hub, then TiboCraftProfit and its saved data, then the login. -----------------
 local kit, ns = {}, {}
 S.ns = ns
 assert(Run("loading TiboKit", S.Load, "../TiboKit/", "TiboKit.toc", "TiboKit", kit))
+assert(Run("loading TiboHub", S.Load, "../TiboHub/", "TiboHub.toc", "TiboHub", {}))
 assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCraftProfit", ns))
 S.Setup(ns)
 TiboCraftProfitDB.scale = 120 -- the window's size as TiboCraftProfit kept it before TiboKit: the kit's from the login
@@ -217,6 +223,15 @@ Exercise("changelog", { TiboCraftProfitChangelogWindow })
 -- The main window, each tab, and the Disenchant from AH list.
 Run("open /tcp", SlashCmdList.TIBOCRAFTPROFIT, "")
 local main = TiboCraftProfitWindow
+if BARE then
+  Run("the window says a price addon is needed", function()
+    local want = ns.L["No auction price addon is loaded: install Auctionator, which TiboCraftProfit takes every price from."]
+    for _, w in ipairs(S.all) do
+      if w._kind == "FontString" and w._text and w._text:find(want, 1, true) and Visible(w) then return end
+    end
+    error("no text says so")
+  end)
+end
 Run("the window's first place", function()
   local p = main._points[1]
   assert(#main._points == 1 and p.point == "TOP" and p.relPoint == "CENTER", "not held by its top at the middle")
@@ -388,5 +403,11 @@ end
 local count = 0
 for _ in pairs(widgets) do count = count + 1 end
 for _, err in ipairs(errors) do io.write(err, "\n\n") end
-io.write(string.format("ui smoke (%s): %d handlers run on %d widgets, %d errors\n", LOCALE, fired, count, #errors))
-os.exit(#errors == 0 and 0 or 1)
+io.write(string.format("ui smoke (%s%s): %d handlers run on %d widgets, %d errors\n", BARE and "bare, " or "",
+  LOCALE, fired, count, #errors))
+local bareOk = true
+if not arg[1] then
+  local status = os.execute("luajit tools/ui_smoke.lua bare")
+  bareOk = status == 0 or status == true
+end
+os.exit(#errors == 0 and bareOk and 0 or 1)

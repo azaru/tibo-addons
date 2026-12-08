@@ -1,17 +1,17 @@
--- TiboKit data: professions and recipes, from a profession-planning addon
--- (Data/Providers/SkillUpForever.lua today). Each function answers what the
+-- TiboHub: professions and recipes, from a profession-planning addon
+-- (Providers/SkillUpForever.lua today). Each function answers what the
 -- provider does, every value it returns (often a value and the reason there
 -- is none: "loading", "none"); nil while no provider is loaded or when it
 -- lacks that function. Errors of the provider's API are not caught: a caller
 -- that wants them caught wraps the call in pcall.
 -- License: GPL-3.0-or-later.
-local Data = TiboKit.Data
+local Hub = TiboHub
 
 local Crafting = {}
-Data.Crafting = Crafting
+Hub.Crafting = Crafting
 
 -- (also Crafting.Status(need), Crafting.Ok(need), Crafting.Version(): Registry.Surface)
-local Live = Data.Registry.Surface("crafting", Crafting)
+local Live = Hub.Registry.Surface("crafting", Crafting)
 
 -- Whether the provider loaded now has function `name` (one of this file's).
 function Crafting.Supports(name)

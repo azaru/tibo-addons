@@ -91,10 +91,13 @@ local function Pump(limit)
     end
 end
 
--- TiboKit, then the addon, as the game loads them.
+-- TiboKit and TiboHub, then the addon, as the game loads them.
 local kit = {}
 for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kit) end
+end
+for line in io.lines("../TiboHub/TiboHub.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
 end
 local ns = {}
 local untranslated = {} -- key -> true: read in another language, and no translation answered

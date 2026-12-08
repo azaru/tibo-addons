@@ -1,21 +1,24 @@
--- TiboKit data: what the Tibo addons read from other addons, each kind of
--- data behind one interface (a "surface"): Prices (Data/Prices.lua), Scores
--- (Data/Scores.lua) and Crafting (Data/Crafting.lua). Each surface reads from
--- the first of its providers whose addon is loaded; a provider is one file
--- (Data/Providers/*.lua) that fills the surface's functions from its addon's
--- API. Swapping an addon for another means writing that one file and listing
--- it in TiboKit.toc.
+-- TiboHub: what an addon reads from other addons, each kind of
+-- data behind one interface (a "surface"): Prices (Prices.lua), Scores
+-- (Scores.lua), Crafting (Crafting.lua), Items (Items.lua),
+-- Quests (Quests.lua), Vendors (Vendors.lua), Dungeons
+-- (Dungeons.lua), Rotation (Rotation.lua), Skins (Skins.lua), AuctionHouse
+-- (AuctionHouse.lua), Sales (Sales.lua), Ledger (Ledger.lua) and Glow
+-- (Glow.lua). Each
+-- surface reads from the first of its providers whose addon is loaded; a
+-- provider is one file (Providers/*.lua) that fills the surface's functions
+-- from its addon's API. Swapping an addon for another means writing that one file and listing
+-- it in TiboHub.toc.
 -- This file: the registry of providers, and their state in one schema.
 -- Nothing here runs at load time, and every provider is looked up when asked:
--- the kit may load before or after the addons it reads. The registry only
+-- TiboHub may load before or after the addons it reads. The registry only
 -- says what is there; whether an addon uses a provider is its own setting.
 -- License: GPL-3.0-or-later.
-local Kit = TiboKit
-local Data = {}
-Kit.Data = Data
+TiboHub = {}
+local Hub = TiboHub
 
 local Registry = {}
-Data.Registry = Registry
+Hub.Registry = Registry
 
 -- A provider is a table:
 --   key              its addon's folder name: the game's addon list knows it by that
@@ -27,9 +30,11 @@ Data.Registry = Registry
 -- `need` is the caller's: { minVersion = n } (a provider may read more).
 -- A surface's provider also has the surface's functions (see its file).
 
-local lists = {} -- surface -> { provider, ... }, in the order added (TiboKit.toc's)
+local lists = {} -- surface -> { provider, ... }, in the order added (TiboHub.toc's)
 
--- Adds provider `provider` to surface `surface` ("prices", "scores", "crafting").
+-- Adds provider `provider` to surface `surface` ("prices", "scores", "crafting",
+-- "items", "quests", "vendors", "dungeons", "rotation", "skins",
+-- "auctionhouse", "sales", "ledger", "glow").
 function Registry.Add(surface, provider)
     lists[surface] = lists[surface] or {}
     table.insert(lists[surface], provider)

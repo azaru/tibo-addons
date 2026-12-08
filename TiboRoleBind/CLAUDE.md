@@ -13,7 +13,8 @@ are in [../CLAUDE.md](../CLAUDE.md).
 - `Devices/Keyboard/*`, `Devices/Mouse/*`: one file per keyboard layout and mouse.
 - `Apply.lua`: resolves roles to actions and owns every override binding. `Core.lua`: events, the out-of-combat
   queue and `/trb`.
-- `HUD.lua`: the overlay. `Recommendations.lua` and `Adapters/Hekili.lua`: what the rotation helper asks for.
+- `HUD.lua`: the overlay. `Recommendations.lua`: what the rotation helper asks for (`TiboHub.Rotation`, kept as
+  `ns.Recommender` and `ns.SpecProvider` for the rest of the addon).
 - `UI/`: the window, one file per tab, on TiboKit's widgets (`UI/Common.lua` wires them).
 - `Locales/<code>.lua`, `Locale.lua`: an English sentence is its own key, so `enUS.lua` only holds the keys that
   are not sentences (`role.<id>`, `desc.<id>`); the other languages translate every key.
@@ -27,7 +28,11 @@ are in [../CLAUDE.md](../CLAUDE.md).
 - Nothing changes in combat: the game forbids it. Changes are queued and applied when combat ends.
 - Override bindings only, owned by one frame, so turning the addon off gives the player's own binds back
   untouched. Never write the player's real keybinds.
-- Hekili Forever is read only in `Adapters/Hekili.lua`; Masque only in `Integrations.lua`. Both are optional.
+- Outside addons are read through TiboHub (`## Dependencies`): Hekili Forever as `TiboHub.Rotation`
+  (`Recommendations.lua`), Masque as `TiboHub.Skins` and LibCustomGlow as `TiboHub.Glow` (`Integrations.lua`); all
+  are optional. LibDataBroker-1.1 is read directly (`Integrations.lua`): a shared standard, not another addon's data. The display ids
+  `"Primary"`, `"Defensives"`, `"Interrupts"` are the surface's; the `noHekili` setting and `ns.SpecKey` are this
+  addon's.
 - A new text goes into `esES.lua`, `frFR.lua` and `deDE.lua` with the same `%s`/`%d` placeholders (the tests fail
   when French or German lacks a Spanish key); a new spell into `ClassData/` with its numeric ID.
 - `API.v1` functions keep their meaning; a breaking change goes into a `v2`. Update `docs/api.md` with it.
@@ -46,10 +51,12 @@ From `TiboRoleBind/` (the tools' headers call it "the project root"; details in
 luajit tools/test.lua
 ```
 
-Runs `tools/test_cases.lua` for every class in every language; add a case there for a behaviour change.
+Runs `tools/test_cases.lua` for every class in every language; add a case there for a behaviour change. It loads
+TiboHub's real files, so a change there owes this run too.
 `tools/preview.lua` is also the game mock of every other addon's tools: after changing it, run their checks too.
 `tools/draw.lua` is the engine of the repository's render tool (`tools/render.sh`), loaded by every addon's
 `tools/render.lua`; it reaches the mock's own locals (every widget made, how text is measured) through
 `PREVIEW_MOCK`, a global `preview.lua` sets above every cut the tools make of it.
 The release zip is built from the repository root: `tools/package.sh TiboRoleBind` writes it to the root's `dist/`
-(ignored) from the files the `.toc` lists, with `Bindings.xml`.
+(ignored): a `TiboRoleBind/` folder with the `.toc` and the files it lists, `Bindings.xml`, `LICENSE`, `README.md`
+and `CHANGELOG.md`, and beside it the `TiboKit/` and `TiboHub/` folders, its dependencies, packaged the same way.

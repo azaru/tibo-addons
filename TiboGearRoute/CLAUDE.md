@@ -8,12 +8,13 @@ Plans a character's gear from its level to the cap with as few swaps as possible
 - `Route.lua` (the route) and `View.lua` (what the window lists) are pure logic with no game API, so they run
   outside the game: keep game calls out of them. `Core.lua` gathers what `Route.Build` needs, a few milliseconds
   per frame.
-- Sources of items are read at run time from other addons, never copied: QuestieDB and Dungeon Journal through
-  `Data/QuestieDB.lua` and `Data/DungeonJournal.lua` (the only files that name their globals), crafted gear and
-  prices through `TiboKit.Data.Crafting` and `.Prices`, scores through `TiboKit.Data.Scores`. `Sources.lua` puts
-  them together.
-- Only TiboKit is a hard dependency. With any other addon missing the addon still loads, and the window and the
-  settings' Addons section say what is lost: keep that true for a new source.
+- Sources of items are read at run time from other addons, never copied, all through TiboHub: items, quests,
+  vendors and dungeons through `TiboHub.Items`, `.Quests`, `.Vendors` and `.Dungeons` (aliased as `ns.Catalog`,
+  `ns.QuestSource`, `ns.VendorSource`, `ns.DungeonSource` in `Data.lua`), crafted gear and prices through
+  `TiboHub.Crafting` and `.Prices`, scores through `TiboHub.Scores`. No file here names another addon's globals.
+  `Sources.lua` puts them together.
+- Only TiboKit and TiboHub are hard dependencies. With any other addon missing the addon still loads, and the window
+  and the settings' Addons section say what is lost: keep that true for a new source.
 - Settings are account-wide in `TiboGearRouteDB` (`ns.db`), defaults in `Core.DEFAULTS`. A setting that changes the
   route works it out again; Display's only redraw the list.
 - Each setting has one place. Filters are on the window's bar (`UI.lua`): a kind of source's own options in its

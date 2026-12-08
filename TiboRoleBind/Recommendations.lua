@@ -1,12 +1,47 @@
--- The rotation helper's recommendations (ns.Recommender, Adapters/): listened
--- to from login, or from the moment the helper loads, whether the overlay is
--- shown or not, so the recording (Record.lua) misses nothing. Each one goes
--- to the recording and to the overlay (ns.ShowRecommendation, HUD.lua), and
--- the tree the helper settled on is followed.
+-- The rotation helper's recommendations (TiboHub.Rotation): listened to from
+-- login, or from the moment the helper loads, whether the overlay is shown or
+-- not, so the recording (Record.lua) misses nothing. Each one goes to the
+-- recording and to the overlay (ns.ShowRecommendation, HUD.lua), and the tree
+-- the helper settled on is followed.
+--
+-- The helper as the rest of TiboRoleBind asks it, over TiboHub.Rotation:
+-- ns.Recommender, the recommendation source:
+--   NAME                  short name, for /trb check
+--   DISPLAYS              the display ids it reports: "Primary", "Defensives"
+--                         and "Interrupts" (Record.lua writes them, the
+--                         overlay colours are keyed by them)
+--   OFF_SETTING           the TiboRoleBindDB key of the player's "off" switch
+--   IsAvailable()         true when a helper is loaded and can be listened to
+--   Subscribe(fn)         calls fn(displayId, spellID or nil) on every update of
+--                         a display; true when it took. One subscriber.
+--   Unsubscribe(fn)
+--   Describe()            its own details, for /trb check
+-- ns.SpecProvider, the talent tree the helper settled on:
+--   CurrentSpecKey()      the tree as TiboRoleBind's key (ns.SpecKey), or nil
+--   SetSpec(key)          true when the helper took the tree, false when it has
+--                         nothing for it, nil when it offers no way to set one
+--   Describe()            its own answer, unchanged, for /trb check
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
-local Recommender, SpecProvider = ns.Recommender, ns.SpecProvider
+local Rotation = TiboHub.Rotation
+
+local helper = Rotation.Status()
+local Recommender = {
+    NAME = helper and helper.key or "rotation helper",
+    DISPLAYS = Rotation.DISPLAYS,
+    OFF_SETTING = "noHekili",
+    IsAvailable = function() return Rotation.Ok() end,
+    Subscribe = Rotation.Subscribe,
+    Unsubscribe = Rotation.Unsubscribe,
+    Describe = function() return tostring(Rotation.Describe()) end,
+}
+local SpecProvider = {
+    CurrentSpecKey = Rotation.Spec,
+    SetSpec = Rotation.SetSpec,
+    Describe = function() return tostring(Rotation.DescribeSpec()) end,
+}
+ns.Recommender, ns.SpecProvider = Recommender, SpecProvider
 
 local listening = false
 local loggedIn = false

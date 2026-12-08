@@ -1,0 +1,106 @@
+-- TiboHub: what an auction addon does beyond its prices (those are
+-- Prices.lua's): the auction duration set in it, its scans' auctions,
+-- searching an item through its queue, shopping lists and its own search
+-- (Providers/Auctionator.lua today). Most of it is no public API of the
+-- addon's, so each capability is used only while what it needs is there:
+-- ask Has(capability). Capabilities:
+--   "duration"      the auction duration set in the addon (PostHours)
+--   "fullScan"      every auction of a full scan (OnFullScan)
+--   "quickScan"     the browse results of a quick scan (OnQuickScan)
+--   "searchItem"    searching an item through the addon's queue, and hearing
+--                   that any search has results (SearchItem, OnSearchResults)
+--   "shoppingList"  shopping lists (SearchTerm, MakeList)
+--   "search"        searching names in the addon's own window (Search)
+-- While no provider is loaded every function answers nil or false, or does
+-- nothing. Calls that name a caller pass the calling addon's own name on,
+-- as the provider's API asks.
+-- Parts adapted from MIT-licensed code, (c) 2026 seth: see NOTICE.
+-- License: GPL-3.0-or-later.
+local Hub = TiboHub
+
+local AuctionHouse = {}
+Hub.AuctionHouse = AuctionHouse
+
+-- (also AuctionHouse.Status(need), .Ok(need), .Version(): Registry.Surface)
+local Live = Hub.Registry.Surface("auctionhouse", AuctionHouse)
+
+-- Whether capability `name` is there; else false and what is missing
+-- ("no <what>"), for diagnostics. Asks the first provider even while its
+-- addon is not loaded, so the answer names what it lacks.
+function AuctionHouse.Has(name)
+    local p = Hub.Registry.Pick("auctionhouse")
+    if not p then return false, "no addon for it" end
+    return p.Supports(name)
+end
+
+-- The hours an auction runs in game at the addon's duration setting, or nil.
+function AuctionHouse.PostHours()
+    local p = Live()
+    if not p then return nil end
+    return p.PostHours()
+end
+
+-- Calls func(entries) after each full scan that reads every auction, entries
+-- holding each auction's GetAuctionItemInfo (auctionInfo, legacy auction
+-- house) or GetReplicateItemInfo (replicateInfo) values, which share indexes.
+function AuctionHouse.OnFullScan(func)
+    local p = Live()
+    if p then p.OnFullScan(func) end
+end
+
+-- Calls func(entries) after each quick full scan on the modern auction house:
+-- browse results (itemKey), no auctions.
+function AuctionHouse.OnQuickScan(func)
+    local p = Live()
+    if p then p.OnQuickScan(func) end
+end
+
+-- Calls func() whenever the addon has any search's results (one the player
+-- starts too).
+function AuctionHouse.OnSearchResults(func)
+    local p = Live()
+    if p then p.OnSearchResults(func) end
+end
+
+-- Whether an item can be searched through the addon's queue (which waits out
+-- the server's throttle and retries searches the server drops): its results
+-- come as the game's commodity search events.
+function AuctionHouse.CanSearchItem()
+    local p = Live()
+    return p and p.CanSearchItem() or false
+end
+
+-- Searches item `itemID` through that queue (only once CanSearchItem()).
+function AuctionHouse.SearchItem(itemID)
+    local p = Live()
+    if p then p.SearchItem(itemID) end
+end
+
+-- Whether shopping lists can be made.
+function AuctionHouse.CanMakeLists()
+    local p = Live()
+    return p and p.CanMakeLists() or false
+end
+
+-- A shopping list's term for an item by its exact name, `quantity` of it
+-- (nil: no quantity), for addon `caller`.
+function AuctionHouse.SearchTerm(caller, name, quantity)
+    local p = Live()
+    if not p then return nil end
+    return p.SearchTerm(caller, name, quantity)
+end
+
+-- Replaces shopping list `name` with `terms` (SearchTerm's), for `caller`.
+function AuctionHouse.MakeList(caller, name, terms)
+    local p = Live()
+    if p then p.MakeList(caller, name, terms) end
+end
+
+-- Searches `names` in the addon's window (while the auction house is open),
+-- each exactly, or with `loose` any item whose name has it (an item with a
+-- random suffix is listed as "<name> of the Bear"), for `caller`. Errors
+-- are ignored.
+function AuctionHouse.Search(caller, names, loose)
+    local p = Live()
+    if p then p.Search(caller, names, loose) end
+end

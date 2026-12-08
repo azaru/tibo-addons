@@ -51,15 +51,13 @@ end
 local SKIP = { ["Widgets.lua"] = true, ["UI.lua"] = true, ["Settings.lua"] = true, ["Minimap.lua"] = true }
 local function Noop() end
 
--- A session: TiboKit's data files, then the addon's, as the game loads them,
+-- A session: TiboHub's files, then the addon's, as the game loads them,
 -- with saved variables `db` (nil: none yet).
 local function Load(db)
     frames = {}
     TiboGearRouteDB = db
-    TiboKit = {} -- (Theme.lua's global, which the data files hang off)
-    local kit = {}
-    for line in io.lines("../TiboKit/TiboKit.toc") do
-        if line:match("^Data/.*%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kit) end
+    for line in io.lines("../TiboHub/TiboHub.toc") do
+        if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
     end
     local ns = { UI = { Update = Noop, Progress = Noop, IsShown = function() return false end } }
     for line in io.lines("TiboGearRoute.toc") do

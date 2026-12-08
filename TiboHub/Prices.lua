@@ -1,17 +1,17 @@
--- TiboKit data: auction house prices, as an auction addon's scans saw them
--- (Data/Providers/Auctionator.lua today). Not live: as fresh as the player's
+-- TiboHub: auction house prices, as an auction addon's scans saw them
+-- (Providers/Auctionator.lua today). Not live: as fresh as the player's
 -- last scan. Every function answers nil (or empty) while no provider is
 -- loaded. Calls that name a caller pass the calling addon's own name on, as
 -- the provider's API asks. Errors of the provider's API are not caught: a
 -- caller that wants them caught wraps the call in pcall.
 -- License: GPL-3.0-or-later.
-local Data = TiboKit.Data
+local Hub = TiboHub
 
 local Prices = {}
-Data.Prices = Prices
+Hub.Prices = Prices
 
 -- (also Prices.Status(need), Prices.Ok(need), Prices.Version(): Registry.Surface)
-local Live = Data.Registry.Surface("prices", Prices)
+local Live = Hub.Registry.Surface("prices", Prices)
 
 -- The lowest price item `itemID` was seen at (copper), for addon `caller`;
 -- nil when never seen. Under a plain item ID an item with random suffixes

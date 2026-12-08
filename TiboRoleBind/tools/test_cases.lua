@@ -744,9 +744,10 @@ do
     TiboRoleBindDB.minimap, GetCursorPosition, GameTooltip.AddLine, Minimap = saved, savedCursor, savedTip, nil
 end
 
--- The highlight marks (ns.Glow, Integrations.lua), with a stand-in for
--- LibCustomGlow-1.0: the same calls as before, and the plain ring for good
--- after the first failure, reported once.
+-- The highlight marks (ns.Glow, Integrations.lua, through TiboHub.Glow and
+-- its LibCustomGlow provider), with a stand-in for LibCustomGlow-1.0: the
+-- same calls as before, and the plain ring for good after the first failure,
+-- reported once.
 do
     local calls, errors = {}, 0
     local function Record(name) return function(...) calls[#calls + 1] = { name, ... } end end
@@ -755,8 +756,11 @@ do
         ProcGlow_Start = Record("ProcGlow_Start"), ProcGlow_Stop = Record("ProcGlow_Stop") }
     local savedPrint, savedStyle = print, TiboRoleBindDB.hintStyle
     print = function(text) errors = errors + (tostring(text):find("TiboRoleBind error", 1, true) and 1 or 0) end
-    Check(ns.HintStyle() == "ring", "a highlight style other than the ring without the library")
+    Check(ns.HintStyle() == "ring" and not TiboHub.Glow.Ok(), "a highlight style other than the ring without the library")
     LibStub = function(name) return name == "LibCustomGlow-1.0" and lib or nil end
+    local glowStatus = TiboHub.Glow.Status()
+    Check(TiboHub.Glow.Ok() and glowStatus and glowStatus.key == "LibCustomGlow-1.0" and glowStatus.state == "ok",
+        "TiboHub.Glow does not read the library")
     Check(ns.HintStyle() == "pixel" and table.concat(ns.HINT_STYLES, ",") == "pixel,glow,proc,ring", "highlight styles")
     local shown = TiboRoleBindCharDB.hud.shown
     TiboRoleBindCharDB.hud.shown = true
@@ -788,9 +792,41 @@ do
     ns.UpdateHUD(ns.Plan())
 end
 
--- The rotation helper (Adapters/Hekili.lua, Recommendations.lua), with a
--- stand-in for Hekili Forever that keeps its contract: a method call that
--- returns true, five displays, payload[1].actionID.
+-- The overlay icons' skins (ns.SkinIcon, Integrations.lua, through
+-- TiboHub.Skins and its Masque provider), with a stand-in for Masque: one
+-- group, each icon added as a plain icon with its own regions, and no more
+-- skinning after the first failure, reported once.
+do
+    local groups, added, errors = {}, {}, 0
+    local group = {}
+    function group:AddButton(...) added[#added + 1] = { self, ... } end
+    local masque = {}
+    function masque:Group(owner, name) groups[#groups + 1] = owner .. "/" .. name return group end
+    local savedPrint = print
+    print = function(text) errors = errors + (tostring(text):find("TiboRoleBind error", 1, true) and 1 or 0) end
+    local function Icon() return { tex = {}, cooldown = {} } end
+    ns.SkinIcon(Icon())
+    Check(#groups == 0 and #added == 0, "an icon was skinned without a skinning addon")
+    LibStub = function(name, silent) return name == "Masque" and silent and masque or nil end
+    local first, second = Icon(), Icon()
+    ns.SkinIcon(first)
+    ns.SkinIcon(second)
+    Check(table.concat(groups, ",") == "TiboRoleBind/Overlay", "the skin group is not asked once: " .. table.concat(groups, ","))
+    local a = added[1]
+    Check(#added == 2 and a[1] == group and a[2] == first and a[3].Icon == first.tex and a[3].Cooldown == first.cooldown
+        and a[4] == "Aura" and a[5] == true and added[2][2] == second, "the icons are not skinned as before")
+    group.AddButton = function() error("broken") end
+    ns.SkinIcon(Icon())
+    group.AddButton = function(...) added[#added + 1] = { ... } end
+    ns.SkinIcon(Icon())
+    Check(errors == 1 and #added == 2, "a failing skin is not reported once and skinning stopped")
+    LibStub, print = nil, savedPrint
+end
+
+-- The rotation helper (TiboHub's Rotation.lua and Providers/Hekili.lua,
+-- Recommendations.lua), with a stand-in for Hekili Forever that keeps its
+-- contract: a method call that returns true, five displays,
+-- payload[1].actionID.
 do
     local function Fire(event, ...) -- to every frame, as the preview's ADDON_LOADED
         for _, w in ipairs(all) do

@@ -4,8 +4,8 @@ There is no game client here. These checks run the addons' Lua under LuaJIT (`lu
 are not) against stand-ins for the game. They catch logic changes and errors in handlers. They do not show how
 anything looks, nor that a game call behaves as the code expects: say what needs checking in game.
 
-Each command runs **from the folder named**; most fail from anywhere else, since they read `../TiboKit` and
-`../TiboRoleBind/tools/preview.lua` by relative path.
+Each command runs **from the folder named**; most fail from anywhere else, since they read `../TiboKit`, `../TiboHub`
+and `../TiboRoleBind/tools/preview.lua` by relative path.
 
 `$ADDONS` is the game's AddOns folder ([game.md](game.md)); the checks that take it read the Hekili installed
 there, so their result changes when Hekili updates.
@@ -21,7 +21,8 @@ end of its output) or `skip` with the reason, for what this machine lacks (Hekil
 combat logs, a `/tibo check` dump) or a check that does not apply (the Spanish of an addon without `Locale.lua`). A
 skip is not a pass: the summary counts them apart. It exits non-zero when anything failed. `tools/check.sh TiboKit
 TiboGearRoute` runs only those folders. `WOW_ADDONS` names another AddOns folder. A full run takes about 25 seconds:
-run it whole after any change to TiboKit or to `TiboRoleBind/tools/preview.lua`, which every folder's tools load.
+run it whole after any change to TiboKit, TiboHub or `TiboRoleBind/tools/preview.lua`, which every folder's tools
+load.
 
 It also checks the syntax of every `.lua` (`luajit -bl File.lua > /dev/null` for one file).
 
@@ -43,7 +44,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua esES` | the same in Spanish, without the `bare` run; fails too when the Crafts tab is still in English |
 | `TiboGearRoute/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the routes and what the sources answer; empty when unchanged |
-| `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboKit's data adapters, with each outside addon present and missing |
+| `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboHub's `Registry`, and its `Prices`, `Scores` and `Crafting` with their providers, loaded without TiboKit, with each of their addons present and missing |
 | `TiboGearRoute/` | `luajit tools/ui_smoke.lua` and `luajit tools/ui_smoke.lua few` | the window, settings and slash commands; `few` with only Forever Leveling BiS and QuestieDB |
 | `TiboGearRoute/` | `luajit tools/ui_smoke.lua esES` and `luajit tools/ui_smoke.lua few esES` | the same in Spanish; fails too on a text the run reads that has no Spanish, and on any Spanish whose placeholders are not its key's or that does not format |
 | `TiboRoleBind/` | `luajit tools/test.lua` | `tools/test_cases.lua` for every class in every language (`luajit tools/test.lua MAGE esES` for one) |
@@ -72,7 +73,7 @@ default.
 |---|---|
 | `TiboKit/` look, widgets, window | every addon's `ui_smoke.lua`, and TiboRoleBind's `test.lua`; for `Window.lua`, TiboKit's `shell_test.lua` and `check_test.lua` too |
 | `TiboKit/Theme.lua`, or any widget | TiboKit's `theme_test.lua`, and the classic runs through `themed.lua` (TiboCraftProfit's `ui_smoke.lua` and `ui_smoke.lua bare`, TiboGearRoute's and TiboHekiliPacks' `ui_smoke.lua`, TiboRoleBind's `test.lua ROGUE enUS`): a widget made in classic is drawn by its own branch, which no dark run reaches |
-| `TiboKit/Data/` | TiboGearRoute's `adapters.lua` and `golden.lua`, TiboCraftProfit's `golden.lua` |
+| `TiboHub/` | TiboHub's syntax and `tools/package.sh --check TiboHub`; TiboGearRoute's `adapters.lua`, `golden.lua`, `ui_smoke.lua` and `ui_smoke.lua few`, TiboCraftProfit's `golden.lua` and `ui_smoke.lua` (`bare` without Auctionator, AHledger and Journalator), TiboRoleBind's `test.lua` (with stand-ins for Hekili, Masque and LibCustomGlow). They run its surfaces through the real files; which run reaches which surface, and what none reaches, is in [TiboHub/CLAUDE.md](../TiboHub/CLAUDE.md). A surface's function is a public API that addons outside this repository may call: grep every folder before changing one, and put a breaking change beside it under a new name |
 | `TiboKit/Rested.lua`, `Commands.lua` | TiboKit's `rested_test.lua`, `shell_test.lua` and `check_test.lua` (it reads the events the kit registers under `pcall`), TiboHekiliPacks' `ui_smoke.lua` (it adds `/tibo hekili` as it loads) |
 | `TiboRoleBind/tools/preview.lua` | everything in the table above: it is the game mock of every folder's tools |
 | `TiboRoleBind/ClassData/` (`first = ...`), `Record.lua`'s row format | `wow-fight-review`'s `node check.js`, and its parser |
@@ -83,8 +84,10 @@ default.
 `preview.lua` is cut by the tools that load it, at lines to keep as they are (`TiboCraftProfit/tools/stubs.lua`
 and `TiboKit/tools/methods_check.lua` cut at a third, `-- Stand-in for the game API`, the second to return the
 `local METHODS` above it): the other folders' tools take what is above `-- TiboKit first` (the mock alone), and
-TiboRoleBind's `test.lua` takes what is above `local L = ns.L` (the mock, then TiboKit and the whole addon loaded
-in `.toc` order, its `UI/` included).
+TiboRoleBind's `test.lua` takes what is above `local L = ns.L` (the mock, then TiboKit, TiboHub and the whole
+addon loaded in `.toc` order, its `UI/` included). TiboKit's and TiboHekiliPacks' tools load the kit without
+TiboHub, as neither addon reads a surface; TiboCraftProfit's, TiboGearRoute's and TiboRoleBind's (`render.lua`
+too) load both.
 
 ## The mock's list of widget methods
 
@@ -128,6 +131,8 @@ been seen in game. Each step says what to do, what a pass looks like and what to
 - Texts are quoted in English; TiboKit, TiboCraftProfit, TiboGearRoute, TiboRoleBind and TiboHekiliPacks show
   them in Spanish on a Spanish client.
 - A step that passes settles the code comments it names: they then say "Seen in game" with the date.
+- TiboHub must be in the AddOns folder and enabled ([game.md](game.md)): without it TiboCraftProfit,
+  TiboGearRoute and TiboRoleBind do not load, and the game's addon list says TiboHub is missing.
 
 ### Setup
 
@@ -254,7 +259,7 @@ used by other Forever addons; what is not known is how they behave here.
     status bar says `<n> addons missing` in red beside Undo veto. `/tgr shot` opens both and takes a screenshot.
     Then the items of step 15 that keep the settings on the screen, with `/tgr` and its settings: the same passes.
     Report: that the shot is taken, the item that failed, and what you saw wrong.
-22. On a character with a crafting profession: `/dump TiboKit.Data.Crafting.Supports("RecipeSources")`. Then on
+22. On a character with a crafting profession: `/dump TiboHub.Crafting.Supports("RecipeSources")`. Then on
     the bar, Crafted on, then its arrow: "Made by" on "Recipes my characters know". Pass: the dump says
     `true`. Every Craft step names a character. A step whose item binds when picked up (its tooltip says so) names
     this character, never another of yours, and a piece this character can make shows with this character's

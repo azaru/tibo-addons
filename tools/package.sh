@@ -1,20 +1,24 @@
 #!/bin/bash
 # Packages the addons for players. An addon's package is a folder named after it, holding its .toc, every file the
-# .toc lists, Bindings.xml when it has one (the game loads it by name; no .toc lists it), and LICENSE, README.md and
-# CHANGELOG.md when present: nothing else. The version is the .toc's "## Version:". A .toc that says
+# .toc lists, Bindings.xml when it has one (the game loads it by name; no .toc lists it), and LICENSE, NOTICE,
+# README.md and CHANGELOG.md when present: nothing else. An addon's zip also holds the packages of the addons of
+# this repository its .toc lists in "## Dependencies:" (TiboKit, TiboHub), each in its own folder beside it, so
+# unzipping it into AddOns installs everything it needs. The version is the .toc's "## Version:". A .toc that says
 # @project-version@ instead (TiboCraftProfit's, from its old releases built from a git tag) gets the newest version
 # of the addon's Changelog.lua, the first entry of ns.Changelog, read at each run and written into the packaged .toc
 # only.
 #
 # Usage, from anywhere:
 #   tools/package.sh [addon...]           dist/<Addon>-<version>.zip at the repository root, for each addon asked
-#                                         (default: all five), replacing a zip of the same name
+#                                         (default: all six), replacing a zip of the same name; it holds the
+#                                         addon's folder and its dependencies' folders
 #   tools/package.sh --check [addon...]   builds nothing; one line per file a .toc lists that is missing, and per
 #                                         .lua or .xml in the addon's folder that its .toc does not list (but under
 #                                         tools/, tmp/, dist/ or docs/, and Bindings.xml)
 #   tools/package.sh install <AddOns folder> [addon...]
 #                                         copies the packages into that folder, replacing the addons' folders there;
-#                                         TiboKit always goes along, as their dependency. It refuses when an addon's
+#                                         the addons of this repository they list in ## Dependencies: go along
+#                                         (TiboKit, TiboHub). It refuses when an addon's
 #                                         folder there is a symlink, or when the AddOns folder or an addon's folder
 #                                         there resolves inside this repository (but under its tmp/, where it is
 #                                         tested): the game's AddOns folder on the machine this repository is on
@@ -28,10 +32,10 @@
 # Needs bash; zip to build the zips (not for --check or install). Its staging goes to a folder under the
 # repository's tmp/, removed at the end.
 
-ADDONS="TiboKit TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks"
+ADDONS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks"
 PLACEHOLDER="@project-version@"
 # Packaged beside the .toc and its files, when the addon has them.
-EXTRAS="Bindings.xml LICENSE README.md CHANGELOG.md"
+EXTRAS="Bindings.xml LICENSE NOTICE README.md CHANGELOG.md"
 
 ROOT=$(cd -P "$(dirname "$0")/.." && pwd) || exit 2
 
@@ -72,7 +76,21 @@ for arg in "$@"; do
     esac
 done
 [ -n "$selected" ] || selected=$ADDONS
-[ $mode = install ] && selected="$selected TiboKit"
+
+# deps_of <addon>: the addons of $ADDONS its .toc lists in ## Dependencies:, one per line (none without a .toc).
+deps_of() {
+    local dep
+    [ -f "$ROOT/$1/$1.toc" ] || return 0
+    for dep in $(tr -d '\r' < "$ROOT/$1/$1.toc" | sed -n 's/^##[[:space:]]*Dependencies:[[:space:]]*//p' | head -n 1 |
+        tr ',' ' '); do
+        [ "$dep" != "$1" ] || continue
+        case " $ADDONS " in *" $dep "*) echo "$dep" ;; esac
+    done
+}
+
+if [ $mode = install ]; then
+    for addon in $selected; do selected="$selected $(deps_of "$addon" | tr '\n' ' ')"; done
+fi
 addons=
 for addon in $ADDONS; do
     case " $selected " in *" $addon "*) addons="$addons $addon" ;; esac
@@ -144,10 +162,10 @@ version_of() {
     esac
 }
 
-# stage <addon>: copies its package to $TMP/<addon> and sets version; fails, saying why on standard error, on a
-# missing file or no usable version.
+# stage <addon> [folder]: copies its package to <folder>/<addon> ($TMP by default) and sets version; fails, saying
+# why on standard error, on a missing file or no usable version.
 stage() {
-    local addon=$1 file out="$TMP/$1"
+    local addon=$1 file out="${2:-$TMP}/$1"
     missing_files "$addon" >&2 || return 1
     version_of "$addon" >&2 || return 1
     while IFS= read -r file; do
@@ -244,17 +262,27 @@ fi
 mkdir -p "$ROOT/dist" || exit 2
 status=0
 for addon in $addons; do
-    if ! stage "$addon"; then
+    # Each zip from its own folder: the addon, then its dependencies beside it (their versions don't name the zip).
+    root="$TMP/zip.$addon"
+    if ! stage "$addon" "$root"; then
         status=1
         continue
     fi
     zipfile="dist/$addon-$version.zip"
+    bad=
+    for dep in $(deps_of "$addon"); do
+        stage "$dep" "$root" || bad=1
+    done
+    if [ -n "$bad" ]; then
+        status=1
+        continue
+    fi
     rm -f "$ROOT/$zipfile"
-    if ! (cd "$TMP" && find "$addon" -type f | LC_ALL=C sort | zip -X -D -q "$ROOT/$zipfile" -@); then
+    if ! (cd "$root" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -X -D -q "$ROOT/$zipfile" -@); then
         echo "$addon: zip failed" >&2
         status=1
         continue
     fi
-    echo "$zipfile ($(find "$TMP/$addon" -type f | wc -l | tr -d ' ') files)"
+    echo "$zipfile ($(find "$root" -type f | wc -l | tr -d ' ') files: $(cd "$root" && ls | tr '\n' ' ' | sed 's/ $//'))"
 done
 exit $status

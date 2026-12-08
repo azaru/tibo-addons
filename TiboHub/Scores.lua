@@ -1,19 +1,19 @@
--- TiboKit data: item scores for the player's specs, from a gear-scoring addon
--- (Data/Providers/ForeverLevelingBiS.lua today). Every function answers nil
+-- TiboHub: item scores for the player's specs, from a gear-scoring addon
+-- (Providers/ForeverLevelingBiS.lua today). Every function answers nil
 -- while no provider is loaded, and passes the provider's answers on whole
 -- (every value it returns). Errors of the provider's API are not caught: a
 -- caller that wants them caught wraps the call in pcall.
 -- Spec lines: the main spec is line 1 (or nil), the off specs set up in the
 -- provider are 2, 3...; their order is SpecLines'.
 -- License: GPL-3.0-or-later.
-local Data = TiboKit.Data
+local Hub = TiboHub
 
 local Scores = {}
-Data.Scores = Scores
+Hub.Scores = Scores
 
 -- (also Scores.Status(need), Scores.Ok(need), Scores.Version(): Registry.Surface;
 -- need = { minVersion = n }, n the provider API's version)
-local Live = Data.Registry.Surface("scores", Scores)
+local Live = Hub.Registry.Surface("scores", Scores)
 
 -- The provider API's version number, or nil (none loaded, or it has none).
 function Scores.ApiVersion()

@@ -38,91 +38,61 @@ local function AddSettingsPage()
         end)
 end
 
--- Lets Masque skin the overlay icons, when the player has it. From its wiki
--- (github.com/SFX-WoW/Masque/wiki): LibStub("Masque", true),
--- Masque:Group(addon, group) and Group:AddButton(button, regions, type,
--- strict); "Aura" is its type for a plain icon, and `strict` keeps it to the
--- regions passed.
--- TODO: the wiki does not say whether a plain Frame (not a Button) is
--- accepted. A failure is reported once and skinning stops.
-local masqueGroup
+-- Lets a skinning addon skin the overlay icons, when the player has one
+-- (TiboHub.Skins), in its group "TiboRoleBind" / "Overlay". A failure is
+-- reported once and skinning stops.
+local skinFailed = false
 function ns.SkinIcon(icon)
-    if masqueGroup == false then
+    if skinFailed or not TiboHub.Skins.Ok() then
         return
     end
-    if not masqueGroup then
-        local masque = LibStub and LibStub("Masque", true)
-        masqueGroup = masque and masque:Group("TiboRoleBind", "Overlay") or false
-        if not masqueGroup then
-            return
-        end
-    end
-    local ok, message = pcall(masqueGroup.AddButton, masqueGroup, icon, { Icon = icon.tex, Cooldown = icon.cooldown }, "Aura", true)
+    local ok, message = pcall(TiboHub.Skins.AddButton, "TiboRoleBind", "Overlay", icon,
+        { Icon = icon.tex, Cooldown = icon.cooldown })
     if not ok then
-        masqueGroup = false
-        ns.ReportError("Masque", message)
+        skinFailed = true
+        local skins = TiboHub.Skins.Status()
+        ns.ReportError(skins and skins.name or "skins", message)
     end
 end
 
 -- The overlay's highlight marks other than its own plain ring (HUD.lua), from
--- LibCustomGlow-1.0 when some addon has loaded it (Hekili Forever ships it).
+-- a glow library when some addon has loaded one (TiboHub.Glow; LibCustomGlow,
+-- which Hekili Forever ships), under the key "TiboRoleBind".
 --   ns.Glow.STYLES               the marks it draws, in the order they cycle
 --   ns.Glow.Available()          true while the library is there and has not failed
 --   ns.Glow.Start(frame, style, rgba)  draws the mark around `frame`; false
 --                                when it could not (the first failure is
 --                                reported, and it is not available from then on)
 --   ns.Glow.Stop(frame, style)
--- Calls as read in that library (v1.0, MIT): PixelGlow_Start(frame, color, N,
--- frequency, length, thickness, xOffset, yOffset, border, key),
--- ButtonGlow_Start(frame, color, frequency), ProcGlow_Start(frame, { color,
--- key, startAnim }), and their _Stop.
 local Glow = { STYLES = { "pixel", "glow", "proc" } }
 ns.Glow = Glow
 local glowFailed = false
 
-local function GlowLib()
-    return not glowFailed and LibStub and LibStub("LibCustomGlow-1.0", true) or nil
-end
-
-local START = {
-    pixel = function(glow, frame, color) glow.PixelGlow_Start(frame, color, 8, 0.25, nil, 2, 0, 0, false, "TiboRoleBind") end,
-    glow = function(glow, frame, color) glow.ButtonGlow_Start(frame, color, 0.125) end,
-    proc = function(glow, frame, color)
-        glow.ProcGlow_Start(frame, { color = color, key = "TiboRoleBind", startAnim = false })
-    end,
-}
-local STOP = {
-    pixel = function(glow, frame) glow.PixelGlow_Stop(frame, "TiboRoleBind") end,
-    glow = function(glow, frame) glow.ButtonGlow_Stop(frame) end,
-    proc = function(glow, frame) glow.ProcGlow_Stop(frame, "TiboRoleBind") end,
-}
-
 function Glow.Available()
-    return GlowLib() ~= nil
+    return not glowFailed and TiboHub.Glow.Ok()
 end
 
 function Glow.Start(frame, style, rgba)
-    local glow = GlowLib()
-    if not (glow and START[style]) then
+    if not Glow.Available() then
         return false
     end
-    local ok, message = pcall(START[style], glow, frame, rgba)
+    local ok, drawn = pcall(TiboHub.Glow.Start, "TiboRoleBind", frame, style, rgba)
     if not ok then
         glowFailed = true
-        ns.ReportError("glow", message)
+        ns.ReportError("glow", drawn)
     end
-    return ok
+    return ok and drawn
 end
 
 function Glow.Stop(frame, style)
-    local glow = GlowLib()
-    if glow and STOP[style] then
-        pcall(STOP[style], glow, frame)
+    if Glow.Available() then
+        pcall(TiboHub.Glow.Stop, "TiboRoleBind", frame, style)
     end
 end
 
 -- A launcher for broker bars (Titan Panel, ElvUI data texts...), when some
--- other addon has loaded LibDataBroker-1.1. Fields from its data
+-- other addon has loaded LibDataBroker-1.1: read here, not through TiboHub,
+-- since that library is itself the shared standard. Fields from its data
 -- specifications: github.com/tekkub/libdatabroker-1-1/wiki/Data-Specifications
 local function AddBroker()
     local broker = LibStub and LibStub("LibDataBroker-1.1", true)

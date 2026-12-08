@@ -59,10 +59,13 @@ local function Pump()
     end
 end
 
--- TiboKit, then the addon, as the game loads them.
+-- TiboKit and TiboHub, then the addon, as the game loads them.
 local kit, ns = {}, {}
 for line in io.lines("../TiboKit/TiboKit.toc") do
     if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. (line:gsub("\\", "/"))))("TiboKit", kit) end
+end
+for line in io.lines("../TiboHub/TiboHub.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. (line:gsub("\\", "/"))))("TiboHub", {}) end
 end
 Draw.Theme(THEME)
 for line in io.lines("TiboGearRoute.toc") do

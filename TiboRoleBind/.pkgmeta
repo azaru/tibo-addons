@@ -1,6 +1,11 @@
 # For the BigWigsMods packager (docs/research-phase8.md, part 5).
 package-as: TiboRoleBind
 
+required-dependencies:
+  # TODO: TiboKit's and TiboHub's CurseForge slugs once they have projects; "tibokit" and "tibohub" are guesses.
+  - tibokit
+  - tibohub
+
 ignore:
   - docs
   - tools

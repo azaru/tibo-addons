@@ -16,7 +16,7 @@ ns.Spanish = locale == "esES" or locale == "esMX"
 ns.DAY_FORMAT = ns.Spanish and "%d/%m" or "%b %d"
 
 if ns.Spanish then
-  -- Adapters/Pace.lua
+  -- Core.lua (ns.Adapters.Pace)
   L["Prices from AHledger (ahledger.com)"] = "Precios de AHledger (ahledger.com)"
 
   -- Changelog.lua
@@ -811,6 +811,9 @@ if ns.Spanish then
   L["world"] = "mundo"
   L["known"] = "conocida"
   L["learn"] = "aprender"
+  L["No auction price addon is loaded: install Auctionator, which TiboCraftProfit takes every price from."] =
+    "No hay ningún addon de precios de subasta cargado: instala Auctionator, del que TiboCraftProfit saca todos " ..
+    "los precios."
   L["Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."] =
     "Abre la casa de subastas y haz un escaneo con Auctionator: TiboCraftProfit saca de él todos los precios."
   L["Open one of your profession windows, so TiboCraftProfit knows your recipes, or choose All recipes in Filter."] =

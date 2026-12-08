@@ -1036,7 +1036,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("QUEST_TURNED_IN")
 W.On(events, "OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
-        Kit.Data.Scores.OnChanged(Changed)
+        TiboHub.Scores.OnChanged(Changed)
     elseif frame and frame:IsShown() then
         -- (a quest turned in: its rewards are no longer a source)
         Core.Refresh()

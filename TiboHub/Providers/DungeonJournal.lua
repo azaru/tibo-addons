@@ -1,34 +1,19 @@
-local _, ns = ...
+-- TiboHub: Dungeon Journal (its ForeverDungeonJournal_NS global: DB,
+-- BOSS_LEVELS) as the provider of Dungeons (Dungeons.lua). The journal
+-- is read once, on its first call, whether the addon is loaded or not
+-- (empty without it). Dungeons.provider is set here to this table.
+-- License: GPL-3.0-or-later.
+local Hub = TiboHub
 
--- Dungeon Journal (its ForeverDungeonJournal_NS global) as the source of
--- dungeon loot, dungeon quests and the list of dungeons, the only file that
--- reads it: ns.DungeonSource. Another dungeon database would fill the same
--- table in a file of its own. `provider` describes the addon for
--- TiboKit.Data.Registry (its state, its version).
+local D = { key = "ForeverDungeonJournal", name = "Dungeon Journal" }
 
-local Registry = TiboKit.Data.Registry
-
-local provider = { key = "ForeverDungeonJournal", name = "Dungeon Journal" }
-function provider.Api()
+function D.Api()
     local fdj = _G.ForeverDungeonJournal_NS
     return type(fdj) == "table" and fdj or nil
 end
 
-local DungeonSource = { provider = provider }
-ns.DungeonSource = DungeonSource
-
-function DungeonSource.Available() return Registry.Ok(provider) end
-function DungeonSource.Version() return Registry.AddonVersion(provider) end
-
--- The boss name the data gives a dungeon's ordinary enemies.
-DungeonSource.TRASH = "Trash Drops"
-
--- Boss loot and dungeon quest rewards by item ID, read once. Empty without the addon.
---   loot[id] = { { dungeon, boss, from (the dungeon's lowest level), bossLevel } }
---   quests[id] = { { quest, name, level, requires, faction ("A", "H" or nil), dungeon } }
---   questDungeon[quest ID] = its dungeon; list = { { name, from, level ("24-32") } }, lowest first
 local journal
-function DungeonSource.Journal()
+function D.Journal()
     if journal then return journal end
     journal = { loot = {}, quests = {}, questDungeon = {}, list = {} }
     local fdj = _G.ForeverDungeonJournal_NS
@@ -68,3 +53,6 @@ function DungeonSource.Journal()
     end)
     return journal
 end
+
+Hub.Registry.Add("dungeons", D)
+Hub.Dungeons.provider = D

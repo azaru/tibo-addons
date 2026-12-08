@@ -7,7 +7,8 @@ repository, plus a local viewer of combat logs. Lua 5.1 as the game runs it; the
 
 | Folder | What it is | Slash | Its own notes |
 |---|---|---|---|
-| `TiboKit/` | The shared look, widgets and data adapters. Every other addon depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
+| `TiboKit/` | The shared look: theme, widgets, windows. Every other addon depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
+| `TiboHub/` | One place for any addon to read other addons' data (prices, scores, crafting, items, quests, vendors, dungeons, rotation helper, button skins, auction house, sales, ledger, highlight marks); published for addons outside this repository too | | [TiboHub/CLAUDE.md](TiboHub/CLAUDE.md) |
 | `TiboCraftProfit/` | Ranks profession crafts by profit from Auctionator prices | `/tcp` | [TiboCraftProfit/CLAUDE.md](TiboCraftProfit/CLAUDE.md) |
 | `TiboGearRoute/` | Plans a character's gear with as few swaps as possible | `/tgr` | [TiboGearRoute/CLAUDE.md](TiboGearRoute/CLAUDE.md) |
 | `TiboRoleBind/` | Role-based keybinds for every class, and an on-screen overlay | `/trb` | [TiboRoleBind/CLAUDE.md](TiboRoleBind/CLAUDE.md) |
@@ -19,7 +20,7 @@ repository, plus a local viewer of combat logs. Lua 5.1 as the game runs it; the
 What spans more than one folder is in `docs/`:
 
 - [docs/architecture.md](docs/architecture.md): who depends on whom, the one file that reads each outside addon, saved
-  variables, old names.
+  variables, public surfaces, old names.
 - [docs/checking.md](docs/checking.md): every offline check, where to run it from, and which checks a change in one
   folder owes to the others.
 - [docs/game.md](docs/game.md): where the game is on this machine and how the addons get into it.
@@ -47,13 +48,17 @@ is already known; the session keeps the conclusion and checks the facts it will 
 
 ## Rules for every addon
 
-- TiboKit never names an addon that uses it. A widget or adapter two addons need goes into the kit; what only one
-  needs stays in that addon.
-- Another addon's globals are read in one file per addon read (an adapter or provider, listed in
-  [docs/architecture.md](docs/architecture.md)), and every one but the `## Dependencies` of the `.toc` is optional:
-  the addon must load and work without it, with fewer features.
-- Each file of an addon other than the kit starts `local <name>, ns = ...` and shares through `ns`. Globals are only what the game needs by name
-  (saved variables, slash commands, named frames, a public API) and carry the addon's name.
+- TiboKit is the look only, and TiboHub the reading of other addons; neither names an addon that uses it. A widget
+  two addons need goes into the kit; what only one needs stays in that addon.
+- Every outside addon is read only through TiboHub: one provider file per outside addon (`TiboHub/Providers/`),
+  behind a surface the addons call ([docs/architecture.md](docs/architecture.md) lists them). Two exceptions:
+  TiboHekiliPacks exists to rewrite Hekili and names it directly; LibDataBroker-1.1 is read directly
+  (`TiboRoleBind/Integrations.lua`), being itself the shared standard for broker bars, not another addon's data.
+  Every outside addon but the `## Dependencies` of the `.toc` is
+  optional: the addon must load and work without it, with fewer features.
+- Each file of an addon other than the kit and the hub starts `local <name>, ns = ...` and shares through `ns`.
+  Globals are only what the game needs by name (saved variables, slash commands, named frames, a public API) and
+  carry the addon's name.
 - Check that a game function exists before calling it, or `pcall` it. What was only read in documentation and not
   seen in the game is marked so in a comment (`TODO`, "Not tested in game"); what was seen says so ("Seen in game").
 - Comments are short and say why, or the data's shape. No comment that repeats the code.
@@ -62,8 +67,8 @@ is already known; the session keeps the conclusion and checks the facts it will 
 
 Nothing here shows how a window looks or proves a game call works: say what needs an in-game check. What can run
 offline runs with `tools/check.sh` (every check, about 25 seconds; `tools/check.sh <folder>` for one folder's):
-run it whole after a change to TiboKit or to the shared mock, and read its skips as not checked. What each check
-is, and what it cannot show, is in [docs/checking.md](docs/checking.md).
+run it whole after a change to TiboKit, TiboHub or the shared mock, and read its skips as not checked. What each
+check is, and what it cannot show, is in [docs/checking.md](docs/checking.md).
 
 ## Commits
 

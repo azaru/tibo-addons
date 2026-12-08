@@ -5,12 +5,16 @@
 ```
 TiboCraftProfit ─┐
 TiboGearRoute   ─┤
-TiboRoleBind    ─┼─> TiboKit        (required by all four, `## Dependencies`)
+TiboRoleBind    ─┼─> TiboKit    (the look: required by all four, `## Dependencies`)
 TiboHekiliPacks ─┘
+
+TiboCraftProfit ─┐
+TiboGearRoute   ─┼─> TiboHub    (other addons' data: required by the three that read a surface)
+TiboRoleBind    ─┘
 ```
 
-No Tibo addon depends on another one, only on the kit. TiboKit names none of them. The two links that are not in
-any `.toc`:
+No Tibo addon depends on another one, only on the kit and the hub. TiboKit and TiboHub name none of them, and
+neither depends on the other. The two links that are not in any `.toc`:
 
 - `wow-fight-review` reads TiboRoleBind from the game folder: the `first = ...` entries of `ClassData/*.lua`
   (`server.js`) and the rows `Record.lua` saves in `TiboRoleBindCharDB.record` (`lib/hekili.js`). Changing either
@@ -28,35 +32,53 @@ any `.toc`:
 - **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Rested.lua` adds
   `rested`, `Window.lua` adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
   [checking.md](checking.md)), TiboHekiliPacks adds `hekili`.
-- **Data adapters** (`Data/`): what the Tibo addons read from other addons, each kind behind one interface, a
-  *surface*: `TiboKit.Data.Prices`, `.Scores`, `.Crafting`. A surface reads from the first of its *providers*
-  (`Data/Providers/*.lua`) whose addon is loaded. `Data/Registry.lua` holds the providers and their state in one
-  schema. Swapping an outside addon for another is one new provider file, listed in `TiboKit.toc`.
+
+TiboKit is the look only: it reads no other addon.
+
+## TiboHub
+
+A standalone addon (not a LibStub library) whose only global is `TiboHub`, published for any addon to use, Tibo or
+not. It depends on nothing, TiboKit included, and has no saved variables.
+
+- **Surfaces**: what an addon reads from other addons, each kind behind one interface: `TiboHub.Prices`, `.Scores`,
+  `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`, `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`,
+  `.Ledger`, `.Glow` (one file each). A surface reads
+  from the first of its *providers* whose addon is loaded, and answers nil, or empty, while none is.
+- **Providers** (`Providers/*.lua`): one file per outside addon, the only one that names its globals.
+  `Registry.lua` holds the providers and their state in one schema (`TiboHub.Registry`). Swapping an outside addon
+  for another is one new provider file, listed in `TiboHub.toc`. Every lookup is lazy: TiboHub loads before or
+  after the addons it reads.
 
 ## The one file that reads each outside addon
 
+Every outside addon is read through TiboHub, one provider file each.
+
 | Outside addon | Read in | As |
 |---|---|---|
-| Auctionator | `TiboKit/Data/Providers/Auctionator.lua` | `TiboKit.Data.Prices` |
-| | `TiboCraftProfit/Adapters/Market.lua` | `ns.Adapters.Market` (what CraftProfit does beyond prices) |
-| Forever Leveling BiS | `TiboKit/Data/Providers/ForeverLevelingBiS.lua` | `TiboKit.Data.Scores` |
-| SkillUp Forever | `TiboKit/Data/Providers/SkillUpForever.lua` | `TiboKit.Data.Crafting` |
-| AHledger | `TiboCraftProfit/Adapters/Pace.lua` | `ns.Adapters.Pace` |
-| Journalator | `TiboCraftProfit/Adapters/Ledger.lua` | `ns.Adapters.Ledger` |
-| QuestieDB | `TiboGearRoute/Data/QuestieDB.lua` | `ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` |
-| Dungeon Journal | `TiboGearRoute/Data/DungeonJournal.lua` | `ns.DungeonSource` |
-| Hekili Forever | `TiboRoleBind/Adapters/Hekili.lua` | `ns.Recommender` and the helper's state |
-| Masque | `TiboRoleBind/Integrations.lua` | skins the overlay's icons |
+| Auctionator | `TiboHub/Providers/Auctionator.lua` | `TiboHub.Prices`, `.AuctionHouse` (`ns.Adapters.Market` in `TiboCraftProfit/Core.lua`) |
+| Forever Leveling BiS | `TiboHub/Providers/ForeverLevelingBiS.lua` | `TiboHub.Scores` |
+| SkillUp Forever | `TiboHub/Providers/SkillUpForever.lua` | `TiboHub.Crafting` |
+| AHledger | `TiboHub/Providers/AHledger.lua` | `TiboHub.Sales` (`ns.Adapters.Pace` in `TiboCraftProfit/Core.lua`) |
+| Journalator | `TiboHub/Providers/Journalator.lua` | `TiboHub.Ledger` (`ns.Adapters.Ledger` in `TiboCraftProfit/Core.lua`) |
+| QuestieDB | `TiboHub/Providers/QuestieDB.lua` | `TiboHub.Items`, `.Quests`, `.Vendors` (`ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` in `TiboGearRoute/Data.lua`) |
+| Dungeon Journal | `TiboHub/Providers/DungeonJournal.lua` | `TiboHub.Dungeons` (`ns.DungeonSource` in `TiboGearRoute/Data.lua`) |
+| Hekili Forever | `TiboHub/Providers/Hekili.lua` | `TiboHub.Rotation` (`ns.Recommender`, `ns.SpecProvider` in `TiboRoleBind/Recommendations.lua`) |
+| Masque | `TiboHub/Providers/Masque.lua` | `TiboHub.Skins` (the overlay's icons, `ns.SkinIcon` in `TiboRoleBind/Integrations.lua`) |
+| LibCustomGlow-1.0 (a library some addon loads, e.g. Hekili Forever) | `TiboHub/Providers/LibCustomGlow.lua` | `TiboHub.Glow` (the overlay's highlight marks, `ns.Glow` in `TiboRoleBind/Integrations.lua`) |
 
-Code outside these files asks a seam what it can do, never which addon is behind it. The exception is
-TiboHekiliPacks, which exists to rewrite Hekili's priorities and names Hekili in every file (a required
-dependency).
+Code outside these files asks a surface or seam what it can do, never which addon is behind it. Two exceptions:
+
+- TiboHekiliPacks, which exists to rewrite Hekili's priorities and names Hekili in every file (a required
+  dependency).
+- LibDataBroker-1.1, read directly by `TiboRoleBind/Integrations.lua` (its broker launcher): the library is itself
+  the shared standard for broker bars, not another addon's data, so there is nothing for a surface to hide.
 
 ## Saved variables
 
 | Addon | Account | Character |
 |---|---|---|
 | TiboKit | `TiboKitDB` (rested XP; the windows' scale and places; the theme, `theme`; the last `/tibo check`) | |
+| TiboHub | none | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` |
@@ -67,6 +89,10 @@ needs the old shape read too.
 
 ## Public surfaces other addons may call
 
+- TiboHub's surfaces, `TiboHub.Prices`, `.Scores`, `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`,
+  `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`, `.Ledger`, `.Glow`, and `TiboHub.Registry` (`TiboHub/README.md` for authors, each file's header for its
+  functions): published for addons outside this repository. A function keeps its arguments and answers; a breaking change goes beside the old one
+  under a new name.
 - `TiboRoleBind.API.v1` (`TiboRoleBind/API.lua`, documented in `TiboRoleBind/docs/api.md`): functions of `v1` keep
   their meaning; a breaking change goes into a `v2` beside it.
 - `ProfitAPI.DisenchantValue` (TiboCraftProfit's `Core.lua`), for the SkillUp patches in `TiboCraftProfit/tools/`.

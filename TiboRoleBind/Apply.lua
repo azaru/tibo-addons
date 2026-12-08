@@ -178,7 +178,7 @@ end
 -- the talents live in C_Traits as one tree for the whole class (54 nodes
 -- on that rogue), where telling a node's talent tab needs a table of every
 -- talent. A rotation helper that has that table answers through
--- ns.SpecProvider (Adapters/), so with one installed and switched on its
+-- ns.SpecProvider (Recommendations.lua), so with one installed and switched on its
 -- tree is used; without it the tree is chosen by hand in the Roles tab.
 function ns.DetectSpec()
     local _, class = UnitClass("player")

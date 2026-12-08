@@ -24,6 +24,7 @@ GetCursorPosition = function() return 1150, 600 end
 local kit, ns = {}, {}
 S.ns = ns
 S.Load("../TiboKit/", "TiboKit.toc", "TiboKit", kit)
+S.Load("../TiboHub/", "TiboHub.toc", "TiboHub", {})
 Draw.Theme(THEME)
 S.Load("", "TiboCraftProfit.toc", "TiboCraftProfit", ns)
 S.Setup(ns)

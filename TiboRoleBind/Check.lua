@@ -189,7 +189,8 @@ local function Report()
 
     -- Other addons TiboRoleBind talks to.
     Add(ns.Recommender.NAME, ns.HelperState() .. " | " .. ns.Recommender.Describe())
-    Add("Masque", tostring(LibStub and LibStub("Masque", true) ~= nil)
+    local skins = TiboHub.Skins.Status()
+    Add(skins and skins.key or "skins", tostring(TiboHub.Skins.Ok())
         .. " | LibDataBroker " .. tostring(LibStub and LibStub("LibDataBroker-1.1", true) ~= nil))
     Add("overlay", ns.HUDStatus())
     return table.concat(lines, "\n")
