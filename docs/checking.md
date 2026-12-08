@@ -18,10 +18,10 @@ tools/check.sh
 
 Runs every check below from the folder it needs and prints one line each: `ok`, `FAIL` (with the command and the
 end of its output) or `skip` with the reason, for what this machine lacks (Hekili in the AddOns folder, `node`, the
-combat logs, a `/tibo check` dump). A skip is not a pass: the summary counts them apart. It exits non-zero when
-anything failed. `tools/check.sh TiboKit TiboGearRoute` runs only those folders. `WOW_ADDONS` names another AddOns
-folder. A full run takes about 25 seconds: run it whole after any change to TiboKit or to
-`TiboRoleBind/tools/preview.lua`, which every folder's tools load.
+combat logs, a `/tibo check` dump) or a check that does not apply (the Spanish of an addon without `Locale.lua`). A
+skip is not a pass: the summary counts them apart. It exits non-zero when anything failed. `tools/check.sh TiboKit
+TiboGearRoute` runs only those folders. `WOW_ADDONS` names another AddOns folder. A full run takes about 25 seconds:
+run it whole after any change to TiboKit or to `TiboRoleBind/tools/preview.lua`, which every folder's tools load.
 
 It also checks the syntax of every `.lua` (`luajit -bl File.lua > /dev/null` for one file).
 
@@ -33,6 +33,7 @@ What `tools/check.sh` runs, for running one by hand.
 |---|---|---|
 | `TiboKit/` | `luajit tools/rested_test.lua` | rested XP and `/tibo` |
 | repository root | `tools/package.sh --check [addon...]` | every file a `.toc` lists is there, and every `.lua` and `.xml` of the addon is listed (except under `tools/`, `tmp/`, `dist/`, `docs/`, and `Bindings.xml`) |
+| repository root | `luajit tools/locale_check.lua <addon>` | every text the code reads as `L["..."]` (outside `tools/`) has Spanish in `Locale.lua`, every Spanish entry is read, each with its key's placeholders in the same order, and esES and esMX get the same; an `L[...]` whose key is not a literal is counted, not checked. Exits 77, a skip, for an addon without `Locale.lua` or with `Locales/` (TiboRoleBind: its `test.lua`) |
 | `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a typed value taken only on Enter or a click elsewhere |
 | `TiboKit/` | `luajit tools/check_test.lua` | `/tibo check`: what it records, that it saves no window; `methods_check.lua` on files it writes |
 | `TiboKit/` | `luajit tools/methods_check.lua <file>` | the mock's widget methods against a `/tibo check` dump (an account's `SavedVariables/TiboKit.lua`, [game.md](game.md)); exits 77, a skip, without one |
@@ -70,6 +71,7 @@ default.
 | `TiboRoleBind/tools/preview.lua` | everything in the table above: it is the game mock of every folder's tools |
 | `TiboRoleBind/ClassData/` (`first = ...`), `Record.lua`'s row format | `wow-fight-review`'s `node check.js`, and its parser |
 | A `.toc`, or a file added, moved or removed in an addon | `tools/package.sh --check` for that addon: a file the `.toc` misses is not loaded by the game, nor packaged |
+| A player text added or changed (an `L["..."]` key, or its Spanish) | `luajit tools/locale_check.lua <addon>`: the new text has its Spanish, and no entry is left for the old one; in TiboRoleBind, its `test.lua` |
 
 `preview.lua` is cut by the tools that load it, at lines to keep as they are (`TiboCraftProfit/tools/stubs.lua`
 and `TiboKit/tools/methods_check.lua` cut at a third, `-- Stand-in for the game API`, the second to return the

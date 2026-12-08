@@ -1,18 +1,19 @@
 #!/bin/bash
 # Runs every offline check of docs/checking.md, each from the folder it needs, and says what passed:
-# a syntax pass over each addon's Lua, the files each .toc lists (tools/package.sh --check), the tests, the smoke
-# runs, the golden runs (exit status and output both), the reports (by exit status only), the mock's widget methods
-# against what /tibo check recorded in game, and wow-fight-review's check.js.
+# a syntax pass over each addon's Lua, the files each .toc lists (tools/package.sh --check), each addon's Spanish
+# against the texts its code reads (tools/locale_check.lua), the tests, the smoke runs, the golden runs (exit status
+# and output both), the reports (by exit status only), the mock's widget methods against what /tibo check recorded
+# in game, and wow-fight-review's check.js.
 #
 # Usage, from anywhere:
 #   tools/check.sh                        every folder
 #   tools/check.sh TiboKit TiboGearRoute  only those folders' checks
 #
 # One line per check: ok, FAIL (with the command, its folder and the end of its output) or skip (with the reason:
-# what this machine lacks; a check that exits 77 is a skip, its last line the reason). Exits 0 when nothing failed;
-# skips do not fail a run. After the summary: the widget methods the game mock answers without evidence that this
-# client has them (TiboRoleBind/tools/preview.lua), each with the checks that read them, to confirm in game; they do
-# not change the exit status.
+# what this machine lacks, or why the check does not apply to the folder; a check that exits 77 is a skip, its last
+# line the reason). Exits 0 when nothing failed; skips do not fail a run. After the summary: the widget methods the
+# game mock answers without evidence that this client has them (TiboRoleBind/tools/preview.lua), each with the checks
+# that read them, to confirm in game; they do not change the exit status.
 #
 # Needs bash and luajit. The Hekili checks need the game's AddOns folder with Hekili in it: $WOW_ADDONS, else
 # /Applications/World of Warcraft/_forever_/Interface/AddOns. check.js needs node and the combat logs it reads, in
@@ -183,6 +184,11 @@ hekili_missing() {
     missing "$ADDONS" $files
 }
 
+# locale_check <folder>: tools/locale_check.lua, which runs from the repository root.
+locale_check() {
+    cd "$ROOT" && luajit tools/locale_check.lua "$1"
+}
+
 SECONDS=0
 
 if wanted TiboKit; then
@@ -247,6 +253,8 @@ for folder in $ADDON_FOLDERS; do
     if wanted "$folder"; then
         check "$folder" package "tools/package.sh --check $folder (from the repository root)" \
             "$ROOT/tools/package.sh" --check "$folder"
+        check "$folder" locale "luajit tools/locale_check.lua $folder (from the repository root)" \
+            locale_check "$folder"
     fi
 done
 

@@ -65,9 +65,13 @@ A new file is listed in the `.toc`, after the files it reads from.
 
 ## Text the player reads
 
-- English in the code. TiboRoleBind and TiboHekiliPacks go through `L`: the English sentence is its own key
-  (`L["Keep mine"]`), with `%s` and `%d` for what varies, the same ones in every language. TiboGearRoute and
-  TiboCraftProfit are English only. TiboKit translates nothing and shows what it is given.
+- English in the code, and every addon in English and Spanish at least, through `ns.L` as TiboHekiliPacks does:
+  its `Locale.lua`, listed before the files that read it, makes `ns.L`, where a text with no translation reads as
+  its key, and sets the Spanish once for both `esES` and `esMX`. The English sentence is its own key
+  (`L["Keep mine"]`), with `%s` and `%d` for what varies, the same ones in the same order in every language.
+  `tools/locale_check.lua` checks it ([checking.md](checking.md)). TiboRoleBind is the exception: its languages,
+  French and German too, are in `Locales/`, and its own `tools/test.lua` checks them. TiboKit translates nothing
+  and shows what it is given.
 - A chat line starts with the addon's name. Only answers to a command, refusals and errors always go to chat.
 - TiboCraftProfit: money is copper, shown with `ns.FormatMoney`.
 - Release notes are written for players, newest first, in the addon's `CHANGELOG.md`, under the `.toc`'s version.
@@ -94,7 +98,10 @@ is in one: `TiboGearRoute: add a switch for open world quests`. No prefix when i
 
 - **Indentation**: TiboCraftProfit is written with two spaces. Keep two inside its files until it is reindented
   whole.
-- **Translation**: TiboGearRoute and TiboCraftProfit do not go through `L` yet.
+- **TiboKit's own texts** are English only: the texts an addon gives the kit come translated, but the kit's own,
+  such as `/tibo rested` and `/tibo scale`'s chat lines, do not go through `L`.
+- **Translation**: TiboGearRoute and TiboCraftProfit are being converted to `ns.L`; until each has its
+  `Locale.lua`, `tools/locale_check.lua` skips it.
 - **Category colours**: TiboGearRoute's `W.SOURCE` has a yellow and a blue close to the kit's gold and blue
   ([style-ui.md](style-ui.md)).
 - **Licence**: TiboKit, TiboRoleBind and TiboHekiliPacks are GPL-3.0-or-later, TiboCraftProfit is MIT, and
