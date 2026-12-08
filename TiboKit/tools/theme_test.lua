@@ -4,9 +4,13 @@
 -- once the game has read it, and the saved one is put on at the first
 -- ADDON_LOADED; every widget of the kit is built and drawn in the classic
 -- theme, of the game's art by path alone, and keeps what it was built of
--- when the theme changes; /tibo theme. The pieces every window shares, in
--- both themes: the header's title and tabs (Kit.PlaceTabs), the status
--- bar's two lines and dot, a settings label kept clear of its controls,
+-- when the theme changes; /tibo theme; the player's choice of a theme
+-- (Kit.ChooseTheme) asking to reload in the game's dialog, against
+-- stand-ins for it and ReloadUI, the chat saying so without them or in
+-- combat, where no reload is offered. The
+-- pieces every window shares, in both themes: the header's title and tabs
+-- (Kit.PlaceTabs), the status bar's two lines and dot, a settings label
+-- kept clear of its controls,
 -- the text window (Kit.TextWindow), the minimap button's tip, the page in
 -- the game's options (Kit.OptionsPage) and the look card (Kit.LookCard)
 -- setting the window size and the theme. Loads the kit against TiboRoleBind's
@@ -162,6 +166,118 @@ Check(Kit.Theme() == "classic" and printed[count + 3]:find("/tibo theme dark or 
     "/tibo theme blue is refused")
 SlashCmdList.TIBO("theme dark")
 Check(Kit.Theme() == "dark" and TiboKitDB.theme == nil, "/tibo theme dark")
+
+-- The dialog after a theme change --------------------------------------------
+
+-- Stand-ins for the game's dialogs and ReloadUI: the dialog showing (nil
+-- when none), how often each was shown, and the reloads.
+local showing, shows, reloads = nil, 0, 0
+local function Stand()
+    StaticPopupDialogs = {}
+    StaticPopup_Show = function(which)
+        showing, shows = which, shows + 1
+        return {}
+    end
+    StaticPopup_Hide = function(which)
+        if showing == which then
+            showing = nil
+        end
+    end
+    ReloadUI = function() reloads = reloads + 1 end
+end
+-- Its buttons, as the game runs them: "Reload now" (OnAccept), "Later"
+-- (OnCancel) and Esc, each closing it.
+local function Press(button)
+    local dialog = StaticPopupDialogs[showing]
+    showing = nil
+    if button == "accept" and dialog.OnAccept then
+        dialog.OnAccept()
+    elseif button == "later" and dialog.OnCancel then
+        dialog.OnCancel()
+    end
+end
+
+Stand()
+Kit = LoadKit(nil, true)
+count = #printed
+Check(Kit.BuiltTheme() == "dark" and Kit.ChooseTheme("classic") == true and showing == "TIBOKIT_THEME_RELOAD"
+    and shows == 1 and #printed == count, "a change of theme asks to reload, and says nothing in chat")
+local dialog = StaticPopupDialogs.TIBOKIT_THEME_RELOAD
+Check(dialog and dialog.text == "Tibo windows show the new theme after the interface reloads."
+    and dialog.button1 == "Reload now" and dialog.button2 == "Later" and dialog.timeout == 0
+    and dialog.whileDead == true and dialog.hideOnEscape == true and dialog.preferredIndex == 3,
+    "the dialog: its text, buttons, no timeout, Esc, the third popup")
+Kit.ChooseTheme("classic")
+Check(shows == 1 and showing, "the same theme again asks nothing, and the dialog stays")
+Press("later")
+Check(Kit.Theme() == "classic" and TiboKitDB.theme == "classic" and reloads == 0 and not showing,
+    "Later closes it: the theme stays saved, nothing reloads")
+Kit.ChooseTheme("dark")
+Check(Kit.Theme() == "dark" and shows == 1, "back to the theme the windows are built in: nothing asked")
+Kit.ChooseTheme("classic")
+Check(shows == 2 and showing, "away from it again: asked again")
+Kit.ChooseTheme("dark")
+Check(not showing and shows == 2, "back to the built theme while it shows: the dialog goes")
+Kit.ChooseTheme("classic")
+Press("accept")
+Check(reloads == 1 and Kit.Theme() == "classic" and TiboKitDB.theme == "classic", "Reload now reloads, once")
+Kit.ChooseTheme("dark")
+SlashCmdList.TIBO("theme classic")
+Check(shows == 4 and showing and printed[#printed] == "TiboKit: Tibo windows are drawn in the classic theme",
+    "/tibo theme classic asks, and the chat says the theme without /reload")
+count = #printed
+SlashCmdList.TIBO("theme")
+Check(shows == 4 and #printed == count + 1 and printed[#printed] == "TiboKit: Tibo windows are drawn in the classic theme",
+    "/tibo theme alone asks nothing")
+SlashCmdList.TIBO("theme classic")
+Check(shows == 4 and #printed == count + 2, "/tibo theme with the theme in use asks nothing")
+Press("later")
+
+-- A look card's button asks as /tibo theme does; the lit one asks nothing.
+Kit.ChooseTheme("dark")
+local card = {}
+Kit.LookCard(UIParent, 0, 0, 300, { redraws = {}, onTip = function() end, onChanged = function() end })
+for _, widget in ipairs(PREVIEW_MOCK.all) do
+    if widget._kind == "FontString" and (widget._text == "dark" or widget._text == "classic") then
+        card[widget._text] = widget._parent
+    end
+end
+card.dark._scripts.OnClick(card.dark)
+Check(shows == 4 and Kit.Theme() == "dark", "the look card's lit button asks nothing")
+card.classic._scripts.OnClick(card.classic)
+Check(shows == 5 and showing and Kit.Theme() == "classic", "the look card's other button asks")
+Press("later")
+
+-- Without the game's dialog, without ReloadUI, or in combat (no reload
+-- offered there): the chat says it.
+local outOfCombat = InCombatLockdown
+for _, case in ipairs({ "without StaticPopup_Show", "without ReloadUI", "in combat" }) do
+    Kit.ChooseTheme("dark")
+    if case == "in combat" then
+        InCombatLockdown = function() return true end
+    else
+        _G[case:match("%S+$")] = nil
+    end
+    count = #printed
+    Check(Kit.ChooseTheme("classic") and shows == 5 and not showing and #printed == count + 1 and printed[count + 1]
+        == "TiboKit: Tibo windows are drawn in the classic theme; a window opened before changes after /reload",
+        case .. ": no dialog, the chat says a window changes after /reload")
+    SlashCmdList.TIBO("theme dark")
+    SlashCmdList.TIBO("theme classic")
+    Check(#printed == count + 3 and printed[count + 3] == printed[count + 1], case .. ": /tibo theme says it once")
+    InCombatLockdown = outOfCombat
+    Stand()
+end
+StaticPopupDialogs, StaticPopup_Show, StaticPopup_Hide, ReloadUI = nil, nil, nil, nil
+Kit.SetTheme("dark")
+
+-- Before the game reads TiboKitDB the choice is not kept: no reload offered.
+Stand()
+Kit = LoadKit(nil)
+Check(Kit.ChooseTheme("classic") and shows == 5 and Kit.BuiltTheme() == "classic",
+    "before TiboKitDB is read, nothing asks")
+StaticPopupDialogs, StaticPopup_Show, StaticPopup_Hide, ReloadUI = nil, nil, nil, nil
+Kit = LoadKit(nil, true)
 
 -- The pieces every window shares, built and drawn in a theme ------------------
 
@@ -342,7 +458,7 @@ local function Shared(theme)
         buttons[other]._scripts.OnClick(buttons[other])
         Check(Kit.Theme() == other and buttons[other].state == "active" and buttons[theme].state == "normal"
             and changed == 2, "a click on the other button sets the theme" .. is)
-        Check(buttons.dark.tipText:find("/reload", 1, true), "the theme's tip says when it shows in full" .. is)
+        Check(buttons.dark.tipText:find("reload the interface", 1, true), "the theme's tip says a reload is offered" .. is)
     end
     Kit.SetTheme(theme)
     Kit.SetWindowScale(100)

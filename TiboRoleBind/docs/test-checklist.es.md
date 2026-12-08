@@ -146,7 +146,7 @@ General y minimapa
 - [ ] Opciones del juego → AddOns → TiboRoleBind: el botón cierra las opciones y abre la ventana (y la deja abierta si ya lo estaba).
 - [ ] El tooltip del botón del minimapa: "TiboRoleBind" en dorado, dos líneas blancas y "Arrastrar: mover" en gris.
 - [ ] Roles, en un sacerdote o un druida (cuatro filas de hechizos para elegir), con el cliente en francés o alemán si puedes: la etiqueta de la macro ocupa dos líneas y "Guardar macro" queda dentro de la tarjeta (fuera del juego le quedan unos 8 px).
-- [ ] General, tarjeta "Aspecto": el tamaño (se aplica con Intro) cambia el de todas las ventanas Tibo; el tema cambia tras `/reload`. Al pasar el ratón por "Tema", las dos líneas de ayuda caben en el panel del pie.
+- [ ] General, tarjeta "Aspecto": el tamaño (se aplica con Intro) cambia el de todas las ventanas Tibo; al cambiar el tema sale el diálogo del juego: "Recargar ahora" recarga la interfaz con el tema nuevo, "Más tarde" o Esc lo dejan para el próximo `/reload`, y volver al tema que había no pregunta nada. Al pasar el ratón por "Tema", las dos líneas de ayuda caben en el panel del pie.
 - [ ] La X de la ventana la cierra.
 - [ ] Clic izquierdo abre y cierra la ventana; clic derecho muestra y oculta el visor; arrastrarlo lo mueve alrededor del minimapa y la posición se conserva tras `/reload`.
 - [ ] Pestaña General: cada botón cambia su ajuste al momento y muestra el valor actual.

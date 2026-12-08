@@ -21,7 +21,7 @@ if locale == "esES" or locale == "esMX" then
     L["|cffffd100TiboKit|r commands:"] = "|cffffd100TiboKit|r, comandos:"
     L["TiboKit: no command \"%s\""] = "TiboKit: no hay ningún comando \"%s\""
 
-    -- Window.lua: /tibo scale and /tibo theme
+    -- Window.lua: /tibo scale, /tibo theme and the dialog after a theme change
     L["how big every Tibo window is drawn, in percent; a window shrinks further when the screen has no room for it"] = "el tamaño con que se dibuja cada ventana Tibo, en porcentaje; una ventana se encoge más cuando no cabe en la pantalla"
     L["TiboKit: /tibo scale <70-150> sets how big every Tibo window is drawn, in percent"] = "TiboKit: /tibo scale <70-150> fija el tamaño con que se dibuja cada ventana Tibo, en porcentaje"
     L["TiboKit: Tibo windows are drawn at %d%%"] = "TiboKit: las ventanas Tibo se dibujan al %d%%"
@@ -31,13 +31,16 @@ if locale == "esES" or locale == "esMX" then
     L["dark"] = "oscuro"
     L["classic"] = "clásico"
     L["; a window opened before changes after /reload"] = "; una ventana abierta antes cambia tras /reload"
+    L["Tibo windows show the new theme after the interface reloads."] = "Las ventanas Tibo muestran el tema nuevo al recargar la interfaz."
+    L["Reload now"] = "Recargar ahora"
+    L["Later"] = "Más tarde"
 
     -- Widgets.lua: the look card, at the end of every addon's settings
     L["Look"] = "Aspecto"
     L["Window size, %"] = "Tamaño de ventana, %"
     L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen has no room for it. On all your characters. Also /tibo scale."] = "El tamaño con que se dibuja cada ventana Tibo, de 70 a 150; menor cuando no cabe en la pantalla. En todos tus personajes. También /tibo scale."
     L["Theme"] = "Tema"
-    L["How every Tibo window is drawn: dark, or classic as the game's own windows. A window opened before changes after /reload. On all your characters. Also /tibo theme."] = "Cómo se dibuja cada ventana Tibo: oscuro, o clásico como las ventanas del propio juego. Una ventana abierta antes cambia tras /reload. En todos tus personajes. También /tibo theme."
+    L["How every Tibo window is drawn: dark, or classic as the game's own windows. Changing it offers to reload the interface. On all your characters. Also /tibo theme."] = "Cómo se dibuja cada ventana Tibo: oscuro, o clásico como las ventanas del propio juego. Al cambiarlo se ofrece recargar la interfaz. En todos tus personajes. También /tibo theme."
 
     -- Minimap.lua: the last line of a minimap button's tip
     L["Drag: move"] = "Arrastrar: mover"

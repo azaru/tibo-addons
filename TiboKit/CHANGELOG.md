@@ -16,3 +16,4 @@ First version: the look and the widgets the Tibo addons share, taken out of Tibo
 - On a Spanish client, `/tibo`, its messages and the rested XP window are in Spanish.
 - Texts stay in their place in every Tibo window: a long window title or setting name is cut with "..." before the buttons beside it (the setting's tooltip says it whole), a status line shows two lines at most, and the rested XP window is wide enough for its longest lines. Not tested in game.
 - The settings of TiboCraftProfit, TiboGearRoute and TiboRoleBind end with a Look card: the size of every Tibo window, and the dark or classic theme. Not tested in game.
+- Changing the theme out of combat, in a Look card or with `/tibo theme`, asks whether to reload the interface now, which shows it on every Tibo window, or later. Not tested in game.

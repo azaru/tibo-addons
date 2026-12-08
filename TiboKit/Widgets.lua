@@ -691,19 +691,19 @@ end
 
 -- The card that ends every addon's settings: the two settings the kit keeps
 -- for every Tibo window, its size (typed in percent, Kit.SetWindowScale) and
--- its theme (two buttons, Kit.SetTheme). `options` as SettingsCard's, which
--- needs `redraws` and `onChanged`. Returns the height of the card.
+-- its theme (two buttons, Kit.ChooseTheme). `options` as SettingsCard's,
+-- which needs `redraws` and `onChanged`. Returns the height of the card.
 function Kit.LookCard(page, x, y, width, options)
     local function Theme(name, text)
-        return { function() return text, Kit.Theme() == name end, function() Kit.SetTheme(name) end }
+        return { function() return text, Kit.Theme() == name end, function() Kit.ChooseTheme(name) end }
     end
     return Kit.SettingsCard(page, x, y, width, L["Look"], {
         { L["Window size, %"], L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen has "
             .. "no room for it. On all your characters. Also /tibo scale."],
             boxes = { { function() return tostring(math.floor(Kit.WindowScale() * 100 + 0.5)) end,
                 Kit.SetWindowScale } } },
-        { L["Theme"], L["How every Tibo window is drawn: dark, or classic as the game's own windows. A window "
-            .. "opened before changes after /reload. On all your characters. Also /tibo theme."],
+        { L["Theme"], L["How every Tibo window is drawn: dark, or classic as the game's own windows. Changing it "
+            .. "offers to reload the interface. On all your characters. Also /tibo theme."],
             toggles = { Theme("dark", L["dark"]), Theme("classic", L["classic"]) } },
     }, options)
 end

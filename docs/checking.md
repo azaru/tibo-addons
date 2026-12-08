@@ -37,7 +37,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a typed value taken only on Enter or a click elsewhere |
 | `TiboKit/` | `luajit tools/check_test.lua` | `/tibo check`: what it records, that it saves no window; `methods_check.lua` on files it writes |
 | `TiboKit/` | `luajit tools/methods_check.lua <file>` | the mock's widget methods against a `/tibo check` dump (an account's `SavedVariables/TiboKit.lua`, [game.md](game.md)); exits 77, a skip, without one |
-| `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`; every widget of the kit built and drawn in classic |
+| `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`, the dialog a change shows to reload, against stand-ins for the game's; every widget of the kit built and drawn in classic |
 | each addon's folder | `luajit ../TiboKit/tools/themed.lua classic <tool> [arguments]` | that tool with every window in TiboKit's classic theme; fails too when no window was made, or one was made in another theme. `tools/check.sh` runs TiboCraftProfit's `tools/ui_smoke.lua` and `tools/ui_smoke.lua bare`, TiboGearRoute's `tools/ui_smoke.lua`, TiboHekiliPacks' `tools/ui_smoke.lua "$ADDONS"` and TiboRoleBind's `tools/test.lua ROGUE enUS` this way. A new process the tool starts stays in dark, so each is run apart: the `bare` run that TiboCraftProfit's run without arguments starts, TiboRoleBind's other classes and languages |
 | `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data; empty when unchanged |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template |
@@ -278,12 +278,18 @@ window's new look. Here only what the kit's windows changed and what that list l
       `set` line shows `spell:<id> | item:<id> | none`.
     - The game's options, AddOns, TiboRoleBind: a line of text and an "Open settings" button that closes the
       options and opens TiboRoleBind's window, or leaves it open.
-    - General tab: point at the Look card's "Theme": both lines of its help are inside the help panel, in dark
-      and, after `/tibo theme classic` and `/reload`, in classic (then `/tibo theme dark`). On a priest or a
-      druid, Roles tab: "Save macro" is inside its card.
+    - General tab, the Look card, from dark: point at "Theme": both lines of its help are inside the help panel.
+      Click "classic": the game's dialog says `Tibo windows show the new theme after the interface reloads.`,
+      with "Reload now" and "Later"; Esc closes it and the window stays as it is. Click "dark", the theme the
+      windows are in: nothing asks. `/tibo theme classic`: the chat says the theme, without `/reload`, and the
+      dialog asks; "Later" closes it as Esc did, and `/tibo theme classic` again asks nothing. `/reload`: `/trb`
+      is in classic; point at "Theme" again. Last, "dark" on the Look card, then "Reload now": the interface
+      reloads, and `/trb` is in dark. On a priest or a druid, Roles tab: "Save macro" is inside its card.
 
-    Report: which one, and what failed; a garbled or cut line of `/trb help`. Settles: the "Not tested in game" in
-    `TiboKit/OptionsPage.lua`.
+    Report: which one, and what failed; a garbled or cut line of `/trb help`; for the theme, the dialog missing or
+    asking when it should not, and "Reload now" doing nothing or the game saying an addon was blocked. Settles:
+    the "Not tested in game" in `TiboKit/OptionsPage.lua`, and, in `TiboKit/Window.lua` (`AskReload`), the dialog
+    and its reload.
 24. With Hekili on: `/trb record` (the chat ends `... and your casts on`). Fight a few enemies, with `/combatlog`
     on if the fight is to be reviewed. `/reload`, then `/run print(#TiboRoleBindCharDB.record)`. Pass: a number
     above 0. `/trb record` again turns it off and erases it: leave it on until the rows are read. Report: the

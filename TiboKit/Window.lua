@@ -4,7 +4,9 @@
 -- (Kit.TitleBefore), close button, header tabs and their places
 -- (Kit.PlaceTabs), the panel docked beside it and the status bar along its
 -- bottom; a window of text to copy (Kit.TextWindow); /tibo scale, how big
--- every window is, and /tibo theme, how every window is drawn (Theme.lua).
+-- every window is, and /tibo theme, how every window is drawn (Theme.lua),
+-- which the player sets through Kit.ChooseTheme, with the game's dialog
+-- offering to reload the interface.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
 -- Theme.lua's, Rested.lua's and Check.lua's):
@@ -279,18 +281,75 @@ Kit.AddCommand("scale", "[70-150]",
 
 -- The themes' names as the chat shows them, by the name typed and saved.
 local THEME_NAMES = { dark = L["dark"], classic = L["classic"] }
+local RELOAD_DIALOG = "TIBOKIT_THEME_RELOAD" -- (its key in StaticPopupDialogs)
 
--- A window keeps the parts it was made of: a new theme shows in full on the
--- windows opened after it, and on every window after a /reload.
+-- Says the theme in chat; with `reload`, that a window opened before
+-- changes after /reload.
+local function SayTheme(reload)
+    print(L["TiboKit: Tibo windows are drawn in the %s theme"]:format(THEME_NAMES[Kit.Theme()] or Kit.Theme())
+        .. (reload and L["; a window opened before changes after /reload"] or ""))
+end
+
+-- The game's dialog offering to reload the interface: "Reload now" reloads,
+-- "Later" and Esc only close it. False when it could not show, and in
+-- combat, where it is not offered. As Hekili Forever's on this client
+-- (Hekili/Options/Options.lua:4027-4036): shown only out of combat, and
+-- ReloadUI called straight from OnAccept (a call put off with a timer is
+-- blocked there); ForeverLevelingBiS/Widgets.lua:3024 finds a call from an
+-- addon blocked, and runs /reload from a secure button instead. Not tested
+-- in game: the dialog and its reload.
+local function AskReload()
+    if not (type(StaticPopupDialogs) == "table" and StaticPopup_Show and ReloadUI) then
+        return false
+    end
+    if InCombatLockdown and InCombatLockdown() then
+        return false
+    end
+    StaticPopupDialogs[RELOAD_DIALOG] = {
+        text = L["Tibo windows show the new theme after the interface reloads."],
+        button1 = L["Reload now"], button2 = L["Later"],
+        OnAccept = function() ReloadUI() end,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+        preferredIndex = 3, -- (the third popup, as Hekili's: the game's own dialogs keep the first ones untainted)
+    }
+    return StaticPopup_Show(RELOAD_DIALOG) ~= nil
+end
+
+-- Sets theme `name` as the player chose it (the look card, /tibo theme), as
+-- Kit.SetTheme does. A window keeps the parts it was made of, so a change
+-- away from the theme this session's windows are built in (Kit.BuiltTheme)
+-- asks to reload the interface; without the game's dialog, or in combat,
+-- the chat says it. Back to that theme, nothing is asked and the dialog goes. Returns false
+-- for a name Kit.SetTheme refuses; else true, and true again when it said
+-- so in chat.
+function Kit.ChooseTheme(name)
+    local before = Kit.Theme()
+    if not Kit.SetTheme(name) then
+        return false
+    end
+    if name == Kit.BuiltTheme() then
+        if StaticPopup_Hide then
+            StaticPopup_Hide(RELOAD_DIALOG)
+        end
+    elseif name ~= before and not AskReload() then
+        SayTheme(true)
+        return true, true
+    end
+    return true
+end
+
 Kit.AddCommand("theme", "[dark|classic]",
     L["how every Tibo window is drawn: dark, or classic as the game's own windows"],
     function(rest)
-        if rest ~= "" and not Kit.SetTheme(rest:lower()) then
-            print(L["TiboKit: /tibo theme dark or /tibo theme classic sets how every Tibo window is drawn"])
-            return
+        local chosen, said = true, false
+        if rest ~= "" then
+            chosen, said = Kit.ChooseTheme(rest:lower())
         end
-        print(L["TiboKit: Tibo windows are drawn in the %s theme"]:format(THEME_NAMES[Kit.Theme()] or Kit.Theme())
-            .. (rest ~= "" and L["; a window opened before changes after /reload"] or ""))
+        if not chosen then
+            print(L["TiboKit: /tibo theme dark or /tibo theme classic sets how every Tibo window is drawn"])
+        elseif not said then
+            SayTheme()
+        end
     end)
 
 -- UI_SCALE_CHANGED and DISPLAY_SIZE_CHANGED: not tested in game. Without

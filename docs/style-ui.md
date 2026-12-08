@@ -20,7 +20,8 @@ set it (`Kit.SetTheme`). Classic is not tested in game.
   same flat colours as dark, in classic's values.
 - A widget is built of its theme's parts when it is made, and keeps them: it carries `look` when it was made in
   classic, and its paint functions follow that, not the theme. So a new theme shows on the windows opened after
-  it, and on all of them after a `/reload`; a window made before only repaints its colours.
+  it, and on all of them after a `/reload`; a window made before only repaints its colours. The player's change
+  (`Kit.ChooseTheme`, from `/tibo theme` and the Look card) offers that reload in the game's dialog.
 - An addon's own surface is drawn as the kit draws the same kind: picked with `Kit.Theme()` when it is made and
   stamped `look`, its repaints and hover scripts following that. In classic a row's light is `Kit.Light`, a row that
   can be selected `Kit.ListRow`, a surface drawn as a button in dark `Kit.FlatButton`, a one-line well the input

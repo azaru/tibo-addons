@@ -63,11 +63,17 @@ for name, color in pairs(Kit) do
     end
 end
 
-local theme, loaded = "dark", false
+local theme, loaded, built = "dark", false, nil
 
 -- The theme Tibo windows are drawn in now: "dark" or "classic".
 function Kit.Theme()
     return theme
+end
+
+-- The theme the windows of this session are built in: the one put on when
+-- the game read TiboKitDB (below); before that, the theme now.
+function Kit.BuiltTheme()
+    return built or theme
 end
 
 -- Writes theme `name`'s values into the palette's own tables, which the
@@ -84,7 +90,8 @@ end
 -- keeps it in TiboKitDB once the game has read that; false, and nothing
 -- changed, for any other name. A widget is built of its theme's parts when
 -- it is made and keeps them: a window made before shows only the colours it
--- paints again until a /reload.
+-- paints again until a /reload. The player's choice goes through
+-- Kit.ChooseTheme (Window.lua), which offers that reload.
 function Kit.SetTheme(name)
     if type(name) ~= "string" or not THEMES[name] then
         return false
@@ -114,6 +121,7 @@ events:SetScript("OnEvent", function()
     if saved ~= nil and saved ~= false then
         Apply(THEMES[saved] and saved or "dark")
     end
+    built = theme
 end)
 
 -- Drawing helpers ------------------------------------------------------------
