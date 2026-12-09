@@ -1,5 +1,5 @@
 {
- "build": "1.60.1.70959",
+ "build": "1.60.1.71346",
  "recipes": [
   {
    "spell": 1245250,
@@ -20871,9 +20871,14 @@
     "grey": 245
    },
    "sources": [
-    "quest"
+    "item"
    ],
-   "recipe_items": [],
+   "recipe_items": [
+    {
+     "item": 7994,
+     "learn_skill": 205
+    }
+   ],
    "issues": [],
    "zockify": {
     "sources": [
@@ -34837,10 +34842,10 @@
    "reagents": [
     {
      "item": 6889,
-     "count": 2
+     "count": 1
     },
     {
-     "item": 10284,
+     "item": 2678,
      "count": 1
     }
    ],
@@ -34980,7 +34985,7 @@
      "count": 1
     },
     {
-     "item": 10284,
+     "item": 2678,
      "count": 1
     }
    ],
@@ -52408,7 +52413,7 @@
    },
    "reagents": [
     {
-     "item": 2570,
+     "item": 2589,
      "count": 1
     },
     {
@@ -52577,7 +52582,7 @@
      "count": 2
     },
     {
-     "item": 2570,
+     "item": 2589,
      "count": 1
     },
     {
@@ -75374,6 +75379,43 @@
     ],
     "where": []
    }
+  },
+  {
+   "spell": 1294289,
+   "name": "Centaur Hoofwarmers",
+   "profession": "Leatherworking",
+   "makes": {
+    "item": 274490,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 4304,
+     "count": 12
+    },
+    {
+     "item": 8343,
+     "count": 2
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": 165,
+    "trainer": null,
+    "yellow": 170,
+    "grey": 180
+   },
+   "sources": [
+    "item"
+   ],
+   "recipe_items": [
+    {
+     "item": 274491,
+     "learn_skill": 165
+    }
+   ],
+   "issues": []
   },
   {
    "spell": 9196,
@@ -127119,6 +127161,14 @@
    "vendor": null,
    "disenchant": null
   },
+  "7994": {
+   "name": "Plans: Orcish War Leggings",
+   "quality": 2,
+   "buy_price": 500,
+   "sell_price": 100,
+   "vendor": null,
+   "disenchant": null
+  },
   "7995": {
    "name": "Plans: Mithril Plate Bracers",
    "quality": 1,
@@ -150002,48 +150052,48 @@
   "273125": {
    "name": "Lich's Index Finger",
    "quality": 2,
-   "buy_price": 100000,
-   "sell_price": 25000,
+   "buy_price": 20000,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": null
   },
   "273127": {
    "name": "Golem Heart",
    "quality": 2,
-   "buy_price": 100000,
-   "sell_price": 25000,
+   "buy_price": 20000,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": null
   },
   "273128": {
    "name": "Maker's Spark",
    "quality": 2,
-   "buy_price": 100000,
-   "sell_price": 25000,
+   "buy_price": 20000,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": null
   },
   "273129": {
    "name": "Essence of Anarchy",
    "quality": 2,
-   "buy_price": 100000,
-   "sell_price": 25000,
+   "buy_price": 20000,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": null
   },
   "273130": {
    "name": "Undeath Engine",
    "quality": 2,
-   "buy_price": 100000,
-   "sell_price": 25000,
+   "buy_price": 20000,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": null
   },
   "273131": {
    "name": "Bottled Screams",
    "quality": 2,
-   "buy_price": 100000,
-   "sell_price": 25000,
+   "buy_price": 20000,
+   "sell_price": 5000,
    "vendor": null,
    "disenchant": null
   },
@@ -150783,6 +150833,22 @@
    "vendor": null,
    "disenchant": null
   },
+  "274490": {
+   "name": "Centaur Hoofwarmers",
+   "quality": 2,
+   "buy_price": 35550,
+   "sell_price": 7110,
+   "vendor": null,
+   "disenchant": "21"
+  },
+  "274491": {
+   "name": "Pattern: Centaur Hoofwarmers",
+   "quality": 2,
+   "buy_price": 5000,
+   "sell_price": 1250,
+   "vendor": null,
+   "disenchant": null
+  },
   "274971": {
    "name": "Briny Seafood Stew",
    "quality": 1,
@@ -151205,7 +151271,7 @@
    "buy_price": 201040,
    "sell_price": 40208,
    "vendor": null,
-   "disenchant": "54"
+   "disenchant": "48"
   },
   "276539": {
    "name": "Spiritcaller Gloves",
@@ -151213,7 +151279,7 @@
    "buy_price": 100906,
    "sell_price": 20181,
    "vendor": null,
-   "disenchant": "54"
+   "disenchant": "48"
   },
   "276540": {
    "name": "Spiritcaller Mantle",
@@ -151221,7 +151287,7 @@
    "buy_price": 152615,
    "sell_price": 30523,
    "vendor": null,
-   "disenchant": "54"
+   "disenchant": "48"
   },
   "276541": {
    "name": "Spiritcaller Boots",
@@ -151229,7 +151295,7 @@
    "buy_price": 153197,
    "sell_price": 30639,
    "vendor": null,
-   "disenchant": "54"
+   "disenchant": "48"
   },
   "276542": {
    "name": "Pattern: Spiritcaller Kilt",
@@ -156412,7 +156478,16 @@
     22081,
     22090,
     22099,
-    22110
+    22110,
+    226820,
+    226850,
+    226878,
+    226902,
+    226926,
+    226942,
+    226966,
+    226998,
+    227038
    ]
   },
   "44": {
@@ -156552,6 +156627,7 @@
     19810,
     19811,
     20368,
+    208222,
     250615,
     281586,
     281587,
@@ -156818,7 +156894,6 @@
     16993,
     20646,
     20647,
-    208222,
     236760,
     250616,
     274383,
@@ -156901,6 +156976,33 @@
     22668,
     22678,
     191312,
+    226819,
+    226821,
+    226822,
+    226849,
+    226851,
+    226852,
+    226877,
+    226879,
+    226880,
+    226901,
+    226903,
+    226904,
+    226925,
+    226927,
+    226928,
+    226941,
+    226943,
+    226944,
+    226965,
+    226967,
+    226968,
+    226997,
+    226999,
+    227000,
+    227037,
+    227039,
+    227040,
     272394,
     272395,
     272396,
@@ -156912,7 +157014,11 @@
     272403,
     272404,
     272405,
-    272410
+    272410,
+    276538,
+    276539,
+    276540,
+    276541
    ]
   },
   "49": {
@@ -157112,6 +157218,42 @@
     23197,
     23199,
     23203,
+    226815,
+    226816,
+    226817,
+    226818,
+    226845,
+    226846,
+    226847,
+    226848,
+    226873,
+    226874,
+    226875,
+    226876,
+    226897,
+    226898,
+    226899,
+    226900,
+    226921,
+    226922,
+    226923,
+    226924,
+    226937,
+    226938,
+    226939,
+    226940,
+    226961,
+    226962,
+    226963,
+    226964,
+    226993,
+    226994,
+    226995,
+    226996,
+    227033,
+    227034,
+    227035,
+    227036,
     228176,
     250595,
     250596,
@@ -157837,10 +157979,6 @@
     252606,
     273878,
     274027,
-    276538,
-    276539,
-    276540,
-    276541,
     279247,
     279248,
     279249,
