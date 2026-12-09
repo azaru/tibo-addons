@@ -84,7 +84,10 @@ local function Probes()
     end)
     for _, kind in ipairs(FRAME_TYPES) do
         Add(kind, function()
-            local frame = CreateFrame(kind, nil, assert(holder, "no Frame"))
+            -- Not inlined: assert also returns its message, which CreateFrame
+            -- would take as a template.
+            local parent = assert(holder, "no Frame")
+            local frame = CreateFrame(kind, nil, parent)
             if frame.SetAutoFocus then
                 frame:SetAutoFocus(false) -- (an EditBox's)
             end

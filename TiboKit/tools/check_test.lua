@@ -2,11 +2,11 @@
 -- feeds (tools/methods_check.lua), not part of the addon. Loads the kit
 -- against TiboRoleBind's game mock (the top of TiboRoleBind/tools/preview.lua,
 -- up to where it loads the addons) and runs /tibo check: what it stores, that
--- it moves and saves no window, and the listing of a widget whose __index is
--- a table chained to another (the mock's is a function, which it cannot
--- list). Then runs methods_check.lua on saved variables it writes in the
--- game's format, in a folder of its own under the repository's tmp/, removed
--- at the end.
+-- it passes CreateFrame no template, that it moves and saves no window, and
+-- the listing of a widget whose __index is a table chained to another (the
+-- mock's is a function, which it cannot list). Then runs methods_check.lua on
+-- saved variables it writes in the game's format, in a folder of its own
+-- under the repository's tmp/, removed at the end.
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/check_test.lua
 -- License: GPL-3.0-or-later.
@@ -57,10 +57,14 @@ end
 
 -- Frames answer GetObjectType, GetNumPoints, GetPoint (the first point set)
 -- and GetScript; RegisterEvent refuses the made-up event, as the game may.
+-- A template, which the kit never passes, is kept in `templates`.
 local CONTROL = "TIBOKIT_NO_SUCH_EVENT"
-local made = {}
+local made, templates = {}, {}
 local MockCreateFrame = CreateFrame
 function CreateFrame(kind, name, parent, template)
+    if template ~= nil then
+        templates[#templates + 1] = kind .. " (" .. tostring(template) .. ")"
+    end
     local frame = MockCreateFrame(kind, name, parent, template)
     made[#made + 1] = frame
     function frame:GetObjectType() return kind end
@@ -175,6 +179,7 @@ for index, label in ipairs(LABELS) do
 end
 Check(check.objects[1].type == "Frame" and check.objects[4].type == "EditBox" and check.objects[8].type == nil,
     "GetObjectType's answer, left out when nil")
+Check(#templates == 0, "no template passed to CreateFrame: " .. table.concat(templates, ", "))
 Check(#check.events == #events, "one record per event: " .. #check.events)
 for index, name in ipairs(events) do
     local record = check.events[index] or {}
