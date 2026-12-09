@@ -10,16 +10,20 @@
 --   check.build = GetBuildInfo()'s answers joined with ", ", or "error: ..."
 --   check.at = time() of the run
 --   check.objects[i] = { label, type, live, meta, index, methods, levels,
---     count, error }, one per widget: `label` which ("Frame", "Button",
---     "CheckButton", "EditBox", "ScrollFrame", "Slider", "Cooldown",
---     "Texture", "FontString", "GameTooltip", "Minimap"), `type` its
---     GetObjectType(), `live` true for the game's own Minimap, and its
---     GameTooltip when CreateFrame makes no fresh one; `meta` the type() of
+--     count, own, ownError, error }, one per widget: `label` which ("Frame",
+--     "Button", "CheckButton", "EditBox", "ScrollFrame", "Slider",
+--     "Cooldown", "Texture", "FontString", "GameTooltip", "Minimap", "the
+--     game's GameTooltip"), `type` its GetObjectType(), `live` true for the
+--     game's own Minimap and GameTooltip, and for the fresh tooltip's record
+--     when CreateFrame makes none; `meta` the type() of
 --     getmetatable(widget), `index` that of its __index; when that is a
 --     table, `methods` the sorted names of the functions in it and in the
 --     tables it chains to (getmetatable(index).__index while a table),
---     `levels` how many tables were read, `count` how many names; `error`
---     what stopped the probe.
+--     `levels` how many tables were read, `count` how many names; `own` the
+--     sorted names of the functions stored on the widget itself, empty when
+--     none (a template's mixin may put its functions there; on a live
+--     widget, another addon may have), `ownError` why they could not be
+--     read; `error` what stopped the probe.
 --   check.events[i] = { name, registered, answer, error, valid, validError }:
 --     RegisterEvent(name) under pcall on a spare frame, then unregistered,
 --     for each event the kit registers under pcall (Window.lua, Rested.lua)
@@ -41,7 +45,7 @@
 -- Not tested in game. That `pairs` lists a widget's __index table, and
 -- whether that holds inherited methods or chains to another table, is not
 -- known: other addons for this client only read it by name (Poncho-2.0,
--- LibTime-1.0).
+-- LibTime-1.0). Nor is what `pairs` finds on a widget itself.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local L = select(2, ...).L
@@ -127,9 +131,30 @@ local function Methods(index)
     return names, levels
 end
 
+-- The sorted names of the functions stored on `object` itself, which its
+-- metatable's __index never answers for. Not tested in game.
+local function Own(object)
+    local names = {}
+    for name, value in pairs(object) do
+        if type(name) == "string" and type(value) == "function" then
+            names[#names + 1] = name
+        end
+    end
+    table.sort(names)
+    return names
+end
+
 -- The record of `object`, one of check.objects.
 local function Describe(label, object, live)
     local record = { label = label, live = live }
+    if object ~= nil then
+        local read, own = pcall(Own, object)
+        if read then
+            record.own = own
+        else
+            record.ownError = tostring(own)
+        end
+    end
     local ok, err = pcall(function()
         assert(object, "no " .. label)
         local meta = getmetatable(object)
@@ -157,6 +182,10 @@ local function ProbeObjects()
             or Describe(probe.label, probe.object, probe.live)
     end
     list[#list + 1] = Describe("Minimap", Minimap, true)
+    -- Last: tools/check_test.lua reads the records above by their place.
+    -- The fresh tooltip, made without a template, lacks what a template may
+    -- copy onto this one.
+    list[#list + 1] = Describe("the game's GameTooltip", GameTooltip, true)
     return list
 end
 

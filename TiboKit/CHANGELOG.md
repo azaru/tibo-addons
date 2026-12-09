@@ -8,6 +8,7 @@ First version: the look and the widgets the Tibo addons share, taken out of Tibo
 - `/tibo` lists the commands the Tibo addons add to it.
 - `/tibo check` records what this game client's widgets and windows answer, for the addons' own tests; `/reload` afterwards saves it.
 - `/tibo check` lists every kind of widget, not only 5 of 11. Seen in game: Button, CheckButton, EditBox, ScrollFrame, Slider and Cooldown failed with "CreateFrame(): Couldn't find inherited node 'no Frame'". The fix is not tested in game.
+- `/tibo check` also lists the game's own tooltip, and the functions stored on each widget itself. Not tested in game.
 - One minimap button for every Tibo addon, in the game's own round look.
 - A drop-down list opens at the size of the window it belongs to.
 - Every Tibo window shrinks to fit a small screen and stays on it; `/tibo scale 70-150` sets how big they are all drawn, and a window you drag opens there again next time. Not tested in game.

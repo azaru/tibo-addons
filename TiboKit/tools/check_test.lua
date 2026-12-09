@@ -2,11 +2,12 @@
 -- feeds (tools/methods_check.lua), not part of the addon. Loads the kit
 -- against TiboRoleBind's game mock (the top of TiboRoleBind/tools/preview.lua,
 -- up to where it loads the addons) and runs /tibo check: what it stores, that
--- it passes CreateFrame no template, that it moves and saves no window, and
--- the listing of a widget whose __index is a table chained to another (the
--- mock's is a function, which it cannot list). Then runs methods_check.lua on
--- saved variables it writes in the game's format, in a folder of its own
--- under the repository's tmp/, removed at the end.
+-- it passes CreateFrame no template, that it moves and saves no window, the
+-- listing of a widget whose __index is a table chained to another (the
+-- mock's is a function, which it cannot list), and of the functions stored
+-- on each widget itself, the game's GameTooltip given one here. Then runs
+-- methods_check.lua on saved variables it writes in the game's format, in a
+-- folder of its own under the repository's tmp/, removed at the end.
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/check_test.lua
 -- License: GPL-3.0-or-later.
@@ -154,7 +155,14 @@ end
 -- A first run: no Minimap, no C_EventUtils ---------------------------------------
 
 local LABELS = { "Frame", "Button", "CheckButton", "EditBox", "ScrollFrame", "Slider", "Cooldown", "Texture",
-    "FontString", "GameTooltip", "Minimap" }
+    "FontString", "GameTooltip", "Minimap", "the game's GameTooltip" }
+local LIVE = "the game's GameTooltip"
+-- Each record's `own`: on every frame, what this test's CreateFrame stores
+-- on it; nothing on a texture or a font string; on the game's tooltip, the
+-- function stored on it here, as a template's mixin or another addon would.
+local FRAME_OWN = { "GetNumPoints", "GetObjectType", "GetPoint", "GetScript", "RegisterEvent" }
+local OWN = { Texture = {}, FontString = {}, [LIVE] = { "GetItem" } }
+GameTooltip.GetItem = function() end
 Minimap = nil
 local count = #printed
 local ok, err = pcall(Kit.RunCommand, "check")
@@ -171,10 +179,13 @@ for index, label in ipairs(LABELS) do
     if label == "Minimap" then
         Check(tostring(record.error):find("no Minimap$") and record.live == true and record.meta == nil,
             "no Minimap: its error recorded: " .. tostring(record.error))
+        Check(record.own == nil and record.ownError == nil, "no Minimap: nothing stored on it read")
     else
         Check(record.error == nil, label .. ": no error: " .. tostring(record.error))
-        Check(record.meta == "table" and record.index == "function" and record.methods == nil and record.live == nil,
-            label .. ": the mock's __index is a function: nothing listed")
+        Check(record.meta == "table" and record.index == "function" and record.methods == nil
+            and record.live == (label == LIVE or nil), label .. ": the mock's __index is a function: nothing listed")
+        Check(Same(record.own, OWN[label] or FRAME_OWN) and record.ownError == nil,
+            label .. ": the functions stored on it, sorted: " .. table.concat(record.own or { "nil" }, ", "))
     end
 end
 Check(check.objects[1].type == "Frame" and check.objects[4].type == "EditBox" and check.objects[8].type == nil,
@@ -201,10 +212,11 @@ Check(window.ownStop == true and window.dragStop == true, "the kit's drag stop i
 Check(TiboKitCheckWindow and not TiboKitCheckWindow:IsShown(), "the window is never shown")
 Check(TiboKitDB.windows == nil and TiboKitDB.scale == nil, "no place and no scale saved")
 Check(#printed == count + 2, "two lines in chat")
-Check(printed[count + 1] == "TiboKit: /tibo check recorded 0 widget methods from 0 of 11 widgets; failed: "
+Check(printed[count + 1] == "TiboKit: /tibo check recorded 0 widget methods from 0 of 12 widgets; failed: "
     .. "Frame (__index function), Button (__index function), CheckButton (__index function), EditBox (__index "
     .. "function), ScrollFrame (__index function), Slider (__index function), Cooldown (__index function), Texture "
-    .. "(__index function), FontString (__index function), GameTooltip (__index function), Minimap (no Minimap)",
+    .. "(__index function), FontString (__index function), GameTooltip (__index function), Minimap (no Minimap), "
+    .. "the game's GameTooltip (__index function)",
     "the counts and what failed: " .. tostring(printed[count + 1]))
 Check(printed[count + 2] and printed[count + 2]:find("/reload", 1, true) and printed[count + 2]:find("tools/check.sh"),
     "/reload and tools/check.sh are named")
@@ -227,9 +239,15 @@ Check(ok, "/tibo check runs again: " .. tostring(err))
 check = TiboKitDB.check
 Check(check ~= first and Plain(check), "a second run replaces the first")
 Check(#made == frames, "the widgets, the spare frame and the window are made once")
-local minimap = check.objects[#LABELS] or {}
+local minimap = {}
+for _, record in ipairs(check.objects) do
+    if record.label == "Minimap" then
+        minimap = record
+    end
+end
 Check(minimap.label == "Minimap" and minimap.type == "Minimap" and minimap.live == true and minimap.meta == "table"
     and minimap.index == "table" and minimap.error == nil, "the Minimap's record")
+Check(Same(minimap.own, {}), "nothing stored on the Minimap itself: an empty list, not left out")
 Check(Same(minimap.methods, { "GetObjectType", "Hide", "SetZoom", "Show" }) and minimap.count == 4,
     "its functions, both tables', once each and sorted")
 Check(minimap.levels == 2, "two tables read: " .. tostring(minimap.levels))
@@ -241,7 +259,7 @@ for _, record in ipairs(check.events) do
 end
 Check(TiboKitDB.windows == windows and Same(windows, { TiboKitTestKept = { "TOP", "TOP", 0, -40 } })
     and TiboKitDB.scale == 120, "the saved places and scale are left as they were")
-Check(printed[count + 1] and printed[count + 1]:find("recorded 4 widget methods from 1 of 11 widgets", 1, true),
+Check(printed[count + 1] and printed[count + 1]:find("recorded 4 widget methods from 1 of 12 widgets", 1, true),
     "the counts of the second run: " .. tostring(printed[count + 1]))
 
 -- methods_check.lua ----------------------------------------------------------------
@@ -330,6 +348,42 @@ local done, problem = pcall(function()
             Check(output:find("in the dump: " .. name .. " (its evidence: " .. METHODS[name] .. ")", 1, true),
                 name .. " (evidence b or c) is listed as in the dump")
         end
+    end
+
+    -- Names stored on a widget itself: `alone` (evidence b or c when the list
+    -- has one) only on the game's tooltip, `twice` on it and on the Frame,
+    -- `both` in the Frame's metatable too. Seen, the first two printed with
+    -- where they are; the Button's record has no `own`, as one from before it
+    -- was recorded.
+    local alone = names[1]
+    for _, name in ipairs(names) do
+        if METHODS[name]:sub(1, 1) ~= "a" then
+            alone = name
+        end
+    end
+    local others = {}
+    for _, name in ipairs(names) do
+        if name ~= alone then
+            others[#others + 1] = name
+        end
+    end
+    local twice, both = others[1], others[2]
+    local meta = { unpack(others, 2) }
+    status, output = Compare("own.lua", Dump({
+        { label = "Frame", meta = "table", index = "table", methods = meta, own = { twice } },
+        { label = "Button", meta = "table", index = "table", methods = {} },
+        { label = LIVE, live = true, meta = "table", index = "table", methods = {}, own = { both, twice, alone } },
+    }))
+    Check(status == 0, "names only stored on a widget itself: seen (" .. tostring(status) .. ")\n" .. output)
+    Check(output:find(#names .. " of " .. #names .. " names on the mock's list seen, on 3 of 3 widgets", 1, true),
+        "names only stored on a widget itself: the count")
+    Check(output:find("only stored on the widget itself, in no metatable: " .. alone .. " on the game's GameTooltip "
+        .. "(live: another addon may have put it there)\n", 1, true), "a name only on the game's tooltip:\n" .. output)
+    Check(output:find("only stored on the widget itself, in no metatable: " .. twice .. " on Frame, the game's "
+        .. "GameTooltip (live: another addon may have put it there)\n", 1, true), "a name on two widgets themselves")
+    Check(not output:find(": " .. both .. " on ", 1, true), "a name also in a metatable is not printed as stored")
+    if METHODS[alone]:sub(1, 1) ~= "a" then
+        Check(not output:find("in the dump: " .. alone .. " ", 1, true), "a stored name is not printed as in the dump")
     end
 
     -- One name missing.

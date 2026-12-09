@@ -1,10 +1,14 @@
 -- Offline check of the game mock's widget methods (METHODS in
 -- TiboRoleBind/tools/preview.lua) against the ones /tibo check recorded in
 -- game (TiboKitDB.check, Check.lua), not part of the addon. Compares by
--- union: a name on the list that no recorded widget has fails, with its
--- evidence. Prints the dump's date and build, the widgets it could not list,
--- the names whose evidence is b or c that the dump shows, and how many of
--- the names it saw. Only reads the saved variables file.
+-- union: a name is seen when any recorded widget has it, in its metatable
+-- (`methods`) or stored on the widget itself (`own`; an older dump has
+-- none), and a name on the list seen on none fails, with its evidence.
+-- Prints the dump's date and build, the widgets it could not list, the
+-- names whose evidence is b or c that a metatable shows, the names seen
+-- only on a widget itself with the widgets they are on (on a live one, the
+-- game's own, another addon may have put the function there), and how many
+-- of the names it saw. Only reads the saved variables file.
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/methods_check.lua <WTF/Account/<account>/SavedVariables/TiboKit.lua>
 -- Exits 0 when every name was seen, 1 when one was not (or on an error),
@@ -53,9 +57,11 @@ local METHODS = assert(loadstring(preview:sub(1, cut) .. "\nreturn METHODS", "=m
 local when = type(check.at) == "number" and os.date("!%Y-%m-%d %H:%M UTC", check.at) or "an unknown date"
 io.write("/tibo check of ", when, ", build ", tostring(check.build), "\n")
 
--- Every name any recorded widget has, and why the others were not listed.
+-- Every name any recorded widget's metatable has, and why the others were
+-- not listed; apart, `fields[name]`: the widgets that have it stored on
+-- themselves.
 local objects = type(check.objects) == "table" and check.objects or {}
-local seen, listed, unlisted = {}, 0, {}
+local seen, listed, unlisted, fields = {}, 0, {}, {}
 for _, object in ipairs(objects) do
     if type(object) == "table" and type(object.methods) == "table" then
         listed = listed + 1
@@ -66,6 +72,14 @@ for _, object in ipairs(objects) do
         local why = object.error or object.meta ~= "table" and ("metatable " .. tostring(object.meta))
             or ("__index " .. tostring(object.index))
         unlisted[#unlisted + 1] = tostring(object.label) .. " (" .. tostring(why) .. ")"
+    end
+    if type(object) == "table" and type(object.own) == "table" then
+        local where = tostring(object.label)
+            .. (object.live and " (live: another addon may have put it there)" or "")
+        for _, name in ipairs(object.own) do
+            fields[name] = fields[name] or {}
+            table.insert(fields[name], where)
+        end
     end
 end
 if objects.error then
@@ -87,7 +101,13 @@ for _, name in ipairs(names) do
     end
 end
 for _, name in ipairs(names) do
-    if seen[name] then
+    if not seen[name] and fields[name] then
+        io.write("only stored on the widget itself, in no metatable: ", name, " on ",
+            table.concat(fields[name], ", "), "\n")
+    end
+end
+for _, name in ipairs(names) do
+    if seen[name] or fields[name] then
         found = found + 1
     else
         missing = missing + 1

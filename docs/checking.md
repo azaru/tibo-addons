@@ -99,11 +99,14 @@ unverified. A new method call needs its line on the list, with evidence found, n
 prints the unverified ones in use after its summary: those are to confirm in game.
 
 `/tibo check` in game (`TiboKit/Check.lua`) records the names of the functions in the metatable of a widget of
-each type the addons make, a CheckButton, a tooltip and the Minimap; `/reload` writes them to `TiboKitDB.check`.
-`tools/check.sh` then compares the list with the newest account's dump (`TiboKit/tools/methods_check.lua`), by
-union: a name on the list that no recorded widget has fails, with its evidence, and the `b` and `c` names the dump
-shows are printed, to cite it. Without a dump, or when the game's widgets could not be listed (it prints why), it
-is a skip. Names another addon has put into a shared metatable would be listed as the game's own.
+each type the addons make, a CheckButton, a fresh tooltip, the Minimap and the game's own `GameTooltip`, and apart
+the functions stored on each widget itself, where a template's mixin would put them; `/reload` writes them to
+`TiboKitDB.check`. `tools/check.sh` then compares the list with the newest account's dump
+(`TiboKit/tools/methods_check.lua`), by union of both: a name on the list that no recorded widget has fails, with
+its evidence; the `b` and `c` names a metatable shows are printed, to cite it, and the names found only on a widget
+itself, with the widget. Without a dump, or when no metatable could be listed (it prints why), it is a skip. Names
+another addon has put into a shared metatable would be listed as the game's own, and so would a function it has
+stored on the game's Minimap or tooltip: methods_check says so beside such a name.
 
 The list is by name only: not which kind of widget has the method, nor script names, nor events. It is inferred
 from other addons' code, so it filters mistakes and proves nothing until a dump confirms it; a method a tool sets
@@ -139,14 +142,16 @@ been seen in game. Each step says what to do, what a pass looks like and what to
 1. Log in on any character but your warrior: step 26 needs its first login with this build.
    `/console scriptErrors 1`: from now on a Lua error opens a window.
 2. `/tibo check` ([the mock's list of widget methods](#the-mocks-list-of-widget-methods) says what it records).
-   Pass: the chat says `TiboKit: /tibo check recorded <n> widget methods from 11 of 11 widgets; failed: none`, and
+   Pass: the chat says `TiboKit: /tibo check recorded <n> widget methods from 12 of 12 widgets; failed: none`, and
    a movement key still moves the character (the check makes a hidden edit box, which must not take the
    keyboard). Report: the chat line, when it says anything else.
 3. `/reload`. It writes the check to the account's `SavedVariables/TiboKit.lua`. This is the first load with
    errors shown: an error now is an error while loading.
 4. From the repository: `tools/check.sh TiboKit`. Pass: the `methods_check` line says `ok` where it said `skip`,
    and the summary `0 FAIL`. Report: a `FAIL` line and the output under it (the mock's methods that no widget of
-   the game has). The script judges the methods only; the rest of the dump, `TiboKitDB.check`, is read from the
+   the game has). An `ok` shows no output: from `TiboKit/`, `luajit tools/methods_check.lua <the dump>` prints the
+   names seen only stored on a widget itself, which may be another addon's; report those lines. The script judges
+   the methods only; the rest of the dump, `TiboKitDB.check`, is read from the
    file (its keys are in `TiboKit/Check.lua`'s header). It passes when the seven real events have
    `registered = true` and `TIBOKIT_NO_SUCH_EVENT` has not (if it has, registering proves nothing), and its
    `window` has `numPoints = 1`, `relativeTo` `"UIParent"` or `"nil"`, `ownStop = true` and `dragStop = true`.
