@@ -23,8 +23,8 @@ Then open <http://localhost:4517>. No dependencies; needs Node 20 or later.
 Both are looked for next to the logs folder, and both are optional.
 
 - **TiboRoleBind's class data** (`Interface/AddOns/TiboRoleBind/ClassData`): the spells its macros try on their own
-  before a key's spell (`first = ...`). Their "cannot do that yet" failures are the macro's doing and are kept out
-  of the count of failed presses.
+  before a key's spell (`first = ...`, `npcFirst = ...`). Their "cannot do that yet" failures are the macro's doing
+  and are kept out of the count of failed presses.
 - **TiboRoleBind's recording** (`/trb record` in game, kept in the character's `SavedVariables/TiboRoleBind.lua`): what
   Hekili asked for at each moment, the player's casts and the game's loss-of-control notices. With it each press
   is marked as what Hekili asked for or not, each gap shows what Hekili was asking for, and the game's own notices

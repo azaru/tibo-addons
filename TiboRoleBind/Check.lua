@@ -46,6 +46,7 @@ local APIS = {
     "PET_ATTACK_TEXTURE", "PET_FOLLOW_TEXTURE", "LibStub",
     "C_LossOfControl.GetActiveLossOfControlDataCount", "C_LossOfControl.GetActiveLossOfControlData",
     "C_MountJournal.GetMountInfoByID", "GetCompanionInfo",
+    "UnitExists", "UnitCanAttack", "UnitIsDead", "UnitIsPlayer", "UnitPlayerControlled",
 }
 local BINDINGS = { "MOVEFORWARD", "MOVEBACKWARD", "STRAFELEFT", "STRAFERIGHT", "TURNLEFT", "TURNRIGHT",
     "ACTIONBUTTON1", "CAMERAZOOMIN", "CAMERAZOOMOUT" }
@@ -121,6 +122,12 @@ local function Report()
     if GetNumShapeshiftForms then
         Add("forms", Try(GetNumShapeshiftForms))
     end
+    -- What the `npcFirst` keys read of the target (Apply.lua), and their
+    -- answer. Not seen in game.
+    Add("target exists, attackable, dead, player, controlled", Try(function()
+        return UnitExists("target"), UnitCanAttack("player", "target"), UnitIsDead("target"),
+            UnitIsPlayer("target"), UnitPlayerControlled("target")
+    end) .. " | npcFirst " .. tostring(ns.NpcFirstState()))
 
     -- The player's own bindings and their display names.
     for _, command in ipairs(BINDINGS) do

@@ -14,7 +14,7 @@ local _, ns = ...
 
 -- The groups and their TiboRoleBindDB keys.
 local GROUPS = {
-    behaviour = { "mouseover", "noChain", "keepEmptyKeys", "keysFollowHUD" },
+    behaviour = { "mouseover", "noChain", "keepEmptyKeys", "keysFollowHUD", "npcFirst" },
     overlay = { "hudMovement", "hudMouseFirst", "hudCombatOnly", "hudColors", "hudMods", "hudScale", "hudAlpha",
         "hudGap", "hudLabelSize", "hudGlowOffset", "hudHideEmpty", "hudHideTitle", "hudHideLabels",
         "hudHideNumbers", "hudNoFlash", "hudNoRange", "hudHideMods", "hintStyle" },

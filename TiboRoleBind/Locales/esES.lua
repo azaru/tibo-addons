@@ -181,6 +181,9 @@ ns.LOCALES.esES = {
     ["Keys with the overlay"] = "Teclas con el visor",
     ["On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again."] =
         "Encendido, ocultar el visor apaga también las teclas de TiboRoleBind en ese personaje, y enseñarlo las vuelve a encender.",
+    ["%s first"] = "%s primero",
+    ["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
+        "Las teclas de apertura en sigilo lanzan antes %s, en la misma pulsación, si tu objetivo es un enemigo que no es un jugador ni la mascota de uno. Las teclas solo siguen al objetivo fuera de combate.",
     ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
         "Este ratón necesita que asignes antes algunos botones en su programa: la pestaña Ratón dice cuáles.",
     ["Undo"] = "Deshacer",
@@ -477,8 +480,8 @@ ns.LOCALES.esES = {
     ["Keys"] = "Teclas",
     ["Addon"] = "Addon",
     ["Own settings"] = "Ajustes propios",
-    ["Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
-        "Encendido: copia propia de este personaje, que parte de la de la cuenta. Teclas: las cuatro primeras filas de Teclas. Visor: el aspecto de la pestaña Aspecto. Addon: las cuatro primeras filas de Addon. Apagado: la de la cuenta.",
+    ["Lit: this character's own copy of the group, started from the account's. Keys: the rows of Keys above Second layer. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
+        "Encendido: copia propia de este personaje, que parte de la de la cuenta. Teclas: las filas de Teclas sobre Segunda capa. Visor: el aspecto de la pestaña Aspecto. Addon: las cuatro primeras filas de Addon. Apagado: la de la cuenta.",
     ["Point at a setting to read what it does."] = "Pasa el ratón por un ajuste para leer qué hace.",
     -- /trb's list of commands (Core.lua)
     ["|cff66ccffTiboRoleBind|r commands:"] =

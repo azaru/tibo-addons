@@ -183,6 +183,18 @@ local function RequestApply()
 end
 ns.RequestApply = function() RequestApply() end
 
+-- A key with an `npcFirst` spell (Apply.lua) casts it only while the target
+-- admits it: when the target's answer is no longer the one the keys were
+-- built from, they are built again, at once (target changes come one at a
+-- time, and a stale key could try the spell on a player). Never in combat:
+-- the game forbids it, and the end of combat asks again. So after a Vanish
+-- in a fight the key stays as the last target out of combat left it.
+local function FollowTarget()
+    if everApplied and not InCombatLockdown() and ns.NpcFirstChanged() then
+        ApplyNow()
+    end
+end
+
 local function CopyTable(source)
     local copy = {}
     for key, value in pairs(source) do
@@ -419,6 +431,7 @@ core:SetScript("OnEvent", function(_, event, arg1)
         if pending then
             ApplyNow()
         end
+        FollowTarget() -- the target may have changed in the fight
         if ns.RefreshUI then
             ns.RefreshUI() -- the window's combat notice
         end
@@ -426,6 +439,8 @@ core:SetScript("OnEvent", function(_, event, arg1)
         if ns.RefreshUI then
             ns.RefreshUI()
         end
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        FollowTarget()
     elseif event == "UNIT_PET" then
         if arg1 == "player" then
             RequestApply() -- other players' pets do not matter
@@ -464,6 +479,7 @@ for _, event in ipairs({
     "UNIT_PET", -- pet abilities (Spell Lock) come and go with the pet
     "PLAYER_EQUIPMENT_CHANGED",
     "CVAR_UPDATE",
+    "PLAYER_TARGET_CHANGED", -- the keys' `npcFirst` spells follow the target
 }) do
     pcall(core.RegisterEvent, core, event)
 end

@@ -176,6 +176,9 @@ ns.LOCALES.frFR = {
     ["Keys with the overlay"] = "Touches avec l'affichage",
     ["On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again."] =
         "Activé, masquer l'affichage désactive aussi les touches de TiboRoleBind sur ce personnage, et l'afficher les réactive.",
+    ["%s first"] = "%s d'abord",
+    ["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
+        "Les touches d'ouverture en camouflage lancent d'abord %s, dans la même pression, si votre cible est un ennemi qui n'est ni un joueur ni le familier d'un joueur. Les touches ne suivent la cible qu'hors combat.",
     ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
         "Cette souris a besoin que certains boutons soient d'abord assignés dans son logiciel : l'onglet Souris dit lesquels.",
     ["Undo"] = "Annuler",
@@ -477,8 +480,8 @@ ns.LOCALES.frFR = {
     ["Keys"] = "Touches",
     ["Addon"] = "Addon",
     ["Own settings"] = "Réglages propres",
-    ["Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
-        "Allumé : copie propre à ce personnage, partie de celle du compte. Touches : les quatre premières lignes de Touches. Affichage : l'apparence de l'onglet Apparence. Addon : les quatre premières lignes d'Addon. Éteint : celle du compte.",
+    ["Lit: this character's own copy of the group, started from the account's. Keys: the rows of Keys above Second layer. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
+        "Allumé : copie propre à ce personnage, partie de celle du compte. Touches : les lignes de Touches au-dessus de Deuxième couche. Affichage : l'apparence de l'onglet Apparence. Addon : les quatre premières lignes d'Addon. Éteint : celle du compte.",
     ["Point at a setting to read what it does."] = "Survolez un réglage pour lire ce qu'il fait.",
     -- /trb's list of commands (Core.lua)
     ["|cff66ccffTiboRoleBind|r commands:"] =

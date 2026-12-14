@@ -23,9 +23,11 @@ do
         for _, candidate in ipairs(candidates) do
             local options = type(candidate) == "table" and candidate or { spell = candidate }
             Check(data.spells[options.spell], role .. " lists the missing spell " .. tostring(options.spell))
-            local first = options.first
-            for _, key in ipairs(type(first) == "table" and first or { first }) do
-                Check(data.spells[key], role .. " casts the missing spell " .. tostring(key) .. " first")
+            for _, field in ipairs({ "first", "npcFirst" }) do
+                local first = options[field]
+                for _, key in ipairs(type(first) == "table" and first or { first }) do
+                    Check(data.spells[key], role .. " casts the missing spell " .. tostring(key) .. " " .. field)
+                end
             end
             Check(not options.spec or (data.specs and data.specs[options.spec]), role .. " names a tree the class lacks")
         end
@@ -427,6 +429,145 @@ do
     own.copies.behaviour, own.copies.overlay = nil, nil
     TiboRoleBindDB.mouseover, TiboRoleBindDB.hudGap, TiboRoleBindDB.hudColors = mouseover, gap, colors
     ns.RefreshHUDSettings()
+end
+
+-- `npcFirst`: with its setting on, the rogue's stealth openers cast Pick
+-- Pocket first, only on a live enemy NPC target and whatever chaining says;
+-- the keys are built again when the target's answer changes, once, never in
+-- combat, and not for a class without such a spell or with the setting off.
+do
+    local applies, apply = 0, ns.ApplyBindings
+    ns.ApplyBindings = function()
+        applies = applies + 1
+        return apply()
+    end
+    local function Fire(event)
+        for _, w in ipairs(all) do
+            if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, event) end
+        end
+    end
+    local combat = InCombatLockdown
+    ns.RequestApply() -- an apply this session, which the target event waits for
+    if CLASS ~= "ROGUE" then
+        Check(ns.NpcFirstSpell() == nil, "a class without Pick Pocket names an npcFirst spell")
+        ns.opt.npcFirst = true
+        apply()
+        applies = 0
+        for _, target in ipairs({ {}, { player = true }, false, {} }) do
+            TARGET = target or nil
+            Fire("PLAYER_TARGET_CHANGED")
+        end
+        Check(applies == 0, "a class without an npcFirst spell rebuilt its keys on a target change")
+    else
+        local pick = ns.SpellName(data.spells.PICK_POCKET.id)
+        local OPENERS = { opener = true, stun_main = true, extra_2 = true }
+        -- role -> its macro, for every role with a key (one key per role here).
+        local function Macros()
+            local macros = {}
+            for _, row in ipairs(ns.Plan()) do
+                if row.action and not row.action.command then
+                    macros[row.entry.role] = ns.MacroText(row.action)
+                end
+            end
+            return macros
+        end
+        -- Only Pick Pocket's own key has it.
+        local function None(what)
+            for role, text in pairs(Macros()) do
+                Check(role == "extra_6" or not text:find(pick, 1, true), what .. ": " .. role .. " casts Pick Pocket")
+            end
+        end
+        Check(ns.NpcFirstSpell() == pick, "the rogue's npcFirst spell is not Pick Pocket")
+        TARGET = {}
+        None("off by default")
+        ns.opt.npcFirst = true
+        for _, noChain in ipairs({ false, true }) do
+            TiboRoleBindDB.noChain = noChain or nil
+            for role, text in pairs(Macros()) do
+                if OPENERS[role] then
+                    -- Before the strike, and before /targetenemy could pick a player.
+                    local at = text:find("/cast [stealth,harm,nodead] " .. pick .. "\n", 1, true)
+                    local enemy = text:find("/targetenemy", 1, true)
+                    Check(at and (not enemy or at < enemy) and #text <= 255,
+                        "chaining " .. (noChain and "off" or "on") .. ": " .. role .. " lacks Pick Pocket first: " .. text)
+                else
+                    Check(role == "extra_6" or not text:find(pick, 1, true), role .. " casts Pick Pocket first")
+                end
+            end
+        end
+        TiboRoleBindDB.noChain = nil
+        for _, target in ipairs({ { player = true }, { controlled = true }, { friend = true }, { dead = true }, false }) do
+            TARGET = target or nil
+            local what = not target and "no target" or next(target) .. " target"
+            None(what)
+        end
+        -- Not known: no line.
+        TARGET = {}
+        local book, info = C_SpellBook.FindSpellBookSlotForSpell, C_Spell.GetSpellInfo
+        C_SpellBook.FindSpellBookSlotForSpell = function(x)
+            if x == data.spells.PICK_POCKET.id or x == pick then return nil end
+            return book(x)
+        end
+        C_Spell.GetSpellInfo = function(x)
+            if x == pick then return nil end
+            return info(x)
+        end
+        Check(not Macros().opener:find(pick, 1, true), "the opener casts a Pick Pocket the rogue does not know")
+        C_SpellBook.FindSpellBookSlotForSpell, C_Spell.GetSpellInfo = book, info
+
+        -- The target's answer flipping rebuilds the keys once.
+        apply()
+        applies = 0
+        Fire("PLAYER_TARGET_CHANGED")
+        Check(applies == 0, "the same answer rebuilt the keys")
+        TARGET = { player = true }
+        Fire("PLAYER_TARGET_CHANGED")
+        Check(applies == 1, "an enemy player after an NPC did not rebuild the keys")
+        TARGET = { controlled = true }
+        Fire("PLAYER_TARGET_CHANGED")
+        TARGET = nil
+        Fire("PLAYER_TARGET_CHANGED")
+        Check(applies == 1, "a target that still admits no Pick Pocket rebuilt the keys")
+        TARGET = {}
+        Fire("PLAYER_TARGET_CHANGED")
+        Check(applies == 2, "an NPC after no target did not rebuild the keys")
+        -- In combat nothing changes; the end of combat reads the target again.
+        InCombatLockdown = function() return true end
+        TARGET = { player = true }
+        Fire("PLAYER_TARGET_CHANGED")
+        Check(applies == 2, "a target change rebuilt the keys in combat")
+        InCombatLockdown = combat
+        Fire("PLAYER_REGEN_ENABLED")
+        local bound = ""
+        for _, row in ipairs(ns.BoundRows()) do
+            bound = row.entry.role == "opener" and ns.MacroText(row.action) or bound
+        end
+        Check(applies == 3 and bound ~= "" and not bound:find(pick, 1, true),
+            "the end of combat did not rebuild the keys for the target then")
+        -- Setting off: nothing follows the target.
+        ns.opt.npcFirst = nil
+        apply()
+        applies = 0
+        TARGET = {}
+        Fire("PLAYER_TARGET_CHANGED")
+        Check(applies == 0, "the target rebuilt the keys with the setting off")
+
+        -- The Keys group's scope: this character's own value, then the account's.
+        ns.SetSettingsScope("behaviour", true)
+        ns.opt.npcFirst = true
+        Check(TiboRoleBindDB.npcFirst == nil and Macros().opener:find(pick, 1, true),
+            "Pick Pocket first on this character alone does not take")
+        ns.opt.npcFirst = nil
+        TiboRoleBindDB.npcFirst = true
+        Check(not Macros().opener:find(pick, 1, true), "the account's Pick Pocket first reached this character's own copy")
+        ns.SetSettingsScope("behaviour", false)
+        Check(Macros().opener:find(pick, 1, true), "back to the account's setting, Pick Pocket first is not the account's")
+        TiboRoleBindCharDB.ownSettings.copies.behaviour = nil
+    end
+    TARGET, InCombatLockdown = nil, combat
+    TiboRoleBindDB.npcFirst = nil
+    ns.ApplyBindings = apply
+    apply()
 end
 
 -- Free slots 7 to 15 (the Shift layer) are roles.

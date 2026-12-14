@@ -1,5 +1,6 @@
 -- Resolves roles to actions and applies them as override bindings; keeps
--- the rows the last apply bound (ns.BoundRows), for the rotation helper.
+-- the rows the last apply bound (ns.BoundRows), for the rotation helper, and
+-- whether its target admitted `npcFirst` spells (ns.NpcFirstChanged).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 
@@ -260,6 +261,51 @@ local function KnownNames(data, keys)
     return names
 end
 
+-- Whether the target admits a spell meant for an enemy NPC (`npcFirst`): a
+-- live target you can attack that is neither a player nor controlled by
+-- one (a pet, a mind-controlled NPC). No macro condition tells a player from
+-- an NPC, so the plan reads the target itself. False when a call is missing
+-- or fails. Not tested in game.
+-- TODO: the creature type is not read (beasts have no pockets):
+-- UnitCreatureType answers a localized text. A Pick Pocket refused there, or
+-- on a target already picked, may block the opener after it; to be seen in
+-- game.
+local function TargetIsEnemyNPC()
+    if not (UnitExists and UnitCanAttack and UnitIsDead and UnitIsPlayer and UnitPlayerControlled) then
+        return false
+    end
+    local ok, admits = pcall(function()
+        return UnitExists("target") and UnitCanAttack("player", "target") and not UnitIsDead("target")
+            and not UnitIsPlayer("target") and not UnitPlayerControlled("target")
+    end)
+    return ok and admits and true or false
+end
+
+-- The localized name of the first `npcFirst` spell the class table names,
+-- or nil when it names none (the General tab shows the setting only then).
+function ns.NpcFirstSpell()
+    local _, class = UnitClass("player")
+    local data = TiboRoleBindClassData[class]
+    for _, role in ipairs(ns.ROLES) do
+        for _, candidate in ipairs(data and data.roles[role] or {}) do
+            local keys = type(candidate) == "table" and candidate.npcFirst
+            if keys then
+                return SpellName(data.spells[type(keys) == "table" and keys[1] or keys].id)
+            end
+        end
+    end
+end
+
+-- What the keys' `npcFirst` lines depend on right now: nil when the class
+-- names no such spell or the setting is off, else whether the target admits
+-- them. The keys are built from this answer (ns.NpcFirstChanged).
+function ns.NpcFirstState()
+    if not ns.opt.npcFirst or not ns.NpcFirstSpell() then
+        return nil
+    end
+    return TargetIsEnemyNPC()
+end
+
 -- Returns { kind = "spell"|"item"|"macro", id, name, clauses, ... } or nil.
 -- A class spell action always has `clauses`: a list of
 -- { id, name, cond, target, ... }, the unconditional one (if any) last. Each
@@ -310,6 +356,7 @@ local function ResolveOwn(role)
     -- Without the shapeshift API every candidate counts as formless.
     local hasForms = GetNumShapeshiftForms and GetShapeshiftFormInfo
     local clauses, usedCond = {}, {}
+    local npcTarget -- ns.NpcFirstState(), read once for the role
     for _, candidate in ipairs(candidates or {}) do
         local options = type(candidate) == "table" and candidate or { spell = candidate }
         local id = data.spells[options.spell].id
@@ -337,12 +384,17 @@ local function ResolveOwn(role)
             -- candidate per condition wins; one without conditions ends it.
             if (index or not form) and not usedCond[cond or ""] then
                 usedCond[cond or ""] = true
+                if options.npcFirst and npcTarget == nil then
+                    npcTarget = ns.NpcFirstState() or false
+                end
                 local clause = {
                     id = id, name = name, cond = cond, target = options.target,
                     mouseover = options.mouseover, toggle = options.toggle,
                     stopcasting = options.stopcasting, stopattack = options.stopattack,
                     cancelform = options.cancelform, attack = options.attack,
                     first = not ns.opt.noChain and options.first and KnownNames(data, options.first) or nil,
+                    -- Whatever chaining says: a setting of its own.
+                    npcFirst = options.npcFirst and npcTarget and KnownNames(data, options.npcFirst) or nil,
                     sequence = options.sequence and KnownNames(data, options.sequence) or nil,
                     reset = options.reset,
                 }
@@ -631,7 +683,8 @@ end
 
 -- The macro of an action. Line order follows the Forever macro guides
 -- (docs/research-phase6.md): cut your own cast, stop or start attacking,
--- leave the form, then the spells. Several /cast lines on one key: the game
+-- leave the form, then the spells; a spell for an enemy NPC target goes
+-- before the attack lines (see below). Several /cast lines on one key: the game
 -- casts the first that can be cast (and any that skips the global cooldown).
 -- TODO (sources disagree): every command is documented on the wiki in
 -- general; that they behave like this in Forever comes from guides. In
@@ -662,7 +715,20 @@ local function MacroText(action)
     if flag.stopattack then
         -- Crowd control that breaks on damage: stop swinging first.
         lines[#lines + 1] = "/stopattack"
-    elseif action.attack then
+    end
+    -- Spells for an enemy NPC target, there only while the target is one
+    -- (ResolveOwn): on the target, so not before a clause cast on another
+    -- unit, and before /targetenemy, which could pick a player. `harm,nodead`
+    -- keep the line quiet on a target that changed since; a refused cast can
+    -- block the lines after it.
+    for _, clause in ipairs(clauses) do
+        if not clause.target and not clause.mouseover then
+            for _, name in ipairs(clause.npcFirst or {}) do
+                lines[#lines + 1] = "/cast " .. Bracket(clause.cond, "harm,nodead") .. " " .. name
+            end
+        end
+    end
+    if not flag.stopattack and action.attack then
         -- No target, a friendly one or a dead one: take the nearest enemy.
         lines[#lines + 1] = "/targetenemy [noharm][dead]"
         if data.petAttack then
@@ -827,10 +893,20 @@ function ns.BoundRows()
     return boundRows
 end
 
+-- ns.NpcFirstState() as the last apply read it.
+local appliedNpcFirst = nil
+
+-- True when the target no longer gives the answer the keys were built from
+-- (ns.NpcFirstState): their `npcFirst` lines are out of date.
+function ns.NpcFirstChanged()
+    return ns.NpcFirstState() ~= appliedNpcFirst
+end
+
 -- Must only be called out of combat (Core guards this).
 -- Returns the plan that was applied.
 function ns.ApplyBindings()
     ClearOverrideBindings(owner)
+    appliedNpcFirst = ns.NpcFirstState()
     local rows = ns.Plan()
     boundRows = {}
     -- "Keys with the overlay": hiding the overlay gives the keys back too.

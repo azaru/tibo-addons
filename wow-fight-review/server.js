@@ -16,14 +16,15 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const GAME = dirname(LOGS); // TiboRoleBind's files are looked for next to the logs folder
 const cache = new Map(); // log name -> { stamp, fights }
 
-// Lower-case names of the spells TiboRoleBind's macros try on their own before the key's spell (`first = ...` in its
-// class data): their failures are the macro's doing, not a wrong press. A `sequence` spell is a real press.
+// Lower-case names of the spells TiboRoleBind's macros try on their own before the key's spell (`first = ...` and
+// `npcFirst = ...` in its class data): their failures are the macro's doing, not a wrong press. A `sequence` spell is
+// a real press.
 async function macroSpells() {
     const dir = join(GAME, "Interface", "AddOns", "TiboRoleBind", "ClassData");
     const names = new Set();
     for (const file of await readdir(dir).catch(() => [])) {
         const text = await readFile(join(dir, file), "utf8");
-        for (const m of text.matchAll(/\bfirst\s*=\s*("[A-Z_]+"|\{[^}]*\})/g)) {
+        for (const m of text.matchAll(/\b(?:first|npcFirst)\s*=\s*("[A-Z_]+"|\{[^}]*\})/g)) {
             for (const key of m[1].matchAll(/"([A-Z_]+)"/g)) names.add(key[1].replace(/_/g, " ").toLowerCase());
         }
     }

@@ -10,9 +10,10 @@ local UI = ns.UI
 
 -- Three cards of settings in two columns (UI.SettingsCard), the kit's look
 -- card last (UI.LookCard), and under them the game keybinds TiboRoleBind
--- covers. What the overlay looks like is in the Visuals tab. In the Keys and
--- Addon cards the first four rows are the group this character can take as
--- its own; the rows after them are always the whole account's.
+-- covers. What the overlay looks like is in the Visuals tab. In the Keys card
+-- the rows above Second layer (four, five for a class with an `npcFirst`
+-- spell), in the Addon card the first four, are the group this character can
+-- take as its own; the rows after them are always the whole account's.
 -- One button per modifier: the one the second layer is on is lit.
 local function LayerToggles()
     local toggles = {}
@@ -51,10 +52,22 @@ local function CreateGeneralPage(page)
                 TiboRoleBindCharDB.enabled = not TiboRoleBindCharDB.enabled
                 ns.RequestApply()
             end },
-        { "Own settings", "Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's.",
+        { "Own settings", "Lit: this character's own copy of the group, started from the account's. Keys: the rows of Keys above Second layer. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's.",
             toggles = ScopeToggles() },
     })
-    left = left + 12 + UI.SettingsCard(page, 0, left + 12, half, "Keys", {
+    -- The spell some keys cast first on an enemy NPC (Pick Pocket for a
+    -- rogue): its switch only for a class whose table has one.
+    local npcSpell = ns.NpcFirstSpell()
+    local npcRow = npcSpell and {
+        L["%s first"]:format(npcSpell),
+        L["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."]:format(npcSpell),
+        function() return ns.opt.npcFirst and L["On"] or L["Off"], ns.opt.npcFirst end,
+        function()
+            ns.opt.npcFirst = not ns.opt.npcFirst or nil
+            ns.RequestApply()
+        end,
+    }
+    local keyRows = {
         { "Cursor first", "Interrupts, long control and friendly spells go to the unit under the cursor when there is one, and to your target otherwise.",
             function() return ns.opt.mouseover and L["On"] or L["Off"], ns.opt.mouseover end,
             function()
@@ -107,7 +120,11 @@ local function CreateGeneralPage(page)
                         end
                     end },
             } },
-    })
+    }
+    if npcRow then
+        table.insert(keyRows, 5, npcRow) -- last of the group's rows
+    end
+    left = left + 12 + UI.SettingsCard(page, 0, left + 12, half, "Keys", keyRows)
     local right = UI.SettingsCard(page, half + 12, 0, half, "Addon", {
         { "Hekili Forever", "The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon.",
             function()
@@ -146,18 +163,20 @@ local function CreateGeneralPage(page)
     local y = math.max(left, right) + 12
 
     -- The player's own keybinds that sit on a key TiboRoleBind is using: they do
-    -- nothing of their own while TiboRoleBind is on. Five columns of three (the
-    -- help panel under it needs room for two lines); the rest is counted.
-    local coveredHeight = 116
+    -- nothing of their own while TiboRoleBind is on. Five columns of three, or
+    -- of one when the Keys card has its extra row (the help panel under it
+    -- needs room for two lines); the rest is counted.
+    local perColumn = npcRow and 1 or 3
+    local coveredHeight = 68 + perColumn * 16
     local covered = UI.Card(page, UI.WIDTH - 40, coveredHeight, L["Game keybinds covered by TiboRoleBind"])
     covered:SetPoint("TOPLEFT", 0, -y)
     UI.HelpCard(page, "General", y + coveredHeight + 12, (page:GetHeight() or 572) - (y + coveredHeight + 12))
     local summary = UI.Text(covered, "GameFontHighlightSmall", UI.C_MUTED)
     summary:SetPoint("TOPLEFT", 14, -42)
     local cells = {}
-    for index = 1, 15 do
+    for index = 1, 5 * perColumn do
         local cell = UI.Text(covered, "GameFontHighlightSmall")
-        cell:SetPoint("TOPLEFT", 14 + math.floor((index - 1) / 3) * 180, -(62 + (index - 1) % 3 * 16))
+        cell:SetPoint("TOPLEFT", 14 + math.floor((index - 1) / perColumn) * 180, -(62 + (index - 1) % perColumn * 16))
         cell:SetWidth(174)
         cell:SetJustifyH("LEFT")
         cell:SetWordWrap(false)

@@ -20,6 +20,12 @@
 --   (docs/research-phase6.md):
 --     first       = key or list: spells tried on their own /cast line
 --                   before this one (reactive or off the global cooldown)
+--     npcFirst    = key or list: spells cast on their own /cast line before
+--                   this one, on the target, only while the General setting
+--                   (`npcFirst`) is on and the target is a live enemy that
+--                   is neither a player nor controlled by one; the keys
+--                   follow the target out of combat only. Not tied to
+--                   chaining (`first`). Only for a clause cast on the target.
 --     sequence    = key or list: spells cast by the next presses, after
 --                   this one (/castsequence); `reset` = seconds without a
 --                   press that start it over
@@ -115,7 +121,7 @@ TiboRoleBindClassData.ROGUE = {
     },
     roles = {
         interrupt       = { { spell = "KICK", mouseover = "harm" } },
-        stun_main       = { { spell = "CHEAP_SHOT", stealth = true }, "KIDNEY_SHOT" },
+        stun_main       = { { spell = "CHEAP_SHOT", stealth = true, npcFirst = "PICK_POCKET" }, "KIDNEY_SHOT" },
         cc_quick        = { { spell = "GOUGE", stopattack = true } },
         -- Long cooldowns are guarded so a stray press cannot waste them:
         -- defensive ones need combat, offensive ones a live enemy target.
@@ -142,9 +148,15 @@ TiboRoleBindClassData.ROGUE = {
         -- TODO: the dagger requirement is the Classic one, not read from a
         -- Forever page. Backstab also needs a dagger, and to be behind the
         -- target, so it stays a fallback.
+        -- Pick Pocket goes first on the stealth openers (here, Cheap Shot on
+        -- the stun key, Garrote), at the player's request, with the General
+        -- setting on (`npcFirst`). Not before Sap: that goes to the unit under
+        -- the cursor, Pick Pocket to the target. TODO: that both go off on
+        -- one press (Pick Pocket off the global cooldown) is from Classic
+        -- macros, not seen in Forever.
         opener          = {
-            { spell = "AMBUSH", stealth = true, gear = "dagger" },
-            { spell = "CHEAP_SHOT", stealth = true },
+            { spell = "AMBUSH", stealth = true, gear = "dagger", npcFirst = "PICK_POCKET" },
+            { spell = "CHEAP_SHOT", stealth = true, npcFirst = "PICK_POCKET" },
             "STEALTH",
         },
         aoe             = { { spell = "BLADE_FLURRY", cond = "harm,nodead" } },
@@ -179,7 +191,7 @@ TiboRoleBindClassData.ROGUE = {
         -- Garrote the game refuses until 7 s pass without a press.
         -- In stealth the key casts Garrote, with or without the talent.
         extra_2         = {
-            { spell = "GARROTE", stealth = true },
+            { spell = "GARROTE", stealth = true, npcFirst = "PICK_POCKET" },
             { spell = "GHOSTLY_STRIKE", attack = true, sequence = "GARROTE", reset = 7 },
             { spell = "RIPOSTE", attack = true },
         },

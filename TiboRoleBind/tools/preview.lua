@@ -305,6 +305,15 @@ UnitXPMax = function() return 0 end
 GetXPExhaustion = function() return nil end
 IsResting = function() return false end
 C_Timer = { After = function(_, fn) fn() end }
+-- The target, as tests set it: nil for none, else a table of what it is
+-- ({} a live enemy NPC; `player`, `controlled` by a player, `friend`, `dead`).
+TARGET = nil
+local function Target(unit, field) return unit == "target" and TARGET ~= nil and (field == nil or TARGET[field]) or false end
+UnitExists = function(unit) return unit == "player" or Target(unit) end
+UnitCanAttack = function(_, unit) return Target(unit) and not TARGET.friend end
+UnitIsDead = function(unit) return Target(unit, "dead") end
+UnitIsPlayer = function(unit) return unit == "player" or Target(unit, "player") end
+UnitPlayerControlled = function(unit) return unit == "player" or Target(unit, "player") or Target(unit, "controlled") end
 C_Spell = {
     GetSpellInfo = function(x)
         if type(x) == "number" then return { name = "Spell " .. x } end
