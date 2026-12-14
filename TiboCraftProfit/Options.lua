@@ -97,13 +97,10 @@ local function Action(label, help, text, run)
   return { label, help, function() return type(text) == "function" and text() or text end, run, action = true }
 end
 
--- The row of one of the window's controls (ns.Controls): a list, a typed value or a switch.
+-- The row of one of the window's controls (ns.Controls): a list or a switch.
 local function ControlRow(c)
   local function Set(value) if value ~= c.get() then ns.ControlSet(c.key, value) end end
   if c.choices then return Choice(c.label, c.tip, c.choices, c.get, Set) end
-  if c.parse then
-    return { c.rowLabel or c.label, c.tip, boxes = { { c.text, function(text) Set(c.parse(text)) end } } }
-  end
   return Switch(c.label, c.tip, c.get, Set)
 end
 

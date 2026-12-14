@@ -9,11 +9,6 @@
 -- and Flow.
 -- License: GPL-3.0-or-later.
 local S = dofile("tools/stubs.lua")
--- A clock past the frame's budget at every reading, so the background jobs (the upgrades scan, the suffix prices'
--- read) yield after each entry: what they find must be what they found in one go. yields: how many times they did.
-local yields, clockMs, Yield = 0, 0, coroutine.yield
-debugprofilestop = function() clockMs = clockMs + 10 return clockMs end
-coroutine.yield = function(...) yields = yields + 1 return Yield(...) end
 local LOCALE = arg[1] or "enUS"
 GetLocale = function() return LOCALE end
 for line in io.lines("../TiboHub/TiboHub.toc") do
@@ -160,29 +155,6 @@ for _, search in ipairs({ "", "linen" }) do
   end
   if search == "" then
     for k = 1, math.min(2, #rows) do Lines("lines " .. ByKey(rows)[k].key, ns.DisenchantLines(ByKey(rows)[k].itemID)) end
-  end
-end
-
-Line("# ns.Upgrades")
-ns.ScanUpgrades(1)
-S.Drain()
-assert(yields > 100, "the upgrades scan didn't spread over frames: " .. yields .. " yields")
-Line("scan progress: " .. V(ns.UpgradeScanProgress()))
-local UPGRADE_FIELDS = { "name", "slot", "wearer", "gain", "pct", "lighter", "suffix", "random", "cost", "perGold",
-  "source", "spellID", "crafter", "known", "skill", "color", "bop", "price" }
-for _, opts in ipairs({ {}, { available = true, anyArmor = true, cheapest = true } }) do
-  local rows = ns.Upgrades("", opts)
-  Line(string.format("## available=%s anyArmor=%s cheapest=%s: %d rows", V(opts.available), V(opts.anyArmor),
-    V(opts.cheapest), #rows))
-  for _, e in ipairs(ByKey(rows)) do
-    local parts = { e.key }
-    for _, field in ipairs(UPGRADE_FIELDS) do
-      if e[field] ~= nil then parts[#parts + 1] = field .. "=" .. V(e[field]) end
-    end
-    Line("  " .. table.concat(parts, " "))
-  end
-  if not next(opts) then
-    for k = 1, math.min(3, #rows) do Lines("lines " .. ByKey(rows)[k].key, ns.UpgradeLines(ByKey(rows)[k])) end
   end
 end
 
@@ -334,11 +306,11 @@ else
 end
 
 Line("# Without the optional addons (switched off in Options)")
-TiboCraftProfitDB.off = { AHledger = true, Journalator = true, SkillUpForever = true, ForeverLevelingBiS = true }
+TiboCraftProfitDB.off = { AHledger = true, Journalator = true, SkillUpForever = true }
 ns.IntegrationChanged()
 Rows("known, Sell: AH, 3 crafts", ns.Rank("known", nil, "", "auction", 3))
 Lines(S.tailoring[1] .. " default", ns.BreakdownLines(S.tailoring[1]))
-Line("flow source: " .. V(ns.Flow().source) .. ", upgrades: " .. V(ns.UpgradesAvailable()))
+Line("flow source: " .. V(ns.Flow().source))
 TiboCraftProfitDB.off = nil
 ns.IntegrationChanged()
 

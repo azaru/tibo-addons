@@ -228,10 +228,10 @@ used by other Forever addons; what is not known is how they behave here.
     and Disenchant" and "Recipe details". On General, the last card is Look: the current theme's button is lit.
     Type 80 in "Window size, %" and press Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200 and Enter:
     the box shows 150. Clear it, type 1 and press Escape: the old value comes back and no window shrinks. The same
-    with the window's Batch box and, on the Upgrades tab, Max gold (Filters page). Type 1 in a box and, while it
-    still has the focus, start a fight: the old value comes back and nothing changes. In the fight, click a box:
-    its edge does not turn gold and your keys still work. Then type 100 in "Window size, %". Report: what Layout
-    or the Look card shows instead; a box that kept or applied what Escape or the fight should have dropped.
+    with the window's Batch box. Type 1 in a box and, while it still has the focus, start a fight: the old value
+    comes back and nothing changes. In the fight, click a box: its edge does not turn gold and your keys still work.
+    Then type 100 in "Window size, %". Report: what Layout or the Look card shows instead; a box that kept or
+    applied what Escape or the fight should have dropped.
     Settles: the note in `TiboKit/Inputs.lua` on `ClearFocus` running `OnEditFocusLost`.
 17. With the settings open, `/reload`, then `/tcp`: the window opens where step 15 left it, with its settings.
     Close the settings with their X, `/reload`, `/tcp`: the window opens alone. `/tcp config`, and a right click

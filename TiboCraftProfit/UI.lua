@@ -4,7 +4,7 @@ local addonName, ns = ...
 -- Avoid "Professions...": Blizzard's own profession window is the global ProfessionsFrame.
 
 -- The TiboCraftProfit window (/tcp), drawn with TiboKit's window, header, cards and controls:
---   header       the tabs (Crafts, Disenchant, Upgrades, Flow) and Settings (Options.lua's panel)
+--   header       the tabs (Crafts, Disenchant, Flow) and Settings (Options.lua's panel)
 --   control line one line on every tab (LINE): the search, what the tab lists and how it's priced, Scan materials;
 --                at its right end Reset and Filters, which opens the settings panel on its Filters page, where the
 --                tab's other filters are (CONTROLS' page), and says how many of those aren't as they start
@@ -153,34 +153,10 @@ function ns.ColumnShown(key)
   if hide == nil then hide = DETAIL_COLUMNS[key] end
   return not hide
 end
--- The tabs; Upgrades only while Forever Leveling BiS is installed (ns.UpgradesAvailable).
--- Disenchant is Crafts with each craft disenchanted and its materials sold (Sell: Disenchant in ns.Evaluate), while
--- disenchanting is shown (Options).
+-- The tabs. Disenchant is Crafts with each craft disenchanted and its materials sold (Sell: Disenchant in
+-- ns.Evaluate), while disenchanting is shown (Options).
 -- Flow lists what you sold and what it really cost (ns.Flow).
-local TABS = { { "crafts", L["Crafts"] }, { "disenchant", L["Disenchant"] }, { "upgrades", L["Upgrades"] },
-  { "flow", L["Flow"] } }
--- The Upgrades tab's columns (ns.Upgrades): COLUMNS key -> { title, text(e) }, or the row's own field; the other
--- columns are empty there.
-local UPGRADE_COLUMNS = {
-  profit = { L["Gain"], function(e) return string.format("%s+%.1f|r", Kit.Hex(Kit.C_BOUND), e.profit) end },
-  -- the gain as a share of what it replaces ("-" for an empty slot)
-  margin = { "%", function(e) return e.margin and string.format("+%d%%", math.floor(e.margin + 0.5)) or "|cff808080-|r" end },
-  perHour = { L["Per gold"], function(e) return e.perHour and string.format("%.2f", e.perHour) or "|cff808080-|r" end },
-  enchanting = { L["Slot"] },
-  -- "(random)": its gain leaves out the random suffix
-  name = { L["Item"], function(e)
-    return e.random and string.format(L["%s |cffa0a0a0(random)|r"], e.name) or e.name end },
-  gives = { L["For"] }, -- the character it's an upgrade for
-  -- "AH", or who crafts it in their skill color, "(learn)" when they have to learn the recipe first
-  yellow = { L["From"], function(e)
-    if e.source == "auction" then return L["AH"] end
-    local code = e.color and ns.ColorCodes[e.color]
-    local name = e.crafter:match("^(%S+)") or e.crafter
-    local text = e.known and name or string.format(L["%s (learn)"], name)
-    return code and ("|c" .. code .. text .. "|r") or text
-  end },
-  cost = { L["Price"], function(e) return Money(e.cost) end }, -- the auction price, or what crafting it costs
-}
+local TABS = { { "crafts", L["Crafts"] }, { "disenchant", L["Disenchant"] }, { "flow", L["Flow"] } }
 -- Money in the kit's colors for a gain (green) and a loss (red); "-" for none.
 local function Signed(copper)
   if not copper then return MUTED .. "-|r" end
@@ -199,10 +175,11 @@ local function ListMoney(copper, up)
   return text
 end
 local ESTIMATED = " " .. MUTED .. "~|r" -- part of the cost is an estimate
--- The Flow tab's columns (ns.Flow's rows, one per item, its money per unit but Profit), the same way, with tip:
--- what the column is, in its title's tooltip; sort(e): what it sorts by, when that isn't the row's field of its key
--- (ns.Flow's rows are kept a minute and read by ns.FlowLines: Update puts it under s_sort); justify and width: its
--- side and its widest, when not COLUMNS'.
+-- The Flow tab's columns (ns.Flow's rows, one per item, its money per unit but Profit): COLUMNS key -> { title,
+-- text(e) }, or the row's own field; the other columns are empty there. tip: what the column is, in its title's
+-- tooltip; sort(e): what it sorts by, when that isn't the row's field of its key (ns.Flow's rows are kept a minute
+-- and read by ns.FlowLines: Update puts it under s_sort); justify and width: its side and its widest, when not
+-- COLUMNS'.
 local FLOW_COLUMNS = {
   name = { L["Item"], tip = L["What you sold or still have. Click one for its details and what you can do with it; " ..
     "with the auction house open, it's searched there too."] },
@@ -263,7 +240,6 @@ local FLOW_OUT_COLUMNS = {
 
 -- The order of the columns on the tabs that name them their own way; the others' are empty there.
 local ORDER = {
-  upgrades = { "favorite", "name", "enchanting", "gives", "profit", "margin", "perHour", "cost", "yellow" },
   flow = { "favorite", "name", "stock", "cost", "revenue", "margin", "perHour", "yellow", "gives", "crafts", "profit" },
   flowOut = { "favorite", "name", "gives", "crafts", "cost", "perHour", "revenue" },
   recipes = {},
@@ -273,12 +249,6 @@ for i, col in ipairs(COLUMNS) do ORDER.recipes[i] = col[1] end
 local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", deSellTo = "disenchant", search = "", sortKey = "profit", ascending = false,
   offset = 0, crafts = 1, batchMode = "crafts", amount = 5, perCraft = {}, -- amount: gold
   tab = "crafts", sorts = {}, -- sorts: each tab's { sortKey, ascending } while another tab is shown
-  upChar = false, upSlot = false, upMaxGold = nil, -- Upgrades' filters: whose (false: all), a slot's name (false:
-  -- all), the most to pay in gold,
-  upBest = false, -- and the best in each slot: false (all), "gain" (the biggest) or "value" (the most per gold),
-  upAvailable = false, -- recipes your characters can learn now too
-  upCheapest = true, -- only the cheaper way for items you can buy or craft (ns.Upgrades' cheapest)
-  upAnyArmor = false, -- and lighter armor than the wearer's class too
   profitable = false, -- Crafts: only recipes that make a profit with a batch
   skillUps = false, -- and only recipes that can still give a skill point to whoever crafts them
   confident = false, -- and only recipes whose Confidence is CONFIDENT or more
@@ -287,8 +257,7 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   flowShow = "all" } -- and its rows: "sold" (in the period), "stock" (some left), "all", or "out" (not in the flow)
 -- Kept per character in TiboCraftProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "upChar", "upSlot", "upMaxGold", "upBest", "upAvailable", "upCheapest", "upAnyArmor", "profitable",
-  "skillUps", "confident", "deSure", "flowDays", "flowShow" }
+  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "flowDays", "flowShow" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -302,8 +271,13 @@ local function LoadState()
   -- "trainable" and "mine" (Known + learnable) were merged into "available".
   local key = (saved.filter == "trainable" or saved.filter == "mine") and "available" or saved.filter
   for i, filter in ipairs(FILTERS) do if filter[1] == key then state.filter = i end end
-  if state.tab == "crafted" then state.tab = "upgrades" end -- Crafted upgrades joined Upgrades
-  if state.upBest == true then state.upBest = "gain" end -- it was a checkbox
+  -- A tab older versions had, Upgrades (Crafted upgrades before it), opens as Crafts, with Crafts' sort. Its filters
+  -- (up*) aren't in SAVED, so SaveState leaves them out.
+  if state.tab == "upgrades" or state.tab == "crafted" then
+    local sort = state.sorts.crafts or { "profit", false }
+    state.tab, state.sortKey, state.ascending = "crafts", sort[1], sort[2]
+  end
+  state.sorts.upgrades, state.sorts.crafted = nil, nil
   local shows = { sold = true, stock = true, all = true, out = true }
   if not shows[state.flowShow] then state.flowShow = "all" end
   if state.flowDays ~= 7 and state.flowDays ~= 30 then state.flowDays = false end
@@ -321,16 +295,15 @@ function Money(copper, colorSign)
   return text
 end
 
-local function UpgradesTab() return state.tab == "upgrades" end
 -- The tabs that list recipes: Crafts, and Disenchant, which sells them by disenchanting.
 local function RecipeTab() return state.tab == "crafts" or state.tab == "disenchant" end
 local function SellFor() return state.tab == "disenchant" and state.deSellTo or state.sellTo end
--- The column titles and texts of the tab shown, when it isn't Crafts (UPGRADE_COLUMNS, FLOW_COLUMNS,
--- FLOW_OUT_COLUMNS), and their order (ORDER's key).
+-- The column titles and texts of the tab shown, when it isn't Crafts (FLOW_COLUMNS, FLOW_OUT_COLUMNS), and their
+-- order (ORDER's key).
 local function FlowTab() return state.tab == "flow" end
 local function FlowOut() return FlowTab() and state.flowShow == "out" end
 local function TabColumns()
-  return UpgradesTab() and UPGRADE_COLUMNS or FlowOut() and FLOW_OUT_COLUMNS or FlowTab() and FLOW_COLUMNS or nil
+  return FlowOut() and FLOW_OUT_COLUMNS or FlowTab() and FLOW_COLUMNS or nil
 end
 local function OrderKey() return FlowOut() and "flowOut" or state.tab end
 -- A column's side and its widest in the list shown: the tab's own (justify, width), else COLUMNS'.
@@ -344,10 +317,6 @@ local function MaxWidth(col)
 end
 -- What Flow counts (ns.Flow's opts).
 local function FlowOptions() return { days = state.flowDays or nil } end
--- What Upgrades lists (ns.Upgrades' opts).
-local function UpgradeOptions()
-  return { available = state.upAvailable, anyArmor = state.upAnyArmor, cheapest = state.upCheapest }
-end
 -- Skill colors that can still give a skill point (ns.Color).
 local SKILL_UP = { orange = true, yellow = true, green = true }
 local function DisenchantMode() return RecipeTab() and FILTERS[state.filter][1] == "disenchant" end
@@ -553,8 +522,7 @@ end
 -- The window's controls, each in one place: on the control line (field: the window's frame of it, a dropdown), on the
 -- settings panel's Filters page (page), or for craftMode on its Prices page.
 -- { key, label, tip (text, or a function giving it, read again by Update), choices() as CreateDropdown's (a pick-one),
--- get(), set(value) (state only: Apply redraws), text() for a dropdown's or a typed value's text, parse(text) for a
--- typed value, rowLabel: its label on the page, when that says more than its name,
+-- get(), set(value) (state only: Apply redraws), text() for a dropdown's text,
 -- reset: it narrows the list, so the window's Reset sets it back to what it starts as (default) }.
 local function FilterChoices()
   local choices = {}
@@ -565,32 +533,9 @@ local function FilterChoices()
   end
   return choices
 end
-local function CharChoices()
-  local names = {}
-  for name, entry in pairs(ns.AllCharacters()) do
-    if entry.gearGains or entry.craftedGains then table.insert(names, name) end
-  end
-  table.sort(names)
-  local choices = { { false, L["All characters"] } }
-  for _, name in ipairs(names) do table.insert(choices, { name, name:match("^(%S+)") or name }) end
-  return choices
-end
-local function SlotChoices()
-  local slots, seen = {}, {}
-  for _, e in ipairs(ns.Upgrades("", UpgradeOptions())) do
-    if not seen[e.slot] then seen[e.slot] = true table.insert(slots, e.slot) end
-  end
-  table.sort(slots)
-  local choices = { { false, L["All slots"] } }
-  for _, slot in ipairs(slots) do table.insert(choices, { slot, slot }) end
-  return choices
-end
 local FLOW_PERIODS = { { false, L["All time"] }, { 7, L["Last 7 days"] }, { 30, L["Last 30 days"] } }
 local FLOW_SHOWS = { { "sold", L["Show: sold"] }, { "stock", L["Show: in stock"] }, { "all", L["Show: everything"] },
   { "out", L["Show: not in the flow"] } }
-local SOURCE_CHOICES = { { false, L["Known by my characters"] }, { true, L["Known + available"] } }
-local BEST_CHOICES = { { false, L["All upgrades"] }, { "gain", L["Best per slot: gain"] },
-  { "value", L["Best per slot: per gold"] } }
 local function Label(choices, value)
   for _, c in ipairs(choices) do if c[1] == value then return c[2] end end
 end
@@ -684,10 +629,6 @@ local CONTROLS = {
     tip = L["Which items to list. Sold: those sold in the period. In stock: those you still have some of. " ..
       "Everything: both, and what lost a deposit or was written off. Not in the flow: what you bought or sold that " ..
       "the flow leaves out, and what you took out, to put it in."] },
-  { key = "upChar", field = "charDropdown", label = L["Character"], choices = CharChoices, reset = true,
-    text = function() return state.upChar and (state.upChar:match("^(%S+)") or state.upChar) or L["All characters"] end },
-  { key = "upSlot", field = "slotDropdown", label = L["Slot"], choices = SlotChoices, reset = true,
-    text = function() return state.upSlot or L["All slots"] end },
   { key = "profitable", page = true, label = L["Profitable only"], reset = true,
     tip = L["Only recipes that make a profit, with a batch the auctions in your last scan have the materials for."] },
   { key = "skillUps", page = true, label = L["Skill-ups only"], reset = true,
@@ -699,27 +640,6 @@ local CONTROLS = {
   { key = "deSure", page = true, label = L["One result only"], reset = true,
     tip = L["Only crafts that disenchant into the same material every time, or all but 1 in 100: mostly blue and " ..
       "epic gear. Green gear gives dust, an essence or a shard by chance, so its value is an average."] },
-  { key = "upAvailable", page = true, label = L["Recipes"], choices = function() return SOURCE_CHOICES end,
-    reset = true, tip = L["Which crafted upgrades to list: from the recipes your characters know, or also from the " ..
-      "ones they can learn now."] },
-  { key = "upBest", page = true, label = L["Best per slot"], choices = function() return BEST_CHOICES end,
-    reset = true, tip = L["Only the best upgrade for each character's slot (the hands are one): the biggest gain, or " ..
-      "the most gain per gold."] },
-  -- "2.5" or "2,5" for 2g 50s; empty (or 0): nil, no limit
-  { key = "upMaxGold", page = true, label = L["Max gold"], rowLabel = L["Max gold (empty: no limit)"], reset = true,
-    text = function() return state.upMaxGold and string.format("%g", state.upMaxGold) or "" end,
-    parse = function(text)
-      local value = tonumber(((text or ""):gsub(",", ".")))
-      return value and value > 0 and value or nil
-    end,
-    tip = L["The most to pay for an upgrade, in gold: 2.5 is 2g 50s. Empty for no limit."] },
-  { key = "upCheapest", page = true, label = L["Cheapest way"], reset = true,
-    tip = L["For an item you can both buy and craft, only the cheaper way. Crafting stays when it gives the crafter " ..
-      "skill."] },
-  { key = "upAnyArmor", page = true, label = L["Any armor type"], reset = true,
-    tip = L["Also armor lighter than the wearer's class wears (cloth or leather for a paladin), whatever Forever " ..
-      "Leveling BiS's Armor type is set to. Characters scored before this existed count only what BiS's setting let " ..
-      "through: log in on them once."] },
 }
 local CONTROL = {}
 for _, c in ipairs(CONTROLS) do
@@ -955,7 +875,7 @@ local function ShowDetail(key)
   local row
   for _, e in ipairs(not RecipeTab() and state.list or {}) do if e.key == key then row = e end end
   if writeOff and not (row and row.itemID == writeOff.itemID) then writeOff = nil end
-  local lines = row and (FlowTab() and (row.untracked and OutLines(row) or ns.FlowLines(row)) or ns.UpgradeLines(row))
+  local lines = row and (row.untracked and OutLines(row) or ns.FlowLines(row))
     or itemID and RecipeTab() and ns.DisenchantLines(itemID) or nil
   local title, summary = lines and table.remove(lines, 1) or nil, {}
   if FlowTab() and row and flowNote then table.insert(lines, 1, flowNote .. "\n") end
@@ -991,13 +911,7 @@ local function ShowDetail(key)
   end
   local under = #summary > 0 and #summary * SUMMARY_ROW + 8 or 0
   window.detail:SetPoint("TOPLEFT", 0, -under)
-  window.detail:SetText(lines and table.concat(lines, "\n") or UpgradesTab() and
-    L["Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
-    "it, and with Known + available, recipes they can learn now). The gains are Forever Leveling BiS's, for each " ..
-    "character's main spec over what it wore at its last login: log in on one to add or update it. Best per slot " ..
-    "shows the path: the biggest gain in each slot (the hands are one), or the most gain per gold. Cheapest way: " ..
-    "for an item you can buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for " ..
-    "its tooltip; click one to search for it on the auction house, or to open a recipe you know."] or FlowTab() and
+  window.detail:SetText(lines and table.concat(lines, "\n") or FlowTab() and
     FlowIdleText() or DisenchantMode() and
     L["Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
@@ -1126,29 +1040,26 @@ local function SelectTab(key)
   local sort = state.sorts[key] or { key == "flow" and "stock" or "profit", false } -- Flow: what holds most gold
   state.tab, state.sortKey, state.ascending = key, sort[1], sort[2]
   state.selected, state.offset, flowNote = nil, 0, nil
-  if key == "upgrades" then ns.ScanUpgrades(1) end -- today's auctions and this character's gear
   ShowDetail(nil)
   Update()
 end
 
 -- The control line, left to right, by the window's fields: those the tab has (Applies), closed up. They fit the line
 -- at its widest, in every language: their widths are fixed, Reset's and Filters' aside.
-local LINE = { "search", "filterDropdown", "professionDropdown", "charDropdown", "slotDropdown", "flowDaysDropdown",
-  "flowShowDropdown", "batchDropdown", "crafts", "sellDropdown", "deSellDropdown", "scanButton" }
+local LINE = { "search", "filterDropdown", "professionDropdown", "flowDaysDropdown", "flowShowDropdown", "batchDropdown",
+  "crafts", "sellDropdown", "deSellDropdown", "scanButton" }
 local EDGE, GAP = 10, 6 -- the line's room left and right of its controls, and the room between them
 
 -- Which controls the tab and its list have: the line's by the window's field, the Filters page's by their key.
 local function Applies()
-  local recipes, upgrades = not ItemList(), UpgradesTab()
+  local recipes = not ItemList()
   local disenchant = recipes and state.tab == "disenchant"
   return { search = true, filterDropdown = RecipeTab(), professionDropdown = recipes,
-    charDropdown = upgrades, slotDropdown = upgrades, flowDaysDropdown = FlowTab(), flowShowDropdown = FlowTab(),
+    flowDaysDropdown = FlowTab(), flowShowDropdown = FlowTab(),
     batchDropdown = recipes,
     crafts = recipes and state.batchMode ~= "best", -- the batch only applies to recipes
     sellDropdown = recipes and not disenchant, deSellDropdown = disenchant, scanButton = recipes,
-    profitable = recipes, skillUps = recipes, confident = recipes, deSure = disenchant,
-    upAvailable = upgrades, upBest = upgrades, upMaxGold = upgrades, upCheapest = upgrades,
-    upAnyArmor = upgrades and ns.UpgradeArmorSwitch() or false }
+    profitable = recipes, skillUps = recipes, confident = recipes, deSure = disenchant }
 end
 
 -- The tab's filters that aren't as they start (CONTROLS' reset), what Reset sets back. `page`: only those on the
@@ -1204,8 +1115,8 @@ function Update()
   if not window then return end
   -- Materials made when cheaper (ns.CraftMode): with gold to earn, or the most profit, "goldh" would leap.
   ns.SetEarning(state.batchMode == "earn" or state.batchMode == "best")
-  -- Tabs: Disenchant while disenchanting is shown, Upgrades with Forever Leveling BiS.
-  local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(), upgrades = ns.UpgradesAvailable(),
+  -- Tabs: Disenchant while disenchanting is shown.
+  local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(),
     flow = ns.Flow ~= nil } -- nil when an update added Flow.lua while the game was running: it takes a restart
   if not shownTab[state.tab] then
     if state.tab ~= "crafts" then SelectTab("crafts") return end
@@ -1287,58 +1198,6 @@ function Update()
         end
       end
     end
-  elseif UpgradesTab() then
-    ns.ScanUpgrades(2) -- what's new on the auction house; only what isn't scored yet
-    list, hidden = {}, 0
-    local maxCopper = state.upMaxGold and state.upMaxGold * 10000
-    local shown = {}
-    for _, e in ipairs(ns.Upgrades(state.search, UpgradeOptions())) do
-      if (state.upChar and e.wearer ~= state.upChar) or (state.upSlot and e.slot ~= state.upSlot)
-        or (maxCopper and e.cost and e.cost > maxCopper) then
-        hidden = hidden + 1
-      else
-        table.insert(shown, e)
-      end
-    end
-    -- Best per slot: of what the other filters leave, the biggest gain (or the most per gold) in each character's
-    -- slots, two different items for rings and trinkets, which take two slots. The hands are one slot: a two-hander,
-    -- a one-hander and an off hand are each scored against what the hands hold, so they're alternatives.
-    local best
-    if state.upBest then
-      best = {}
-      local hands = {}
-      for _, loc in ipairs({ "INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_WEAPONMAINHAND", "INVTYPE_WEAPONOFFHAND",
-        "INVTYPE_HOLDABLE", "INVTYPE_SHIELD" }) do
-        if _G[loc] then hands[_G[loc]] = true end
-      end
-      local ranked, taken, items = {}, {}, {}
-      for _, e in ipairs(shown) do table.insert(ranked, e) end
-      local by = state.upBest == "value" and "perGold" or "gain"
-      -- Equal ones by key, the same every scan and session (table.sort leaves ties in no set order).
-      table.sort(ranked, function(a, b)
-        local x, y = a[by] or -1, b[by] or -1
-        if x ~= y then return x > y end
-        return a.key < b.key
-      end)
-      for _, e in ipairs(ranked) do
-        local slot = e.wearer .. "|" .. (hands[e.slot] and "hands" or e.slot)
-        local room = (e.slot == INVTYPE_FINGER or e.slot == INVTYPE_TRINKET) and 2 or 1
-        local item = slot .. "|" .. e.itemID
-        if (taken[slot] or 0) < room and not items[item] and e[by] then
-          taken[slot], items[item], best[e] = (taken[slot] or 0) + 1, true, true
-        end
-      end
-    end
-    for _, e in ipairs(shown) do
-      if best and not best[e] then
-        hidden = hidden + 1
-      else
-        e.profit, e.margin, e.perHour, e.enchanting, e.gives = e.gain, e.pct, e.perGold, e.slot,
-          e.wearer:match("^(%S+)") or e.wearer
-        e.yellow = e.source == "auction" and "AH" or e.crafter
-        table.insert(list, e)
-      end
-    end
   elseif deMode then
     list, tooHigh = ns.DisenchantDeals(state.search)
     for _, e in ipairs(list) do e.yellow, e.revenue = e.skill, e.deValue end
@@ -1408,7 +1267,7 @@ function Update()
   -- The step a new player is missing, when the list has nothing to show for lack of it, not for its filters.
   local todo = #list == 0 and (hidden or 0) == 0 and filter[1] ~= "all" and filter[1] ~= "favorites"
     and state.search == "" and ProfessionHint() or priced == 0 and ScanHint()
-  -- Upgrades and Disenchant from AH (SeenToday in Core.lua)
+  -- Disenchant from AH (SeenToday in Core.lua)
   local fromScan = string.format(L["seen by %s today"], Market.name)
   if FlowTab() then
     -- The stock today, the period's totals (net: profit less deposits lost, write-offs and crafts that make no
@@ -1431,17 +1290,6 @@ function Update()
         "loaded."], LEDGER) .. "|r"
     end
     window.status:SetText(text)
-  elseif UpgradesTab() then
-    local names = {}
-    for name, entry in pairs(ns.AllCharacters()) do
-      if entry.gearScanned or entry.craftedScanned then table.insert(names, name:match("^(%S+)") or name) end
-    end
-    table.sort(names)
-    local left, total = ns.UpgradeScanProgress()
-    window.status:SetText(string.format(L["%s%d ways to upgrade%s. Gains for %s, as of each one's last login; " ..
-      "prices %s."], left and string.format(L["Scoring your gear (%d/%d)... "], total - left, total) or "", #list,
-      hidden > 0 and string.format(L[" (%d more hidden by the filters)"], hidden) or "",
-      #names > 0 and table.concat(names, ", ") or L["no character yet (scored a few seconds after login)"], fromScan))
   elseif deMode then
     window.status:SetText(string.format(L["%d items worth more disenchanted than their auction price, %s%s.%s"],
       #list, fromScan,
@@ -1547,8 +1395,6 @@ local function CreateWindow()
   end
   f.filterDropdown = ControlDropdown("filter", 170) -- "Known by my characters"
   f.professionDropdown = ControlDropdown("profession", 140)
-  f.charDropdown = ControlDropdown("upChar", 140)
-  f.slotDropdown = ControlDropdown("upSlot", 140) -- the slots in the list
   f.sellDropdown = ControlDropdown("sell", 130) -- "Venta: vendedor"
   f.deSellDropdown = ControlDropdown("deSell", 130)
   f.flowDaysDropdown = ControlDropdown("flowDays", 120) -- "Últimos 30 días"
@@ -1575,7 +1421,7 @@ local function CreateWindow()
       else
         local figures = FlowTab() and not FlowOut() -- Flow's columns: the most first
         state.sortKey, state.ascending = col[1], col[1] == "name" or not figures and (col[1] == "yellow"
-          or col[1] == "cost" or col[1] == "seconds" or col[1] == "stock" or col[1] == "enchanting" and UpgradesTab())
+          or col[1] == "cost" or col[1] == "seconds" or col[1] == "stock")
       end
       Update()
     end)
@@ -1632,7 +1478,7 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    -- In Upgrades and Flow, the item's tooltip, where Forever Leveling BiS compares it with what you wear.
+    -- In Flow, the item's tooltip.
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
       if not (not RecipeTab() and self.e and self.e.itemID) then return end
@@ -1645,8 +1491,8 @@ local function CreateWindow()
       if not RecipeTab() then GameTooltip:Hide() end
     end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
-    -- searches the auction house (through the auction addon, when it's open) for an item: to disenchant, an upgrade,
-    -- one in the flow. Right-click adds or removes a favorite.
+    -- searches the auction house (through the auction addon, when it's open) for an item: to disenchant, or one in the
+    -- flow. Right-click adds or removes a favorite.
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", function(self, button)
       if not self.e then return end
@@ -1661,11 +1507,8 @@ local function CreateWindow()
       ShowDetail(self.e.key)
       Update()
       if not self.e then return end -- (gone from the list)
-      if self.e.source == "craft" then
-        if self.e.known and self.e.crafter == ns.MyName() then ns.OpenRecipe(self.e.spellID) end
-      elseif self.e.itemID then
-        -- An item with random suffixes is listed as "<name> of the Bear", which an exact search for its own name misses.
-        Market.Search({ self.e.name }, self.e.random)
+      if self.e.itemID then
+        Market.Search({ self.e.name })
       elseif self.e.known then
         ns.OpenRecipe(self.e.spellID)
       end
@@ -1890,11 +1733,6 @@ local function CreateWindow()
   for i, t in ipairs(TABS) do
     f.tabs[i] = Kit.Tab(f, t[2], 0, ns.BAND_HEIGHT, function() SelectTab(t[1]) end)
     f.tabs[i]:Hide()
-  end
-  if ns.Installed("scores") then
-    TiboHub.Scores.OnChanged(function() -- gear, level, spec or weights changed: rescored (ns.ScanUpgrades)
-      if UpgradesTab() then ns.Refresh() end
-    end)
   end
 
   -- The shell's status bar, two lines tall: what the list holds is a sentence or two.

@@ -290,10 +290,6 @@ Auctionator = {
       C_Timer.After(1, function() S.Answer(itemKey.itemID) end)
     end },
   Constants = { CommodityResultsSorts = { { sortOrder = 0, reverseSort = false } } },
-  -- Its Forever suffix tables (Data_Forever/Suffixes.lua): bonus ID -> index, one to one, and index -> the name's
-  -- ending, where two indexes can share one ("of Intellect" twice there, "of Stamina" here).
-  Utilities = { SuffixBonusIDs = { [1101] = 1, [1102] = 2, [1103] = 3 },
-    SuffixLabels = { "of the Bear", "of Stamina", "of Stamina" } },
 }
 -- Sends an Auctionator event to TiboCraftProfit's listeners.
 function S.Bus(event, ...)
@@ -371,24 +367,6 @@ SkillUpForever = { API = {
   end,
 } }
 
--- Forever Leveling BiS (API version 2): a gain for about half the gear, more with a suffix.
-ForeverLevelingBiSDB = { classArmorOnly = true }
-ForeverLevelingBiS_API = {
-  version = 2,
-  GetGain = function(item)
-    local itemID = ItemID(item)
-    if not (itemID and Gear()[itemID]) then return nil end
-    local gain = (itemID % 23) / 4 - 2
-    local bonus = type(item) == "string" and tonumber(item:match("::1:(%d+)")) -- an item string's or a link's
-    if bonus then gain = gain + bonus % 5 / 10 end
-    if ForeverLevelingBiSDB.classArmorOnly and itemID % 7 == 0 then return nil end -- lighter armor
-    return gain > 0 and gain or nil, false
-  end,
-  ScoreItem = function(item) return 10 + (ItemID(item) or 0) % 13 end,
-  GetSpec = function() return "Arcane", "twohand" end,
-  OnChanged = function(fn) S.bisChanged = fn end,
-}
-
 -- Loading -------------------------------------------------------------------------------------------------------
 
 -- Runs the .lua files of a .toc (`only`: just these), as the game does: each gets the addon's name and table.
@@ -434,6 +412,7 @@ function S.Setup(ns)
   S.tailoring, S.enchanting, S.smithing = tailoring, enchanting, smithing
   TiboCraftProfitCharDB = { known = { Tailoring = Set(tailoring), Enchanting = Set(enchanting) }, skills = {},
     favorites = { [tailoring[2]] = true, [tailoring[5]] = true, [smithing[1]] = true } }
+  -- An older save's gear gains from the Upgrades tab, in an alt's entry: Known.lua drops them at load.
   local altGains = {}
   local gearIDs = S.Keys(Gear(), function(itemID) return ns.Items[itemID] ~= nil end)
   for i = 1, 30 do
@@ -448,7 +427,7 @@ function S.Setup(ns)
     } } },
     flow = { ["Testrealm-Alliance"] = { since = NOW - 10 * 86400 } },
   }
-  -- Auctionator's database: some gear seen today and before, the materials of the known recipes, two suffixes.
+  -- Auctionator's database: some gear seen today and before, the materials of the known recipes.
   for i = 1, 60 do
     local itemID = gearIDs[i * 5]
     db[tostring(itemID)] = { a = { ["300"] = itemID % 6 + 1 } }
@@ -459,16 +438,6 @@ function S.Setup(ns)
       for i = 1, #r, 2 do db[tostring(r[i])] = { a = { ["299"] = 5, ["300"] = 10 + r[i] % 50 } } end
     end
   end
-  -- Suffixes, keyed as Auctionator keeps them on Forever: "gr:<item ID>:<index>" (index: SuffixBonusIDs'), with the
-  -- "suffixes" flag its database gets then. { item, index, last day seen }: one seen yesterday, the rest today.
-  db.suffixes = true
-  for _, s in ipairs({ { gearIDs[40], 1, 300 }, { gearIDs[40], 2, 299 }, { gearIDs[80], 2, 300 }, { gearIDs[80], 3, 300 },
-    { gearIDs[31], 3, 300 } }) do
-    local price = math.floor((Price(s[1]) or 1000) * (s[2] + 2) / 2)
-    db["gr:" .. s[1] .. ":" .. s[2]] = { m = price, h = { [tostring(s[3])] = price }, a = { [tostring(s[3])] = 1 } }
-  end
-  -- A gain an older TiboCraftProfit saved under a suffix's label, which it keys by bonus ID now.
-  altGains[gearIDs[40] .. ":of the Bear"] = { 3, false }
   -- The flow ledger: crafts of the first known Tailoring recipes, bought materials, sales and a disenchant.
   local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
   local t = NOW - 9 * 86400

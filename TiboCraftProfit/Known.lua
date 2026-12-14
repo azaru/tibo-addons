@@ -388,6 +388,12 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     for spellID, live in pairs(TiboCraftProfitDB.liveRecipes or {}) do
       if ns.Recipes[spellID] then UseLive(spellID, live) end
     end
+    -- Gear gains an older version's Upgrades tab kept in each character's entry, read no more: they can be large.
+    for _, characters in pairs(TiboCraftProfitDB.characters or {}) do
+      for _, entry in pairs(characters) do
+        entry.gearGains, entry.gearScanned, entry.craftedGains, entry.craftedScanned = nil, nil, nil, nil
+      end
+    end
   elseif event == "PLAYER_LOGIN" then
     myName = GetUnitName and GetUnitName("player") or UnitName("player")
     local me = Characters()[myName] or {}

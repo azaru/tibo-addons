@@ -149,13 +149,19 @@ assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCr
 S.Setup(ns)
 TiboCraftProfitDB.scale = 120 -- the window's size as TiboCraftProfit kept it before TiboKit: the kit's from the login
 -- Saves from before the control line: the controls Settings hid and the filter card's fold and advanced line, no longer
--- read; a column the player hid, and the page the settings were left on, still kept.
+-- read; a column the player hid, and the page the settings were left on, still kept. And the Upgrades tab left open,
+-- with its sort and a filter, which open as Crafts with Crafts' sort.
 TiboCraftProfitDB.hideControls = { craftMode = false, search = true, profitable = true, confident = true }
-TiboCraftProfitCharDB.window = { filter = "known", filtersFolded = true, advancedOpen = true, sortKey = "cost" }
+TiboCraftProfitCharDB.window = { filter = "known", filtersFolded = true, advancedOpen = true, sortKey = "gain",
+  tab = "upgrades", sorts = { crafts = { "cost", false }, upgrades = { "gain", false } }, upChar = "Altone" }
 TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.settingsPage = { margin = true }, "layout"
 assert(Run("login", S.Login, "TiboCraftProfit"))
 Run("the old window size handed to TiboKit", function()
   assert(TiboKit.WindowScale() == 1.2 and TiboCraftProfitDB.scale == nil, "TiboKit's scale is " .. TiboKit.WindowScale())
+end)
+Run("the Upgrades tab's gear gains an older save kept, dropped", function() -- tools/stubs.lua's Altone
+  local alt = TiboCraftProfitDB.characters["Testrealm-Alliance"].Altone
+  assert(alt.gearGains == nil and alt.gearScanned == nil and alt.skills, "Altone's gear gains were kept")
 end)
 -- The professions, under the data's names: from the skill list in the client's language at login, then from a
 -- C_SkillInfo naming them in German, by skill line ID alone.
@@ -309,7 +315,7 @@ local function SameTop(what)
   assert(row == top and main._h == height and Visible(main.bar) and Visible(main.search),
     what .. ": the list's top, the window's height or the control line changed")
 end
-for i, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do -- main.tabs' order
+for i, tab in ipairs({ "Crafts", "Disenchant", "Flow" }) do -- main.tabs' order
   main:Show()
   Run("tab " .. tab, function() main.tabs[i]._scripts.OnClick(main.tabs[i], "LeftButton") end)
   Run("timers", S.Drain)
@@ -344,7 +350,8 @@ Run("Filters and Reset", function()
   end
   if Open() then Click(main.settings) end -- as the clicks above left it
   if main.reset._shown then Click(main.reset) end
-  assert(Saved("tab") == "crafts" and Saved("filtersFolded") == nil, "not on Crafts, or an old field kept")
+  assert(Saved("tab") == "crafts" and Saved("filtersFolded") == nil and Saved("upChar") == nil
+    and Saved("sorts").upgrades == nil, "not on Crafts, or an old field kept")
   assert(not main.reset._shown and not Count(), "not as it starts")
   States("normal", "normal", "closed")
   Click(main.filters)
@@ -370,7 +377,7 @@ Run("Filters and Reset", function()
   Click(main.reset)
   assert(not Saved("profitable") and not Saved("confident") and Saved("filter") == "known" and not Count()
     and not main.reset._shown, "Reset left a filter")
-  -- The page follows the tab: Disenchant's has one more, Upgrades' its own, Flow none (its filters are on its line),
+  -- The page follows the tab: Disenchant's has one more, Flow none (its filters are on its line),
   -- its button then disabled.
   Click(main.filters)
   local function Keys()
@@ -386,19 +393,6 @@ Run("Filters and Reset", function()
   end
   if main.tabs[3]._shown then
     Click(main.tabs[3])
-    assert(Keys():find("^upAvailable upBest upMaxGold upCheapest"), "Upgrades has " .. Keys())
-    for _, typed in ipairs({ { "2,5", 2.5, "2.5" }, { "", nil, "" } }) do -- empty: no limit
-      for _, w in ipairs(S.all) do
-        if w._kind == "EditBox" and Visible(w) and Inside(w, { Page("filters") }) then
-          w:SetText(typed[1])
-          w:Commit()
-          assert(Saved("upMaxGold") == typed[2] and w._text == typed[3], "Max gold took " .. tostring(Saved("upMaxGold")))
-        end
-      end
-    end
-  end
-  if main.tabs[4]._shown then
-    Click(main.tabs[4])
     assert(Keys() == "" and main.filters.state == "disabled", "Flow has filters on the Filters page")
     assert(Visible(main.flowDaysDropdown) and Visible(main.flowShowDropdown) and not Visible(main.batchDropdown),
       "Flow's line doesn't have its own controls")
@@ -410,7 +404,7 @@ end)
 -- out of the flow and put back from Not in the flow (one bought and sold, one never traded), one no recipe uses put in
 -- and taken out again; a write-off asked, cancelled, made (its count kept to the stock) and undone. Then its empty
 -- states: nothing sold in the period, before recording began, and (bare) without the ledger addon.
-if main.tabs[4]._shown then Run("the Flow tab", function()
+if main.tabs[3]._shown then Run("the Flow tab", function()
   local L, money = ns.L, ns.FormatMoney
   local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
   local function Clean() -- no marks and no write-offs, whatever the clicks above did
@@ -419,7 +413,7 @@ if main.tabs[4]._shown then Run("the Flow tab", function()
     ns.FlowChanged()
   end
   Clean()
-  Click(main.tabs[4])
+  Click(main.tabs[3])
   ns.ControlSet("flowShow", "all")
   ns.ControlSet("flowDays", false)
   local function Rows() -- the list's rows in view
@@ -562,14 +556,14 @@ if main.tabs[4]._shown then Run("the Flow tab", function()
   Click(Find(earthroot) or Rows()[1])
   ns.ControlSet("flowShow", "out")
   Exercise("main window, Flow, Not in the flow", { main })
-  Click(main.tabs[4])
+  Click(main.tabs[3])
   ns.ControlSet("flowShow", "all")
   Click(Find(earthroot))
   Click(main.flowWriteOff)
   Exercise("main window, Flow, a write-off asked", { main })
   Clean()
   main.search:SetText("")
-  Click(main.tabs[4])
+  Click(main.tabs[3])
   -- Nothing sold in the last 7 days, 40 days on.
   local clock = time
   time = function() return clock() + 40 * 86400 end

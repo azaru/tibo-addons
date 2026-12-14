@@ -47,7 +47,6 @@ if ns.Spanish then
   L["Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp path"] =
     "Niveles y precios de instructor que TiboCraftProfit no ha registrado, de dónde salen las recetas clásicas, y " ..
     "/tcp path"
-  L["The Upgrades tab"] = "La pestaña Mejoras"
   L["sells fast"] = "se vende rápido"
   L["sells steadily"] = "se vende a buen ritmo"
   L["sells slowly"] = "se vende despacio"
@@ -106,38 +105,6 @@ if ns.Spanish then
   L["Random drop"] = "Botín aleatorio"
   L["Quest:"] = "Misión:"
   L[" (other faction)"] = " (otra facción)"
-  L["Slot: %s"] = "Ranura: %s"
-  L["Gain for %s: +%.1f%s"] = "Ganancia para %s: +%.1f%s"
-  L[" (fills an empty slot)"] = " (ocupa una ranura vacía)"
-  L["Buy it on the auction house: %s"] = "Cómpralo en la casa de subastas: %s"
-  L["Crafted by %s (%s %d), with %s"] = "Lo fabrica %s (%s %d), con %s"
-  L["Crafted by %s (%s %d) once they learn it, with %s"] = "Lo fabrica %s (%s %d) cuando la aprenda, con %s"
-  L["Craft cost: %s"] = "Coste de fabricación: %s"
-  L["On the auction house today: %s"] = "En la casa de subastas hoy: %s"
-  L["no"] = "no"
-  L["It can still give %s a skill point (%s)."] = "Aún puede dar a %s un punto de habilidad (%s)."
-  L["Crafting it saves %s over buying it."] = "Fabricarlo ahorra %s frente a comprarlo."
-  L["Buying it costs %s less than crafting it."] = "Comprarlo cuesta %s menos que fabricarlo."
-  L["It binds when picked up, so %s has to craft it."] = "Se liga al recogerlo, así que %s tiene que fabricarlo."
-  L["Gain per gold: %.2f"] = "Ganancia por oro: %.2f"
-  L["Lighter armor than %s's class wears."] = "Armadura más ligera que la que lleva la clase de %s."
-  L["Its gain and price are for this random suffix; the item's other suffixes on the auction house have rows of " ..
-    "their own."] =
-    "Su ganancia y su precio son de este sufijo aleatorio; los otros sufijos del objeto en la casa de subastas " ..
-    "tienen sus propias filas."
-  L["It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it; the price " ..
-    "is for any suffix, so check which one you buy."] =
-    "Viene con sufijos aleatorios (\"del oso\"). La ganancia es sin sufijo, así que el sufijo la aumenta; el precio " ..
-    "es de cualquier sufijo, así que mira cuál compras."
-  L["It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it."] =
-    "Viene con sufijos aleatorios (\"del oso\"). La ganancia es sin sufijo, así que el sufijo la aumenta."
-  L["The gain is Forever Leveling BiS's score for %s's main spec over what they wore%s."] =
-    "La ganancia es la puntuación de Forever Leveling BiS para la especialización principal de %s sobre lo que " ..
-    "llevaba%s."
-  L[" on %d %b at %H:%M"] = " el %d/%m a las %H:%M"
-  L["Click it with the auction house open to search for it."] =
-    "Haz clic con la casa de subastas abierta para buscarlo."
-  L["Click it to open the recipe."] = "Haz clic para abrir la receta."
   L["nothing buys it"] = "nadie lo compra"
   L["no profit at these prices"] = "sin beneficio a estos precios"
   L["a vendor buys it"] = "lo compra un vendedor"
@@ -713,17 +680,7 @@ if ns.Spanish then
   L["% (margin)"] = "% (margen)"
   L["Gives (Disenchant from AH)"] = "Resultado (para desencantar)"
   L["Enchanting (Disenchant tab)"] = "Encantamiento (pestaña Desencantar)"
-  L["Upgrades"] = "Mejoras"
   L["Flow"] = "Flujo"
-  L["Gain"] = "Ganancia"
-  L["Per gold"] = "Por oro"
-  L["Slot"] = "Ranura"
-  L["%s |cffa0a0a0(random)|r"] = "%s |cffa0a0a0(aleatorio)|r"
-  L["For"] = "Para"
-  L["From"] = "Origen"
-  L["AH"] = "Subasta"
-  L["%s (learn)"] = "%s (aprender)"
-  L["Price"] = "Precio"
   L["Sold"] = "Vendidos"
   L["Sold for"] = "Vendido por"
   L["What you sold or still have. Click one for its details and what you can do with it; with the auction house " ..
@@ -893,9 +850,6 @@ if ns.Spanish then
     "bar. Undo the last write-off takes it back."] =
     "Dejan de contar como stock, y lo que costaron cuenta como perdido, restado del neto del periodo en la barra de " ..
     "estado. Deshacer la última baja lo anula."
-  L["All upgrades"] = "Todas las mejoras"
-  L["Best per slot: gain"] = "Por ranura: ganancia"
-  L["Best per slot: per gold"] = "Por ranura: por oro"
   L["%s x%d"] = "%s x%d"
   L["%s total"] = "%s total"
   L["Click to sort."] = "Clic para ordenar."
@@ -932,8 +886,6 @@ if ns.Spanish then
   L["(DE)"] = "(des.)"
   L["All professions"] = "Todas las prof."
   L["Main professions"] = "Prof. principales"
-  L["All characters"] = "Todos los pjs"
-  L["All slots"] = "Ranura: todas"
   L["Filter"] = "Filtro"
   L["Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
     "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn now, " ..
@@ -982,12 +934,6 @@ if ns.Spanish then
   L["Profitable only"] = "Solo rentables"
   L["Skill-ups only"] = "Solo suben habilidad"
   L["Confident only"] = "Solo fiables"
-  L["Character"] = "Personaje"
-  L["Max gold"] = "Oro máx."
-  L["Recipes"] = "Recetas"
-  L["Best per slot"] = "Mejor por ranura"
-  L["Cheapest way"] = "Forma más barata"
-  L["Any armor type"] = "Cualquier armadura"
   L["trainer"] = "instructor"
   L["pattern"] = "receta"
   L["trainer?"] = "instructor?"
@@ -1032,19 +978,6 @@ if ns.Spanish then
   L["Shopping list x%d"] = "Compras x%d"
   L["Shopping list"] = "Lista de compras"
   L["%s These details are for 1 craft."] = "%s Estos detalles son de 1 fabricación."
-  L["Every way to upgrade your characters' gear: buying it on the auction house today, or crafting it (who crafts " ..
-    "it, and with Known + available, recipes they can learn now). The gains are Forever Leveling BiS's, for each " ..
-    "character's main spec over what it wore at its last login: log in on one to add or update it. Best per slot " ..
-    "shows the path: the biggest gain in each slot (the hands are one), or the most gain per gold. Cheapest way: " ..
-    "for an item you can buy or craft, only the cheaper (crafting stays when it gives skill). Point at an item for " ..
-    "its tooltip; click one to search for it on the auction house, or to open a recipe you know."] =
-    "Todas las formas de mejorar el equipo de tus personajes: comprarlo hoy en la casa de subastas, o fabricarlo " ..
-    "(quién lo fabrica y, con Disponibles, recetas que pueden aprender ya). Las ganancias son las de Forever " ..
-    "Leveling BiS, para la especialización principal de cada personaje sobre lo que llevaba en su último inicio de " ..
-    "sesión: entra con uno para añadirlo o actualizarlo. Mejor por ranura muestra el camino: la mayor ganancia en " ..
-    "cada ranura (las manos son una), o la mayor ganancia por oro. Forma más barata: para un objeto que puedes " ..
-    "comprar o fabricar, solo lo más barato (fabricarlo se queda si da habilidad). Pasa el ratón por un objeto para " ..
-    "ver su tooltip; haz clic en uno para buscarlo en la casa de subastas, o para abrir una receta que conoces."
   L["Gear on the auction house worth more disenchanted than its price, from your last Auctionator scan. Select an " ..
     "item for what it disenchants into; with the auction house open, clicking it also searches for it."] =
     "Equipo de la casa de subastas que vale más desencantado que su precio, según tu último escaneo de Auctionator. " ..
@@ -1057,12 +990,7 @@ if ns.Spanish then
   L["seen by %s today"] = "vistos hoy por %s"
   L["Purchases and sales come from %s, which isn't loaded."] = "Las compras y ventas vienen de %s, que no está cargado."
   L["Recording starts at your next login."] = "El registro empieza en tu próximo inicio de sesión."
-  L["%s%d ways to upgrade%s. Gains for %s, as of each one's last login; prices %s."] =
-    "%s%d formas de mejorar%s. Ganancias de %s, según el último inicio de sesión de cada uno; precios %s."
-  L["Scoring your gear (%d/%d)... "] = "Puntuando tu equipo (%d/%d)... "
   L[" (%d more hidden by the filters)"] = " (%d más ocultas por los filtros)"
-  L["no character yet (scored a few seconds after login)"] =
-    "ningún personaje aún (se puntúa unos segundos tras entrar)"
   L["%d items worth more disenchanted than their auction price, %s%s.%s"] =
     "%d objetos que valen más desencantados que su precio en subasta, %s%s.%s"
   L[" (%d more need more Enchanting skill)"] = " (%d más necesitan más habilidad de Encantamiento)"
@@ -1096,15 +1024,6 @@ if ns.Spanish then
     "Los demás filtros de la pestaña, en un panel junto a la ventana."
   L["Changed, so they decide what's listed: %s."] = "Cambiados, así que deciden qué se muestra: %s."
   L["Search"] = "Buscar"
-  L["For an item you can both buy and craft, only the cheaper way. Crafting stays when it gives the crafter skill."] =
-    "Para un objeto que puedes comprar y también fabricar, solo la forma más barata. Fabricarlo se queda si da " ..
-    "habilidad a quien lo fabrica."
-  L["Also armor lighter than the wearer's class wears (cloth or leather for a paladin), whatever Forever Leveling " ..
-    "BiS's Armor type is set to. Characters scored before this existed count only what BiS's setting let through: " ..
-    "log in on them once."] =
-    "También armadura más ligera que la que lleva la clase del personaje (tela o cuero para un paladín), sea cual " ..
-    "sea el Tipo de armadura de Forever Leveling BiS. Los personajes puntuados antes de que esto existiera solo " ..
-    "cuentan lo que dejaba pasar el ajuste de BiS: entra con ellos una vez."
   L["Remove from favorites"] = "Quitar de favoritas"
   L["Add to favorites"] = "Añadir a favoritas"
   L["|cffffd100TiboCraftProfit:|r couldn't create the shopping list: %s"] =
@@ -1147,16 +1066,6 @@ if ns.Spanish then
     "Solo fabricaciones que al desencantarse dan siempre el mismo material, o todas menos 1 de cada 100: sobre todo " ..
     "equipo azul y épico. El equipo verde da polvo, una esencia o un fragmento al azar, así que su valor es una media."
   L["Reset"] = "Limpiar"
-  L["Which crafted upgrades to list: from the recipes your characters know, or also from the ones they can learn now."] =
-    "Qué mejoras fabricadas mostrar: de las recetas que conocen tus personajes, o también de las que pueden aprender " ..
-    "ya."
-  L["Only the best upgrade for each character's slot (the hands are one): the biggest gain, or the most gain per " ..
-    "gold."] =
-    "Solo la mejor mejora para cada ranura de cada personaje (las manos son una): la que más gana, o la que más gana " ..
-    "por oro."
-  L["Max gold (empty: no limit)"] = "Oro máx. (vacío: sin límite)"
-  L["The most to pay for an upgrade, in gold: 2.5 is 2g 50s. Empty for no limit."] =
-    "Lo máximo a pagar por una mejora, en oro: 2.5 son 2 de oro y 50 de plata. Vacío, sin límite."
   L["Set the tab's filters back to how they start, the ones in Filters too. Sell, Batch and the search stay."] =
     "Devuelve los filtros de la pestaña a como empiezan, también los de Filtros. Venta, Lote y la búsqueda se quedan."
   L["TiboCraftProfit: share your recordings"] = "TiboCraftProfit: comparte tus registros"

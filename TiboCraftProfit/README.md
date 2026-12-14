@@ -14,7 +14,6 @@ the window lists your recipes unpriced and says a price addon is needed.
 | [AHledger](https://ahledger.com) | Selling pace (Stock), usual prices, Sell: Safe, how long to post |
 | Journalator | Your last sale and return of each craft, what you paid for each material, the Flow tab's purchases and sales |
 | SkillUp Forever | Trainer levels and fees, pattern sources, `/tcp path` |
-| Forever Leveling BiS | The Upgrades tab |
 
 ## Install (development)
 
@@ -146,16 +145,6 @@ A red **!** means fewer were listed than the batch needs.
 - **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
   with what each item gives; in green, what your SkillUp Forever Enchanting route still needs. Click an item with
   the auction house open to search for it.
-- **Upgrades** (Forever Leveling BiS): every way to upgrade each character's gear, bought or crafted, with its gain
-  and gain per gold. Each character is scored when it logs in.
-  - Pick a character or a slot. Its other filters are on the Filters page.
-  - **Max gold** is the most you want to pay.
-  - **Best per slot** keeps the biggest upgrade in each slot (the hands count as one), or the best value for the gold.
-  - The others add recipes your characters can learn now, keep only the cheaper way to get each item (crafting stays when
-    it gives skill) and count armor lighter than the wearer's class.
-  - Weapons follow the weapon setup picked in Forever Leveling BiS: no two-handers for a sword-and-board tank.
-  - An item with random suffixes is listed once per suffix on the auction house ("of the Bear"), each with its
-    own gain and price.
 - **Flow:** what each sale really made, first in, first out. What you buy goes into your stock at its price, a
   craft passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest
   first: so materials bought, crafted, mailed to an enchanter, disenchanted and sold as dust show the profit of

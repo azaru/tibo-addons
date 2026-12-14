@@ -17,11 +17,6 @@ ns.Changelog = {
       "each profession window once again.",
     "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
       "TiboCraftProfit window has its look (not tested in game).",
-    "Upgrades tab, with Forever Leveling BiS: every way to upgrade each of your characters' gear, bought on the " ..
-      "auction house today or crafted by one of your characters, with its gain, its gain as a share of what it " ..
-      "replaces, and its gain per gold. Each character is scored when it logs in. Filters for the character, " ..
-      "the slot, the most gold, recipes you can learn now, the best per slot, the cheaper way and lighter armor. " ..
-      "An item with random suffixes gets a row for each suffix, with its own gain and price.",
     "Disenchant tab: every craft priced as if you disenchanted it and sold the materials (Sell: AH, or Safe " ..
       "with AHledger), in place of the Crafts tab's Disenchant column. Its Enchanting column says whether the " ..
       "item binds on pickup or on equip, in green when one of your characters can disenchant it. One result " ..
@@ -83,7 +78,7 @@ ns.Changelog = {
       "Not tested in game.",
     "One line above the list has the search, which recipes it lists, the profession, Batch, Sell and Scan " ..
       "materials, at the same place on every tab. The tab's other filters (Profitable only, Skill-ups only, " ..
-      "Confident only, One result only; Upgrades' own) are on the Filters page of Settings, which the line's Filters " ..
+      "Confident only, One result only) are on the Filters page of Settings, which the line's Filters " ..
       "button opens: its number is how many of them you've changed, and pointing at it names them. Reset, shown " ..
       "only then, sets back every filter of the tab. The recipe's name is the list's first column, and Cost, Sells " ..
       "for and Time start hidden: the details give them, and Layout in Settings shows them. Not tested in game.",
@@ -103,10 +98,6 @@ ns.Changelog = {
     "Auctionator is now optional: TiboCraftProfit needs TiboKit and TiboHub, which reads Auctionator, AHledger " ..
       "and Journalator for it. Without an auction price addon it still lists your recipes, without prices, and " ..
       "the window says one is needed. Not tested in game.",
-    "The Upgrades tab goes through the auction prices a few milliseconds a frame, so a large Auctionator " ..
-      "database no longer stops it with a \"script ran too long\" error. Not tested in game.",
-    "Upgrades: changing Forever Leveling BiS's enemy type, blacklist or typed talent hit or defense scores your " ..
-      "gear again when the tab opens. Not tested in game.",
     "/tcp path works on a client in another language than English: SkillUp Forever's professions are told " ..
       "apart by their skill line, not their name. Not tested in game.",
     "When SkillUp Forever's routes or recipes change, TiboCraftProfit reads its trainer levels and pattern " ..
@@ -195,11 +186,6 @@ ns.ChangelogSpanish = {
       "abrir cada ventana de profesión.",
     "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
       "las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
-    "Pestaña Mejoras, con Forever Leveling BiS: cada forma de mejorar el equipo de tus personajes, comprándolo hoy " ..
-      "en la casa de subastas o fabricándolo uno de tus personajes, con su ganancia, su ganancia respecto a lo que " ..
-      "sustituye y su ganancia por oro. Cada personaje se puntúa al conectarse. Filtros por personaje, ranura, oro " ..
-      "máximo, recetas que puedes aprender ya, la mejor por ranura, la forma más barata y armadura más ligera. Un " ..
-      "objeto con sufijos aleatorios tiene una fila por sufijo, con su propia ganancia y su precio.",
     "Pestaña Desencantar: cada fabricación valorada como si la desencantaras y vendieras los materiales (Venta: " ..
       "subasta, o segura con AHledger), en lugar de la columna Desencantar de la pestaña Fabricar. Su columna " ..
       "Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde cuando uno de tus personajes " ..
@@ -265,7 +251,7 @@ ns.ChangelogSpanish = {
       "Sin probar en el juego.",
     "Una línea sobre la lista tiene la búsqueda, qué recetas muestra, la profesión, Lote, Venta y Buscar " ..
       "materiales, en el mismo sitio en todas las pestañas. Los demás filtros de la pestaña (Solo rentables, Solo " ..
-      "suben habilidad, Solo fiables, Solo un resultado; los propios de Mejoras) están en la página Filtros de " ..
+      "suben habilidad, Solo fiables, Solo un resultado) están en la página Filtros de " ..
       "Ajustes, que abre el botón Filtros de la línea: su número es cuántos has cambiado, y al señalarlo los nombra. " ..
       "Limpiar, que solo sale cuando has cambiado alguno, devuelve todos los filtros de la pestaña a su estado " ..
       "inicial. El nombre de la receta es la primera columna de la lista, y Coste, Venta y Tiempo empiezan ocultas: " ..
@@ -287,10 +273,6 @@ ns.ChangelogSpanish = {
     "Auctionator pasa a ser opcional: TiboCraftProfit necesita TiboKit y TiboHub, que lee Auctionator, AHledger " ..
       "y Journalator por él. Sin un addon de precios de subasta sigue listando tus recetas, sin precios, y la " ..
       "ventana dice que hace falta uno. Sin probar en el juego.",
-    "La pestaña Mejoras recorre los precios de subasta unos milisegundos por fotograma, así que una base de datos " ..
-      "grande de Auctionator ya no la detiene con un error \"script ran too long\". Sin probar en el juego.",
-    "Mejoras: cambiar en Forever Leveling BiS el tipo de enemigo, la lista negra o el golpe o la defensa de " ..
-      "talentos escritos a mano vuelve a puntuar tu equipo al abrir la pestaña. Sin probar en el juego.",
     "/tcp path funciona en un cliente en otro idioma que el inglés: las profesiones de SkillUp Forever se " ..
       "distinguen por su línea de habilidad, no por su nombre. Sin probar en el juego.",
     "Cuando cambian las rutas o las recetas de SkillUp Forever, TiboCraftProfit vuelve a leer sus niveles de " ..

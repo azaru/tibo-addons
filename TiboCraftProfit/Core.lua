@@ -21,12 +21,12 @@ local addonName, ns = ...
 local L = ns.L
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
 
--- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices, gear scores and profession
--- routes, and, under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's other
--- services (Market: TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and your
--- trades (Ledger: TiboHub.Ledger). Each one's `provider` is the addon behind it, named even while it isn't loaded.
+-- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices and profession routes, and,
+-- under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's other services (Market:
+-- TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and your trades (Ledger:
+-- TiboHub.Ledger). Each one's `provider` is the addon behind it, named even while it isn't loaded.
 local Data = TiboHub
-local Prices, Scores, Crafting = Data.Prices, Data.Scores, Data.Crafting
+local Prices, Crafting = Data.Prices, Data.Crafting
 local function Seam(surface, key, own)
   own.provider = Data.Registry.Pick(key)
   return setmetatable(own, { __index = surface })
@@ -189,12 +189,11 @@ local function AuctionAge(itemID)
   return ok and age or nil
 end
 
--- Other addons TiboCraftProfit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your trades),
--- "crafting" (trainers, pattern sources, profession routes) and "scores" (gear scores). Each is optional: without it,
+-- Other addons TiboCraftProfit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your
+-- trades) and "crafting" (trainers, pattern sources, profession routes). Each is optional: without it,
 -- or switched off in Options (TiboCraftProfitDB.off[key], key: its addon's folder name), TiboCraftProfit leaves out what it adds. The
 -- price addon isn't one: without it nothing has a price, and the window says one is needed (UI.lua's ScanHint).
 local function Addon(provider) return provider and provider.key, provider and provider.name end
-local scoresKey, scoresName = Addon(Data.Registry.Pick("scores"))
 local craftingKey, craftingName = Addon(Data.Registry.Pick("crafting"))
 ns.Integrations = {
   { use = "pace", key = PaceSource.provider.key, name = PaceSource.provider.name,
@@ -208,8 +207,6 @@ ns.Integrations = {
     features = L["Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp " ..
       "path"],
     installed = function() return Crafting.Ok() and Crafting.Supports("RecipeRequirement") end },
-  { use = "scores", key = scoresKey, name = scoresName, features = L["The Upgrades tab"],
-    installed = function() return Scores.Ok({ minVersion = 2 }) end },
 }
 local integrations = {}
 for _, integration in ipairs(ns.Integrations) do integrations[integration.use] = integration end
@@ -1969,8 +1966,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
   return rows
 end
 
--- Upgrades and Disenchant from AH list only gear the price addon saw today: it keeps an item's price after its
--- auctions are gone.
+-- Disenchant from AH lists only gear the price addon saw today: it keeps an item's price after its auctions are gone.
 local function SeenToday(itemID) return AuctionAge(itemID) == 0 end
 
 -- Item IDs the price addon has prices for (Prices.ItemIds), else, when its data can't be read that way, every item
@@ -2089,417 +2085,6 @@ function ns.DisenchantLines(itemID)
   return lines
 end
 
--- Upgrades: the ways to upgrade each of your characters' gear, buying it on the auction house or crafting it, from
--- Forever Leveling BiS's gains (TiboHub.Scores, its API version 2 at least). BiS scores only for the character
--- logged in, so each character's gains are kept in its entry (ns.AllCharacters): gearGains[itemID] = { gain, pct,
--- lighter }, for gear seen on the auction house today and gear any of your characters makes or can learn to, scored
--- a few seconds after login, when BiS says something changed, and while the tab is open; gearScanned is when. Only
--- items not scored yet for the gear worn (GearKey) are scored again, unless the gear or BiS's settings changed. craftedGains: the same
--- from the tab's earlier version, until the character logs in. Other characters' gains are as of their last login; prices and crafters are today's.
--- lighter: lighter armor than the character's class wears, which BiS's "Armor type: Class type" leaves out.
-function ns.UpgradesAvailable() return ns.Uses("scores") end
-
-local MIN_GAIN = 0.05 -- the gain BiS's tooltips show as an upgrade
-local SKILL_UP = { orange = true, yellow = true, green = true }
-
--- The gain as a share of what the item replaces, as BiS's tooltip shows it ("+6.1 (+8%)"): what it
--- replaces scores the item's score less the gain. nil for an empty slot (nothing to compare with).
-local function GainPercent(item, gain) -- item: an item ID or link
-  local ok, score = pcall(Scores.Score, item)
-  local base = ok and type(score) == "number" and gain and score - gain
-  return base and base > 0 and gain / base * 100 or nil
-end
-
-local function SlotName(itemID)
-  local ok, _, _, _, equipLoc = pcall(GetItemInfoInstant, itemID)
-  return ok and equipLoc and _G[equipLoc] or "?"
-end
-
--- Items with a random suffix ("... of the Bear") are scored once per suffix seen on the auction house today, keyed
--- "<itemID>:<suffix>" in a character's gains, the suffix being its bonus ID, each priced at its own
--- (Prices.VariantPrice). The bonus ID is what the price addon keys a suffix's price by and what BiS scores it with;
--- the words aren't one to one ("of Intellect" is two suffixes, priced as one: ScoreGear tries both). Gains an
--- older TiboCraftProfit kept by the words ("2578:of the Bear") are skipped (KeyItem), until that character's next scan.
--- Background jobs: work too long for one script, run as coroutines a few milliseconds a frame, one at a time, oldest
--- first, so the price addon's database is never walked by two at once. The game stops a script that runs too long
--- (seen in game: the upgrades scan reading the whole database in one go). Not tested in game.
-local BUDGET_MS = 5 -- work per frame
-local BUDGET_TICKS = 100 -- entries per frame, without debugprofilestop
-local jobs, deadline, ticks = {}, 0, 0
-
--- Called by a job between entries: yields once the frame's budget is spent. Never under a pcall, nor outside a job:
--- the game's Lua can't yield across a pcall.
-local function Breathe()
-  ticks = ticks + 1
-  local spent
-  if debugprofilestop then spent = debugprofilestop() > deadline else spent = ticks >= BUDGET_TICKS end
-  if spent then coroutine.yield() end
-end
-
--- Resumes the oldest job for a frame. A job's error ends it and is raised again, after the next job is set going.
-local function Step()
-  deadline, ticks = debugprofilestop and debugprofilestop() + BUDGET_MS or 0, 0
-  local job = jobs[1]
-  local ok, err = coroutine.resume(job)
-  if not ok or coroutine.status(job) == "dead" then table.remove(jobs, 1) end
-  if jobs[1] then C_Timer.After(0, Step) end
-  if not ok then error(err, 0) end
-end
-
--- Runs fn() as a job, from the next frame; returns its coroutine, dead once fn has ended or failed (Busy).
-local function Run(fn)
-  local job = coroutine.create(fn)
-  table.insert(jobs, job)
-  if #jobs == 1 then C_Timer.After(0, Step) end
-  return job
-end
-local function Busy(job) return job ~= nil and coroutine.status(job) ~= "dead" end
-
--- The price addon's suffix prices, read whole (Prices.Variants) in a job and kept a minute: { [itemID] = { { suffix,
--- price, age }, ... } } for those seen in the last three weeks (nil until first read), whether it has suffix prices
--- at all, and when it was read. An item in it is priced per suffix; its plain price is for any suffix.
-local variants, variantsReadable, variantsTime, variantsJob = nil, false, 0, nil
-local function VariantsStale() return not variants or time() - variantsTime > 60 end
-
--- Reads them again; only inside a job (Breathe after each entry).
-local function ReadVariants()
-  local list, counts = Prices.Variants(Breathe)
-  variants, variantsReadable, variantsTime = list, not counts.unreadable, time()
-end
-
--- For callers that can't wait: the suffix prices as last read (empty before the first read), whether they're readable,
--- and whether they were read yet. When older than their minute, a job reads them again and redraws the window.
-local function Variants()
-  if VariantsStale() and not Busy(variantsJob) then
-    variantsJob = Run(function()
-      if not VariantsStale() then return end -- the upgrades scan read them meanwhile
-      ReadVariants()
-      ns.Refresh()
-    end)
-  end
-  return variants or {}, variantsReadable, variants ~= nil
-end
-
--- A gains key's item ID and suffix (nil for an item without one); nil for a key of the older shape.
-local function KeyItem(key)
-  if type(key) == "number" then return key end
-  local id, suffix = tostring(key):match("^(%d+):(%d+)$")
-  return tonumber(id), tonumber(suffix)
-end
-
--- The link BiS scores an item with a random suffix by: the game's, once it has loaded it, else the item string.
-local function SuffixLink(itemID, suffix)
-  local itemString = Prices.ItemString(itemID, suffix)
-  local ok, _, link = pcall(GetItemInfo, itemString)
-  return ok and link or itemString
-end
-
--- The price of an item with a suffix, and whether it was seen today.
-local function SuffixPrice(itemID, suffix)
-  local ok, price, age = pcall(Prices.VariantPrice, itemID, suffix)
-  return ok and price or nil, ok and age == 0
-end
-
--- The suffixed items seen today, as gains keys.
-local function SuffixKeysToday()
-  local keys = {}
-  for itemID, list in pairs((Variants())) do
-    for _, v in ipairs(list) do
-      if v.age == 0 then table.insert(keys, itemID .. ":" .. v.suffix) end
-    end
-  end
-  return keys
-end
-
--- Whether a character at `skill` in the recipe's profession can learn it now: a trainer teaches it or its pattern is
--- on sale, and the skill is enough (as LearnableNow).
-local function LearnableBy(spellID, skill)
-  local learn, recipe = ns.LearnSkill(spellID), ns.Recipes[spellID]
-  local enough = learn and skill >= learn or not learn and recipe.y ~= nil and skill >= recipe.y
-  return enough and (Taught(spellID) or PatternSold(spellID))
-end
-
--- The recipes that make each item: { [itemID] = { spellID, ... } }.
-local makers
-local function Makers()
-  if not makers then
-    makers = {}
-    for spellID, recipe in pairs(ns.Recipes) do
-      if recipe.m and not recipe.x then
-        makers[recipe.m[1]] = makers[recipe.m[1]] or {}
-        table.insert(makers[recipe.m[1]], spellID)
-      end
-    end
-  end
-  return makers
-end
-
-local function Before(a, b) -- lists of numbers, compared in order
-  for i = 1, #a do if a[i] ~= b[i] then return a[i] < b[i] end end
-  return false
-end
-
--- Which of your characters crafts a recipe's item for `wearer`: { name, known, skill, color, order }, or nil. The
--- wearer first (the only one when the item binds on pickup), then who knows it over who'd learn it (with
--- `available`), then who still gets skill from it, then the highest skill.
-local function Crafter(spellID, wearer, available, bop)
-  local p, best = ns.Recipes[spellID].p, nil
-  for name, entry in pairs(ns.AllCharacters()) do
-    local skill = entry.skills and entry.skills[p]
-    local known = skill and entry.known and entry.known[p] and entry.known[p][spellID] == true or false
-    if skill and (not bop or name == wearer) and (known or available and LearnableBy(spellID, skill)) then
-      local c = { name = name, known = known, skill = skill, color = ns.Color(spellID, skill) }
-      c.order = { name == wearer and 0 or 1, known and 0 or 1, SKILL_UP[c.color] and 0 or 1, -skill }
-      if not best or Before(c.order, best.order) then best = c end
-    end
-  end
-  return best
-end
-
--- Whether items are scored both ways for lighter armor (BiS's "Armor type: Class type" setting can be flipped).
-function ns.UpgradeArmorSwitch() return Scores.BothArmorTypes() end
-
--- BiS's gain for an item (an item ID or link) with any armor type, whether only lighter armor makes it one, and
--- whether it's loading (Scores.GainAnyArmor: scored with "Class type" off and on, the player's setting put back).
-local function GearGain(item) return Scores.GainAnyArmor(item) end
-
--- What this character's gains depend on: level, BiS's spec and weapon setup, the BiS settings that change scores
--- without its OnChanged (Scores.Signature: enemy type, blacklist, typed talent stats; not tested in game), and the
--- worn gear.
-local function GearKey()
-  local ok, spec, setup = pcall(Scores.Spec)
-  local okSig, signature = pcall(Scores.Signature)
-  local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "",
-    okSig and tostring(signature) or "" }
-  for slot = 1, 19 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
-  return table.concat(parts, "|")
-end
-
--- queue: items still to score; next: the gains a full scan builds (nil: scoring into the character's own); waiting:
--- items scored once they load; total: queued; key: the GearKey scored for; scored[itemID]: the key it was scored
--- for; craftable: the gear your characters make or can learn to, from the last full scan; gathering: the job finding
--- what to score (Gather); again: the delay of a call made while it ran, scanned once more when it ends.
-local scan ={ waiting = {}, waitingBy = {}, scored = {}, wearable = {} }
-local notGear = {}
-
--- The hand items only one of BiS's weapon setups holds. BiS judges one that the chosen setup doesn't hold against what
--- you wear (a two-hander for a Protection warrior), so it can be a gain; Upgrades leaves those out.
-local SETUP_ONLY = { INVTYPE_2HWEAPON = "twohand", INVTYPE_SHIELD = "shield", INVTYPE_HOLDABLE = "held",
-  INVTYPE_WEAPONOFFHAND = "dualwield" }
-
-local function ScoreGear(key)
-  local itemID, suffix = KeyItem(key)
-  if not itemID or notGear[itemID] then return end
-  local okInstant, _, _, _, equipLoc, _, class = pcall(GetItemInfoInstant, itemID)
-  if okInstant and class and class ~= ITEM_CLASS_WEAPON and class ~= ITEM_CLASS_ARMOR then
-    notGear[itemID] = true
-    return
-  end
-  local me = ns.AllCharacters()[ns.MyName()]
-  local gains = scan.next or me and me.gearGains
-  if not gains then return end
-  local okSpec, _, setup = pcall(Scores.Spec)
-  local only = okInstant and SETUP_ONLY[equipLoc]
-  if only and okSpec and setup and only ~= setup then
-    scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
-    return
-  end
-  local function Wait()
-    scan.waiting[key] = true
-    scan.waitingBy[itemID] = scan.waitingBy[itemID] or {}
-    scan.waitingBy[itemID][key] = true
-    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
-  end
-  -- A suffix only for an item the character can wear at all (wearable: per item, for the gear scored for).
-  if suffix and scan.wearable[itemID] == nil then
-    local base, _, waiting = GearGain(itemID)
-    if waiting then return Wait() end
-    scan.wearable[itemID] = base ~= nil
-  end
-  if suffix and not scan.wearable[itemID] then
-    scan.waiting[key], scan.scored[key], gains[key] = nil, scan.key, nil
-    return
-  end
-  -- With a suffix whose words are two bonus IDs, the item's (the higher gain).
-  local gain, lighter, loading, item = nil, nil, false, itemID
-  for _, bonusID in ipairs(suffix and Prices.SuffixBonuses(suffix) or { false }) do
-    local link = bonusID and SuffixLink(itemID, bonusID) or itemID
-    local g, l, waiting = GearGain(link)
-    loading = loading or waiting
-    if g and (not gain or g > gain) then gain, lighter, item = g, l, link end
-  end
-  if loading then return Wait() end
-  if not suffix then scan.wearable[itemID] = gain ~= nil end
-  scan.waiting[key], scan.scored[key] = nil, scan.key
-  gains[key] = gain and gain >= MIN_GAIN and { gain, GainPercent(item, gain) or false, lighter or nil } or nil
-end
-
--- An item the scan waited for has loaded: score it.
-function ns.UpgradeItemLoaded(itemID)
-  local keys = scan.waitingBy[itemID]
-  if not keys then return end
-  scan.waitingBy[itemID] = nil
-  for key in pairs(keys) do
-    if scan.waiting[key] then ScoreGear(key) end
-  end
-  ns.Refresh()
-end
-
-local function ScanStep()
-  local me = ns.AllCharacters()[ns.MyName()]
-  if not (scan.queue and me) then scan.queue, scan.next, scan.running = nil, nil, nil return end
-  for _ = 1, 25 do -- a few items per frame: scoring makes the game load them
-    local itemID = table.remove(scan.queue)
-    if not itemID then
-      if scan.next then
-        me.gearGains, scan.next = scan.next, nil
-        me.craftedGains, me.craftedScanned = nil, nil -- the tab's earlier version
-      end
-      me.gearScanned, scan.queue, scan.running = time(), nil, nil
-      ns.Refresh()
-      return
-    end
-    ScoreGear(itemID)
-  end
-  C_Timer.After(0.1, ScanStep)
-end
-
--- Finds what ns.ScanUpgrades scores and starts ScanStep on it; a job (Run), as reading every priced item and the
--- suffix prices takes too long for one script. What's read before a yield (the gear, scan.running) may have changed
--- after it: the gear is checked again by the scan a change starts (again), scan.running read only at the end.
-local function Gather()
-  local me = ns.AllCharacters()[ns.MyName()]
-  if not me then return end
-  local key = GearKey()
-  local full = key ~= scan.key or not me.gearGains
-  if full or not scan.craftable then
-    local craftable, characters = {}, ns.AllCharacters()
-    for itemID, spellIDs in pairs(Makers()) do
-      Breathe()
-      local found = false
-      for _, spellID in ipairs(spellIDs) do
-        local p = ns.Recipes[spellID].p
-        for _, entry in pairs(characters) do
-          local skill = entry.skills and entry.skills[p]
-          if skill and (entry.known and entry.known[p] and entry.known[p][spellID] == true
-            or LearnableBy(spellID, skill)) then found = true break end
-        end
-        if found then break end
-      end
-      if found then table.insert(craftable, itemID) end
-    end
-    scan.craftable = craftable -- only whole: a failed job leaves the last one
-  end
-  local queue, seen = {}, {}
-  local function Add(item) -- a gains key
-    if not (seen[item] or notGear[item] or scan.waiting[item]) and (full or scan.scored[item] ~= key) then
-      seen[item] = true
-      table.insert(queue, item)
-    end
-  end
-  coroutine.yield() -- Prices.ItemIds walks the price addon's database in one go: a frame of its own
-  for _, itemID in ipairs((PricedItemIDs())) do
-    Breathe()
-    if SeenToday(itemID) then Add(itemID) end
-  end
-  for _, itemID in ipairs(scan.craftable) do Add(itemID) end
-  if VariantsStale() then ReadVariants() end
-  for _, key in ipairs(SuffixKeysToday()) do Add(key) end
-  if full then
-    scan.key, scan.queue, scan.next, scan.total, scan.wearable = key, queue, {}, #queue, {}
-  elseif #queue == 0 or scan.running then -- a scan running gets to the rest next time
-    return
-  else
-    scan.queue, scan.total = queue, #queue
-  end
-  if scan.running then return end
-  scan.running = true
-  ScanStep()
-end
-
--- Scores, for this character, the gear seen on the auction house today and the gear any of your characters makes or
--- can learn to, `delay` seconds from now (5 by default; once for several calls, and once more after the search for
--- what to score when called during it): everything when the gear worn changed (or nothing was scored yet), else only
--- what isn't scored yet.
-function ns.ScanUpgrades(delay)
-  if scan.pending or not (ns.Uses("scores") and Scores.Ok({ minVersion = 2 })) then return end
-  if Busy(scan.gathering) then scan.again = delay or 5 return end
-  scan.pending = true
-  C_Timer.After(delay or 5, function()
-    scan.pending = false
-    scan.gathering = Run(function()
-      Gather()
-      local again = scan.again
-      scan.gathering, scan.again = nil, nil -- so the call below isn't taken for one made while gathering
-      if again then ns.ScanUpgrades(again) end
-    end)
-  end)
-end
-
--- The items the scan still has to score and how many it started with; nil when it isn't scanning.
-function ns.UpgradeScanProgress()
-  if scan.queue then return #scan.queue, scan.total end
-end
-
--- The ways to upgrade your characters' gear: a row for each item that's an upgrade for one of them, from the auction
--- house (on it today) and from a crafter (Crafter), so an item can have two; an item with random suffixes gets a
--- row for each suffix on the auction house instead of its own (only when it's crafted, or when there are no suffix
--- prices: then random, its gain without one). Each row: { key, itemID, name, slot, wearer, gain, pct, lighter,
--- suffix (its words), random, cost (auction price or one craft's cost; nil when unknown), perGold (gain per
--- gold of it), source ("auction" or "craft"), and for a craft spellID, crafter, known (false: learn it first),
--- skill, color, bop, and price (the auction price, when it's on the auction house too) }.
--- opts: available (recipes your characters can learn now too), anyArmor (lighter armor than the wearer's class too),
--- cheapest (where an item can be bought or crafted, only the cheaper way, but crafting stays when it gives skill).
-function ns.Upgrades(search, opts)
-  search = search and search ~= "" and search:lower() or nil
-  opts = opts or {}
-  local rows, suffixed, perSuffix = {}, Variants()
-  for wearer, entry in pairs(ns.AllCharacters()) do
-    for gainsKey, scored in pairs(entry.gearGains or entry.craftedGains or {}) do
-      local itemID, suffix = KeyItem(gainsKey)
-      local label = suffix and (Prices.SuffixLabel(suffix) or ("#" .. suffix)) -- the words, to show
-      local name = itemID and ns.ItemDisplayName(itemID) .. (label and " " .. label or "")
-      if name and (not search or name:lower():find(search, 1, true)) and (opts.anyArmor or not scored[3]) then
-        local function Row(source, cost)
-          return { key = "item:" .. gainsKey .. ":" .. wearer .. ":" .. source, itemID = itemID, name = name,
-            slot = SlotName(itemID), wearer = wearer, gain = scored[1], pct = scored[2] or nil, lighter = scored[3],
-            suffix = label, random = not suffix and suffixed[itemID] and true or nil, cost = cost,
-            perGold = cost and cost > 0 and scored[1] / cost * 10000 or nil, source = source }
-        end
-        local price
-        if suffix then
-          local suffixPrice, today = SuffixPrice(itemID, suffix)
-          price = today and suffixPrice or nil
-        elseif not (perSuffix and suffixed[itemID]) then
-          price = SeenToday(itemID) and AuctionPrice(itemID) or nil
-        end
-        local buy = price and price > 0 and Row("auction", price) or nil
-        local craft
-        local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
-        if not (ok and bind) then RequestItem(itemID) end
-        local bop, best = ok and bind == 1, nil
-        for _, spellID in ipairs(not suffix and Makers()[itemID] or {}) do
-          local c = Crafter(spellID, wearer, opts.available, bop)
-          if c and (not best or Before(c.order, best.order)) then best, c.spellID = c, spellID end
-        end
-        if best then
-          craft = Row("craft", ns.Evaluate(best.spellID, "auction", 1).cost)
-          craft.spellID, craft.crafter, craft.known, craft.skill, craft.color, craft.bop, craft.price =
-            best.spellID, best.name, best.known, best.skill, best.color, bop, price
-        end
-        if opts.cheapest and buy and craft then
-          if craft.cost and craft.cost < buy.cost then buy = nil elseif not SKILL_UP[craft.color] then craft = nil end
-        end
-        if buy then table.insert(rows, buy) end
-        if craft then table.insert(rows, craft) end
-      end
-    end
-  end
-  -- By key, so the rows come in the same order every scan and session (pairs' order does not).
-  table.sort(rows, function(a, b) return a.key < b.key end)
-  return rows
-end
-
 -- A skill color's name (ns.Color's), as the details show it.
 local COLOR_TEXT = { red = L["red"], orange = L["orange"], yellow = L["yellow"], green = L["green"], grey = L["grey"] }
 local function ColorText(color) return COLOR_TEXT[color] or color end
@@ -2511,55 +2096,6 @@ local WHERE_TEXT = { { "^Vendor", L["Vendor"] }, { "^Drop:", L["Drop:"] }, { "^W
 local function WhereText(line)
   for _, w in ipairs(WHERE_TEXT) do line = line:gsub(w[1], w[2]) end
   return line
-end
-
--- Details of a row in Upgrades, as display lines.
-function ns.UpgradeLines(e)
-  local lines = {}
-  local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
-  add("|cffffd100%s|r", e.name)
-  add(L["Slot: %s"], e.slot)
-  add(L["Gain for %s: +%.1f%s"], e.wearer, e.gain,
-    e.pct and string.format(" (+%d%%)", math.floor(e.pct + 0.5)) or L[" (fills an empty slot)"])
-  if e.source == "auction" then
-    add(L["Buy it on the auction house: %s"], FormatMoney(e.cost))
-  else
-    local recipe = ns.Recipes[e.spellID]
-    add(e.known and L["Crafted by %s (%s %d), with %s"] or L["Crafted by %s (%s %d) once they learn it, with %s"],
-      e.crafter, ns.ProfessionText(recipe.p), e.skill, recipe.n)
-    add(L["Craft cost: %s"], FormatMoney(e.cost))
-    add(L["On the auction house today: %s"], e.price and FormatMoney(e.price) or L["no"])
-    if SKILL_UP[e.color] then add(L["It can still give %s a skill point (%s)."], e.crafter, ColorText(e.color)) end
-    if e.price and e.cost and e.cost < e.price then
-      add(L["Crafting it saves %s over buying it."], FormatMoney(e.price - e.cost))
-    elseif e.price and e.cost then
-      add(L["Buying it costs %s less than crafting it."], FormatMoney(e.cost - e.price))
-    end
-    if e.bop then add(L["It binds when picked up, so %s has to craft it."], e.wearer) end
-  end
-  if e.perGold then add(L["Gain per gold: %.2f"], e.perGold) end
-  if e.lighter then add(L["Lighter armor than %s's class wears."], e.wearer) end
-  if e.suffix then
-    add(" ")
-    add(L["Its gain and price are for this random suffix; the item's other suffixes on the auction house have rows " ..
-      "of their own."])
-  elseif e.random then
-    add(" ")
-    add(e.source == "auction" and L["It comes with random suffixes (\"of the Bear\"). The gain is without one, so " ..
-      "the suffix adds to it; the price is for any suffix, so check which one you buy."]
-      or L["It comes with random suffixes (\"of the Bear\"). The gain is without one, so the suffix adds to it."])
-  end
-  local entry = ns.AllCharacters()[e.wearer] or {}
-  local scanned = entry.gearScanned or entry.craftedScanned
-  add(" ")
-  add(L["The gain is Forever Leveling BiS's score for %s's main spec over what they wore%s."], e.wearer,
-    scanned and date(L[" on %d %b at %H:%M"], scanned) or "")
-  if e.source == "auction" then
-    add(L["Click it with the auction house open to search for it."])
-  elseif e.known and e.crafter == ns.MyName() then
-    add(L["Click it to open the recipe."])
-  end
-  return lines
 end
 
 -- Sort helper: rows missing the sort value go last.
@@ -3329,10 +2865,6 @@ local API_FEATURES = {
     optional = true },
   { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
   { "Client language", { "GetLocale", "GetLocale" }, optional = true },
-  { "Upgrades per random suffix", Via(pricesName .. " suffix prices", function()
-    local _, readable, read = Variants()
-    return readable, read and "its suffix prices can't be read" or "its suffix prices aren't read yet: try again"
-  end), optional = true },
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
   { "Disenchant (items not in data)", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" } },
@@ -3368,10 +2900,6 @@ local API_FEATURES = {
   { "Vendor prices from the game", { "C_Item", "C_Item.IsItemDataCachedByID", "C_Item.GetItemInfo" },
     { "GetItemInfo", "C_Item.IsItemDataCachedByID", "GetItemInfo" }, optional = true },
   { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
-  { "Upgrades tab", Via(scoresName, Serves(Scores, { minVersion = 2 }), "GetInventoryItemLink", "UnitLevel"),
-    optional = true, integration = "scores" },
-  { "Upgrades scan, spread over frames", { "a few ms a frame", "debugprofilestop" },
-    { BUDGET_TICKS .. " entries a frame" } },
   { "List icons", { "C_Item", "C_Item.GetItemIconByID" }, { "GetItemIcon", "GetItemIcon" }, optional = true },
   { "Shopping lists", Via(Market.name, MarketHas("shoppingList")), optional = true },
   { "Create All time", { "Professions window", "C_TradeSkillUI.GetCraftableCount", "EventRegistry.RegisterCallback" },
@@ -3519,7 +3047,6 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 frame:SetScript("OnEvent", function(_, event, itemID)
   if event == "GET_ITEM_INFO_RECEIVED" then
-    ns.UpgradeItemLoaded(itemID)
     -- Only the first time: the game drops and reloads items, and each reload would redraw the window.
     if requested[itemID] == true then
       requested[itemID] = "loaded"
@@ -3539,7 +3066,4 @@ frame:SetScript("OnEvent", function(_, event, itemID)
       "takes vendor prices and your recipes' materials from the game; skill levels and other recipes may be out of " ..
       "date until TiboCraftProfit is updated."], dataBuild, build))
   end
-  -- Upgrades: score this character's after login, and again when BiS says its gear, level or spec changed.
-  ns.ScanUpgrades()
-  if ns.Installed("scores") then Scores.OnChanged(function() ns.ScanUpgrades() end) end
 end)

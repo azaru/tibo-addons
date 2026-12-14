@@ -2,7 +2,7 @@
 -- the repository root), with the fixed data of tools/stubs.lua: the window on each tab, with a recipe
 -- selected (for a set number of crafts, and for gold to spend), on Flow with an item selected, its write-off asked,
 -- made (with its undo) and the items not in the flow, with its settings docked beside it on
--- each page and its Filters page on Upgrades and Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
+-- each page and its Filters page on Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
 -- `small`, only the window with its settings on a 1366 by 768 screen, at the scale the kit fits them to. Loads the
 -- stubs (TiboRoleBind's game mock under them) and the render engine (TiboRoleBind/tools/draw.lua).
 -- Usage (from TiboCraftProfit/, with LuaJIT):
@@ -71,7 +71,7 @@ TiboCraftProfitChangelogWindow:Hide()
 -- The main window on each tab it shows.
 SlashCmdList.TIBOCRAFTPROFIT("")
 local main = TiboCraftProfitWindow
-local KEYS = { "crafts", "disenchant", "upgrades", "flow" } -- (UI.lua's TABS, in order)
+local KEYS = { "crafts", "disenchant", "flow" } -- (UI.lua's TABS, in order)
 -- On Flow, a Spanish client's name for Cured Light Hide, which a sale's mail gives (as tools/golden.lua has it): only a
 -- client in another language asks the game for its names.
 local function SpanishClient(on)
@@ -87,9 +87,9 @@ for index, tab in ipairs(main.tabs) do
 end
 -- The Flow tab: an item selected (one sold with some left, so it can be written off), its write-off asked, and
 -- Show: Not in the flow with an item selected.
-if main.tabs[4]._shown then
-  Click(main.tabs[4])
-  local flow = MAIN .. ", " .. Label(main.tabs[4])
+if main.tabs[3]._shown then
+  Click(main.tabs[3])
+  local flow = MAIN .. ", " .. Label(main.tabs[3])
   local function SelectRow(test)
     for _, w in ipairs(S.all) do
       if w._frame and w._parent == main and w.cells and w.e and w._shown and test(w.e) then return Click(w) end
@@ -142,13 +142,10 @@ for _, page in ipairs(panel.pages) do
   if filters then ns.ControlSet("profitable", false) ns.ControlSet("skillUps", false) end
 end
 Click(panel.pages[1].button)
-for _, index in ipairs({ 3, 4 }) do
-  if main.tabs[index]._shown then
-    SpanishClient(KEYS[index] == "flow")
-    Click(main.tabs[index])
-    Shot("settings-filters-" .. KEYS[index], SETTINGS, Label(panel.pages[1].button) .. ", " .. Label(main.tabs[index]),
-      { main, panel })
-  end
+if main.tabs[3]._shown then
+  SpanishClient(true)
+  Click(main.tabs[3])
+  Shot("settings-filters-flow", SETTINGS, Label(panel.pages[1].button) .. ", " .. Label(main.tabs[3]), { main, panel })
 end
 SpanishClient(false)
 Click(main.tabs[1])
