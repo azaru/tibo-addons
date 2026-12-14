@@ -67,7 +67,7 @@ ns.LOCALES.deDE = {
     ["desc.cd_offensive"] = "Offensive Abklingzeit.",
     ["desc.utility"] = "Nützliche Fähigkeit deiner Klasse.",
     ["desc.self_heal_ooc"] = "Heilung zwischen Kämpfen.",
-    ["desc.mount"] = "Dein Reittier: Wähle den Gegenstand im Reiter Rollen.",
+    ["desc.mount"] = "Dein Reittier: Ziehe es aus der Sammlung oder seinen Gegenstand aus den Taschen in den Reiter Rollen.",
     ["desc.extra_1"] = "Freier Platz: ein beliebiger Zauber, Gegenstand oder Makro, den du im Reiter Rollen wählst.",
     ["desc.extra_2"] = "Freier Platz: ein beliebiger Zauber, Gegenstand oder Makro, den du im Reiter Rollen wählst.",
     ["desc.extra_3"] = "Freier Platz: ein beliebiger Zauber, Gegenstand oder Makro, den du im Reiter Rollen wählst.",
@@ -124,8 +124,8 @@ ns.LOCALES.deDE = {
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Welche Gruppe links angezeigt wird. Maus zuerst passt zu einer Linkshänder-Maus.",
     ["Second layer"] = "Zweite Ebene",
-    ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one."] =
-        "Die Zusatztaste der zweiten Tastenebene (freie Plätze 9 bis 15 und das Reittier). Beim Wechsel wandern diese Tasten zur neuen.",
+        ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one. On all your characters."] =
+        "Die Zusatztaste der zweiten Tastenebene (freie Plätze 9 bis 15 und das Reittier). Beim Wechsel wandern diese Tasten zur neuen. Auf allen deinen Charakteren.",
     ["Modifier keys"] = "Zusatztasten",
     ["Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it."] =
         "Welche Zusatztasten ein Feld in der Anzeige bekommen. Es leuchtet beim Halten und wenn der empfohlene Zauber sie braucht.",
@@ -136,8 +136,8 @@ ns.LOCALES.deDE = {
     ["Interrupts, long control and friendly spells go to the unit under the cursor when there is one, and to your target otherwise."] =
         "Unterbrechungen, lange Kontrolle und freundliche Zauber gehen auf die Einheit unter dem Cursor, falls vorhanden, sonst auf dein Ziel.",
     ["Mouse wheel"] = "Mausrad",
-    ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling)."] =
-        "Invertiert vertauscht Rad hoch und Rad runter, für Systeme, die andersherum scrollen (natürliches Scrollen unter macOS).",
+        ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling). On all your characters."] =
+        "Invertiert vertauscht Rad hoch und Rad runter, für Systeme, die andersherum scrollen (natürliches Scrollen unter macOS). Auf allen deinen Charakteren.",
     ["Normal"] = "Normal",
     ["Inverted"] = "Invertiert",
     ["Minimap button"] = "Minikarten-Button",
@@ -293,8 +293,10 @@ ns.LOCALES.deDE = {
     ["in stealth"] = "in Verstohlenheit",
     ["This class has no default for this role."] = "Diese Klasse hat keinen Standard für diese Rolle.",
     ["Use another spell on this character (click one):"] = "Auf diesem Charakter einen anderen Zauber nutzen (anklicken):",
-    ["Or drop a spell or an item here."] =
-        "Oder ziehe einen Zauber oder Gegenstand hierher.",
+    ["Or drop a spell, an item or a mount here."] =
+        "Zauber, Gegenstand oder Reittier hierher ziehen.",
+    ["TiboRoleBind: this cannot go on a role (cursor: %s, %s, %s, %s)."] =
+        "TiboRoleBind: Das lässt sich keiner Rolle zuweisen (Cursor: %s, %s, %s, %s).",
     ["Back to class default"] = "Zurück zum Klassenstandard",
     ["Your macro"] = "Dein Makro",
     ["Save macro"] = "Makro speichern",
@@ -406,8 +408,8 @@ ns.LOCALES.deDE = {
         "Dieser Charakter hat noch eigene Tasten auf dem Mausrad: Ändere sie im Reiter Maus.",
     ["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."] =
         "Kalibrierung: Klicke auf eine dunkle Taste der Zeichnung und drücke dann diese Taste auf deiner Tastatur. Klicke zum Schluss auf Kalibrierung beenden.",
-    ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
-        "Für Tasten, die TiboRoleBind nicht benennen kann (Ñ, Satzzeichen): Sie sind dunkel. Öffnet die Tastatur zum Anlernen.",
+        ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them. On all your characters."] =
+        "Für Tasten, die TiboRoleBind nicht benennen kann (Ñ, Satzzeichen): Sie sind dunkel. Öffnet die Tastatur zum Anlernen. Auf allen deinen Charakteren.",
     ["Key calibration"] = "Tastenkalibrierung",
     ["Finish calibration"] = "Kalibrierung beenden",
     ["Key highlight"] = "Tastenhinweis",
@@ -472,8 +474,11 @@ ns.LOCALES.deDE = {
     ["Click: choose a colour. Right-click: the default colour."] =
         "Klick: Farbe wählen. Rechtsklick: Standardfarbe.",
     -- Titles of the General tab's cards and the help panel of the settings tabs.
-    ["Keys (whole account)"] = "Tasten (ganzer Account)",
-    ["Addon (whole account)"] = "Addon (ganzer Account)",
+    ["Keys"] = "Tasten",
+    ["Addon"] = "Addon",
+    ["Own settings"] = "Eigene Einstellungen",
+    ["Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
+        "Leuchtend: eigene Kopie dieses Charakters, ausgehend von der des Accounts. Tasten: die ersten vier Zeilen von Tasten. Anzeige: das Aussehen im Reiter Aussehen. Addon: die ersten vier Zeilen von Addon. Aus: die des Accounts.",
     ["Point at a setting to read what it does."] = "Zeige auf eine Einstellung, um zu lesen, was sie bewirkt.",
     -- /trb's list of commands (Core.lua)
     ["|cff66ccffTiboRoleBind|r commands:"] =

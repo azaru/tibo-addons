@@ -3,6 +3,7 @@ local addonName, ns = ...
 -- Item tooltips: the expected disenchant value of gear that can be disenchanted and the cost of
 -- crafting items a recipe makes. With Shift held, what it disenchants into, the craft's reagents and
 -- its profit. Turned off with /tcp tooltip (TiboCraftProfitDB.tooltip = false).
+-- License: GPL-3.0-or-later.
 
 local L = ns.L
 local GOLD, WHITE, GREY = TiboKit.C_GOLD, TiboKit.C_TEXT, TiboKit.C_MUTED

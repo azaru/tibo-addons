@@ -225,6 +225,32 @@ local function CursorValue()
 end
 UI.CursorValue = CursorValue
 
+-- The name of the mount the cursor is holding, dragged from the game's mount
+-- collection, or nil. The spell's name when the game gives it, else the
+-- collection's. Not tested in game: the two forms are the documented ones
+-- ("mount", mountID on clients with the mount journal; "companion", index,
+-- "MOUNT" on older ones); /trb check shows which this client gives.
+local function CursorMount()
+    if not GetCursorInfo then
+        return nil
+    end
+    local kind, id, subtype = GetCursorInfo()
+    local ok, name, spellID
+    if kind == "mount" and C_MountJournal and C_MountJournal.GetMountInfoByID then
+        ok, name, spellID = pcall(C_MountJournal.GetMountInfoByID, id)
+    elseif kind == "companion" and subtype == "MOUNT" and GetCompanionInfo then
+        local _
+        ok, _, name, spellID = pcall(GetCompanionInfo, "MOUNT", id)
+    end
+    if not ok then
+        return nil
+    end
+    local spellOk, spellName = pcall(ns.SpellName, spellID)
+    name = spellID and spellOk and spellName or name
+    return type(name) == "string" and name ~= "" and name or nil
+end
+UI.CursorMount = CursorMount
+
 -- Per-character macro for a role, or nil for an empty text.
 local function SetMacro(role, text)
     text = text:gsub("^%s+", ""):gsub("%s+$", "")

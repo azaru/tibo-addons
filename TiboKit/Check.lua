@@ -56,7 +56,8 @@ local FRAME_TYPES = { "Button", "CheckButton", "EditBox", "ScrollFrame", "Slider
 -- The events the kit registers under pcall (Window.lua, Rested.lua), then
 -- one no client has.
 local EVENTS = { "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING",
-    "UPDATE_EXHAUSTION", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "TIBOKIT_NO_SUCH_EVENT" }
+    "UPDATE_EXHAUSTION", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED",
+    "TIBOKIT_NO_SUCH_EVENT" }
 
 -- Made at the first run and kept: a frame cannot be destroyed.
 local probes, spare, window

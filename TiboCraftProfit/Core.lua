@@ -16,6 +16,7 @@ local addonName, ns = ...
 --   r {itemID, chance %, min, max, ...} results (from tools/disenchant.py), i {itemID, ...} items in
 --   the client data that disenchant this way; ns.NoDisenchant {itemID, ...} gear that can't be
 -- TiboCraftProfitDB (see Record.lua) adds trainer skills and merchant items seen since the data was built.
+-- License: GPL-3.0-or-later.
 
 local L = ns.L
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
@@ -116,6 +117,23 @@ end
 ns.ProfessionNames = {}
 for _, recipe in pairs(ns.Recipes) do ns.ProfessionNames[recipe.p] = true end
 ns.SecondaryProfessions = { Cooking = true, ["First Aid"] = true, Fishing = true }
+-- The data's profession names by skill line ID (tools/build_recipes.py's PROFESSIONS), for what names a profession
+-- by its skill line: SkillUp Forever's names are the client's, in its language (read in SkillUp 1.22.3's code,
+-- with its entries' skillLineID; not tested in game).
+ns.ProfessionLines = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [185] = "Cooking",
+  [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [129] = "First Aid" }
+-- The game's Spanish profession names, as Questie's Localization/Translations/Professions.lua has them (the classic
+-- esES client says Marroquinería and Costura where esMX says Peletería and Sastrería). Not seen in game.
+local SPANISH = { Alquimia = "Alchemy", ["Herrería"] = "Blacksmithing", Cocina = "Cooking",
+  Encantamiento = "Enchanting", ["Ingeniería"] = "Engineering", ["Primeros auxilios"] = "First Aid",
+  ["Marroquinería"] = "Leatherworking", ["Peletería"] = "Leatherworking", ["Minería"] = "Mining",
+  Costura = "Tailoring", ["Sastrería"] = "Tailoring" }
+-- The data's name of the profession the game gives as `name` (English or Spanish) or skill line ID `skillLine`; nil
+-- for any other skill.
+function ns.Profession(name, skillLine)
+  local key = ns.ProfessionLines[skillLine] or name and (ns.ProfessionNames[name] and name or SPANISH[name])
+  return key and ns.ProfessionNames[key] and key or nil
+end
 -- A profession's name as the player's client writes it, from its English name in the data (Locale.lua).
 local PROFESSION_TEXT = { Alchemy = L["Alchemy"], Blacksmithing = L["Blacksmithing"], Cooking = L["Cooking"],
   Enchanting = L["Enchanting"], Engineering = L["Engineering"], ["First Aid"] = L["First Aid"],
@@ -142,6 +160,12 @@ end
 local function AuctionPrice(itemID)
   local ok, price = pcall(Prices.Price, addonName, itemID)
   return ok and price or nil
+end
+-- What one of an item sells for on the auction house after the cut, as Sell: AH counts it (ns.Evaluate); nil
+-- without an auction price.
+function ns.AuctionNet(itemID)
+  local price = AuctionPrice(itemID)
+  return price and price * (1 - AH_CUT)
 end
 
 -- Whether the price addon has a price for any material: not before its first scan. Once true it stays.
@@ -341,13 +365,30 @@ end
 -- Your latest sale and return of each item over 90 days on this realm and faction, from the ledger addon's log
 -- (TiboHub.Ledger), by item name: { sold = { price, time }, returned = { price, time, how }, bought = { count,
 -- spent, price, time } (what you bought on the auction house, any of your characters: how many, for how much, and
--- the latest one's price) }, kept a minute; nil without the ledger addon.
+-- the latest one's price) }, kept a minute, or until the ledger addon logs more (ns.FollowLedger); nil without the
+-- ledger addon.
 -- A return's log has no price: it's the posting it came back from, the oldest one of that item with some left after
 -- the sales (matched by price) and earlier returns took theirs.
 local AUCTION_EVENTS = { post = true, buy = true, sell = true, ["return"] = true }
-local yours, yoursTime = nil, 0
+local yours, yoursTime, ledgerFollowed = nil, 0, false
+
+-- Where the ledger addon tells when it logs more (Ledger.OnChange), that drops what YourAuctions and the flow ledger
+-- (ns.FlowChanged) keep and redraws the window. Asked on each read of the log until it answers true.
+-- Not tested in game.
+local function LedgerChanged()
+  yours = nil
+  if ns.FlowChanged then ns.FlowChanged() end -- Flow.lua loads after this file
+  ns.Refresh()
+end
+function ns.FollowLedger()
+  if ledgerFollowed then return end
+  local ok, will = pcall(Ledger.OnChange, LedgerChanged)
+  ledgerFollowed = ok and will or false
+end
+
 local function YourAuctions()
   if not ns.Uses("ledger") then return nil end
+  ns.FollowLedger()
   if yours and time() - yoursTime < 60 then return yours end
   local since, events = time() - 90 * 86400, {}
   for _, e in ipairs(Ledger.Log(since)) do
@@ -577,12 +618,27 @@ function ns.CraftInfo(itemID)
   return best
 end
 
+-- What SkillUpTrainer and SkillUpSources keep is dropped when SkillUp Forever says its answers changed (its
+-- Subscribe), and an open /tcp path window drawn again (ns.PathChanged); without Subscribe they are kept for the
+-- session. Asked on each read until followed: SkillUp makes its API at its own PLAYER_LOGIN, or later.
+-- Not tested in game.
+local skillUpTrainers, skillUpSources, craftingFollowed = {}, {}, false
+function ns.FollowCrafting()
+  if craftingFollowed or not (ns.Uses("crafting") and Crafting.Supports("Subscribe")) then return end
+  local ok, unsubscribe = pcall(Crafting.Subscribe, function()
+    skillUpTrainers, skillUpSources = {}, {}
+    if ns.PathChanged then ns.PathChanged() end -- Path.lua loads after this file
+  end)
+  craftingFollowed = ok and type(unsubscribe) == "function"
+end
+
 -- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,
--- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept for the session, except while
--- SkillUp is still loading. It fills what TiboCraftProfit's data and trainer visits don't have.
-local skillUpTrainers = {}
+-- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept until SkillUp's answers change
+-- (ns.FollowCrafting), except while SkillUp is still loading. It fills what TiboCraftProfit's data and trainer
+-- visits don't have.
 local function SkillUpTrainer(spellID)
   if not ns.Uses("crafting") then return nil end
+  ns.FollowCrafting()
   if skillUpTrainers[spellID] == nil then
     local ok, req, reason = pcall(Crafting.RecipeRequirement, spellID)
     if not ok or reason == "loading" then return nil end
@@ -596,9 +652,9 @@ end
 -- "World drop"): the recipe's own (r.w, from Zockify), else SkillUp Forever's RecipeSources (API minor 15, from
 -- classic data, so it knows some classic patterns Zockify doesn't). Second value: true when from SkillUp. Cached
 -- like SkillUpTrainer.
-local skillUpSources = {}
 local function SkillUpSources(spellID)
   if not (ns.Uses("crafting") and Crafting.Supports("RecipeSources")) then return nil end
+  ns.FollowCrafting()
   if skillUpSources[spellID] == nil then
     local ok, src, reason = pcall(Crafting.RecipeSources, spellID)
     if not ok or reason == "loading" then return nil end
@@ -629,6 +685,7 @@ end
 -- An addon switched on or off in Options: forget what was read from it, and redraw.
 function ns.IntegrationChanged()
   paceRows, paceTime, yours, skillUpTrainers, skillUpSources = {}, 0, nil, {}, {}
+  if ns.FlowChanged then ns.FlowChanged() end -- Flow.lua loads after this file
   ns.Refresh()
 end
 
@@ -1953,7 +2010,7 @@ local function RouteNeeds()
   if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then return needs end
   local ok, list = pcall(Crafting.Professions, { steps = 1, recipes = 1 })
   for _, entry in ipairs(ok and type(list) == "table" and list or {}) do
-    if entry.name == "Enchanting" then
+    if ns.ProfessionLines[entry.skillLineID] == "Enchanting" then
       for _, reagent in ipairs(entry.reagents or {}) do
         if (reagent.need or 0) > (reagent.have or 0) then needs[reagent.itemID] = true end
       end
@@ -2037,7 +2094,7 @@ end
 -- logged in, so each character's gains are kept in its entry (ns.AllCharacters): gearGains[itemID] = { gain, pct,
 -- lighter }, for gear seen on the auction house today and gear any of your characters makes or can learn to, scored
 -- a few seconds after login, when BiS says something changed, and while the tab is open; gearScanned is when. Only
--- items not scored yet for the gear worn (GearKey) are scored again, unless the gear changed. craftedGains: the same
+-- items not scored yet for the gear worn (GearKey) are scored again, unless the gear or BiS's settings changed. craftedGains: the same
 -- from the tab's earlier version, until the character logs in. Other characters' gains are as of their last login; prices and crafters are today's.
 -- lighter: lighter armor than the character's class wears, which BiS's "Armor type: Class type" leaves out.
 function ns.UpgradesAvailable() return ns.Uses("scores") end
@@ -2063,17 +2120,64 @@ end
 -- (Prices.VariantPrice). The bonus ID is what the price addon keys a suffix's price by and what BiS scores it with;
 -- the words aren't one to one ("of Intellect" is two suffixes, priced as one: ScoreGear tries both). Gains an
 -- older TiboCraftProfit kept by the words ("2578:of the Bear") are skipped (KeyItem), until that character's next scan.
--- The price addon's suffix prices, read whole (Prices.Variants) and kept a minute: { [itemID] = { { suffix, price,
--- age }, ... } } for those seen in the last three weeks, and whether it has suffix prices at all. An item in it is
--- priced per suffix; its plain price is for any suffix.
-local variants, variantsReadable, variantsTime = nil, false, 0
+-- Background jobs: work too long for one script, run as coroutines a few milliseconds a frame, one at a time, oldest
+-- first, so the price addon's database is never walked by two at once. The game stops a script that runs too long
+-- (seen in game: the upgrades scan reading the whole database in one go). Not tested in game.
+local BUDGET_MS = 5 -- work per frame
+local BUDGET_TICKS = 100 -- entries per frame, without debugprofilestop
+local jobs, deadline, ticks = {}, 0, 0
+
+-- Called by a job between entries: yields once the frame's budget is spent. Never under a pcall, nor outside a job:
+-- the game's Lua can't yield across a pcall.
+local function Breathe()
+  ticks = ticks + 1
+  local spent
+  if debugprofilestop then spent = debugprofilestop() > deadline else spent = ticks >= BUDGET_TICKS end
+  if spent then coroutine.yield() end
+end
+
+-- Resumes the oldest job for a frame. A job's error ends it and is raised again, after the next job is set going.
+local function Step()
+  deadline, ticks = debugprofilestop and debugprofilestop() + BUDGET_MS or 0, 0
+  local job = jobs[1]
+  local ok, err = coroutine.resume(job)
+  if not ok or coroutine.status(job) == "dead" then table.remove(jobs, 1) end
+  if jobs[1] then C_Timer.After(0, Step) end
+  if not ok then error(err, 0) end
+end
+
+-- Runs fn() as a job, from the next frame; returns its coroutine, dead once fn has ended or failed (Busy).
+local function Run(fn)
+  local job = coroutine.create(fn)
+  table.insert(jobs, job)
+  if #jobs == 1 then C_Timer.After(0, Step) end
+  return job
+end
+local function Busy(job) return job ~= nil and coroutine.status(job) ~= "dead" end
+
+-- The price addon's suffix prices, read whole (Prices.Variants) in a job and kept a minute: { [itemID] = { { suffix,
+-- price, age }, ... } } for those seen in the last three weeks (nil until first read), whether it has suffix prices
+-- at all, and when it was read. An item in it is priced per suffix; its plain price is for any suffix.
+local variants, variantsReadable, variantsTime, variantsJob = nil, false, 0, nil
+local function VariantsStale() return not variants or time() - variantsTime > 60 end
+
+-- Reads them again; only inside a job (Breathe after each entry).
+local function ReadVariants()
+  local list, counts = Prices.Variants(Breathe)
+  variants, variantsReadable, variantsTime = list, not counts.unreadable, time()
+end
+
+-- For callers that can't wait: the suffix prices as last read (empty before the first read), whether they're readable,
+-- and whether they were read yet. When older than their minute, a job reads them again and redraws the window.
 local function Variants()
-  if not variants or time() - variantsTime > 60 then
-    local counts
-    variants, counts = Prices.Variants()
-    variantsReadable, variantsTime = not counts.unreadable, time()
+  if VariantsStale() and not Busy(variantsJob) then
+    variantsJob = Run(function()
+      if not VariantsStale() then return end -- the upgrades scan read them meanwhile
+      ReadVariants()
+      ns.Refresh()
+    end)
   end
-  return variants, variantsReadable
+  return variants or {}, variantsReadable, variants ~= nil
 end
 
 -- A gains key's item ID and suffix (nil for an item without one); nil for a key of the older shape.
@@ -2159,18 +2263,23 @@ function ns.UpgradeArmorSwitch() return Scores.BothArmorTypes() end
 -- whether it's loading (Scores.GainAnyArmor: scored with "Class type" off and on, the player's setting put back).
 local function GearGain(item) return Scores.GainAnyArmor(item) end
 
--- What this character's gains depend on: level, BiS's spec and weapon setup, and the worn gear.
+-- What this character's gains depend on: level, BiS's spec and weapon setup, the BiS settings that change scores
+-- without its OnChanged (Scores.Signature: enemy type, blacklist, typed talent stats; not tested in game), and the
+-- worn gear.
 local function GearKey()
   local ok, spec, setup = pcall(Scores.Spec)
-  local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "" }
+  local okSig, signature = pcall(Scores.Signature)
+  local parts = { UnitLevel("player"), ok and tostring(spec) or "", ok and tostring(setup) or "",
+    okSig and tostring(signature) or "" }
   for slot = 1, 19 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
   return table.concat(parts, "|")
 end
 
 -- queue: items still to score; next: the gains a full scan builds (nil: scoring into the character's own); waiting:
 -- items scored once they load; total: queued; key: the GearKey scored for; scored[itemID]: the key it was scored
--- for; craftable: the gear your characters make or can learn to, from the last full scan.
-local scan = { waiting = {}, waitingBy = {}, scored = {}, wearable = {} }
+-- for; craftable: the gear your characters make or can learn to, from the last full scan; gathering: the job finding
+-- what to score (Gather); again: the delay of a call made while it ran, scanned once more when it ends.
+local scan ={ waiting = {}, waitingBy = {}, scored = {}, wearable = {} }
 local notGear = {}
 
 -- The hand items only one of BiS's weapon setups holds. BiS judges one that the chosen setup doesn't hold against what
@@ -2255,57 +2364,75 @@ local function ScanStep()
   C_Timer.After(0.1, ScanStep)
 end
 
+-- Finds what ns.ScanUpgrades scores and starts ScanStep on it; a job (Run), as reading every priced item and the
+-- suffix prices takes too long for one script. What's read before a yield (the gear, scan.running) may have changed
+-- after it: the gear is checked again by the scan a change starts (again), scan.running read only at the end.
+local function Gather()
+  local me = ns.AllCharacters()[ns.MyName()]
+  if not me then return end
+  local key = GearKey()
+  local full = key ~= scan.key or not me.gearGains
+  if full or not scan.craftable then
+    local craftable, characters = {}, ns.AllCharacters()
+    for itemID, spellIDs in pairs(Makers()) do
+      Breathe()
+      local found = false
+      for _, spellID in ipairs(spellIDs) do
+        local p = ns.Recipes[spellID].p
+        for _, entry in pairs(characters) do
+          local skill = entry.skills and entry.skills[p]
+          if skill and (entry.known and entry.known[p] and entry.known[p][spellID] == true
+            or LearnableBy(spellID, skill)) then found = true break end
+        end
+        if found then break end
+      end
+      if found then table.insert(craftable, itemID) end
+    end
+    scan.craftable = craftable -- only whole: a failed job leaves the last one
+  end
+  local queue, seen = {}, {}
+  local function Add(item) -- a gains key
+    if not (seen[item] or notGear[item] or scan.waiting[item]) and (full or scan.scored[item] ~= key) then
+      seen[item] = true
+      table.insert(queue, item)
+    end
+  end
+  coroutine.yield() -- Prices.ItemIds walks the price addon's database in one go: a frame of its own
+  for _, itemID in ipairs((PricedItemIDs())) do
+    Breathe()
+    if SeenToday(itemID) then Add(itemID) end
+  end
+  for _, itemID in ipairs(scan.craftable) do Add(itemID) end
+  if VariantsStale() then ReadVariants() end
+  for _, key in ipairs(SuffixKeysToday()) do Add(key) end
+  if full then
+    scan.key, scan.queue, scan.next, scan.total, scan.wearable = key, queue, {}, #queue, {}
+  elseif #queue == 0 or scan.running then -- a scan running gets to the rest next time
+    return
+  else
+    scan.queue, scan.total = queue, #queue
+  end
+  if scan.running then return end
+  scan.running = true
+  ScanStep()
+end
+
 -- Scores, for this character, the gear seen on the auction house today and the gear any of your characters makes or
--- can learn to, `delay` seconds from now (5 by default; once for several calls): everything when the gear worn
--- changed (or nothing was scored yet), else only what isn't scored yet.
+-- can learn to, `delay` seconds from now (5 by default; once for several calls, and once more after the search for
+-- what to score when called during it): everything when the gear worn changed (or nothing was scored yet), else only
+-- what isn't scored yet.
 function ns.ScanUpgrades(delay)
   if scan.pending or not (ns.Uses("scores") and Scores.Ok({ minVersion = 2 })) then return end
+  if Busy(scan.gathering) then scan.again = delay or 5 return end
   scan.pending = true
   C_Timer.After(delay or 5, function()
     scan.pending = false
-    local me = ns.AllCharacters()[ns.MyName()]
-    if not me then return end
-    local key = GearKey()
-    local full = key ~= scan.key or not me.gearGains
-    if full or not scan.craftable then
-      scan.craftable = {}
-      local characters = ns.AllCharacters()
-      for itemID, spellIDs in pairs(Makers()) do
-        local found = false
-        for _, spellID in ipairs(spellIDs) do
-          local p = ns.Recipes[spellID].p
-          for _, entry in pairs(characters) do
-            local skill = entry.skills and entry.skills[p]
-            if skill and (entry.known and entry.known[p] and entry.known[p][spellID] == true
-              or LearnableBy(spellID, skill)) then found = true break end
-          end
-          if found then break end
-        end
-        if found then table.insert(scan.craftable, itemID) end
-      end
-    end
-    local queue, seen = {}, {}
-    local function Add(item) -- a gains key
-      if not (seen[item] or notGear[item] or scan.waiting[item]) and (full or scan.scored[item] ~= key) then
-        seen[item] = true
-        table.insert(queue, item)
-      end
-    end
-    for _, itemID in ipairs((PricedItemIDs())) do
-      if SeenToday(itemID) then Add(itemID) end
-    end
-    for _, itemID in ipairs(scan.craftable) do Add(itemID) end
-    for _, key in ipairs(SuffixKeysToday()) do Add(key) end
-    if full then
-      scan.key, scan.queue, scan.next, scan.total, scan.wearable = key, queue, {}, #queue, {}
-    elseif #queue == 0 or scan.running then -- a scan running gets to the rest next time
-      return
-    else
-      scan.queue, scan.total = queue, #queue
-    end
-    if scan.running then return end
-    scan.running = true
-    ScanStep()
+    scan.gathering = Run(function()
+      Gather()
+      local again = scan.again
+      scan.gathering, scan.again = nil, nil -- so the call below isn't taken for one made while gathering
+      if again then ns.ScanUpgrades(again) end
+    end)
   end)
 end
 
@@ -2528,8 +2655,6 @@ function ns.Confidence(spellID, e, crafts, sellTo)
   return math.min(score, 10), why, chance, needed
 end
 
--- Breakdown of one recipe as display lines, shared by chat and the window. `sellTo` as in ns.Evaluate.
--- `crafts` (default 1) is the batch size for the gold per hour.
 -- A pattern on the auction house: its price and when the price addon last saw it, which says whether to look.
 local function AuctionWhere(itemID)
   local price, scan = AuctionPrice(itemID), PatternScan()
@@ -2563,11 +2688,18 @@ ns.DetailParts = {
 }
 function ns.DetailShown(key) return not (TiboCraftProfitDB and TiboCraftProfitDB.hideDetails and TiboCraftProfitDB.hideDetails[key]) end
 
-function ns.BreakdownLines(spellID, sellTo, crafts)
+-- One recipe's details, for the window's card: { title, summary = { { label, value }, ... }, lines }. The summary is
+-- the batch's figures (none for a recipe that makes no item); the lines don't give them again: the confidence and the
+-- warnings first, then the sections, each after a line of " ". `sellTo` as in ns.Evaluate, `crafts` (default 1) the
+-- batch size; `warning`: the window's own, why the recipe has no batch.
+function ns.RecipeDetails(spellID, sellTo, crafts, warning)
   crafts = crafts or 1
   local e = ns.Evaluate(spellID, sellTo, crafts)
   local r = e.recipe
-  local lines = {}
+  local summary = {}
+  -- The sections in the order they show, which isn't the order they're worked out in; add writes to `lines`.
+  local advice, materials, sell, sale, rest = {}, {}, {}, {}, {}
+  local lines = advice
   local skip = false -- in a section hidden in Options (ns.DetailShown)
   local function add(fmt, ...) if not skip then table.insert(lines, string.format(fmt, ...)) end end
   local function header(key, fmt, ...)
@@ -2594,116 +2726,117 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     return copper and ((copper < 0 and "|cffff4040" or "|cff40c040") .. FormatMoney(copper) .. "|r") or FormatMoney(copper)
   end
 
-  -- Line 1 stays the name: the window puts why there's no batch under it.
   local color, skill = ns.Color(spellID), ns.SkillLevel(r.p)
   local sources = ns.IsKnown(spellID) and {} or ns.Sources(spellID)
-  local crafter, theirs
-  if #sources > 0 then crafter, theirs = ns.KnownByOther(spellID) end
-  add("|cffffd100%s|r (%s)", r.n, ns.ProfessionText(r.p))
-  if crafter then -- the skill color at the other character's skill
-    local other = ns.Color(spellID, theirs)
-    add(L["Known by %s. Skill points: yellow from %s, grey from %s%s"], crafter:match("^(%S+)") or crafter, r.y or "?",
-      r.g or "?", other and theirs
-      and string.format(L[" (|c%s%s|r at their %d)"], ns.ColorCodes[other], ColorText(other), theirs) or "")
-  else
-    add(#sources == 0 and L["Known. Skill points: yellow from %s, grey from %s%s"]
-      or L["Skill points: yellow from %s, grey from %s%s"], r.y or "?", r.g or "?",
-      color and string.format(L[" (|c%s%s|r at your %d)"], ns.ColorCodes[color], ColorText(color), skill) or "")
-  end
-  local adviceAt = #lines + 1 -- Confidence goes under the skill line, once the batch is priced
-  if r.x then add(L["|cffff4040Data issue: %s|r"], table.concat(r.x, ", ")) end
+  local warnAt = 1 -- where the warnings start in `advice`: after the confidence
+  local costSaid = false -- a craft's cost is above the Materials section already
 
   local perHour, batch
   if r.m then
     perHour, batch = ns.PerHour(spellID, crafts, e.revenue, e.batch, ns.SellSeconds(e, crafts))
     -- What the batch makes: the same numbers as the recipe's row.
-    local revenue = e.revenue and e.revenue * crafts
+    local revenue, count = e.revenue and e.revenue * crafts, ns.Yield(r) * crafts
     local profit = revenue and batch.cost and revenue - batch.cost
-    header("profit", crafts == 1 and L["Profit, %d craft"] or L["Profit, %d crafts"], crafts)
-    add(L["Profit: %s%s"], profit and signed(profit) or string.format(L["|cffff4040unknown|r: %s"],
-      revenue and L["a material has no price"]
-      or (sellTo == "disenchant" or sellTo == "desafe") and L["what it disenchants into has no price"]
-      or L["the crafted item has no price"]), profit and batch.cost and batch.cost > 0
-      and string.format(L[" (%d%% of the cost)"], math.floor(profit / batch.cost * 100 + 0.5)) or "")
-    if on("goldh") then
-      local seconds = batch.seconds and batch.seconds + ns.SellSeconds(e, crafts)
-      add(L["Gold per hour: %s%s"], perHour and FormatMoney(perHour) or seconds and L["no price"]
-        or L["unknown (the game gave no cast time)"], seconds and string.format(e.soldTo == "disenchant"
-        and L[" (%dm %02ds crafting and disenchanting)"] or L[" (%dm %02ds crafting)"],
-        math.floor(seconds / 60), math.floor(seconds % 60))
-        or "")
-    end
-    local sells = on("sells")
-    if not sells then
-    elseif e.soldTo == "nothing" then
-      add(L["|cffff4040Sells for nothing|r: vendors don't buy it"])
-    elseif e.soldTo == "disenchant" then
-      add(L["Disenchanted: %s (%s each, its materials %s)"], FormatMoney(revenue),
-        FormatMoney(e.revenue and e.revenue / ns.Yield(r)), sellTo == "desafe"
-        and L["as Sell: Safe counts them, under Disenchant"] or L["on the auction house after the cut"])
-    elseif sellTo == "disenchant" or sellTo == "desafe" then
-      add(L["|cffff4040Not priced|r: a material it disenchants into has no price"])
-    elseif not revenue and e.soldTo ~= "vendor" then
-      add(L["Sells on the auction house: |cffff4040no price|r, Auctionator has seen none on sale"])
-    else
-      add(e.soldTo == "vendor" and L["Sells to vendors: %s (%s each)"]
-        or L["Sells on the auction house: %s (%s each, after the cut)"],
-        FormatMoney(revenue), FormatMoney(e.revenue and e.revenue / ns.Yield(r)))
-    end
-    if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
-      add(L["  Master Chef %d: %.1f made per craft on average (set in Settings, Prices)"], ns.MasterChefRanks(),
-        ns.Yield(r))
-    end
-    -- The price addon keeps an item's last price after the listings are gone, so an old one may no longer be there.
-    local age = sells and e.soldTo == "auction" and AuctionAge(r.m[1])
-    if age and age > 0 then
-      add(L["  |cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting"],
-        age == 1 and L["yesterday"] or string.format(L["%s days ago"], age))
-    end
-    -- The other way to sell it, whichever Sell counts, so the details read the same for every Sell.
-    if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
-      local instead = e.belowVendor and sellTo ~= "highest" and sellTo ~= "safe" and L["  |cffff4040(vendor it instead)|r"]
-        or ""
-      if e.vendorValue then
-        add(L["  Vendors pay %s each%s"], FormatMoney(e.vendorValue / ns.Yield(r)), instead)
-      else
-        add(L["  Vendors pay nothing%s"], instead)
-      end
-    elseif sells and e.ahRevenue then
-      add(L["  On the auction house: %s each after the cut%s"], FormatMoney(e.ahRevenue / ns.Yield(r)),
-        e.ahRevenue > (e.vendorValue or 0) and L["  |cff40c040(more than vendors pay)|r"] or "")
-    end
-    -- What Sell: Safe counted, and why not the auction house when it didn't.
-    if sells and sellTo == "safe" and e.soldTo ~= "auction" then
-      local pace = ns.Pace(r.m[1], ns.Yield(r) * crafts)
-      add(L["  |cffa0a0a0Sell: Safe counts no auction sale: %s|r"], not AuctionPrice(r.m[1]) and L["it has no auction price"]
-        or not (pace and ns.UsualPrice(r.m[1])) and L["AHledger has no sales for it"]
-        or ns.PaceTier(pace.days) > 1 and L["it doesn't sell fast"] or L["the vendor pays more"])
-    end
-    add(L["Materials: %s"], FormatMoney(batch.cost))
-    -- What's left if it doesn't sell on the auction house: vendor it, and the deposit is lost.
-    -- For the duration "Post for" recommends below, so both lines name one deposit.
-    local postPace = ns.Pace(r.m[1], ns.Yield(r) * crafts)
+    local seconds = batch.seconds and batch.seconds + ns.SellSeconds(e, crafts)
+    skip = not ns.DetailShown("profit")
+    local sells, goldh = on("sells"), on("goldh")
+    -- If it doesn't sell on the auction house: vendor it, and the deposit is lost. For the duration "Post for"
+    -- recommends, so both lines name one deposit.
+    local postPace = ns.Pace(r.m[1], count)
     local postHours = postPace and ns.PostHours(RealmHour(), ns.PaceTier(postPace.days))
-    if on("unsold") and e.soldTo == "auction" and batch.cost then
-      local deposit, hours = Deposit(r.m[1], ns.Yield(r) * crafts, postHours)
-      add(L["If it doesn't sell: %s%s, profit %s%s"], e.vendorValue
-        and string.format(L["vendor it for %s"], FormatMoney(e.vendorValue * crafts))
-        or L["it can't be vendored"], deposit and deposit > 0 and string.format(L[", lose the %s deposit (%d h)"],
-        FormatMoney(deposit), hours) or "", signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost),
-        deposit and "" or string.format(L[", less the deposit (%d h)"], hours))
+    local unsold = on("unsold") and e.soldTo == "auction" and batch.cost
+    local deposit, hours
+    if unsold then deposit, hours = Deposit(r.m[1], count, postHours) end
+    local function Row(label, value) table.insert(summary, { label, value }) end
+    local NO_PRICE = "|cffff4040" .. L["no price"] .. "|r"
+    if not skip then
+      Row(string.format(crafts == 1 and L["Profit, %d craft"] or L["Profit, %d crafts"], crafts), profit
+        and signed(profit) .. (batch.cost > 0 and string.format("  %d%%", math.floor(profit / batch.cost * 100 + 0.5))
+        or "") or NO_PRICE)
+      Row(L["Materials"], batch.cost and FormatMoney(batch.cost) or NO_PRICE)
+    end
+    if sells then
+      Row(L["Sells for"], e.soldTo == "nothing" and "|cffff4040" .. L["none"] .. "|r" or not revenue and NO_PRICE
+        or FormatMoney(revenue) .. (e.soldTo == "vendor" and " |cffa0a0a0" .. L["(vendor)"] .. "|r"
+        or e.soldTo == "disenchant" and " |cffa0a0a0" .. L["(DE)"] .. "|r" or ""))
+    end
+    if goldh then
+      Row(L["Gold per hour"], (perHour and FormatMoney(perHour) or "|cffa0a0a0-|r") .. (seconds
+        and string.format("  |cffa0a0a0%dm %02ds|r", math.floor(seconds / 60), math.floor(seconds % 60)) or ""))
+    end
+    if unsold then
+      Row(L["If it doesn't sell"], signed((e.vendorValue or 0) * crafts - (deposit or 0) - batch.cost))
     end
 
     local confidence, why, chance, needed = ns.Confidence(spellID, e, crafts, sellTo)
-    if not ns.DetailShown("confidence") then confidence = nil end
-    if confidence then
-      table.insert(lines, adviceAt, string.format(L["|cff%sConfidence: %d/10|r  |cffa0a0a0%s%s|r"],
+    if confidence and ns.DetailShown("confidence") then
+      table.insert(advice, string.format(L["|cff%sConfidence: %d/10|r  |cffa0a0a0%s%s|r"],
         ns.ConfidenceColors[confidence + 1], confidence, chance and string.format(L["about %d%% chance it sells, %s: "],
         math.floor(chance * 100 + 0.5), needed < 0.005 and L["and no loss if it doesn't"]
         or string.format(L["worth the risk above %d%%"], math.floor(needed * 100 + 0.5))) or "", table.concat(why, "; ")))
     end
-    -- Under it, what a craft's materials cost now and at what you paid for them on the auction house (the ledger addon,
-    -- ns.YourAuctions): each auction material at your average price, those you never bought at today's.
+    warnAt = #advice + 1
+    if not profit then
+      add(L["|cffff4040Profit unknown|r: %s"], revenue and L["a material has no price"]
+        or (sellTo == "disenchant" or sellTo == "desafe") and L["a material it disenchants into has no price"]
+        or sellTo == "vendor" and L["vendors don't buy it"]
+        or L["the crafted item has no price, Auctionator has seen none on sale"])
+    end
+    if goldh and not seconds then add(L["|cffa0a0a0Gold per hour unknown: the game gave no cast time|r"]) end
+    if sells and e.soldTo == "nothing" then add(L["|cffff4040Sells for nothing|r: vendors don't buy it"]) end
+    -- The price addon keeps an item's last price after the listings are gone, so an old one may no longer be there.
+    local age = sells and e.soldTo == "auction" and AuctionAge(r.m[1])
+    if age and age > 0 then
+      add(L["|cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting"],
+        age == 1 and L["yesterday"] or string.format(L["%s days ago"], age))
+    end
+    if sells and e.belowVendor and e.soldTo == "auction" then
+      add(L["|cffff4040Vendors pay more than the auction house: vendor it instead|r"])
+    end
+
+    -- What it sells for: what the summary's figures count, and the other way to sell it, whichever Sell counts.
+    lines = sale
+    local each = revenue and count ~= 1 and string.format(L[": %s each"], FormatMoney(revenue / count)) or ""
+    if not sells then
+    elseif e.soldTo == "disenchant" then
+      add(L["Disenchanted, its materials %s%s"], sellTo == "desafe" and L["as Sell: Safe counts them, under Disenchant"]
+        or L["sold on the auction house after the cut"], each)
+    elseif e.soldTo == "auction" then
+      add(L["On the auction house, after the cut%s"], each)
+    elseif e.soldTo == "vendor" and each ~= "" then
+      add(L["To vendors%s"], each)
+    end
+    if goldh and e.soldTo == "disenchant" then add(L["Gold per hour counts the time to disenchant them too"]) end
+    if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
+      add(L["Master Chef %d: %.1f made per craft on average (set in Settings, Prices)"], ns.MasterChefRanks(),
+        ns.Yield(r))
+    end
+    if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
+      if e.vendorValue then add(L["Vendors pay %s each"], FormatMoney(e.vendorValue / ns.Yield(r)))
+      else add(L["Vendors pay nothing"]) end
+    elseif sells and e.ahRevenue then
+      add(L["On the auction house: %s each after the cut%s"], FormatMoney(e.ahRevenue / ns.Yield(r)),
+        e.ahRevenue > (e.vendorValue or 0) and L["  |cff40c040(more than vendors pay)|r"] or "")
+    end
+    -- Why Sell: Safe didn't count the auction house.
+    if sells and sellTo == "safe" and e.soldTo ~= "auction" then
+      add(L["|cffa0a0a0Sell: Safe counts no auction sale: %s|r"], not AuctionPrice(r.m[1]) and L["it has no auction price"]
+        or not (postPace and ns.UsualPrice(r.m[1])) and L["AHledger has no sales for it"]
+        or ns.PaceTier(postPace.days) > 1 and L["it doesn't sell fast"] or L["the vendor pays more"])
+    end
+    if unsold then
+      add(L["If it doesn't sell: %s%s"], e.vendorValue and string.format(L["vendor it for %s"],
+        FormatMoney(e.vendorValue * crafts)) or L["it can't be vendored"], not deposit
+        and string.format(L[", less the deposit (%d h)"], hours) or deposit > 0
+        and string.format(L[", lose the %s deposit (%d h)"], FormatMoney(deposit), hours) or "")
+    end
+    if #sale > 0 then
+      table.insert(sale, 1, "|cffffd100" .. L["What it sells for"] .. "|r")
+      table.insert(sale, 1, " ")
+    end
+
+    -- Under the warnings, what a craft's materials cost now and at what you paid for them on the auction house (the
+    -- ledger addon, ns.YourAuctions): each auction material at your average price, those you never bought at today's.
     local paid, bought = 0, {}
     local function Leaf(itemID, count, each, source)
       local mine = source == "auction" and ns.YourAuctions(itemID)
@@ -2724,20 +2857,27 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       if reagent.node and reagent.node.spellID then Walk(reagent.node, crafts)
       else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
     end
+    local inSummary = crafts == 1 and batch.cost and ns.DetailShown("profit")
+    costSaid = inSummary
     if e.cost and ns.DetailShown("cost") then
-      local text = string.format(L["Cost per craft: %s"], FormatMoney(e.cost))
+      costSaid = true
       if paid and #bought > 0 then
         local pct = math.floor((paid - e.cost) / e.cost * 100 + 0.5)
-        text = string.format(L["Cost per craft: %s now; %s at what you paid%s  |cffa0a0a0(%s)|r"], FormatMoney(e.cost),
-          FormatMoney(paid), pct == 0 and "" or ", " .. Colored(-pct, string.format(pct < 0 and L["%d%% less"]
-          or L["%d%% more"], math.abs(pct)), ""), table.concat(bought, ", "))
+        local more = pct == 0 and "" or ", " .. Colored(-pct, string.format(pct < 0 and L["%d%% less"]
+          or L["%d%% more"], math.abs(pct)), "")
+        table.insert(advice, inSummary and string.format(L["Materials at what you paid: %s%s  |cffa0a0a0(%s)|r"],
+          FormatMoney(paid), more, table.concat(bought, ", "))
+          or string.format(L["Cost per craft: %s now; %s at what you paid%s  |cffa0a0a0(%s)|r"], FormatMoney(e.cost),
+          FormatMoney(paid), more, table.concat(bought, ", ")))
+      elseif not inSummary then
+        table.insert(advice, string.format(L["Cost per craft: %s"], FormatMoney(e.cost)))
       end
-      table.insert(lines, adviceAt + (confidence and 1 or 0), text)
     end
 
     -- Whether it sells on the auction house: the sales addon's pace and usual price, and your own sales (the ledger
     -- addon), for every Sell, so the details read the same; when Sell counts the vendor, it's for listing it anyway.
-    local pace, mine = ns.Pace(r.m[1], ns.Yield(r) * crafts), ns.YourAuctions(r.m[1])
+    lines = sell
+    local pace, mine = postPace, ns.YourAuctions(r.m[1])
     local usual, ah, days = ns.UsualPrice(r.m[1])
     local suggest = ns.SuggestedPrice(r.m[1])
     if pace or usual or suggest or (mine and (mine.sold or mine.returned)) then header("sell", L["Will it sell?"])
@@ -2764,7 +2904,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
         ns.PaceNames[tier], e.overUsual and L[" at its usual price"] or "", pace.listed, pace.perDay >= 10
         and string.format("%d", pace.perDay) or string.format("%.1f", pace.perDay)) end
       -- How long to post for, so the deposit pays for hours with buyers. Not when vendors pay more.
-      local count, now = ns.Yield(r) * crafts, RealmHour()
+      local now = RealmHour()
       local dayDeposit = Deposit(r.m[1], count, 24)
       if on("post") and dayDeposit and not (suggest and suggest.vendor) then
         if dayDeposit == 0 then
@@ -2811,8 +2951,9 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
   end
 
   -- What it's made from, per craft, down the chain of materials you make.
-  header("materials", L["Materials, per craft: %s%s"], FormatMoney(e.cost), ns.DetailShown("paid")
-    and MarkText(boughtNow, boughtPaid, "|cffffd100") or "")
+  lines = materials
+  header("materials", L["Materials, per craft%s%s"], costSaid and "" or ": " .. FormatMoney(e.cost),
+    ns.DetailShown("paid") and MarkText(boughtNow, boughtPaid, "|cffffd100") or "")
   -- Under a material bought on the auction house: what you paid for it (the ledger addon), e.g. "you paid 1s 20c on
   -- average (40, the latest 1s 30c 3 days ago)". The mark after its price compares it with `each`, the price the
   -- cost counts, which buys past the lowest auction when that one is short.
@@ -2912,6 +3053,7 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       "full scan with \"alternate slower scan mode\" on, to price every auction.|r"], table.concat(unseen, ", "))
   end
 
+  lines = rest
   -- Batch sizes (ns.BatchSteps): what more crafts cost each as the cheaper auctions run out, and the best size.
   local steps = r.m and ns.BatchSteps(spellID, sellTo, true)
   local why = steps and steps.why
@@ -3018,6 +3160,23 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
       e.deProfit and e.profit and e.deProfit > e.profit and L["  |cff40c040(better than selling)|r"] or "")
   end
 
+  -- The skill colors, at the skill of whoever knows it: always shown.
+  skip = false
+  add(" ")
+  add("|cffffd100%s|r", L["Skill"])
+  local crafter, theirs
+  if #sources > 0 then crafter, theirs = ns.KnownByOther(spellID) end
+  if crafter then
+    local other = ns.Color(spellID, theirs)
+    add(L["Known by %s. Skill points: yellow from %s, grey from %s%s"], crafter:match("^(%S+)") or crafter, r.y or "?",
+      r.g or "?", other and theirs
+      and string.format(L[" (|c%s%s|r at their %d)"], ns.ColorCodes[other], ColorText(other), theirs) or "")
+  else
+    add(#sources == 0 and L["Known. Skill points: yellow from %s, grey from %s%s"]
+      or L["Skill points: yellow from %s, grey from %s%s"], r.y or "?", r.g or "?",
+      color and string.format(L[" (|c%s%s|r at your %d)"], ns.ColorCodes[color], ColorText(color), skill) or "")
+  end
+
   -- Where to learn it only matters if this character doesn't know it yet.
   if #sources > 0 then header("learn", L["Learn"]) end
   for _, source in ipairs(sources) do
@@ -3056,6 +3215,25 @@ function ns.BreakdownLines(spellID, sellTo, crafts)
     for _, line in ipairs(where) do add("  %s", WhereText(line)) end
     if fromSkillUp then add(L["  |cffa0a0a0(where from SkillUp Forever)|r"]) end
   end
+
+  if r.x then table.insert(advice, warnAt, string.format(L["|cffff4040Data issue: %s|r"], table.concat(r.x, ", "))) end
+  if warning then table.insert(advice, warnAt, "|cffff4040" .. warning .. "|r") end
+  local all = {}
+  for _, section in ipairs({ advice, materials, sell, sale, rest }) do
+    for _, line in ipairs(section) do
+      if #all > 0 or line ~= " " then table.insert(all, line) end
+    end
+  end
+  return { title = string.format("|cffffd100%s|r (%s)", r.n, ns.ProfessionText(r.p)), summary = summary, lines = all }
+end
+
+-- The same as lines of text, for chat: the name, the summary's rows as "label: value", then the rest.
+function ns.BreakdownLines(spellID, sellTo, crafts)
+  local details = ns.RecipeDetails(spellID, sellTo, crafts)
+  local lines = { details.title }
+  for _, row in ipairs(details.summary) do table.insert(lines, row[1] .. ": " .. row[2]) end
+  if #details.summary > 0 and #details.lines > 0 then table.insert(lines, " ") end
+  for _, line in ipairs(details.lines) do table.insert(lines, line) end
   return lines
 end
 
@@ -3136,7 +3314,8 @@ local function PriceDatabase() return Prices.ItemIds() ~= nil, "its price databa
 local API_FEATURES = {
   { "Prices", Via(pricesName, Serves(Prices)), optional = true },
   { "Price updates", Via(pricesName, Serves(Prices)), optional = true },
-  { "Skill levels", { "skill list", "GetNumSkillLines", "GetSkillLineInfo" },
+  { "Skill levels", { "C_SkillInfo", "C_SkillInfo.GetNumSkillLines", "C_SkillInfo.GetSkillLineInfo" },
+    { "skill list", "GetNumSkillLines", "GetSkillLineInfo" },
     { "professions", "GetProfessions", "GetProfessionInfo" } },
   { "Known recipes", { "C_TradeSkillUI", "C_TradeSkillUI.GetAllRecipeIDs", "C_TradeSkillUI.GetRecipeInfo" },
     { "Classic trade skills", "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo" } },
@@ -3151,7 +3330,8 @@ local API_FEATURES = {
   { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
   { "Client language", { "GetLocale", "GetLocale" }, optional = true },
   { "Upgrades per random suffix", Via(pricesName .. " suffix prices", function()
-    return select(2, Variants()), "its suffix prices can't be read"
+    local _, readable, read = Variants()
+    return readable, read and "its suffix prices can't be read" or "its suffix prices aren't read yet: try again"
   end), optional = true },
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
@@ -3176,6 +3356,8 @@ local API_FEATURES = {
     integration = "ledger" },
   { "Flow tab: purchases and sales", Via(Ledger.provider.name .. " logs", Loaded(Ledger.provider)), optional = true,
     integration = "ledger" },
+  { "Flow tab: sales by the client's item names", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" },
+    optional = true },
   { "Trainer levels and fees", Via(craftingName, Serves(Crafting, nil, CraftingHas("RecipeRequirement"))),
     optional = true, integration = "crafting" },
   { "Where patterns come from", Via(craftingName, Serves(Crafting, nil, CraftingHas("RecipeSources"))),
@@ -3188,6 +3370,8 @@ local API_FEATURES = {
   { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
   { "Upgrades tab", Via(scoresName, Serves(Scores, { minVersion = 2 }), "GetInventoryItemLink", "UnitLevel"),
     optional = true, integration = "scores" },
+  { "Upgrades scan, spread over frames", { "a few ms a frame", "debugprofilestop" },
+    { BUDGET_TICKS .. " entries a frame" } },
   { "List icons", { "C_Item", "C_Item.GetItemIconByID" }, { "GetItemIcon", "GetItemIcon" }, optional = true },
   { "Shopping lists", Via(Market.name, MarketHas("shoppingList")), optional = true },
   { "Create All time", { "Professions window", "C_TradeSkillUI.GetCraftableCount", "EventRegistry.RegisterCallback" },
@@ -3267,9 +3451,6 @@ local function DebugText()
     or "no professions detected", known)
   add("  Recorded: %d trainer recipes, %d merchant items, %d disenchant%s", trainer, merchant, disenchants,
     disenchants == 1 and "" or "s")
-  if Crafting.Ok() then -- tools/skillup_patch.lua, for SkillUp Forever
-    add("  %s disenchant patch: %s", craftingName, ProfitSkillUpPatched and "applied" or "not applied")
-  end
   return table.concat(lines, "\n")
 end
 
@@ -3309,7 +3490,7 @@ SlashCmdList.TIBOCRAFTPROFIT = function(msg)
   elseif cmd == "debug" then
     if ns.ShowText then
       ns.ShowText(L["TiboCraftProfit: debug info"], L["Press Ctrl+C (Cmd+C on Mac) to copy, then paste it into your " ..
-        "bug report at github.com/ExcEssIv3/profit/issues."], DebugText())
+        "bug report, a comment on TiboCraftProfit's CurseForge page."], DebugText())
     else
       print(DebugText())
     end

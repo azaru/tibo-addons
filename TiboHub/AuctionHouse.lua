@@ -42,7 +42,8 @@ end
 
 -- Calls func(entries) after each full scan that reads every auction, entries
 -- holding each auction's GetAuctionItemInfo (auctionInfo, legacy auction
--- house) or GetReplicateItemInfo (replicateInfo) values, which share indexes.
+-- house) or GetReplicateItemInfo (replicateInfo) values, which share indexes,
+-- and its link (itemLink).
 function AuctionHouse.OnFullScan(func)
     local p = Live()
     if p then p.OnFullScan(func) end

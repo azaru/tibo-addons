@@ -5,6 +5,19 @@
 -- caller that wants them caught wraps the call in pcall.
 -- Spec lines: the main spec is line 1 (or nil), the off specs set up in the
 -- provider are 2, 3...; their order is SpecLines'.
+-- Signature() is the text of the provider's settings that change Gain and
+-- Score without OnChanged firing or Weights changing: a caller that keeps
+-- scores puts it in its cache key.
+-- The player's wish lists, as WishList and WishLists give them:
+--   { { id, itemString, by }, ... } in the list's order. id: the item ID;
+--   itemString: an item wished with a random suffix, its item string with
+--   it (nil: any suffix); by: on an account list, the other character who
+--   added it (nil: this one).
+-- WishLists: { { name, open, account, items }, ... }, the character's own
+--   first. open: the list the player has open; account: a list every
+--   character of the account sees; items: as WishList's.
+-- Totals(line): { worn, best }. worn: the score of what the player wears;
+--   best: the score of the provider's best-in-slot list (nil: none).
 -- License: GPL-3.0-or-later.
 local Hub = TiboHub
 
@@ -73,8 +86,8 @@ function Scores.OnChanged(func)
     return p and p.OnChanged(func) or false
 end
 
--- Whether GainAnyArmor can score both ways (the provider has a "class armor
--- type only" setting it can flip).
+-- Whether GainAnyArmor can score both ways (the provider has an armor
+-- filter it can flip for the player now).
 function Scores.BothArmorTypes()
     local p = Live()
     return p and p.BothArmorTypes() or false
@@ -82,10 +95,58 @@ end
 
 -- The main spec's gain for item `item` with any armor type: gain, whether
 -- only lighter armor than the class's makes it one, loading. Scored with the
--- provider's armor-type setting off and on, the player's setting put back
--- right after (errors caught, so that it always is).
+-- provider's armor filter off and on the class's armor type, whatever the
+-- player set it to, the player's setting put back right after (errors
+-- caught, so that it always is).
 function Scores.GainAnyArmor(item)
     local p = Live()
     if not p then return nil, false, false end
     return p.GainAnyArmor(item)
+end
+
+-- The provider's settings that change Gain and Score without OnChanged firing
+-- or Weights changing, as one string (the character, its level, its enemy
+-- type, its blacklist, typed talent hit and defense); nil when they can't be
+-- read. Build it once per pass, not per item.
+function Scores.Signature()
+    local p = Live()
+    if not p then return nil end
+    return p.Signature()
+end
+
+-- The open wish list's items (shape in the header); nil before the provider
+-- knows the player, or from a provider without wish lists.
+function Scores.WishList()
+    local p = Live()
+    if not p then return nil end
+    return p.WishList()
+end
+
+-- Every wish list the character sees (shape in the header); nil as
+-- WishList.
+function Scores.WishLists()
+    local p = Live()
+    if not p then return nil end
+    return p.WishLists()
+end
+
+-- Calls func() after the wish lists change (an item starred, taken off or
+-- got; a list made, renamed, deleted or switched to; lines reordered).
+-- True if subscribed, as OnChanged.
+function Scores.OnWishListChanged(func)
+    local p = Live()
+    return p and p.OnWishListChanged(func) or false
+end
+
+-- Spec line `line`'s two totals (shape in the header). best follows the
+-- provider's own filters (sources, blacklist, armor types, professions,
+-- quests done) and changes with them without OnChanged. worn / best: how
+-- close the player is to that gear.
+-- Nil before the provider knows the player, for a line that doesn't exist,
+-- or from a provider without totals. It ranks every item: ask when
+-- OnChanged fires, not per item.
+function Scores.Totals(line)
+    local p = Live()
+    if not p then return nil end
+    return p.Totals(line)
 end

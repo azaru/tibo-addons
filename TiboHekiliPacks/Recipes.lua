@@ -5,7 +5,7 @@
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 
-ns.REVISION = 2
+ns.REVISION = 8
 
 local function Copy(value)
     if type(value) ~= "table" then
@@ -97,8 +97,10 @@ local STUNLOCK = {
     { action = "cold_blood", use_off_gcd = 1, criteria = "combo_points.current>=5&" .. HIT },
     { action = "eviscerate", criteria = "combo_points.current>=5&" .. HIT
         .. "&(!action.kidney_shot.known||cooldown.kidney_shot.remains>3)" },
-    -- Shank costs 5 energy and gives 15 back (warcraft.wiki.gg, Shank; no
-    -- combo point), so it pays for the next builder. It breaks stealth.
+    -- Shank costs 5 energy and gives 15 back (25 at rank 2), so it pays for
+    -- the next builder. No combo point of its own; with Boot Knife 5/5 it
+    -- gives 2, lower ranks a chance Hekili does not model (Hekili_Rogue
+    -- v1.0.3, shank). It breaks stealth.
     { action = "shank", criteria = "!stealthed.all&" .. HIT },
     { action = "ghostly_strike", criteria = Build("ghostly_strike") },
     { action = "hemorrhage", criteria = Build("hemorrhage") },
@@ -186,9 +188,16 @@ local function PvP(list)
         end
         lists.pve = lists.default
         -- Vanish stays out of the PvE list: only the PvP list recommends it.
+        -- Preparation (10 min cooldown) is kept for a boss there. No bleed on a
+        -- target Immune.lua has seen immune to it (a condition Hekili does not
+        -- know reads false, so without that file the lines are as they were).
         for _, entry in ipairs(lists.pve) do
             if entry.action == "vanish" then
                 entry.enabled = false
+            elseif entry.action == "preparation" then
+                entry.criteria = "(" .. entry.criteria .. ")&boss"
+            elseif entry.action == "garrote" or entry.action == "rupture" then
+                entry.criteria = "(" .. entry.criteria .. ")&!tibo_immune_" .. entry.action
             end
         end
         lists.pvp = pvp
@@ -198,14 +207,69 @@ local function PvP(list)
             { action = "call_action_list", list_name = "pvp", criteria = PVP, enabled = true },
             { action = "call_action_list", list_name = "pve", criteria = PVE, enabled = true },
         }
-        -- The built-in's pre-pull lines belong to PvE.
+        -- The built-in's pre-pull lines belong to PvE. Its Premeditation line comes before its Stealth one, so
+        -- with "Start in Stealth" on it waits for Stealth.
         lists.precombat = lists.precombat or {}
         for _, entry in ipairs(lists.precombat) do
+            if entry.action == "premeditation" then
+                entry.criteria = ((entry.criteria and entry.criteria ~= "") and ("(" .. entry.criteria .. ")&") or "")
+                    .. "(stealthed.all||!settings.start_in_stealth)"
+            end
             entry.criteria = (entry.criteria and entry.criteria ~= "") and ("(" .. entry.criteria .. ")&(" .. PVE .. ")") or PVE
         end
         local opener = Copy(OPENER)
         opener.enabled = true
         table.insert(lists.precombat, 1, opener)
+    end
+end
+
+-- Subtlety against everything else (the `pve` list PvP makes of the
+-- built-in's `default`). Found by simulation: wowsimcli v1.0.23 sims on
+-- 2026-12-10 at level 60 ranks with the character's gear and talents (a
+-- level 42 Subtlety rogue); the sim's `remaining_time` is Hekili's
+-- `target.time_to_die`. Not tested in game.
+-- * Slice and Dice: the sims never gained from it, so its line is off.
+-- * Eviscerate at three points on a target with 6 s or less left, first in
+--   the list but never from Stealth: Death Mark pays only when its 6 s end
+--   (combat logs: nothing in 29 of 29 casts on a mob that died within 5 s).
+--   It waits for an estimate (`target.ttd_known`, Hekili's State.lua: an
+--   unknown time to die reads 3600, which passes the Rupture line below).
+-- * Rupture before Death Mark on a target with more than 14 s left (the
+--   sims' threshold), on the built-in Rupture line's own conditions; that
+--   line stays where it is.
+-- The sims' Garrote opener needs no change: the built-in Garrote line fires
+-- from Stealth unless "Use Ambush Opener" is on and "Use Vanish for Damage"
+-- off; "Start in Stealth" only adds the Stealth line before the pull.
+-- Each action it edits must be on one line of the list: a built-in that
+-- changed shape fails the rebuild, as a gate does.
+local function SubtletyPvE(pack)
+    local pve = pack.lists.pve
+    local function Only(action)
+        local found, at = 0, nil
+        for index, entry in ipairs(pve) do
+            if entry.action == action then
+                found, at = found + 1, index
+            end
+        end
+        if found ~= 1 then
+            error(("the Subtlety PvE rules found %d %s lines in pve, expected 1"):format(found, action), 0)
+        end
+        return at
+    end
+    pve[Only("slice_and_dice")].enabled = false
+    local rupture = Copy(pve[Only("rupture")])
+    rupture.criteria = "target.time_to_die>14&(" .. rupture.criteria .. ")"
+    table.insert(pve, Only("death_mark"), rupture)
+    table.insert(pve, 1, { action = "eviscerate",
+        criteria = "target.ttd_known&target.time_to_die<=6&combo_points.current>=3&!stealthed.all", enabled = true })
+end
+
+-- PvP(list), then SubtletyPvE.
+local function Subtlety(list)
+    local pvp = PvP(list)
+    return function(pack)
+        pvp(pack)
+        SubtletyPvE(pack)
     end
 end
 
@@ -240,17 +304,22 @@ ns.recipes = {
         desc = "%s against everything else, and a stunlock list while the target is an enemy player." },
     { class = "ROGUE", source = "Assassination (wowsims.com)", name = "Assassination + PvP stunlock", build = PvP(STUNLOCK),
         desc = "%s against everything else, and a stunlock list while the target is an enemy player." },
-    { class = "ROGUE", source = "Subtlety (wowsims.com)", name = "Subtlety + PvP stunlock", build = PvP(STUNLOCK),
-        desc = "%s against everything else, and a stunlock list while the target is an enemy player." },
-    { class = "ROGUE", source = "Subtlety (wowsims.com)", name = "Subtlety + PvP Death Mark", build = PvP(DEATHMARK),
-        desc = "%s against everything else, and a Death Mark burst while the target is an enemy player." },
+    { class = "ROGUE", source = "Subtlety (wowsims.com)", name = "Subtlety + PvP stunlock", build = Subtlety(STUNLOCK),
+        desc = "%s against everything else (no Slice and Dice, Eviscerate on a dying target, Rupture before Death Mark),"
+            .. " and a stunlock list while the target is an enemy player." },
+    { class = "ROGUE", source = "Subtlety (wowsims.com)", name = "Subtlety + PvP Death Mark", build = Subtlety(DEATHMARK),
+        desc = "%s against everything else (no Slice and Dice, Eviscerate on a dying target, Rupture before Death Mark),"
+            .. " and a Death Mark burst while the target is an enemy player." },
     {
         class = "PALADIN", source = "Protection (wowsims.com)", name = "Paladin Protection (contextual)",
-        desc = "Context-aware copy of %s: identical in a group.",
+        desc = "Context-aware copy of %s: Righteous Fury as in a group, Templar's Bulwark only at low health.",
         build = Gates({
             -- hekili-sim: solo, Righteous Fury only changes damage taken, and only through these two talents
             { list = "precombat", action = "righteous_fury", match = "!buff.righteous_fury.up",
                 when = "group||talent.improved_righteous_fury.enabled||talent.iron_creed.enabled" },
+            -- An emergency absorb, not an opening cooldown (the built-in line has no condition). It leaves
+            -- Forbearance, so its threshold sits above Divine Shield's and Lay on Hands' own. Not tested in game.
+            { list = "default", action = "templars_bulwark", when = "health.known&health.pct<=40&!buff.divine_shield.up" },
         }),
     },
     {

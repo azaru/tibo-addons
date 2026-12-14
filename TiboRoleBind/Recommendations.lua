@@ -2,7 +2,10 @@
 -- login, or from the moment the helper loads, whether the overlay is shown or
 -- not, so the recording (Record.lua) misses nothing. Each one goes to the
 -- recording and to the overlay (ns.ShowRecommendation, HUD.lua), and the tree
--- the helper settled on is followed.
+-- the helper settled on is followed. While listening, the keys of the last
+-- apply (ns.BoundRows, Apply.lua) are given to the helper, so it can show them
+-- beside its icons: they are override bindings, which it cannot find on the
+-- action bars. Not tested in game.
 --
 -- The helper as the rest of TiboRoleBind asks it, over TiboHub.Rotation:
 -- ns.Recommender, the recommendation source:
@@ -10,11 +13,14 @@
 --   DISPLAYS              the display ids it reports: "Primary", "Defensives"
 --                         and "Interrupts" (Record.lua writes them, the
 --                         overlay colours are keyed by them)
---   OFF_SETTING           the TiboRoleBindDB key of the player's "off" switch
+--   OFF_SETTING           the key of the player's "off" switch, read through
+--                         ns.opt (Settings.lua)
 --   IsAvailable()         true when a helper is loaded and can be listened to
 --   Subscribe(fn)         calls fn(displayId, spellID or nil) on every update of
 --                         a display; true when it took. One subscriber.
 --   Unsubscribe(fn)
+--   RegisterButtons(name, scan), UnregisterButtons(name), ButtonsChanged():
+--                         TiboHub.Rotation's button sources
 --   Describe()            its own details, for /trb check
 -- ns.SpecProvider, the talent tree the helper settled on:
 --   CurrentSpecKey()      the tree as TiboRoleBind's key (ns.SpecKey), or nil
@@ -22,7 +28,7 @@
 --                         nothing for it, nil when it offers no way to set one
 --   Describe()            its own answer, unchanged, for /trb check
 -- License: GPL-3.0-or-later.
-local _, ns = ...
+local addonName, ns = ...
 local L = ns.L
 local Rotation = TiboHub.Rotation
 
@@ -34,6 +40,9 @@ local Recommender = {
     IsAvailable = function() return Rotation.Ok() end,
     Subscribe = Rotation.Subscribe,
     Unsubscribe = Rotation.Unsubscribe,
+    RegisterButtons = Rotation.RegisterButtons,
+    UnregisterButtons = Rotation.UnregisterButtons,
+    ButtonsChanged = Rotation.ButtonsChanged,
     Describe = function() return tostring(Rotation.Describe()) end,
 }
 local SpecProvider = {
@@ -44,6 +53,7 @@ local SpecProvider = {
 ns.Recommender, ns.SpecProvider = Recommender, SpecProvider
 
 local listening = false
+local giving = false -- the helper took our keys
 local loggedIn = false
 local lastTree -- the tree the helper reported at the last look
 
@@ -52,7 +62,7 @@ function ns.HelperState()
     if not Recommender.IsAvailable() then
         return "missing"
     end
-    return TiboRoleBindDB[Recommender.OFF_SETTING] and "off" or "on"
+    return ns.opt[Recommender.OFF_SETTING] and "off" or "on"
 end
 
 local function OnRecommendation(display, spellID)
@@ -71,13 +81,41 @@ local function OnRecommendation(display, spellID)
     ns.ShowRecommendation(display, name)
 end
 
+-- The keys TiboRoleBind binds, for the helper: each spell a key casts (every
+-- clause of it) and each item. Not the player's own macros, nor the game's
+-- commands. Called by the helper whenever it reads buttons, in combat too.
+local function ScanKeys(add)
+    for _, row in ipairs(ns.BoundRows()) do
+        local action = row.action
+        if action.kind == "item" then
+            add("item", action.id, row.key)
+        elseif action.kind == "spell" then
+            for _, clause in ipairs(action.clauses or { action }) do
+                add("spell", clause.id, row.key)
+            end
+        end
+    end
+end
+
+-- Called by every apply (Apply.lua): the helper reads the keys again.
+function ns.HelperKeysChanged()
+    if giving then
+        Recommender.ButtonsChanged()
+    end
+end
+
 -- Starts or stops listening to match the setting. Safe to call at any time.
 local function Sync()
     local want = ns.HelperState() == "on"
     if want and not listening then
         listening = Recommender.Subscribe(OnRecommendation)
+        giving = listening and Recommender.RegisterButtons(addonName, ScanKeys) == true
     elseif listening and not want then
         Recommender.Unsubscribe(OnRecommendation)
+        if giving then
+            Recommender.UnregisterButtons(addonName)
+            giving = false
+        end
         listening = false
         for _, display in ipairs(Recommender.DISPLAYS) do
             ns.ShowRecommendation(display, nil)
@@ -85,8 +123,10 @@ local function Sync()
     end
 end
 
+ns.SyncHelper = Sync
+
 function ns.ToggleHelper()
-    TiboRoleBindDB[Recommender.OFF_SETTING] = not TiboRoleBindDB[Recommender.OFF_SETTING] or nil
+    ns.opt[Recommender.OFF_SETTING] = not ns.opt[Recommender.OFF_SETTING] or nil
     Sync()
 end
 

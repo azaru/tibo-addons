@@ -12,7 +12,7 @@ end
 -- the chat with the "Chat messages" setting on. Replies to a /trb
 -- command, refusals and internal errors always do.
 function ns.Say(text)
-    if TiboRoleBindDB.chat then
+    if ns.opt.chat then
         print(text)
     end
 end
@@ -240,7 +240,9 @@ local function InitDB()
         TiboRoleBindDB.template = ns.DefaultTemplate() -- the default for that keyboard
     end
     TiboRoleBindDB.calibration = TiboRoleBindDB.calibration or {}
-    TiboRoleBindDB.minimap = TiboRoleBindDB.minimap or { shown = true, angle = 200 }
+    -- The account's own defaults, not ns.opt's: a character's copy of a
+    -- group starts from these (Settings.lua).
+    TiboRoleBindDB.minimap =TiboRoleBindDB.minimap or { shown = true, angle = 200 }
     if TiboRoleBindDB.mouseover == nil then
         TiboRoleBindDB.mouseover = true
     end
@@ -337,6 +339,7 @@ local function InitDB()
     if TiboRoleBindCharDB.enabled == nil then
         TiboRoleBindCharDB.enabled = true
     end
+    ns.InitSettingsScope()
 end
 
 -- Dual talent (level 40): the tree chosen by hand and what each role casts
@@ -573,7 +576,7 @@ SlashCmdList.TIBOROLEBIND = function(msg)
         end
     elseif cmd == "apply" then
         -- The reply to the command; WaitForCombat says it itself when it may.
-        local said = TiboRoleBindDB.chat and not pending
+        local said = ns.opt.chat and not pending
         RequestApply()
         if not InCombatLockdown() then
             Print("applying binds.")

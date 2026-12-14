@@ -2211,29 +2211,31 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
 # ns.BreakdownLines
 ## 2385 default
   |cffffd100Brown Linen Vest|r (Tailoring)
-  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
-  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 60% chance it sells, worth the risk above 73%: no sales data|r
-  Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
-   
-  |cffffd100Profit, 1 craft|r
-  Profit: |cff40c04052|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (31% of the cost)
-  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 89|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 66|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 06s crafting)
-  Sells on the auction house: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
-    Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  Profit, 1 craft: |cff40c04052|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  31%
   Materials: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  If it doesn't sell: vendor it for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h), profit |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 45|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Sells for: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 89|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 66|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 06s|r
+  If it doesn't sell: |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 45|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 60% chance it sells, worth the risk above 73%: no sales data|r
+  Materials at what you paid: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a0(Bolt of Linen Cloth)|r
+   
+  |cffffd100Materials, per craft|r
+  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 1 of 1 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   Suggested price: list at |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
     |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 8 days ago
    
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 1 of 1 Coarse Thread (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  On the auction house, after the cut
+  Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  If it doesn't sell: vendor it for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
    
   |cffffd100Batch sizes: worth buying up to 30 crafts|r
   |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
@@ -2241,47 +2243,59 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
     |cff40c0401-30: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, profit 15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 69|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (up to here)|r
     |cffa0a0a031: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t), profit 15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 81|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   |cffa0a0a0Stops at 30: the next craft costs 24% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
 ## 2385 safe, 5 crafts
   |cffffd100Brown Linen Vest|r (Tailoring)
-  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
+  Profit, 5 crafts: |cffff4040-6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 95|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  -82%
+  Materials: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(vendor)|r
+  Gold per hour: -20|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 12s|r
+   
   |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
   Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
    
-  |cffffd100Profit, 5 crafts|r
-  Profit: |cffff4040-6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 95|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (-82% of the cost)
-  Gold per hour: -20|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 12s crafting)
-  Sells to vendors: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each)
-    On the auction house: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
-    |cffa0a0a0Sell: Safe counts no auction sale: AHledger has no sales for it|r
-  Materials: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-   
-  |cffffd100Will it sell?|r
-  |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
-  Suggested price: list at |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
-    |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 8 days ago
-   
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  |cffffd100Materials, per craft|r
   1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
   1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
   You have: 3 of 5 Coarse Thread (Tester 3). The shopping list leaves them out.
    
+  |cffffd100Will it sell?|r
+  |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
+  Suggested price: list at |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
+    |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 8 days ago
+   
+  |cffffd100What it sells for|r
+  To vendors: 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  On the auction house: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
+  |cffa0a0a0Sell: Safe counts no auction sale: AHledger has no sales for it|r
+   
   |cffffd100Batch sizes: none makes a profit|r
   |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
     |cffff40401-30: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, more than the 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
 ## 2385 disenchant, 3 crafts
   |cffffd100Brown Linen Vest|r (Tailoring)
-  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
+  Profit, 3 crafts: |cffff4040no price|r
+  Materials: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: |cffff4040no price|r
+  Gold per hour: |cffa0a0a0-|r  |cffa0a0a00m 09s|r
+   
+  |cffff4040Profit unknown|r: a material it disenchants into has no price
   Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
    
-  |cffffd100Profit, 3 crafts|r
-  Profit: |cffff4040unknown|r: what it disenchants into has no price
-  Gold per hour: no price (0m 09s crafting)
-  |cffff4040Not priced|r: a material it disenchants into has no price
-    Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
-  Materials: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd100Materials, per craft|r
+  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 3 of 3 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2289,25 +2303,28 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
     |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 8 days ago
    
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  |cffffd100What it sells for|r
+  Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
+## 2387 default
+  |cffffd100Linen Cloak|r (Tailoring)
+  Profit, 1 craft: |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  -77%
+  Materials: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Gold per hour: -6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 4|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 07s|r
+  If it doesn't sell: |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 61|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
+  Materials at what you paid: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a0(Bolt of Linen Cloth)|r
+   
+  |cffffd100Materials, per craft|r
   1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
   1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 3 of 3 Coarse Thread (Tester 3). The shopping list leaves them out.
-## 2387 default
-  |cffffd100Linen Cloak|r (Tailoring)
-  Known. Skill points: yellow from 35, grey from 60 (|cff808080grey|r at your 125)
-  |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
-  Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
-   
-  |cffffd100Profit, 1 craft|r
-  Profit: |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (-77% of the cost)
-  Gold per hour: -6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 4|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 07s crafting)
-  Sells on the auction house: 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
-    Vendors pay 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
-  Materials: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  If it doesn't sell: vendor it for 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 2|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h), profit |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 61|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  You have: 1 of 1 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   Suggested price: list at |cff40c04036|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
@@ -2318,29 +2335,33 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Your last sale: 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 1 of 1 Coarse Thread (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  On the auction house, after the cut
+  Vendors pay 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  If it doesn't sell: vendor it for 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 2|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
    
   |cffffd100Batch sizes|r
   |cffa0a0a0Not one craft's worth sells in 3 days (AHledger's pace).|r
   |cffa0a0a0Prices from AHledger (test data)|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 35, grey from 60 (|cff808080grey|r at your 125)
 ## 2387 safe, 5 crafts
   |cffffd100Linen Cloak|r (Tailoring)
-  Known. Skill points: yellow from 35, grey from 60 (|cff808080grey|r at your 125)
+  Profit, 5 crafts: |cffff4040-7|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 95|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  -94%
+  Materials: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(vendor)|r
+  Gold per hour: -16|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 35|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 43|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 17s|r
+   
   |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
   Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
    
-  |cffffd100Profit, 5 crafts|r
-  Profit: |cffff4040-7|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 95|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (-94% of the cost)
-  Gold per hour: -16|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 35|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 43|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 17s crafting)
-  Sells to vendors: 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each)
-    On the auction house: 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
-    |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
-  Materials: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd100Materials, per craft|r
+  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 3 of 5 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2352,27 +2373,33 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Your last sale: 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 3 of 5 Coarse Thread (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  To vendors: 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  On the auction house: 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
+  |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
    
   |cffffd100Batch sizes: none makes a profit|r
   |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
     |cffff40401-30: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, more than the 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 35, grey from 60 (|cff808080grey|r at your 125)
 ## 2387 disenchant, 3 crafts
   |cffffd100Linen Cloak|r (Tailoring)
-  Known. Skill points: yellow from 35, grey from 60 (|cff808080grey|r at your 125)
+  Profit, 3 crafts: |cffff4040no price|r
+  Materials: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: |cffff4040no price|r
+  Gold per hour: |cffa0a0a0-|r  |cffa0a0a00m 12s|r
+   
+  |cffff4040Profit unknown|r: a material it disenchants into has no price
   Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
    
-  |cffffd100Profit, 3 crafts|r
-  Profit: |cffff4040unknown|r: what it disenchants into has no price
-  Gold per hour: no price (0m 12s crafting)
-  |cffff4040Not priced|r: a material it disenchants into has no price
-    Vendors pay 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
-  Materials: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd100Materials, per craft|r
+  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 3 of 3 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2384,25 +2411,29 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Your last sale: 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 3 of 3 Coarse Thread (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  Vendors pay 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 35, grey from 60 (|cff808080grey|r at your 125)
 ## 2394 default
   |cffffd100Blue Linen Shirt|r (Tailoring)
-  Known. Skill points: yellow from 50, grey from 85 (|cff808080grey|r at your 125)
-  |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
-  Cost per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
-   
-  |cffffd100Profit, 1 craft|r
-  Profit: |cffff4040-24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (-6% of the cost)
-  Gold per hour: -1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 07s crafting)
-  Sells on the auction house: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
-    Vendors pay 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  Profit, 1 craft: |cffff4040-24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  -6%
   Materials: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  If it doesn't sell: vendor it for 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h), profit |cffff4040-3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Sells for: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Gold per hour: -1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 07s|r
+  If it doesn't sell: |cffff4040-3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
+  Materials at what you paid: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a0(Bolt of Linen Cloth)|r
+   
+  |cffffd100Materials, per craft|r
+  2x Bolt of Linen Cloth: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  1x Blue Dye: 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 1 of 1 Coarse Thread (Tester 3), 1 of 1 Blue Dye (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   Suggested price: list at |cff40c0403|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
@@ -2412,30 +2443,34 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (median over 7 days)
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  |cffffd100What it sells for|r
+  On the auction house, after the cut
+  Vendors pay 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  If it doesn't sell: vendor it for 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
+   
+  |cffffd100Batch sizes|r
+  |cffa0a0a0Not one craft's worth sells in 3 days (AHledger's pace).|r
+  |cffa0a0a0Prices from AHledger (test data)|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 50, grey from 85 (|cff808080grey|r at your 125)
+## 2394 safe, 5 crafts
+  |cffffd100Blue Linen Shirt|r (Tailoring)
+  Profit, 5 crafts: |cffff4040-15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  -80%
+  Materials: 19|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(vendor)|r
+  Gold per hour: -36|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 15s|r
+   
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
+  Cost per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
+   
+  |cffffd100Materials, per craft|r
   2x Bolt of Linen Cloth: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
   1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
   1x Blue Dye: 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 1 of 1 Coarse Thread (Tester 3), 1 of 1 Blue Dye (Tester 3). The shopping list leaves them out.
-   
-  |cffffd100Batch sizes|r
-  |cffa0a0a0Not one craft's worth sells in 3 days (AHledger's pace).|r
-  |cffa0a0a0Prices from AHledger (test data)|r
-## 2394 safe, 5 crafts
-  |cffffd100Blue Linen Shirt|r (Tailoring)
-  Known. Skill points: yellow from 50, grey from 85 (|cff808080grey|r at your 125)
-  |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
-  Cost per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
-   
-  |cffffd100Profit, 5 crafts|r
-  Profit: |cffff4040-15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (-80% of the cost)
-  Gold per hour: -36|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 15s crafting)
-  Sells to vendors: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each)
-    On the auction house: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
-    |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
-  Materials: 19|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  You have: 3 of 5 Coarse Thread (Tester 3), 3 of 5 Blue Dye (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2446,28 +2481,34 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (median over 7 days)
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  |cffffd100What it sells for|r
+  To vendors: 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  On the auction house: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
+  |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
+   
+  |cffffd100Batch sizes: none makes a profit|r
+  |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
+    |cffff40401-15: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, more than the 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 50, grey from 85 (|cff808080grey|r at your 125)
+## 2394 disenchant, 3 crafts
+  |cffffd100Blue Linen Shirt|r (Tailoring)
+  Profit, 3 crafts: |cffff4040no price|r
+  Materials: 11|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: |cffff4040no price|r
+  Gold per hour: |cffa0a0a0-|r  |cffa0a0a00m 11s|r
+   
+  |cffff4040Profit unknown|r: a material it disenchants into has no price
+  Cost per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
+   
+  |cffffd100Materials, per craft|r
   2x Bolt of Linen Cloth: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
   1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
   1x Blue Dye: 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 3 of 5 Coarse Thread (Tester 3), 3 of 5 Blue Dye (Tester 3). The shopping list leaves them out.
-   
-  |cffffd100Batch sizes: none makes a profit|r
-  |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
-    |cffff40401-15: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, more than the 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
-## 2394 disenchant, 3 crafts
-  |cffffd100Blue Linen Shirt|r (Tailoring)
-  Known. Skill points: yellow from 50, grey from 85 (|cff808080grey|r at your 125)
-  Cost per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid  |cffa0a0a0(Bolt of Linen Cloth)|r
-   
-  |cffffd100Profit, 3 crafts|r
-  Profit: |cffff4040unknown|r: what it disenchants into has no price
-  Gold per hour: no price (0m 11s crafting)
-  |cffff4040Not priced|r: a material it disenchants into has no price
-    Vendors pay 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
-  Materials: 11|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  You have: 3 of 3 Coarse Thread (Tester 3), 3 of 3 Blue Dye (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2478,47 +2519,49 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (median over 7 days)
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  2x Bolt of Linen Cloth: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  1x Blue Dye: 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 3 of 3 Coarse Thread (Tester 3), 3 of 3 Blue Dye (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  Vendors pay 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 50, grey from 85 (|cff808080grey|r at your 125)
 ## 7420 default
   |cffffd100Enchant Chest - Inferior Stamina|r (Enchanting)
-  Known. Skill points: yellow from 70, grey from 110 (|cff808080grey|r at your 110)
-   
   |cffffd100Materials, per craft: 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   1x Strange Dust: 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   Makes no item (e.g. an enchant); not priced.
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 70, grey from 110 (|cff808080grey|r at your 110)
 ## 7420 safe, 5 crafts
   |cffffd100Enchant Chest - Inferior Stamina|r (Enchanting)
-  Known. Skill points: yellow from 70, grey from 110 (|cff808080grey|r at your 110)
-   
   |cffffd100Materials, per craft: 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   1x Strange Dust: 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   Makes no item (e.g. an enchant); not priced.
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 70, grey from 110 (|cff808080grey|r at your 110)
 ## 7420 disenchant, 3 crafts
   |cffffd100Enchant Chest - Inferior Stamina|r (Enchanting)
-  Known. Skill points: yellow from 70, grey from 110 (|cff808080grey|r at your 110)
-   
   |cffffd100Materials, per craft: 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   1x Strange Dust: 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   Makes no item (e.g. an enchant); not priced.
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 70, grey from 110 (|cff808080grey|r at your 110)
 ## 2660 default
   |cffffd100Rough Sharpening Stone|r (Blacksmithing)
-  Known by Altone. Skill points: yellow from 15, grey from 55 (|cff808080grey|r at their 150)
-  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 9% chance it sells, worth the risk above 27%: barely sells; price falling (7 days 19% under 30)|r
-  Cost per craft: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-   
-  |cffffd100Profit, 1 craft|r
-  Profit: |cff40c0408|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (138% of the cost)
-  Gold per hour: 49|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 06s crafting)
-  Sells on the auction house: 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
-    Vendors pay 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  Profit, 1 craft: |cff40c0408|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  138%
   Materials: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, profit |cffff4040-3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Sells for: 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Gold per hour: 49|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 06s|r
+  If it doesn't sell: |cffff4040-3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 9% chance it sells, worth the risk above 27%: barely sells; price falling (7 days 19% under 30)|r
+   
+  |cffffd100Materials, per craft|r
+  1x Rough Stone: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  You have: 1 of 1 Rough Stone (Tester 3). The shopping list leaves them out.
+  |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
    
   |cffffd100Will it sell?|r
   Suggested price: list at |cff40c04013|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 12|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
@@ -2528,30 +2571,34 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Usual price: 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (median over 7 days)
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Rough Stone: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  You have: 1 of 1 Rough Stone (Tester 3). The shopping list leaves them out.
-  |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
+  |cffffd100What it sells for|r
+  On the auction house, after the cut
+  Vendors pay 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
    
   |cffffd100Batch sizes|r
   |cffa0a0a0Not one craft's worth sells in 3 days (AHledger's pace).|r
   |cffa0a0a0Prices from AHledger (test data)|r
    
+  |cffffd100Skill|r
+  Known by Altone. Skill points: yellow from 15, grey from 55 (|cff808080grey|r at their 150)
+   
   |cffffd100Learn|r
   Trainer: learn at skill 1
 ## 2660 safe, 5 crafts
   |cffffd100Rough Sharpening Stone|r (Blacksmithing)
-  Known by Altone. Skill points: yellow from 15, grey from 55 (|cff808080grey|r at their 150)
+  Profit, 5 crafts: |cffff4040-15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  -50%
+  Materials: 30|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: 15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(vendor)|r
+  Gold per hour: -54|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 10s|r
+   
   |cffff4040Confidence: 0/10|r  |cffa0a0a0no profit at these prices|r
   Cost per craft: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
    
-  |cffffd100Profit, 5 crafts|r
-  Profit: |cffff4040-15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (-50% of the cost)
-  Gold per hour: -54|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 10s crafting)
-  Sells to vendors: 15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each)
-    On the auction house: 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
-    |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
-  Materials: 30|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd100Materials, per craft|r
+  1x Rough Stone: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  You have: 3 of 5 Rough Stone (Tester 3). The shopping list leaves them out.
+  |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2562,28 +2609,34 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Usual price: 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (median over 7 days)
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Rough Stone: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  You have: 3 of 5 Rough Stone (Tester 3). The shopping list leaves them out.
-  |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
+  |cffffd100What it sells for|r
+  To vendors: 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  On the auction house: 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each after the cut  |cff40c040(more than vendors pay)|r
+  |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
    
   |cffffd100Batch sizes: none makes a profit|r
   |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
     |cffff40401-45: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, more than the 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
    
+  |cffffd100Skill|r
+  Known by Altone. Skill points: yellow from 15, grey from 55 (|cff808080grey|r at their 150)
+   
   |cffffd100Learn|r
   Trainer: learn at skill 1
 ## 2660 disenchant, 3 crafts
   |cffffd100Rough Sharpening Stone|r (Blacksmithing)
-  Known by Altone. Skill points: yellow from 15, grey from 55 (|cff808080grey|r at their 150)
+  Profit, 3 crafts: |cffff4040no price|r
+  Materials: 18|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: |cffff4040no price|r
+  Gold per hour: |cffa0a0a0-|r  |cffa0a0a00m 08s|r
+   
+  |cffff4040Profit unknown|r: a material it disenchants into has no price
   Cost per craft: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
    
-  |cffffd100Profit, 3 crafts|r
-  Profit: |cffff4040unknown|r: what it disenchants into has no price
-  Gold per hour: no price (0m 08s crafting)
-  |cffff4040Not priced|r: a material it disenchants into has no price
-    Vendors pay 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
-  Materials: 18|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd100Materials, per craft|r
+  1x Rough Stone: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  You have: 3 of 3 Rough Stone (Tester 3). The shopping list leaves them out.
+  |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
    
   |cffffd100Will it sell?|r
   |cffa0a0a0Sell counts no auction sale. To list it anyway:|r
@@ -2594,10 +2647,11 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Usual price: 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (median over 7 days)
   |cffa0a0a0Prices from AHledger (test data)|r
    
-  |cffffd100Materials, per craft: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Rough Stone: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  You have: 3 of 3 Rough Stone (Tester 3). The shopping list leaves them out.
-  |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
+  |cffffd100What it sells for|r
+  Vendors pay 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+   
+  |cffffd100Skill|r
+  Known by Altone. Skill points: yellow from 15, grey from 55 (|cff808080grey|r at their 150)
    
   |cffffd100Learn|r
   Trainer: learn at skill 1
@@ -3030,155 +3084,635 @@ scan progress: -
   item:8345:Tester:auction name="Wolfshead Helm" slot="Trinket" wearer="Tester" gain=2.7500 pct=14.2857 cost=111327 perGold=0.2470 source="auction"
   item:8367:Tester:auction name="Dragonscale Breastplate" slot="One-Hand" wearer="Tester" gain=2.5000 pct=16.1290 cost=369104 perGold=0.0677 source="auction"
 # ns.Flow
-  cost = 2242
-  crafts = 12
-  disenchants = 1
-  got = 5604
-  held = 3482
-  profit = 3362
+write-off recorded: true, of none: false
+  logged t=1763740840 f=1763740800 s=3816 w=- n=2
+  logged t=1763740880 f=1763740880 s=3816 w=- n=1
+  logged t=1763913700 f=- s=- w=4231 n=1
+  cost = 3959.7500
+  crafts = 18
+  deposits = 20
+  disenchants = 4
+  got = 8053
+  held = 8284.2500
+  heldValue = 15236.1000
+  lost = 900
+  net = 3043.2500
+  profit = 4043.2500
   rows: <table>
   since = 1763136000
   source = "Journalator"
-  used = 0
-## item:10938:2851:held
-  cost = 0
+  unknown = 50
+  used = 80
+## item:10938
+  avgCost = 321.8333
+  deposits = 0
   got = 0
   itemID = 10938
-  key = "item:10938:2851:held"
+  key = "item:10938"
+  lost = 0
+  margin = 2.5422
+  minPrice = 339
   name = "Lesser Magic Essence"
   sold = 0
-  stock = 1
-  stockCost = 329
+  stock = 3
+  stockCost = 965.5000
   stockEst = true
-  via = "disenchanting Copper Chain Belt"
+  stockValue = 3420
+  today = 1200
+  todayNet = 1140
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  kind decrafted stock=1 stockCost=72 sold=0 got=0 cost=0 profit=-
+    source 2303 x1
+  kind debought stock=1 stockCost=400 sold=0 got=0 cost=0 profit=-
+    source 2300 x1
+  kind deheld stock=1 stockCost=493.5000 sold=0 got=0 cost=0 profit=-
+    source 2851 x1
 ## lines
-  Lesser Magic Essence|cffa0a0a0, disenchanting Copper Chain Belt|r
-  Not sold yet: 1, which cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), part of it estimated.
+  Lesser Magic Essence
+  You have 3, which cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average, part of it estimated.
+  Today one sells for 12|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 11|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 18|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of 254%.
+  List at 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  
+  By origin:
+    disenchanting what you crafted: 1 left at 72|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; from Handstitched Leather Pants (1)
+    disenchanting what you bought: 1 left at 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; from Embossed Leather Vest (1)
+    disenchanting what you had: 1 left at 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 94|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; from Copper Chain Belt (1)
   |cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r
-## item:10940:2851:held
-  cost = 329
+## item:10940
+  avgCost = 149.1250
+  avgSold = 285
+  cost = 246.7500
+  deposits = 0
   est = true
+  first = 1763568600
   got = 285
   itemID = 10940
-  key = "item:10940:2851:held"
+  key = "item:10940"
   last = 1763568600
-  margin = -0.1337
+  lost = 0
+  margin = 2.8223
+  minPrice = 157
   name = "Strange Dust"
-  profit = -44
+  profit = 38.2500
+  profitMargin = 0.1550
   sold = 1
-  stock = 1
-  stockCost = 329
+  stock = 6
+  stockCost = 894.7500
   stockEst = true
-  via = "disenchanting Copper Chain Belt"
+  stockValue = 3420
+  today = 600
+  todayNet = 570
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  lastSold t=1763568600 price=300 n=1 how=-
+  kind decrafted stock=2 stockCost=48 sold=0 got=0 cost=0 profit=-
+    source 2303 x2
+  kind debought stock=3 stockCost=600 sold=0 got=0 cost=0 profit=-
+    source 2300 x3
+  kind deheld stock=1 stockCost=246.7500 sold=1 got=285 cost=246.7500 profit=38.2500
+    source 2851 x2
+  sale t=1763568600 n=1 money=285 cost=246.7500 vendor=-
 ## lines
-  Strange Dust|cffa0a0a0, disenchanting Copper Chain Belt|r
+  Strange Dust
+  You have 6, which cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 49|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average, part of it estimated.
+  Today one sells for 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of 282%.
+  List at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 57|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 19.
+  
   Sold 1 for 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 85|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 85|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
-  They cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first, part of it estimated.
-  Loss: -44|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, -13% of what they cost
-  Not sold yet: 1, which cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 29|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), part of it estimated.
+  They cost 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 47|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 47|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first, part of it estimated.
+  Profit: 38|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 16% of what they cost
+  
+  By origin:
+    disenchanting what you crafted: 2 left at 24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; from Handstitched Leather Pants (2)
+    disenchanting what you bought: 3 left at 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; from Embossed Leather Vest (3)
+    disenchanting what you had: 1 left at 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 47|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 1, profit 38|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t; from Copper Chain Belt (2)
+  
+  Sold from Nov 19 to Nov 19; the latest:
+    Nov 19: 1, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 85|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r
-## item:2568::2385
+## item:2310
+  deposits = 0
+  got = 0
+  itemID = 2310
+  key = "item:2310"
+  lost = 500
+  name = "Embossed Leather Cloak"
+  sold = 0
+  stock = 0
+  stockCost = 0
+  today = 168
+  todayNet = 159.6000
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+## lines
+  Embossed Leather Cloak
+  Today one sells for 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  
+  |cffe05854!|r Lost: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, the cost of what was written off or disenchanted for nothing.
+## item:2449
+  avgCost = 140
+  deposits = 0
+  got = 0
+  itemID = 2449
+  key = "item:2449"
+  lost = 0
+  margin = -0.0500
+  minPrice = 148
+  name = "Earthroot"
+  sold = 0
+  stock = 5
+  stockCost = 700
+  stockValue = 665
+  today = 140
+  todayNet = 133
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  kind bought stock=5 stockCost=700 sold=0 got=0 cost=0 profit=-
+## lines
+  Earthroot
+  You have 5, which cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average.
+  Today one sells for 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes -7|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of -5%.
+  List at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 48|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  
+  By origin:
+    bought: 5 left at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+## item:2568
+  avgCost = 167
+  avgSold = 456.5000
   cost = 334
+  deposits = 0
   est = true
+  first = 1763226000
   got = 913
   itemID = 2568
-  key = "item:2568::2385"
+  key = "item:2568"
   last = 1763226000
-  margin = 1.7335
+  lost = 0
+  margin = 0.3311
+  minPrice = 176
   name = "Brown Linen Vest"
   profit = 579
+  profitMargin = 1.7335
   sold = 2
   stock = 1
   stockCost = 167
   stockEst = true
-  via = "crafted"
+  stockValue = 222.3000
+  today = 234
+  todayNet = 222.3000
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  lastSold t=1763226000 price=468 n=2 how=-
+  kind crafted stock=1 stockCost=167 sold=2 got=913 cost=334 profit=579
+  sale t=1763226000 n=2 money=913 cost=334 vendor=-
 ## lines
-  Brown Linen Vest|cffa0a0a0, crafted|r
+  Brown Linen Vest
+  You have 1, which cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average, part of it estimated.
+  Today one sells for 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of 33%.
+  List at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 76|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 15.
+  
   Sold 2 for 9|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 57|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
   They cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first, part of it estimated.
   Profit: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 79|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 173% of what they cost
-  Not sold yet: 1, which cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), part of it estimated.
+  
+  By origin:
+    crafted: 1 left at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 2, profit 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 79|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  
+  Sold from Nov 15 to Nov 15; the latest:
+    Nov 15: 2, 9|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r
-## item:2569::2386
+## item:2569
+  avgCost = 577
+  avgSold = 4152
   cost = 577
+  deposits = 0
   est = true
+  first = 1763312400
   got = 4152
   itemID = 2569
-  key = "item:2569::2386"
+  key = "item:2569"
   last = 1763312400
-  margin = 6.1958
+  lost = 0
+  margin = 2.5975
+  minPrice = 608
   name = "Linen Boots"
   profit = 3575
+  profitMargin = 6.1958
   sold = 1
   stock = 2
   stockCost = 1154
   stockEst = true
-  via = "crafted"
+  stockValue = 4151.5000
+  today = 2185
+  todayNet = 2075.7500
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  lastSold t=1763312400 price=4370 n=1 how=-
+  lastReturned t=1763316000 price=4370 n=- how="expired"
+  kind crafted stock=2 stockCost=1154 sold=1 got=4152 cost=577 profit=3575
+  sale t=1763312400 n=1 money=4152 cost=577 vendor=-
 ## lines
-  Linen Boots|cffa0a0a0, crafted|r
+  Linen Boots
+  You have 2, which cost 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 77|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average, part of it estimated.
+  Today one sells for 21|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 85|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 20|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 76|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes 14|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 99|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of 260%.
+  List at 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 8|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 43|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 16.
+  Last came back unsold at 43|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 16, expired.
+  
   Sold 1 for 41|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 52|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (41|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 52|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
   They cost 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 77|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 77|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first, part of it estimated.
   Profit: 35|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 620% of what they cost
-  Not sold yet: 2, which cost 11|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 54|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 77|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), part of it estimated.
+  
+  By origin:
+    crafted: 2 left at 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 77|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 1, profit 35|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  
+  Sold from Nov 16 to Nov 16; the latest:
+    Nov 16: 1, 41|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 52|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r
-## item:2570::2387
+## item:2570
+  avgCost = 167
+  avgSold = 80
   cost = 334
+  deposits = 0
   est = true
+  first = 1763398800
   got = 160
   itemID = 2570
-  key = "item:2570::2387"
+  key = "item:2570"
   last = 1763398800
-  margin = -0.5210
+  lost = 0
+  margin = -0.7668
+  minPrice = 176
   name = "Linen Cloak"
   profit = -174
+  profitMargin = -0.5210
   sold = 2
   stock = 1
   stockCost = 167
   stockEst = true
-  via = "crafted"
+  stockValue = 38.9500
+  today = 41
+  todayNet = 38.9500
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  lastSold t=1763398800 price=82 n=2 how=-
+  kind crafted stock=1 stockCost=167 sold=2 got=160 cost=334 profit=-174
+  sale t=1763398800 n=2 money=160 cost=334 vendor=-
 ## lines
-  Linen Cloak|cffa0a0a0, crafted|r
+  Linen Cloak
+  You have 1, which cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average, part of it estimated.
+  Today one sells for 41|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes -1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 28|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of -77%.
+  List at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 76|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 17.
+  
   Sold 2 for 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
   They cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first, part of it estimated.
   Loss: -1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, -52% of what they cost
-  Not sold yet: 1, which cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), part of it estimated.
+  
+  By origin:
+    crafted: 1 left at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 2, profit -1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  
+  Sold from Nov 17 to Nov 17; the latest:
+    Nov 17: 2, 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r
-## item:2572::2389
+## item:2572
+  avgCost = 668
+  avgSold = 94
   cost = 668
+  deposits = 0
   est = true
+  first = 1763485200
   got = 94
   itemID = 2572
-  key = "item:2572::2389"
+  key = "item:2572"
   last = 1763485200
-  margin = -0.8593
+  lost = 0
+  margin = -0.9303
+  minPrice = 704
   name = "Red Linen Robe"
   profit = -574
+  profitMargin = -0.8593
   sold = 1
   stock = 2
   stockCost = 1336
   stockEst = true
-  via = "crafted"
+  stockValue = 93.1000
+  today = 49
+  todayNet = 46.5500
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  lastSold t=1763485200 price=98 n=1 how=-
+  kind crafted stock=2 stockCost=1336 sold=1 got=94 cost=668 profit=-574
+  sale t=1763485200 n=1 money=94 cost=668 vendor=-
 ## lines
-  Red Linen Robe|cffa0a0a0, crafted|r
+  Red Linen Robe
+  You have 2, which cost 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average, part of it estimated.
+  Today one sells for 49|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 47|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes -6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of -93%.
+  List at 7|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 4|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 98|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 18.
+  
   Sold 1 for 94|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (94|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
   They cost 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first, part of it estimated.
   Loss: -5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, -86% of what they cost
-  Not sold yet: 2, which cost 13|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 36|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), part of it estimated.
+  
+  By origin:
+    crafted: 2 left at 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 1, profit -5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  
+  Sold from Nov 18 to Nov 18; the latest:
+    Nov 18: 1, 94|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r
-## item:2589:?
+## item:2589
+  avgSold = 10
+  deposits = 0
+  first = 1763568000
   got = 50
   itemID = 2589
-  key = "item:2589:?"
+  key = "item:2589"
   last = 1763568000
+  lost = 0
   name = "Linen Cloth"
   sold = 5
   stock = 0
   stockCost = 0
-  via = "not bought or made since"
+  today = 96
+  todayNet = 91.2000
+  unknown = 50
+  unknownSold = 5
+  vendorGot = 50
+  vendorSold = 5
+  writtenOff = 0
+  kind unknown stock=0 stockCost=0 sold=5 got=50 cost=- profit=-
+  sale t=1763568000 n=5 money=50 cost=- vendor=true
 ## lines
-  Linen Cloth|cffa0a0a0, not bought or made since|r
-  Sold 5 for 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
+  Linen Cloth
+  Today one sells for 96|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 91|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  
+  Sold 5 to vendors for 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
   No cost known: TiboCraftProfit didn't see these bought or made since it began recording.
+  
+  By origin:
+    not bought or made since: sold 5
+  
+  Sold from Nov 19 to Nov 19; the latest:
+    Nov 19: 5, 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+## item:4231
+  avgCost = 362.5000
+  avgSold = 475
+  cost = 800
+  deposits = 0
+  first = 1763913600
+  got = 950
+  itemID = 4231
+  key = "item:4231"
+  last = 1763913600
+  lost = 400
+  margin = 0.1531
+  minPrice = 382
+  name = "Cured Light Hide"
+  profit = 150
+  profitMargin = 0.1875
+  sold = 2
+  stock = 4
+  stockCost = 1450
+  stockValue = 1672
+  today = 440
+  todayNet = 418
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 1
+  lastSold t=1763913600 price=500 n=2 how=-
+  kind bought stock=1 stockCost=400 sold=2 got=950 cost=800 profit=150
+  kind crafted stock=3 stockCost=1050 sold=0 got=0 cost=0 profit=-
+  sale t=1763913600 n=2 money=950 cost=800 vendor=-
+## lines
+  Cured Light Hide
+  You have 4, which cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average.
+  Today one sells for 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 18|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of 15%.
+  List at 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 23.
+  
+  Sold 2 for 9|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
+  They cost 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first.
+  Profit: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 19% of what they cost
+  |cffe05854!|r Written off: 1.
+  |cffe05854!|r Lost: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, the cost of what was written off or disenchanted for nothing.
+  
+  By origin:
+    bought: 1 left at 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 2, profit 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+    crafted: 3 left at 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  
+  Sold from Nov 23 to Nov 23; the latest:
+    Nov 23: 2, 9|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+## item:4289
+  avgCost = 50
+  avgSold = 12
+  cost = 100
+  deposits = 0
+  first = 1763913800
+  got = 24
+  itemID = 4289
+  key = "item:4289"
+  last = 1763913800
+  lost = 0
+  margin = 0.6530
+  minPrice = 53
+  name = "Salt"
+  profit = -76
+  profitMargin = -0.7600
+  sold = 2
+  stock = 5
+  stockCost = 250
+  stockValue = 413.2500
+  today = 87
+  todayNet = 82.6500
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 24
+  vendorSold = 2
+  writtenOff = 0
+  kind bought stock=5 stockCost=250 sold=2 got=24 cost=100 profit=-76
+  sale t=1763913800 n=2 money=24 cost=100 vendor=true
+## lines
+  Salt
+  You have 5, which cost 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average.
+  Today one sells for 87|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 83|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of 65%.
+  List at 53|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  
+  Sold 2 to vendors for 24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (12|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
+  They cost 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first.
+  Loss: -76|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, -76% of what they cost
+  
+  By origin:
+    bought: 5 left at 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 2, profit -76|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  
+  Sold from Nov 23 to Nov 23; the latest:
+    Nov 23: 2, 24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+## item:783
+  avgCost = 300
+  avgSold = 475
+  cost = 900
+  deposits = 20
+  first = 1763658000
+  got = 1425
+  itemID = 783
+  key = "item:783"
+  last = 1763658000
+  lost = 0
+  margin = -0.0500
+  minPrice = 316
+  name = "Light Hide"
+  profit = 525
+  profitMargin = 0.5833
+  sold = 3
+  stock = 4
+  stockCost = 1200
+  stockValue = 1140
+  today = 300
+  todayNet = 285
+  unknown = 0
+  unknownSold = 0
+  vendorGot = 0
+  vendorSold = 0
+  writtenOff = 0
+  lastSold t=1763658000 price=500 n=3 how=-
+  lastReturned t=1763661600 price=500 n=- how="expired"
+  kind bought stock=4 stockCost=1200 sold=3 got=1425 cost=900 profit=525
+  sale t=1763658000 n=3 money=1425 cost=900 vendor=-
+## lines
+  Light Hide
+  You have 4, which cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on average.
+  Today one sells for 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on the auction house, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 85|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut.
+  Sold at that, each makes -15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: a margin of -5%.
+  List at 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 16|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more each not to lose, after the cut.
+  Last sold at 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 20.
+  Last came back unsold at 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each on Nov 20, expired.
+  
+  Sold 3 for 14|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the auction house's cut (4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each).
+  They cost 9|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each), oldest first.
+  Profit: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 58% of what they cost
+  |cffe05854!|r Deposits lost on auctions that came back: 20|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t.
+  
+  By origin:
+    bought: 4 left at 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each; sold 3, profit 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  
+  Sold from Nov 20 to Nov 20; the latest:
+    Nov 20: 3, 14|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+kept: true
+## the last 2 days
+  cost = 900
+  crafts = 0
+  days = 2
+  deposits = 0
+  disenchants = 0
+  from = 1763827200
+  got = 974
+  held = 8284.2500
+  heldValue = 15236.1000
+  lost = 400
+  net = -326
+  profit = 74
+  rows: <table>
+  since = 1763136000
+  source = "Journalator"
+  unknown = 0
+  used = 0
+  item:10938 stock=3 stockCost=965.5000 avgCost=321.8333 stockValue=3420 minPrice=339
+  item:10940 stock=6 stockCost=894.7500 avgCost=149.1250 stockValue=3420 minPrice=157
+  item:2449 stock=5 stockCost=700 avgCost=140 stockValue=665 minPrice=148
+  item:2568 stock=1 stockCost=167 avgCost=167 stockValue=222.3000 minPrice=176
+  item:2569 stock=2 stockCost=1154 avgCost=577 stockValue=4151.5000 minPrice=608
+  item:2570 stock=1 stockCost=167 avgCost=167 stockValue=38.9500 minPrice=176
+  item:2572 stock=2 stockCost=1336 avgCost=668 stockValue=93.1000 minPrice=704
+  item:4231 sold=2 got=950 cost=800 profit=150 writtenOff=1 lost=400 stock=4 stockCost=1450 avgCost=362.5000 stockValue=1672 minPrice=382
+  item:4289 sold=2 got=24 vendorSold=2 cost=100 profit=-76 stock=5 stockCost=250 avgCost=50 stockValue=413.2500 minPrice=53
+  item:783 stock=4 stockCost=1200 avgCost=300 stockValue=1140 minPrice=316
+## ns.FlowUntracked, since recording began
+  id=252851 "Pattern: Skycaller's Leather Shoulders" bought=1 spent=5000 sold=1 got=7600 out=false
+  id=- "Ledger Test Band" bought=0 spent=0 sold=1 got=855 out=false
+  id=900005 "Ledger Test Boots" bought=0 spent=0 sold=1 got=855 out=false
+  id=900002 "Ledger Test Cloak" bought=0 spent=0 sold=1 got=855 out=false
+  id=900001 "Ledger Test Ring" bought=0 spent=0 sold=1 got=855 out=false
+## ns.FlowUntracked, the last 2 days
+  id=252851 "Pattern: Skycaller's Leather Shoulders" bought=0 spent=0 sold=1 got=7600 out=false
+## marked: Light Hide false, the pattern true, Salt -
+dropped on marking: true
+  cost = 8059.7500
+  crafts = 18
+  deposits = 0
+  disenchants = 4
+  got = 14228
+  held = 7084.2500
+  heldValue = 14096.1000
+  lost = 900
+  net = 5138.2500
+  profit = 6118.2500
+  rows: <table>
+  since = 1763136000
+  source = "Journalator"
+  unknown = 50
+  used = 80
+  item:10938 stock=3 stockCost=965.5000 avgCost=321.8333 stockValue=3420 minPrice=339
+  item:10940 sold=1 got=285 cost=246.7500 profit=38.2500 stock=6 stockCost=894.7500 avgCost=149.1250 stockValue=3420 minPrice=157
+  item:2310 lost=500
+  item:2449 stock=5 stockCost=700 avgCost=140 stockValue=665 minPrice=148
+  item:252851 sold=1 got=7600 cost=5000 profit=2600
+  item:2568 sold=2 got=913 cost=334 profit=579 stock=1 stockCost=167 avgCost=167 stockValue=222.3000 minPrice=176
+  item:2569 sold=1 got=4152 cost=577 profit=3575 stock=2 stockCost=1154 avgCost=577 stockValue=4151.5000 minPrice=608
+  item:2570 sold=2 got=160 cost=334 profit=-174 stock=1 stockCost=167 avgCost=167 stockValue=38.9500 minPrice=176
+  item:2572 sold=1 got=94 cost=668 profit=-574 stock=2 stockCost=1336 avgCost=668 stockValue=93.1000 minPrice=704
+  item:2589 sold=5 got=50 vendorSold=5 unknown=50
+  item:4231 sold=2 got=950 cost=800 profit=150 writtenOff=1 lost=400 stock=4 stockCost=1450 avgCost=362.5000 stockValue=1672 minPrice=382
+  item:4289 sold=2 got=24 vendorSold=2 cost=100 profit=-76 stock=5 stockCost=250 avgCost=50 stockValue=413.2500 minPrice=53
+## ns.FlowUntracked, marked
+  id=783 "Light Hide" bought=10 spent=3000 sold=3 got=1425 out=true
+  id=- "Ledger Test Band" bought=0 spent=0 sold=1 got=855 out=false
+  id=900005 "Ledger Test Boots" bought=0 spent=0 sold=1 got=855 out=false
+  id=900002 "Ledger Test Cloak" bought=0 spent=0 sold=1 got=855 out=false
+  id=900001 "Ledger Test Ring" bought=0 spent=0 sold=1 got=855 out=false
+marks cleared: -
+## no buyout, an exact lowest price
+  item:2449 stock=6 stockCost=1140 avgCost=190 stockValue=798 minPrice=200
+    lastReturned t=- price=- how=-
+  item:783 sold=3 got=1425 cost=900 profit=525 deposits=30 stock=4 stockCost=1200 avgCost=300 stockValue=1140 minPrice=316
+    lastReturned t=1763661600 price=500 how="expired"
 # ns.Path
 title: Tailoring 125 to 150, Enchanting 110 to 135
   Tailoring 125-130 5x Brown Linen Vest
@@ -3223,27 +3757,28 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
   by profit: 2403 2401 2386 2393 2385 7421 2394 2387 2392 2397 2396 2395 2389 2399 2402
 ## 2385 default
   |cffffd100Brown Linen Vest|r (Tailoring)
-  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
-  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 60% chance it sells, worth the risk above 73%: a guess, sales data needs AHledger|r
-  Cost per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-   
-  |cffffd100Profit, 1 craft|r
-  Profit: |cff40c04052|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (31% of the cost)
-  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 89|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 66|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 06s crafting)
-  Sells on the auction house: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
-    Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  Profit, 1 craft: |cff40c04052|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  31%
   Materials: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  If it doesn't sell: vendor it for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h), profit |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 45|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Sells for: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 89|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 66|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 06s|r
+  If it doesn't sell: |cffff4040-1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 45|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffff4040Confidence: 0/10|r  |cffa0a0a0about 60% chance it sells, worth the risk above 73%: a guess, sales data needs AHledger|r
+   
+  |cffffd100Materials, per craft|r
+  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 1 of 1 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   Suggested price: list at |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
     |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
    
-  |cffffd100Materials, per craft: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
-  1x Bolt of Linen Cloth: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 1 of 1 Coarse Thread (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  On the auction house, after the cut
+  Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  If it doesn't sell: vendor it for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
    
   |cffffd100Batch sizes: worth buying up to 30 crafts|r
   |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
@@ -3251,7 +3786,10 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
     |cff40c0401-30: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, profit 15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 69|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (up to here)|r
     |cffa0a0a031: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t), profit 15|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 81|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   |cffa0a0a0Stops at 30: the next craft costs 24% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
-flow source: "Journalator", upgrades: false
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
+flow source: -, upgrades: false
 # Shopping lists
 ## TiboCraftProfit: Brown Linen Vest, 3 crafts
   Bolt of Linen Cloth;3
@@ -3300,29 +3838,31 @@ searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
   by profit: 2403 2401 2386 2393 7421 2385 2387 2394 2392 2397 2396 2389 2399 2395 2402
 ## 2385 default, 12 crafts
   |cffffd100Brown Linen Vest|r (Tailoring)
-  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
+  Profit, 12 crafts: |cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 42|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r  6%
+  Materials: 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 26|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Sells for: 26|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffa0a0a00m 23s|r
+  If it doesn't sell: |cffff4040-22|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 28|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
   |cffff4040Confidence: 0/10|r  |cffa0a0a0about 60% chance it sells, worth the risk above 94%: no sales data|r
   Cost per craft: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t now; 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t at what you paid, |cffff404019% less|r  |cffa0a0a0(Bolt of Linen Cloth)|r
    
-  |cffffd100Profit, 12 crafts|r
-  Profit: |cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 42|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r (6% of the cost)
-  Gold per hour: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (0m 23s crafting)
-  Sells on the auction house: 26|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, after the cut)
-    Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
-  Materials: 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 26|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
-  If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 72|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h), profit |cffff4040-22|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 28|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  |cffffd100Materials, per craft  |cffff4040+25%|r|cffffd100 paid|r
+  1x Bolt of Linen Cloth: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffff4040+25%|r paid
+  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
+  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
+  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
+  You have: 3 of 12 Coarse Thread (Tester 3). The shopping list leaves them out.
    
   |cffffd100Will it sell?|r
   Suggested price: list at |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r each, you get 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t after the cut
     |cffa0a0a01c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 8 days ago
    
-  |cffffd100Materials, per craft: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffff4040+25%|r|cffffd100 paid|r
-  1x Bolt of Linen Cloth: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t  |cffff4040+25%|r paid
-  |cffa0a0a0    you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average (16, the latest 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t 6 days ago)|r
-  1x Coarse Thread: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (vendor)
-  |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
-  You have: 3 of 12 Coarse Thread (Tester 3). The shopping list leaves them out.
+  |cffffd100What it sells for|r
+  On the auction house, after the cut: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  Vendors pay 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+  If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 72|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
    
   |cffffd100Batch sizes: worth buying up to 4 crafts|r
   |cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r
@@ -3330,6 +3870,9 @@ searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
     |cff40c0401-4: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, profit 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 9|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (up to here)|r
     |cffff40405: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 24|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t), more than the 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t one sells for|r
   |cffa0a0a0Stops at 4: the next craft costs 32% more (Bolt of Linen Cloth 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t to 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 14|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).|r
+   
+  |cffffd100Skill|r
+  Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
 can scan, auction house closed again: false
 # Printed after loading
   |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth

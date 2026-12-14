@@ -35,6 +35,10 @@ if locale == "esES" or locale == "esMX" then
     L["Use Hekili's"] = "Usar la de Hekili"
     L["Add mine at the end"] = "Añadir la mía al final"
     L["Drop it"] = "Descartarla"
+    L["Immune targets"] = "Objetivos inmunes"
+    L["No bleed is recommended on a target that was immune to it. A name leaves this list when the bleed lands on it."] =
+        "No se recomienda un sangrado contra un objetivo que fue inmune a él. Un nombre sale de esta lista cuando el sangrado le entra."
+    L["Forget"] = "Olvidar"
     L["off"] = "desactivada"
     L["%d lines"] = "%d líneas"
 end

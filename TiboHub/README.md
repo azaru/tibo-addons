@@ -10,18 +10,18 @@ It has no window, no commands and no settings. Players only install it when an a
 
 | Surface | Gives | Read today from |
 |---|---|---|
-| `TiboHub.Prices` | auction house prices and when they were seen, item variants with random suffixes | Auctionator |
-| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades | Forever Leveling BiS |
-| `TiboHub.Crafting` | professions, recipes, what they need and where their patterns come from | SkillUp Forever |
-| `TiboHub.Items` | the game's items: their IDs, names and required levels | QuestieDB |
-| `TiboHub.Quests` | the quests that give an item, and what each asks for | QuestieDB |
-| `TiboHub.Vendors` | the NPCs that sell an item, and who they are | QuestieDB |
-| `TiboHub.Dungeons` | dungeon loot, dungeon quests and the list of dungeons | Dungeon Journal |
-| `TiboHub.Rotation` | the spell a rotation helper recommends now, in three displays (`"Primary"`, `"Defensives"`, `"Interrupts"`), and the talent tree it settled on | Hekili Forever |
+| `TiboHub.Prices` | auction house prices and when they were seen, by item or by link, item variants with random suffixes, and what an item is worth disenchanted | Auctionator |
+| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades, wish lists, and how close their gear is to best in slot | Forever Leveling BiS |
+| `TiboHub.Crafting` | professions, recipes, their skill-up colours, what they need and where their patterns come from, and shopping lists | SkillUp Forever |
+| `TiboHub.Items` | the game's items: their IDs, names and required levels, who drops them, and the quest or spell an item gives | QuestieDB |
+| `TiboHub.Quests` | the quests that give an item, what each asks for and the quests it needs first | QuestieDB |
+| `TiboHub.Vendors` | the NPCs that sell an item, who they are and what they do (vendor, trainer...) | QuestieDB |
+| `TiboHub.Dungeons` | dungeon loot, dungeon quests and the list of dungeons, and the same for raids and quest chains | Dungeon Journal |
+| `TiboHub.Rotation` | the spell a rotation helper recommends now, in three displays (`"Primary"`, `"Defensives"`, `"Interrupts"`), the talent tree it settled on, and the buttons your addon gives it, whose keys it shows | Hekili Forever |
 | `TiboHub.Skins` | skins for your buttons and icons, in a group of yours the player sets up in the skinning addon | Masque |
 | `TiboHub.AuctionHouse` | what an auction addon does beyond prices: its auction duration, its scans' auctions, searching an item through its queue, shopping lists and its own search, each asked with `Has(capability)` | Auctionator |
 | `TiboHub.Sales` | how fast an item sells and what it usually goes for (medians over 7 and 30 days), and the addon's credit line | AHledger |
-| `TiboHub.Ledger` | the player's auction house and vendor trades on this realm, as one log | Journalator |
+| `TiboHub.Ledger` | the player's auction house and vendor trades on this realm, as one log, a call when it grows, and an item's all-time totals | Journalator (the totals with Journalator_Statistics) |
 | `TiboHub.Glow` | highlight marks around a frame (`"pixel"` dashes, the `"glow"` of spell alerts, a `"proc"` burst), under your addon's name | LibCustomGlow-1.0, when an addon has loaded it |
 
 Each function is described in its file's comments (`Prices.lua`, ...). While none of a surface's addons is

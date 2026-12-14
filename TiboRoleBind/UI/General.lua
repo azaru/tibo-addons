@@ -1,4 +1,6 @@
--- General tab: per-character and account settings, except the overlay looks.
+-- General tab: this character's settings, and the settings of the account
+-- that a character can take as its own (Settings.lua), except the overlay
+-- looks, which are in the Visuals tab.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -8,7 +10,9 @@ local UI = ns.UI
 
 -- Three cards of settings in two columns (UI.SettingsCard), the kit's look
 -- card last (UI.LookCard), and under them the game keybinds TiboRoleBind
--- covers. What the overlay looks like is in the Visuals tab.
+-- covers. What the overlay looks like is in the Visuals tab. In the Keys and
+-- Addon cards the first four rows are the group this character can take as
+-- its own; the rows after them are always the whole account's.
 -- One button per modifier: the one the second layer is on is lit.
 local function LayerToggles()
     local toggles = {}
@@ -26,6 +30,18 @@ local function LayerToggles()
     return toggles
 end
 
+-- One button per group of settings (ns.SETTINGS_GROUPS): lit while this
+-- character uses its own copy of the group.
+local GROUP_LABELS = { behaviour = "Keys", overlay = "Overlay", addon = "Addon" }
+local function ScopeToggles()
+    local toggles = {}
+    for index, group in ipairs(ns.SETTINGS_GROUPS) do
+        toggles[index] = { function() return L[GROUP_LABELS[group]], ns.SettingsScope(group) end,
+            function() ns.SetSettingsScope(group, not ns.SettingsScope(group)) end }
+    end
+    return toggles
+end
+
 local function CreateGeneralPage(page)
     local half = (UI.WIDTH - 40 - 12) / 2
     local left = UI.SettingsCard(page, 0, 0, half, "This character", {
@@ -35,42 +51,44 @@ local function CreateGeneralPage(page)
                 TiboRoleBindCharDB.enabled = not TiboRoleBindCharDB.enabled
                 ns.RequestApply()
             end },
+        { "Own settings", "Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's.",
+            toggles = ScopeToggles() },
     })
-    left = left + 12 + UI.SettingsCard(page, 0, left + 12, half, "Keys (whole account)", {
+    left = left + 12 + UI.SettingsCard(page, 0, left + 12, half, "Keys", {
         { "Cursor first", "Interrupts, long control and friendly spells go to the unit under the cursor when there is one, and to your target otherwise.",
-            function() return TiboRoleBindDB.mouseover and L["On"] or L["Off"], TiboRoleBindDB.mouseover end,
+            function() return ns.opt.mouseover and L["On"] or L["Off"], ns.opt.mouseover end,
             function()
-                TiboRoleBindDB.mouseover = not TiboRoleBindDB.mouseover
+                ns.opt.mouseover = not ns.opt.mouseover
                 ns.RequestApply()
             end },
         { "Chained spells", "One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key.",
-            function() return TiboRoleBindDB.noChain and L["Off"] or L["On"], not TiboRoleBindDB.noChain end,
+            function() return ns.opt.noChain and L["Off"] or L["On"], not ns.opt.noChain end,
             function()
-                TiboRoleBindDB.noChain = not TiboRoleBindDB.noChain or nil
+                ns.opt.noChain = not ns.opt.noChain or nil
                 ns.RequestApply()
             end },
-        { "Second layer", "The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one.",
-            toggles = LayerToggles() },
         { "Empty keys", "Where the overlay shows a used key empty, it does nothing. Left to the game, your own keybind or the key's plain spell runs there.",
             toggles = {
-                { function() return L["Do nothing"], not TiboRoleBindDB.keepEmptyKeys end,
+                { function() return L["Do nothing"], not ns.opt.keepEmptyKeys end,
                     function()
-                        TiboRoleBindDB.keepEmptyKeys = nil
+                        ns.opt.keepEmptyKeys = nil
                         ns.RequestApply()
                     end },
-                { function() return L["Left to the game"], TiboRoleBindDB.keepEmptyKeys end,
+                { function() return L["Left to the game"], ns.opt.keepEmptyKeys end,
                     function()
-                        TiboRoleBindDB.keepEmptyKeys = true
+                        ns.opt.keepEmptyKeys = true
                         ns.RequestApply()
                     end },
             } },
         { "Keys with the overlay", "On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again.",
-            function() return TiboRoleBindDB.keysFollowHUD and L["On"] or L["Off"], TiboRoleBindDB.keysFollowHUD end,
+            function() return ns.opt.keysFollowHUD and L["On"] or L["Off"], ns.opt.keysFollowHUD end,
             function()
-                TiboRoleBindDB.keysFollowHUD = not TiboRoleBindDB.keysFollowHUD or nil
+                ns.opt.keysFollowHUD = not ns.opt.keysFollowHUD or nil
                 ns.RequestApply()
             end },
-        { "Mouse wheel", "Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling).",
+        { "Second layer", "The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one. On all your characters.",
+            toggles = LayerToggles() },
+        { "Mouse wheel", "Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling). On all your characters.",
             toggles = {
                 { function() return L["Normal"], not TiboRoleBindDB.invertWheel end,
                     function()
@@ -90,7 +108,7 @@ local function CreateGeneralPage(page)
                     end },
             } },
     })
-    local right = UI.SettingsCard(page, half + 12, 0, half, "Addon (whole account)", {
+    local right = UI.SettingsCard(page, half + 12, 0, half, "Addon", {
         { "Hekili Forever", "The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon.",
             function()
                 -- (a missing addon in the colour of what is missing; the
@@ -102,15 +120,15 @@ local function CreateGeneralPage(page)
             end,
             function() ns.ToggleHelper() end },
         { "Upcoming spells", "The Roles tab says which spell takes a role over next and at what level.",
-            function() return TiboRoleBindDB.hideNext and L["Hidden"] or L["Shown"], not TiboRoleBindDB.hideNext end,
-            function() TiboRoleBindDB.hideNext = not TiboRoleBindDB.hideNext or nil end },
+            function() return ns.opt.hideNext and L["Hidden"] or L["Shown"], not ns.opt.hideNext end,
+            function() ns.opt.hideNext = not ns.opt.hideNext or nil end },
         { "Chat messages", "TiboRoleBind's own notices in the chat: a key that casts another spell, roles without a key, confirmations. Errors always show.",
-            function() return TiboRoleBindDB.chat and L["Shown"] or L["Hidden"], TiboRoleBindDB.chat end,
-            function() TiboRoleBindDB.chat = not TiboRoleBindDB.chat or nil end },
+            function() return ns.opt.chat and L["Shown"] or L["Hidden"], ns.opt.chat end,
+            function() ns.opt.chat = not ns.opt.chat or nil end },
         { "Minimap button", "Left-click opens this window; right-click shows or hides the overlay.",
-            function() return TiboRoleBindDB.minimap.shown and L["Shown"] or L["Hidden"], TiboRoleBindDB.minimap.shown end,
+            function() return ns.opt.minimap.shown and L["Shown"] or L["Hidden"], ns.opt.minimap.shown end,
             function() ns.ToggleMinimapButton() end },
-        { "Key calibration", "For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them.",
+        { "Key calibration", "For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them. On all your characters.",
             function() return L["Calibrate keys"], false end,
             function() UI.StartCalibration() end, action = true },
         { "Key template", "Puts every role back on its default key, for all characters. Undo brings your layout back.",
@@ -163,7 +181,7 @@ local function CreateGeneralPage(page)
             keys[#keys + 1] = key
         end
         table.sort(keys)
-        for _, list in ipairs({ keys, TiboRoleBindDB.keepEmptyKeys and {} or idleKeys }) do
+        for _, list in ipairs({ keys, ns.opt.keepEmptyKeys and {} or idleKeys }) do
             for _, key in ipairs(list) do
                 local command = UI.GameCommand({ key = key })
                 if command then

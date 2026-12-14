@@ -500,6 +500,23 @@ local function Shared(theme)
     end
     Kit.SetTheme(theme)
     Kit.SetWindowScale(100)
+
+    -- A folding card: its title folds it to the title, the addon keeping
+    -- whether it is open.
+    local open, foldRedraws = false, {}
+    local full, card = Kit.LookCard(window, 0, 0, 300, { redraws = foldRedraws, onTip = function() end,
+        onChanged = function() end, fold = { open = function() return open end, toggle = function() open = not open end } })
+    local function Redraw() for _, redraw in ipairs(foldRedraws) do redraw() end end
+    Redraw()
+    local folded = card:GetHeight()
+    local head
+    for _, child in ipairs(PREVIEW_MOCK.all) do
+        if child._parent == card and child._kind == "Button" then head = child end
+    end
+    if head then head._scripts.OnClick(head) end
+    Redraw()
+    Check(folded < full and open and card:GetHeight() == full,
+        "a folding settings card shows only its title folded, and opens on a click on it" .. is)
 end
 
 local built, err = pcall(Shared, "dark")

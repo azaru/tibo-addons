@@ -44,6 +44,8 @@ local APIS = {
     "GetBindingAction", "GetBindingKey", "IsShiftKeyDown", "IsMetaKeyDown", "IsMacClient", "SecureCmdOptionParse", "issecretvalue",
     "Settings.RegisterCanvasLayoutCategory", "AddonCompartmentFrame", "EventRegistry", "C_KeyBindings",
     "PET_ATTACK_TEXTURE", "PET_FOLLOW_TEXTURE", "LibStub",
+    "C_LossOfControl.GetActiveLossOfControlDataCount", "C_LossOfControl.GetActiveLossOfControlData",
+    "C_MountJournal.GetMountInfoByID", "GetCompanionInfo",
 }
 local BINDINGS = { "MOVEFORWARD", "MOVEBACKWARD", "STRAFELEFT", "STRAFERIGHT", "TURNLEFT", "TURNRIGHT",
     "ACTIONBUTTON1", "CAMERAZOOMIN", "CAMERAZOOMOUT" }
@@ -69,6 +71,10 @@ local function Report()
     end
     Add("present", table.concat(present, " "))
     Add("missing", #missing > 0 and table.concat(missing, " ") or "none")
+    -- What the cursor holds as the command runs: typed holding a mount from
+    -- the collection, it shows the form UI.CursorMount must read. Not tested
+    -- in game.
+    Add("cursor", Try(GetCursorInfo))
 
     -- The cooldown sweep of the overlay icons.
     local ok, cooldown = pcall(CreateFrame, "Cooldown", nil, UIParent, "CooldownFrameTemplate")
@@ -161,6 +167,37 @@ local function Report()
                 return type(C_Spell.GetSpellCooldownDuration(sample))
             end))
         end
+    end
+    -- What the recording may read of a loss of control: only whether each
+    -- field is secret, never the value. The check runs out of combat, so
+    -- this mostly shows count 0; startTime was seen secret in combat.
+    local loss = C_LossOfControl
+    if loss and loss.GetActiveLossOfControlDataCount and loss.GetActiveLossOfControlData then
+        local function Kind(value)
+            if issecretvalue and issecretvalue(value) then
+                return "secret"
+            end
+            return "plain " .. type(value)
+        end
+        Add("loss of control", Try(function()
+            local count = loss.GetActiveLossOfControlDataCount()
+            if Kind(count) ~= "plain number" then
+                return "count " .. Kind(count)
+            end
+            local text = "count " .. count
+            if count > 0 then
+                local data = loss.GetActiveLossOfControlData(1)
+                if Kind(data) ~= "plain table" then
+                    return text .. " | first " .. Kind(data)
+                end
+                local fields = {}
+                for _, field in ipairs({ "startTime", "duration", "locType", "spellID" }) do
+                    fields[#fields + 1] = field .. " " .. Kind(data[field])
+                end
+                text = text .. " | first: " .. table.concat(fields, ", ")
+            end
+            return text
+        end))
     end
     -- Spells taken as known that the game says come at a higher level.
     local early, mine = {}, UnitLevel("player")

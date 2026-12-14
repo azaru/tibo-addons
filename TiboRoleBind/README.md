@@ -46,7 +46,7 @@ These images are layout previews rendered outside the game: coloured squares sta
 - **The mouse wheel alone stops zooming.** The default layout puts interrupt and stun on wheel up and down; Shift + wheel zooms the camera instead (two roles of their own, movable like any other). The welcome panel shown on first login can give the plain wheel back to the zoom.
 - **The default layout assumes** WASD movement, a QWERTY keyboard and a right-handed mouse. Everything can be reassigned.
 - **Nothing changes in combat.** The game forbids it; changes are applied when combat ends.
-- **Potion and mount start empty.** Drag an item onto those roles in the Roles tab.
+- **Potion and mount start empty.** In the Roles tab, drag a potion from your bags onto the potion role, and a mount from the game's mount collection (or a mount item from your bags) onto the mount role.
 
 ## Supported hardware
 

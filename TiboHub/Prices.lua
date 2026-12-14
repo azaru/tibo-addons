@@ -1,9 +1,11 @@
--- TiboHub: auction house prices, as an auction addon's scans saw them
--- (Providers/Auctionator.lua today). Not live: as fresh as the player's
--- last scan. Every function answers nil (or empty) while no provider is
--- loaded. Calls that name a caller pass the calling addon's own name on, as
--- the provider's API asks. Errors of the provider's API are not caught: a
--- caller that wants them caught wraps the call in pcall.
+-- TiboHub: auction house prices, as an auction addon's scans saw them, and
+-- an item's disenchant value at them (Providers/Auctionator.lua today).
+-- Not live: as fresh as the player's last scan. Every function answers nil
+-- (or empty) while no provider is loaded. Calls that name a caller pass the
+-- calling addon's own name on, as the provider's API asks. Errors of the
+-- provider's API are not caught (LinkPrice's provider may catch its own to
+-- answer another way): a caller that wants them caught wraps the call in
+-- pcall.
 -- License: GPL-3.0-or-later.
 local Hub = TiboHub
 
@@ -97,6 +99,31 @@ function Prices.SuffixBonuses(suffix)
     local p = Live()
     if not (p and p.SuffixBonuses) then return { suffix } end
     return p.SuffixBonuses(suffix)
+end
+
+-- The price and age (as Price and Age) of the item link or item string
+-- `link` names, for `caller`. With a random suffix the provider knows: that
+-- suffix's own price and age, else (that suffix never seen) the plain
+-- item's price and no age. Nil when never seen. While the game hasn't
+-- loaded the item the provider may answer the plain item's price and age.
+-- Not tested in game.
+function Prices.LinkPrice(caller, link)
+    local p = Live()
+    if not (p and p.LinkPrice) then return nil end
+    return p.LinkPrice(caller, link)
+end
+
+-- What item `itemID` is worth disenchanted (copper): what it disenchants
+-- into at its auction prices, weighed by the odds, for `caller`; a material
+-- without a price counts as nothing, so 0 when it can be disenchanted but
+-- none has one (or the provider knows none for its level). Nil when it
+-- can't be, while the game hasn't loaded the item, or when the provider
+-- can't tell.
+-- Not tested in game.
+function Prices.DisenchantPrice(caller, itemID)
+    local p = Live()
+    if not (p and p.DisenchantPrice) then return nil end
+    return p.DisenchantPrice(caller, itemID)
 end
 
 -- The item string of item `itemID` with random suffix `suffix` (a bonus ID):

@@ -4,6 +4,7 @@ local addonName, ns = ...
 -- game's addon menu, by the minimap, opens the window too (the .toc's AddonCompartmentFunc).
 -- TiboCraftProfitDB.minimap keeps the shape the minimap library TiboCraftProfit used before gave it: { minimapPos = degrees
 -- counter-clockwise from the right, as the kit's angle, hide = bool, lock = bool (no dragging) }.
+-- License: GPL-3.0-or-later.
 
 local L = ns.L
 local ICON = ns.ICON -- (Theme.lua)

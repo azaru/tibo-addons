@@ -7,11 +7,16 @@ local addonName, ns = ...
 --     r = { [matID] = { n times it dropped, total count, min, max, flagged } } } disenchant results
 -- tools/import_recorded.py merges these into the shipped data.
 -- And the player's own flow ledger, which isn't exported:
---   flow["realm-faction"] = { since = when recording began, then one entry per craft or disenchant, oldest first }
---     { t time, s spellID, n crafts, i item made, y made per craft, r = { itemID, count, price, ... } }: a craft,
---       with each material's count per craft and what it cost to buy then (ns.BuyPrice; 0: no price). Casts in a
---       row are one entry: n counts them and t is the last one's.
---     { t time, d itemID, p its auction price then (0: none), r = { matID, count, ... } }: a disenchant
+--   flow["realm-faction"] = { since = when recording began, then one entry per craft, disenchant or write-off,
+--     oldest first }
+--     { t time, f first cast's time, s spellID, n crafts, i item made, y made per craft, r = { itemID, count, price,
+--       ... } }: a craft, with each material's count per craft and what it cost to buy then (ns.BuyPrice; 0: no
+--       price). Casts of one recipe within 60 s of the entry's first are one entry: n counts them and t is the last
+--       one's. Entries from before f was kept have none: theirs merged within 60 s of the last cast.
+--     { t time, d itemID, p its auction price then (0: none), r = { matID, count, ... }, v = { matID's price then,
+--       ... } }: a disenchant; v (one price per pair in r, each from ns.BuyPrice, 0: none) is missing from older ones
+--     { t time, w itemID, n count }: a write-off (Flow.lua's ns.FlowWriteOff), stock that left without a sale
+-- License: GPL-3.0-or-later.
 
 local L = ns.L
 
@@ -69,17 +74,18 @@ local function ScanTrainer()
   local now, build, recorded = time(), Build(), 0
   local ok, err = pcall(WithAllTrainerServices, function()
     -- Services without a skill requirement (e.g. the profession rank itself) still tell us
-    -- which profession this trainer teaches.
+    -- which profession this trainer teaches. The skill is named in the client's language: ns.Profession turns it
+    -- into the data's name (not tested in game on a Spanish client).
     local profession
     for i = 1, GetNumTrainerServices() do
-      local skillName = GetTrainerServiceSkillReq(i)
-      if skillName and ns.ProfessionNames[skillName] then profession = skillName break end
+      profession = ns.Profession((GetTrainerServiceSkillReq(i)))
+      if profession then break end
     end
     for i = 1, GetNumTrainerServices() do
       local name, _, category = GetTrainerServiceInfo(i)
       if name and category ~= "header" then
         local skillName, skillLevel = GetTrainerServiceSkillReq(i)
-        local prof = (skillName and ns.ProfessionNames[skillName]) and skillName or profession
+        local prof = ns.Profession(skillName) or profession
         local itemID = GetTrainerServiceItemLink and ItemIDFromLink(GetTrainerServiceItemLink(i))
         for _, spellID in ipairs(prof and MatchRecipes(prof, name, itemID) or {}) do
           TiboCraftProfitDB.trainer[spellID] = {
@@ -164,19 +170,21 @@ function ns.TestNextDisenchant()
   print(L["TiboCraftProfit: your next disenchant will show the \"didn't expect\" popup as a test."])
 end
 
--- The flow ledger's events: crafts and disenchants, which no other addon logs. What was bought and sold comes
--- from the ledger addon's log (TiboHub.Ledger) when the ledger is read, so nothing else is kept here.
+-- The flow ledger's events: crafts and disenchants, which no other addon logs, and write-offs. What was bought and
+-- sold comes from the ledger addon's log (TiboHub.Ledger) when the ledger is read, so nothing else is kept here.
+-- ns.FlowLog(): this realm and faction's log, begun now when there is none.
 local function Flow()
   TiboCraftProfitDB.flow = TiboCraftProfitDB.flow or {}
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
   TiboCraftProfitDB.flow[key] = TiboCraftProfitDB.flow[key] or { since = time() }
   return TiboCraftProfitDB.flow[key]
 end
+ns.FlowLog = Flow
 
 local function RecordCraft(spellID)
   local recipe, flow = ns.Recipes[spellID], Flow()
   local last = flow[#flow]
-  if last and last.s == spellID and time() - last.t < 60 then
+  if last and last.s == spellID and time() - (last.f or last.t) < 60 then
     last.n, last.t = last.n + 1, time()
     return
   end
@@ -186,8 +194,8 @@ local function RecordCraft(spellID)
     table.insert(used, recipe.r[i + 1])
     table.insert(used, (ns.BuyPrice(recipe.r[i])) or 0)
   end
-  table.insert(flow, { t = time(), s = spellID, n = 1, i = recipe.m and recipe.m[1], y = recipe.m and recipe.m[2],
-    r = used })
+  table.insert(flow, { t = time(), f = time(), s = spellID, n = 1, i = recipe.m and recipe.m[1],
+    y = recipe.m and recipe.m[2], r = used })
 end
 
 -- Record one disenchant's loot, and ask the player to share anything the data didn't predict.
@@ -223,10 +231,12 @@ local function RecordDisenchant(itemID)
       end
     end
   end
-  table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave })
+  local prices = {}
+  for i = 1, #gave, 2 do table.insert(prices, (ns.BuyPrice(gave[i])) or 0) end
+  table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave, v = prices })
   if #surprises > 0 then
     StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format(L["%sTiboCraftProfit: disenchanting %s gave " ..
-      "%s, which TiboCraftProfit didn't expect%s.\n\nPlease leave a comment at github.com/ExcEssIv3/profit/issues " ..
+      "%s, which TiboCraftProfit didn't expect%s.\n\nPlease leave a comment on TiboCraftProfit's CurseForge page " ..
       "with your /tcp export so we can add it."], test and L["(Test) "] or "", link or ns.ItemName(itemID),
       table.concat(surprises, ", "), outcomes and "" or L[" (it didn't know this item could be disenchanted)"]))
   end

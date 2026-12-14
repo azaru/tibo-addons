@@ -3,7 +3,15 @@
 -- opens the window and its settings, runs the slash commands, checks the
 -- window's old saved place is handed to TiboKit, checks the bar (each
 -- chip's pop-up, the Filters button, More's line, both resets, a gone open
--- section) and fires every script of every frame. Exits non-zero if
+-- section), the switch for a character's own settings (its copy apart from
+-- the account's, kept when off, defaulted when lacking a key, read only
+-- once the name is known), the shopping list (Buy's pop-up, empty and with items, the list
+-- Make list makes, the route worked out again after new prices, and "only my
+-- last scan" after a full scan), what the price caps leave out (its group,
+-- its rows' gold per point and tooltip; a craft's, by its materials, not in
+-- Buy's pop-up), the route worked out again when SkillUp says it has
+-- loaded, what the levels rule skips (its switch, its group, not in Buy's
+-- pop-up), and fires every script of every frame. Exits non-zero if
 -- anything raised an error or a check failed.
 -- In another language than English it also fails on a text the run reads
 -- that has no translation, and on a translation whose placeholders aren't its
@@ -44,6 +52,7 @@ if few then
     Fake.BiS()
 else
     Fake.All()
+    Fake.SkillUp(true, true) -- (a SkillUp with RecipeSources and Subscribe)
 end
 
 -- Every frame made, and the events each registers.
@@ -162,7 +171,7 @@ for _, view in ipairs({ "level", "slot", "source", "dungeon" }) do
         Check(("view %s, %s"):format(view, range))
     end
 end
-local SECTIONS = { "addons", "swapping", "display", "" }
+local SECTIONS = { "addons", "swapping", "display", "look", "" }
 for _, key in ipairs(SECTIONS) do
     ns.db.settingsOpen = key
     ns.Settings.Update()
@@ -281,6 +290,362 @@ ns.db.view, ns.db.multiSpec = "level", false
 ns.db.auction, ns.db.vendors = true, true
 ns.UI.Update()
 Check("the bar")
+
+---------------------------------------------------------------- this character's own settings
+
+-- The panel's switch: on, this character's filters and settings are its own
+-- copy, started from the account's, which stay as they were; what is left
+-- where it was stays the account's. Off, the account's read back; on again,
+-- the copy is back. A copy lacking a key gets its default, on the switch
+-- and at the next login.
+local account = TiboGearRouteDB
+local own
+for _, f in ipairs(frames) do
+    if f.tipTitle == ns.L["This character uses its own settings"] then own = f end
+end
+assert(own and not ns.Core.Own(), "no switch for this character's own settings, or it starts on")
+ns.db.tolerance = 30
+Click(own)
+assert(ns.Core.Own() and ns.db.tolerance == 30, "own settings don't turn on, or don't start from the account's")
+ns.db.tolerance, ns.db.slotsOff.HEAD, ns.db.vendors, ns.db.view = 50, true, false, "slot"
+assert(account.tolerance == 30 and account.slotsOff.HEAD == nil and account.vendors == true,
+    "own settings write to the account's")
+assert(account.view == "slot", "a setting left where it was isn't the account's")
+Click(own)
+assert(not ns.Core.Own() and ns.db.tolerance == 30 and ns.db.slotsOff.HEAD == nil and ns.db.vendors == true,
+    "the account's settings don't read back with own settings off")
+Click(own)
+assert(ns.db.tolerance == 50 and ns.db.slotsOff.HEAD == true and ns.db.vendors == false,
+    "the character's copy isn't back with own settings on again")
+-- (the account's away from the defaults: a default read is the copy's)
+account.minLast, account.minGain = 7, 9
+local copy = account.chars[UnitName("player")].settings
+copy.tolerance, copy.minLast = nil, "3"
+Click(own)
+Click(own)
+assert(ns.Core.Own() and ns.db.tolerance == DEFAULTS.tolerance and ns.db.minLast == DEFAULTS.minLast,
+    "a copy lacking a key doesn't get its default on the switch")
+copy.minGain = nil
+-- (the next login: Core's ADDON_LOADED alone, the name not known yet: the
+-- account's are read until it is)
+local Name = UnitName
+UnitName = function() return nil end
+for _, f in ipairs(frames) do
+    if f._events.ADDON_LOADED and f._events.BANKFRAME_OPENED then f._scripts.OnEvent(f, "ADDON_LOADED", "TiboGearRoute") end
+end
+assert(not ns.Core.Own() and ns.db.minGain == 9, "own settings without the character's name")
+UnitName = Name
+assert(ns.Core.Own() and ns.db.minGain == DEFAULTS.minGain and ns.db.slotsOff.HEAD == true,
+    "a copy lacking a key doesn't get its default at login")
+Click(own)
+assert(not ns.Core.Own(), "own settings don't turn off")
+account.tolerance, account.minLast, account.minGain = DEFAULTS.tolerance, DEFAULTS.minLast, DEFAULTS.minGain
+account.view = "level"
+ns.UI.Update()
+Check("own settings")
+
+---------------------------------------------------------------- the shopping list
+
+-- With Auctionator, the header's Shopping list opens a pop-up with the
+-- route's auction house items at the character's level, ticked; Make list
+-- makes the list of the ticked ones. Without it the button is hidden.
+if few then
+    assert(not frame.shop:IsShown(), "Shopping list shows without an auction addon")
+else
+    assert(frame.shop:IsShown(), "no Shopping list with Auctionator")
+    -- (the route here buys nothing at the auction house: an empty pop-up)
+    Click(frame.shop)
+    local shop = frame.shop.popup
+    assert(shop and shop:IsShown() and not shop.items[1] and not shop.make:IsShown(),
+        "Shopping list opens no pop-up, or one with something to buy")
+    Click(frame.shop)
+    assert(not shop:IsShown(), "a second click on Shopping list doesn't close its pop-up")
+    -- (with the auction house the only source, it buys there)
+    ns.db.quests, ns.db.dungeons, ns.db.crafting, ns.db.vendors, ns.db.owned = false, false, false, false, false
+    ns.Core.Refresh()
+    Pump()
+    Click(frame.shop)
+    assert(shop:IsShown() and shop.items[1] and shop.make:IsShown(), "Shopping list lists nothing to buy")
+    for _, item in ipairs(shop.items) do
+        assert(item.price, "a shopping list item without a price")
+    end
+    -- (one unticked, when there are two)
+    local left = #shop.items
+    if left > 1 then
+        Click(shop.ticks[1])
+        left = left - 1
+    end
+    Click(shop.make)
+    local name = "TiboGearRoute: " .. UnitName("player")
+    assert(Fake.lists[name] and #Fake.lists[name] == left, "Make list doesn't make the list of the ticked items")
+    assert(not shop:IsShown(), "the pop-up stays open after Make list")
+    -- A scan that no longer sees an item, told several times: once quiet, the
+    -- route is worked out again and the open pop-up follows.
+    Click(frame.shop)
+    local gone
+    for _, item in ipairs(shop.items) do
+        if not item.suffix then gone = item.id end
+    end
+    assert(gone, "no plain item in the shopping list to take off the auction house")
+    local entry = Auctionator.Database.db[tostring(gone)]
+    Auctionator.Database.db[tostring(gone)] = nil
+    assert(Fake.dbUpdates[1], "TiboGearRoute doesn't follow the prices")
+    for _ = 1, 3 do
+        for _, fn in ipairs(Fake.dbUpdates) do fn() end
+        Fake.Advance(1, function() end)
+    end
+    Pump()
+    Check("new prices")
+    assert(shop:IsShown(), "the pop-up closes when the prices change")
+    for _, item in ipairs(shop.items) do
+        assert(item.id ~= gone, "an item the last scan didn't see stays in the shopping list")
+    end
+    Auctionator.Database.db[tostring(gone)] = entry
+    -- "Only my last scan" after a full scan: only what it listed, whatever
+    -- was seen earlier the same day; after a newer quick scan, that day's.
+    ns.db.auctionLastScan = true
+    ns.Core.Refresh()
+    Pump()
+    assert(shop:IsShown() and shop.items[1], "nothing to buy with only the last scan")
+    local function Scan(items)
+        local entries = {}
+        for _, item in ipairs(items) do
+            entries[#entries + 1] = { replicateInfo = { [17] = item.id }, itemLink = Fake.ItemString(item.id, item.suffix) }
+        end
+        Fake.FullScan(entries)
+        for _, fn in ipairs(Fake.dbUpdates) do fn() end
+        Pump()
+        Check("a full scan")
+    end
+    local before = shop.items
+    -- (a full scan that lists them all: they stay)
+    Scan(before)
+    assert(ns.db.fullScan and ns.db.fullScan.ids[before[1].id], "the full scan isn't kept")
+    assert(ns.Sources.FullScanText():match("in use$"), "/tgr debug doesn't say the kept full scan is in use")
+    assert(#shop.items == #before, "an item the last full scan listed is left out")
+    -- (one that lists none: they go, though the prices still saw them today)
+    Scan({})
+    assert(not shop.items[1], "an item the last full scan didn't list stays with only my last scan")
+    local dropped = before[1]
+    -- (a random suffix counts only when an auction's link carries it, in the
+    -- game's own link layout: the same item with another suffix doesn't)
+    local function Suffixes()
+        local found = {}
+        for _, source in ipairs(ns.Sources.Of(1402, 21, { faction = "A", raceMask = 1, classMask = 1 }, ns.db)) do
+            if source.type == "auction" and source.suffix then found[#found + 1] = source.suffix end
+        end
+        table.sort(found)
+        return table.concat(found, " ")
+    end
+    local function ScanLinks(links)
+        local entries = {}
+        for i, link in ipairs(links) do entries[i] = { replicateInfo = { [17] = 1402 }, itemLink = link } end
+        Fake.FullScan(entries)
+    end
+    ScanLinks({ "|cff1eff00|Hitem:1402::::::::40:1488::1:1:12722:1:28:4522:::::|h[Auction Leggings of the Bear]|h|r" })
+    assert(Suffixes() == "12722", "a suffix the last full scan listed doesn't count, or one it didn't does: " .. Suffixes())
+    ScanLinks({ "item:1402::::::::40:1488::1:1:12723:1:28:4522:::::" })
+    assert(Suffixes() == "", "the same item with another suffix counts: " .. Suffixes())
+    ScanLinks({ "item:1402::::::::40:1488::1:1:12691:1:28:4522:::::", "item:1402::::::::40:1488::1:1:12722:1:28:4522:::::" })
+    assert(Suffixes() == "12691 12722", "two suffixes listed don't both count: " .. Suffixes())
+    Scan({})
+    local function Has(key)
+        for _, item in ipairs(shop.items) do
+            if item.key == key then return true end
+        end
+        return false
+    end
+    local browse = Auctionator.SavedState.TimeOfLastBrowseScan
+    Auctionator.SavedState.TimeOfLastBrowseScan = time() + 60
+    ns.Core.Refresh()
+    Pump()
+    assert(Has(dropped.key), "after a newer quick scan, the day's sightings don't count again")
+    assert(ns.Sources.FullScanText():match("not used$"), "/tgr debug doesn't say the kept full scan is older")
+    SlashCmdList.TIBOGEARROUTE("debug")
+    Check("/tgr debug with a full scan kept")
+    Auctionator.SavedState.TimeOfLastBrowseScan = browse
+    ns.db.fullScan = nil
+    Click(frame.shop)
+    ns.Core.Defaults(ns.UI.FILTERS)
+    ns.db.auction, ns.db.vendors = true, true
+    ns.Core.Refresh()
+    Pump()
+end
+Check("the shopping list")
+
+---------------------------------------------------------------- what the price caps leave out
+
+-- At level 21 a 1 gold cap leaves out leggings with a suffix at 1g 50s,
+-- a little better than those in the bags (and compared with those worn):
+-- with "Show what the caps leave out" they are a group of their own under
+-- Now, with their gold per point, not in the route, and in Buy's pop-up
+-- unticked: in the list it makes only once ticked.
+if not few then
+    local L = ns.L
+    Fake.level = 21
+    ns.db.auctionMaxPrice, ns.db.auctionMissed, ns.db.showPerPoint, ns.db.range = 1, true, true, "now"
+    ns.Core.Refresh()
+    Pump()
+    local missed = ns.Core.result.missed
+    assert(missed and missed[1], "a 1 gold cap leaves nothing out")
+    for _, m in ipairs(missed) do
+        for _, step in ipairs(ns.Core.result.steps) do
+            assert(not (step.id == m.id and step.suffix == m.suffix), "an item left out by price is in the route too")
+        end
+    end
+    local header, row
+    for _, f in ipairs(frames) do
+        if f._shown and f.title and f.title._text == L["Left out by price"] then header = f end
+        if f._shown and f.step and f.step.missed then row = f end
+    end
+    assert(header, "no Left out by price group in the list")
+    assert(row and row.lasts._text:find(L["%s/point"]:format(""), 1, true), "a left-out row without its gold per point")
+    row._scripts.OnEnter(row)
+    Click(frame.shop)
+    local shop, at = frame.shop.popup, nil
+    for i, item in ipairs(shop.items) do
+        if item.id == missed[1].id and item.suffix == missed[1].suffix then at = i end
+    end
+    assert(at and shop.items[at].missed, "Buy doesn't list an item left out by price")
+    local name = "TiboGearRoute: " .. UnitName("player")
+    Fake.lists[name] = nil
+    Click(shop.make)
+    assert(#(Fake.lists[name] or {}) == #shop.items - 1, "Make list takes an item left out by price that isn't ticked")
+    Click(frame.shop)
+    Click(shop.ticks[at])
+    Click(shop.make)
+    assert(#Fake.lists[name] == #shop.items, "Make list leaves out an item left out by price once ticked")
+    Fake.level = 20
+    ns.Core.Defaults(ns.UI.FILTERS)
+    ns.db.auction, ns.db.vendors, ns.db.showPerPoint = true, true, false
+    ns.Core.Refresh()
+    Pump()
+end
+Check("what the price caps leave out")
+
+-- SkillUp telling its answers changed, the window open: the route is worked
+-- out again after a while when the last run found its recipes loading.
+if not few then
+    assert(#Fake.craftingListeners == 1, "TiboGearRoute doesn't follow SkillUp's changes")
+    Fake.skillUpLoading = true
+    Fake.CraftingChanged()
+    ns.Core.Refresh()
+    Pump()
+    Fake.skillUpLoading = false
+    local runs, refresh = 0, ns.Core.Refresh
+    ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+    Fake.CraftingChanged()
+    Pump()
+    ns.Core.Refresh = refresh
+    assert(runs == 1, "SkillUp's change didn't work the route out again")
+end
+Check("SkillUp's answers changed")
+
+-- Crafts priced by their materials (Fake.CraftCosts), at level 21 under a
+-- 1 gold cap: shoulders whose materials cost 5 gold are left out by price,
+-- listed with their cost, and not in Buy's pop-up (nothing to buy there).
+if not few then
+    local L = ns.L
+    Fake.CraftCosts()
+    Fake.CraftingChanged()
+    Fake.level = 21
+    ns.db.auctionMaxPrice, ns.db.auctionMissed, ns.db.range = 1, true, "now"
+    ns.Core.Reset()
+    Pump()
+    local craft
+    for _, m in ipairs(ns.Core.result.missed or {}) do
+        if m.source.type == "craft" then craft = m end
+    end
+    assert(craft and craft.source.price == 50000, "a craft over the cap isn't left out by price")
+    local row
+    for _, f in ipairs(frames) do
+        if f._shown and f.step == craft then row = f end
+    end
+    assert(row and row.sub._text:find(L["%s, materials %s"]:format("", ""), 1, true),
+        "a craft left out by price doesn't say what its materials cost")
+    row._scripts.OnEnter(row)
+    Click(frame.shop)
+    local shop = frame.shop.popup
+    assert(shop:IsShown(), "Buy's pop-up doesn't open with a craft left out by price")
+    for _, item in ipairs(shop.items) do
+        assert(item.id ~= craft.id, "Buy lists a craft left out by price")
+    end
+    Click(frame.shop)
+    Fake.level = 20
+    ns.Core.Defaults(ns.UI.FILTERS)
+    ns.db.auction, ns.db.vendors = true, true
+    ns.Core.Refresh()
+    Pump()
+end
+Check("crafts priced by their materials")
+
+---------------------------------------------------------------- what the levels rule skips
+
+-- At level 42 the route skips leggings with a suffix at the auction house,
+-- better ones coming at 44, within Swapping's 3 levels. "Show skipped
+-- upgrades", in Swapping while a levels rule applies, lists them as a group
+-- of their own under Now, with the level the better one comes at; the switch
+-- only redraws the list. Off, no group; Buy's pop-up never lists them.
+if not few then
+    local L = ns.L
+    Fake.level = 42
+    ns.Core.Refresh()
+    Pump()
+    local skipped = ns.Core.result.skipped
+    assert(skipped and skipped[1] and skipped[1].source.type == "auction", "the levels rule skips nothing to buy at level 42")
+    local function Shown()
+        local header, row
+        for _, f in ipairs(frames) do
+            if f._shown and f.title and f.title._text == L["Skipped for a better one"] then header = f end
+            if f._shown and f.step and f.step.skipped then row = f end
+        end
+        return header, row
+    end
+    local header, row = Shown()
+    assert(not header and not row, "the skipped group shows with its switch off")
+    ns.db.settingsOpen = "swapping"
+    Open()
+    ns.Settings.Update()
+    local switch
+    for _, f in ipairs(frames) do
+        if f.tipTitle == L["Show skipped upgrades"] then switch = f end
+    end
+    assert(switch and switch._shown, "no Show skipped upgrades in Swapping")
+    ns.db.minLast = 0
+    ns.Settings.Update()
+    assert(not switch._shown, "Show skipped upgrades shows with no levels rule")
+    ns.db.auctionMinLast = 4
+    ns.Settings.Update()
+    assert(switch._shown, "Show skipped upgrades hides with only Bought gear lasts set")
+    ns.db.minLast, ns.db.auctionMinLast = DEFAULTS.minLast, DEFAULTS.auctionMinLast
+    ns.Settings.Update()
+    local runs, refresh = 0, ns.Core.Refresh
+    ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+    Click(switch)
+    ns.Core.Refresh = refresh
+    assert(ns.db.showSkipped == true and runs == 0, "Show skipped upgrades doesn't turn on, or works the route out again")
+    header, row = Shown()
+    assert(header, "no Skipped for a better one group with its switch on")
+    assert(row and row.lasts._text:find(L["a better one at level %d"]:format(row.step.betterLevel), 1, true),
+        "a skipped row doesn't say when the better one comes")
+    row._scripts.OnEnter(row)
+    Click(frame.shop)
+    local shop = frame.shop.popup
+    assert(shop:IsShown(), "Buy's pop-up doesn't open with something skipped")
+    for _, item in ipairs(shop.items) do
+        for _, s in ipairs(skipped) do
+            assert(not (item.id == s.id and item.suffix == s.suffix), "Buy lists an item the levels rule skips")
+        end
+    end
+    Click(frame.shop)
+    Click(switch)
+    header, row = Shown()
+    assert(ns.db.showSkipped == false and not header and not row, "the skipped group stays with its switch off")
+    Fake.level = 20
+    ns.Core.Refresh()
+    Pump()
+end
+Check("what the levels rule skips")
 
 ---------------------------------------------------------------- every script
 

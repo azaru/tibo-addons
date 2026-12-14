@@ -19,7 +19,7 @@ without each.
 | QuestieDB | `QuestieDB` | quest rewards and vendor gear | no open-world quests and no vendors are planned |
 | Dungeon Journal | `ForeverDungeonJournal` | dungeon loot, dungeon quests, the list of dungeons | no dungeon loot is planned |
 | SkillUp Forever | `SkillUpForever` | crafted gear and profession quests | no crafted gear is planned |
-| Auctionator (optional) | `Auctionator` | the prices its scans saw at the auction house | nothing is planned from the auction house, and no prices show |
+| Auctionator (optional) | `Auctionator` | the prices its scans saw at the auction house (crafted gear's materials too), and a shopping list of what to buy there | nothing is planned from the auction house, crafts have no cost, and no prices show |
 
 It needs Forever Leveling BiS and at least one of QuestieDB, Dungeon Journal and SkillUp Forever.
 
@@ -41,6 +41,11 @@ and enable them in the game's addon list.
 | `/tgr debug` | prints a summary; the full dump is saved with the settings |
 | `/tgr shot` | opens the window with its settings and takes a screenshot |
 
+The settings are the same for every character of the account. To give one
+character its own, turn on "This character uses its own settings" at the top of
+its route settings: its filters and its Swapping and Display settings then
+change for it alone.
+
 The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how
 big every Tibo window is drawn; a window shrinks further when the screen has no
 room for it. The Look card, at the end of the route settings, sets the same size
@@ -48,3 +53,7 @@ and the theme.
 
 Nothing is copied from the other addons: their data is read while the game
 runs.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

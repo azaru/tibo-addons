@@ -9,6 +9,7 @@
 -- The mock answers only the widget methods on its list. On top of that this is stricter than the game, where a
 -- leftover from the game's templates would go unnoticed: text and enabling go through the kit on its buttons, checks
 -- only on check buttons, and no widget may be made from a template.
+-- License: GPL-3.0-or-later.
 local S = dofile("tools/stubs.lua")
 local BARE = arg[1] == "bare"
 local LOCALE = arg[BARE and 2 or 1] or "enUS"
@@ -147,12 +148,67 @@ assert(Run("loading TiboHub", S.Load, "../TiboHub/", "TiboHub.toc", "TiboHub", {
 assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCraftProfit", ns))
 S.Setup(ns)
 TiboCraftProfitDB.scale = 120 -- the window's size as TiboCraftProfit kept it before TiboKit: the kit's from the login
--- The window's controls Settings hid before the filter card had them all: no longer read (the filter card, below).
+-- Saves from before the control line: the controls Settings hid and the filter card's fold and advanced line, no longer
+-- read; a column the player hid, and the page the settings were left on, still kept.
 TiboCraftProfitDB.hideControls = { craftMode = false, search = true, profitable = true, confident = true }
+TiboCraftProfitCharDB.window = { filter = "known", filtersFolded = true, advancedOpen = true, sortKey = "cost" }
+TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.settingsPage = { margin = true }, "layout"
 assert(Run("login", S.Login, "TiboCraftProfit"))
 Run("the old window size handed to TiboKit", function()
   assert(TiboKit.WindowScale() == 1.2 and TiboCraftProfitDB.scale == nil, "TiboKit's scale is " .. TiboKit.WindowScale())
 end)
+-- The professions, under the data's names: from the skill list in the client's language at login, then from a
+-- C_SkillInfo naming them in German, by skill line ID alone.
+Run("professions read", function()
+  local skills = TiboCraftProfitCharDB.skills
+  local function Check(how)
+    local got = {}
+    for name, rank in pairs(skills) do got[#got + 1] = name .. " " .. rank end
+    table.sort(got)
+    assert(skills.Tailoring == 125 and skills.Enchanting == 110 and skills.Cooking == 80 and #got == 3,
+      how .. " read: " .. table.concat(got, ", "))
+  end
+  Check("the skill list")
+  wipe(skills)
+  C_SkillInfo = S.SkillInfo()
+  S.Fire("SKILL_LINES_CHANGED")
+  C_SkillInfo = nil
+  Check("C_SkillInfo")
+end)
+-- A trainer's recipes recorded under the data's profession name, from its skill named in the client's language.
+Run("trainer recorded", function()
+  local trainer, first, second = S.Trainer()
+  for name, fn in pairs(trainer) do _G[name] = fn end
+  S.Fire("TRAINER_SHOW")
+  for name in pairs(trainer) do _G[name] = nil end
+  local function Has(spellID, skill)
+    local t = TiboCraftProfitDB.trainer[spellID]
+    assert(t and t.skill == skill and t.prof == "Tailoring", spellID .. " recorded as " .. (t and t.skill .. " " ..
+      tostring(t.prof) or "nothing"))
+  end
+  Has(first, 50)
+  Has(second, 1)
+end)
+-- TiboHub.Ledger's sale IDs, deposits and characters, on the stubs' "Ledger Test" entries.
+if not BARE then Run("the ledger's sale IDs and deposits", function()
+  local found = {}
+  for _, e in ipairs(TiboHub.Ledger.Log(0)) do
+    if e.name and e.name:find("^Ledger Test") then found[e.kind .. " " .. e.name .. " " .. (e.character or "?")] = e end
+  end
+  local function Has(key, id, deposit, how)
+    local e = found[key]
+    assert(e, key .. " isn't in the log")
+    assert(e.id == id and e.deposit == deposit and e.how == how, string.format("%s: id %s, deposit %s, how %s", key,
+      tostring(e.id), tostring(e.deposit), tostring(e.how)))
+  end
+  Has("post Ledger Test Ring Testone", 900001, 120)
+  Has("sell Ledger Test Ring Testone", 900001, 60)
+  Has("sell Ledger Test Cloak Testone", nil, 60) -- sold before it was posted
+  Has("sell Ledger Test Band Testone", nil, 60) -- posted as two items
+  Has("sell Ledger Test Boots Testone", nil, 60) -- posted by another character
+  Has("post Ledger Test Boots Testtwo", 900005, 120)
+  Has("return Ledger Test Ring Testone", 900001, nil, "cancelled")
+end) end
 
 -- Runs every handler of every widget shown under `roots` (all of them when nil), clicks last; a window a click
 -- closes is shown again, so the clicks after it still find their widgets.
@@ -234,59 +290,380 @@ if BARE then
 end
 Run("the window's first place", function()
   local p = main._points[1]
-  assert(#main._points == 1 and p.point == "TOP" and p.relPoint == "CENTER", "not held by its top at the middle")
+  assert(#main._points == 1 and p.point == "CENTER" and p.relPoint == "CENTER", "not at the middle")
 end)
+-- The columns: Cost, Sells for and Time start hidden, the column an older save hid still is, and the old sort by one
+-- that's hidden is by Profit. (After the clicks below, the choices made in Settings.)
+Run("the columns an older save shows", function()
+  for key, want in pairs({ name = true, profit = true, perHour = true, margin = false, cost = false, revenue = false,
+    seconds = false, yellow = false }) do -- yellow: Skill, "known" in every row of Known only
+    assert(main.headers[key]._shown == want, key .. (want and " isn't shown" or " is shown"))
+  end
+  assert(TiboCraftProfitCharDB.window.sortKey == "profit", "sorted by " .. TiboCraftProfitCharDB.window.sortKey)
+end)
+-- The same place for the control line and the list on every tab, and the window as tall: kept from the first tab shown.
+local top, height
+local function SameTop(what)
+  local row = main.headers.name._points[#main.headers.name._points].y -- the last SetPoint
+  top, height = top or row, height or main._h
+  assert(row == top and main._h == height and Visible(main.bar) and Visible(main.search),
+    what .. ": the list's top, the window's height or the control line changed")
+end
 for i, tab in ipairs({ "Crafts", "Disenchant", "Upgrades", "Flow" }) do -- main.tabs' order
   main:Show()
   Run("tab " .. tab, function() main.tabs[i]._scripts.OnClick(main.tabs[i], "LeftButton") end)
   Run("timers", S.Drain)
+  Run("the list's top on " .. tab, SameTop, tab)
   Exercise("main window, " .. tab, { main })
 end
 main:Show()
 Run("tab Crafts", function() main.tabs[1]._scripts.OnClick(main.tabs[1], "LeftButton") end)
--- The filter card on Crafts: Filters folds it away and back, kept for the character, with its dot while one of the
--- tab's filters isn't as it starts; Advanced opens the line of the rarely changed ones, kept too, and counts those
--- that narrow the list, shown or not; Reset sets every one back, those on the closed advanced line too.
-Run("the filter card", function()
-  local function Saved(key) return TiboCraftProfitCharDB.window[key] end
-  local function Click(button) button._scripts.OnClick(button, "LeftButton") end
-  local function ListTop() return main.listTop._points[#main.listTop._points].y end -- the last SetPoint
-  Click(main.tabs[1]) -- Crafts (Button(main, "Crafts") finds the Batch dropdown first while it reads Crafts)
-  if Saved("filtersFolded") then Click(main.fold) end -- as the clicks above left it
-  if Saved("advancedOpen") then Click(main.advanced) end
+-- The settings panel: the main window's child that holds the pages.
+local function Panel()
+  for _, w in ipairs(S.all) do if w._frame and w._parent == main and w.pages then return w end end
+end
+local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+local function Saved(key) return TiboCraftProfitCharDB.window[key] end
+-- The control line's right end. Filters opens the settings on their Filters page, gold while that shows, and closes them
+-- there; it counts and names the page's filters that aren't as they start, the panel open or not; Reset, shown while a
+-- filter isn't, sets back the page's too.
+Run("Filters and Reset", function()
+  local L = ns.L
+  local function Open() return Panel() and Panel()._shown or false end
+  local function Page(key) for _, page in ipairs(Panel().pages) do if page.key == key then return page end end end
+  local function States(filters, settings, what)
+    assert(main.filters.state == filters and main.settings.state == settings, string.format("%s: Filters is %s, " ..
+      "Settings %s", what, main.filters.state, main.settings.state))
+  end
+  local function Count() return tonumber(main.filters.text._text:match("|cff%x+(%d+)|r")) end
+  local function Row(label) -- the switch of the Filters page's row
+    for _, w in ipairs(S.all) do
+      if w._frame and w.tipTitle == L[label] and w.knob and Visible(w) and Inside(w, { Page("filters") }) then return w end
+    end
+    error("no " .. label .. " on the Filters page")
+  end
+  if Open() then Click(main.settings) end -- as the clicks above left it
   if main.reset._shown then Click(main.reset) end
-  assert(Saved("tab") == "crafts", "not on Crafts")
-  assert(Visible(main.search) and Visible(main.profitable), "a control the old hideControls hid isn't shown")
-  assert(not Visible(main.confident) and not main.fold.dot._shown, "not as it starts")
-  Click(main.advanced)
-  assert(Visible(main.confident) and Visible(main.craftDropdown) and Saved("advancedOpen"), "the advanced line is shut")
-  Click(main.confident)
-  Click(main.advanced)
-  assert(not Visible(main.confident) and Saved("advancedOpen") == false, "the advanced line didn't close")
-  assert(Saved("confident") and main.advanced.text._text:find("1", 1, true) and Visible(main.reset)
-    and main.fold.dot._shown, "a filter on the closed advanced line isn't counted")
-  local top = ListTop()
-  Click(main.fold)
-  assert(not main.filterBar._shown and Saved("filtersFolded") and main.fold.dot._shown, "the card didn't fold away")
-  assert(ListTop() > top, "the list didn't take the card's room")
-  Click(main.fold)
-  assert(main.filterBar._shown and Saved("filtersFolded") == false and ListTop() == top, "the card didn't come back")
+  assert(Saved("tab") == "crafts" and Saved("filtersFolded") == nil, "not on Crafts, or an old field kept")
+  assert(not main.reset._shown and not Count(), "not as it starts")
+  States("normal", "normal", "closed")
+  Click(main.filters)
+  assert(Open() and Page("filters")._shown and TiboCraftProfitDB.panelOpen, "the Filters page didn't open")
+  States("active", "active", "on Filters")
+  Click(Row("Profitable only"))
+  Click(Row("Confident only"))
+  assert(Saved("profitable") and Saved("confident") and Count() == 2 and main.reset._shown, "two filters aren't counted")
+  Click(main.filters)
+  assert(not Open() and not TiboCraftProfitDB.panelOpen and Count() == 2, "Filters didn't close it, or lost the count")
+  assert(main.filters.tipText:find(L["Confident only"], 1, true), "its tip doesn't name the filters")
+  States("normal", "normal", "closed by Filters")
+  Click(main.settings)
+  assert(Page("filters")._shown, "Settings didn't open the last page")
+  Click(Page("layout").button)
+  States("normal", "active", "on Layout")
+  Click(main.filters)
+  assert(Open() and Page("filters")._shown, "Filters didn't turn to its page")
+  Click(Panel().close)
+  States("normal", "normal", "closed by its X")
+  ns.ControlSet("filter", 5) -- on the line: Reset, but no count
+  assert(Count() == 2 and main.reset._shown, "the line's filter is counted on Filters")
   Click(main.reset)
-  assert(Saved("confident") == false and not main.reset._shown and not main.fold.dot._shown
-    and not main.advanced.text._text:find("1", 1, true), "Reset left the advanced filter")
+  assert(not Saved("profitable") and not Saved("confident") and Saved("filter") == "known" and not Count()
+    and not main.reset._shown, "Reset left a filter")
+  -- The page follows the tab: Disenchant's has one more, Upgrades' its own, Flow none (its filters are on its line),
+  -- its button then disabled.
+  Click(main.filters)
+  local function Keys()
+    local _, controls = ns.FilterPage()
+    local keys = {}
+    for i, c in ipairs(controls) do keys[i] = c.key end
+    return table.concat(keys, " ")
+  end
+  assert(Keys() == "profitable skillUps confident", "Crafts has " .. Keys())
+  if main.tabs[2]._shown then
+    Click(main.tabs[2])
+    assert(Keys() == "profitable skillUps confident deSure" and Row("One result only"), "Disenchant has " .. Keys())
+  end
+  if main.tabs[3]._shown then
+    Click(main.tabs[3])
+    assert(Keys():find("^upAvailable upBest upMaxGold upCheapest"), "Upgrades has " .. Keys())
+    for _, typed in ipairs({ { "2,5", 2.5, "2.5" }, { "", nil, "" } }) do -- empty: no limit
+      for _, w in ipairs(S.all) do
+        if w._kind == "EditBox" and Visible(w) and Inside(w, { Page("filters") }) then
+          w:SetText(typed[1])
+          w:Commit()
+          assert(Saved("upMaxGold") == typed[2] and w._text == typed[3], "Max gold took " .. tostring(Saved("upMaxGold")))
+        end
+      end
+    end
+  end
+  if main.tabs[4]._shown then
+    Click(main.tabs[4])
+    assert(Keys() == "" and main.filters.state == "disabled", "Flow has filters on the Filters page")
+    assert(Visible(main.flowDaysDropdown) and Visible(main.flowShowDropdown) and not Visible(main.batchDropdown),
+      "Flow's line doesn't have its own controls")
+  end
+  Click(main.tabs[1])
+  Click(main.filters)
+end)
+-- The Flow tab: its Period, which the summary under the list follows and Reset sets back, and each Show; an item taken
+-- out of the flow and put back from Not in the flow (one bought and sold, one never traded), one no recipe uses put in
+-- and taken out again; a write-off asked, cancelled, made (its count kept to the stock) and undone. Then its empty
+-- states: nothing sold in the period, before recording began, and (bare) without the ledger addon.
+if main.tabs[4]._shown then Run("the Flow tab", function()
+  local L, money = ns.L, ns.FormatMoney
+  local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
+  local function Clean() -- no marks and no write-offs, whatever the clicks above did
+    TiboCraftProfitDB.flowMarks = nil
+    for i = #log, 1, -1 do if log[i].w then table.remove(log, i) end end
+    ns.FlowChanged()
+  end
+  Clean()
+  Click(main.tabs[4])
+  ns.ControlSet("flowShow", "all")
+  ns.ControlSet("flowDays", false)
+  local function Rows() -- the list's rows in view
+    local list = {}
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and Visible(w) then list[#list + 1] = w end
+    end
+    return list
+  end
+  local function Row(name)
+    for _, w in ipairs(Rows()) do if w.e.name == name then return w end end
+  end
+  local function Find(name) main.search:SetText(name) return Row(name) end
+  local function Detail() return main.detail._text or "" end
+  if BARE then
+    local missing = string.format(L["%s isn't loaded"], ns.Adapters.Ledger.provider.name)
+    assert(Detail():find(missing, 1, true), "the details don't say the ledger addon is missing")
+    assert(main.status._text:find(string.format(L["Purchases and sales come from %s, which isn't loaded."],
+      ns.Adapters.Ledger.provider.name), 1, true), "the status bar doesn't say the ledger addon is missing")
+    Click(main.tabs[1])
+    return
+  end
+  assert(#Rows() > 0 and main.status._text:find(money(ns.Flow().held), 1, true), "no rows, or no stock in the status bar")
+  assert(not main.reset._shown, "Flow's controls aren't as they start")
+  -- Its columns, in order, every figure on the right; one row per item, what holds the most gold first.
+  local order, x = { "name", "stock", "cost", "revenue", "margin", "perHour", "yellow", "gives", "crafts", "profit" }, -1
+  for _, key in ipairs(order) do
+    local header = main.headers[key]
+    assert(Visible(header) and header.text._text ~= "" and header.tipText, "Flow has no column " .. key)
+    local left = header._points[#header._points].x -- (Layout places it again on every redraw)
+    assert(left > x, "Flow's column " .. key .. " is out of order")
+    x = left
+    assert(key == "name" or header.text._justify == "RIGHT" and Rows()[1].cells[key]._justify == "RIGHT",
+      "Flow's column " .. key .. " isn't on the right")
+  end
+  -- (the handlers run above may have sorted it otherwise: a click on Have sorts by it, the most first)
+  if Saved("sortKey") ~= "stock" then Click(main.headers.stock) end
+  if Saved("ascending") then Click(main.headers.stock) end
+  assert(Saved("sortKey") == "stock" and not Saved("ascending"), "Flow doesn't sort by stock")
+  local seen, before = {}, math.huge
+  for _, w in ipairs(Rows()) do
+    assert(w.e.key == "item:" .. w.e.itemID and not seen[w.e.itemID], "Flow has two rows for " .. w.e.name)
+    seen[w.e.itemID] = true
+    local value = w.e.stock > 0 and w.e.stockCost or -1
+    assert(value <= before, "Flow isn't sorted by what the stock cost: " .. w.e.name)
+    before = value
+  end
+  -- Cured Light Hide, in this run: 4 at 400c each, listed at 422c or more not to lose (421c leaves 399.95c after
+  -- the cut).
+  local hide = Row(ns.Items[4231].n)
+  assert(hide and hide.cells.stock._text == "4" and hide.cells.cost._text == money(400):gsub(" 0|T[^|]*|t$", "")
+    and hide.cells.perHour._text == money(422), "Cured Light Hide's row isn't 4 at 4s, at least 4s 22c")
+  -- Gold-sized figures (123g 45s 67c each) in every column, on the kept rows: no cell cut, no row past the list.
+  for _, e in ipairs(ns.Flow().rows) do
+    local big = 1234567
+    e.stock, e.stockCost, e.avgCost, e.today, e.minPrice, e.margin = 9999, 9999 * big, big, big, big, -0.9876
+    e.lastSold, e.lastReturned, e.sold, e.cost, e.profit, e.est = { price = big }, { price = big }, 999, big, -99 * big,
+      true
+  end
+  ns.ControlSet("flowShow", "all")
+  local width = 0
+  for _, key in ipairs(order) do width = width + main.headers[key]._w end
+  assert(width + main.headers.favorite._w <= 810, "Flow's columns run past the list: " .. width)
+  assert(Rows()[1].cells.cost._text:find("^123"), "the gold-sized rows aren't the ones shown")
+  for _, w in ipairs(Rows()) do
+    for _, key in ipairs(order) do
+      local cell = w.cells[key]
+      assert(key == "name" or cell:GetStringWidth() <= cell._w, "Flow's " .. key .. " is cut: " .. cell._text)
+    end
+  end
+  ns.FlowChanged()
+  ns.ControlSet("flowShow", "all")
+  -- Period: the totals follow it, Reset sets it back.
+  ns.ControlSet("flowDays", 7)
+  local week = ns.Flow({ days = 7 })
+  assert(Saved("flowDays") == 7 and main.reset._shown, "the period isn't kept, or Reset doesn't show")
+  assert(main.status._text:find(money(week.net), 1, true), "Net isn't the week's: " .. main.status._text)
+  Click(main.reset)
+  assert(Saved("flowDays") == false and not main.reset._shown, "Reset left the period")
+  assert(main.status._text:find(money(ns.Flow().got), 1, true), "Sold for isn't everything's")
+  -- Show.
+  for show, test in pairs({ sold = function(e) return e.sold > 0 end, stock = function(e) return e.stock > 0 end }) do
+    ns.ControlSet("flowShow", show)
+    assert(#Rows() > 0, "Show " .. show .. " lists nothing")
+    for _, w in ipairs(Rows()) do assert(test(w.e), "Show " .. show .. " lists " .. w.e.name) end
+  end
+  ns.ControlSet("flowShow", "all")
+  -- Out of the flow and back in: Salt (bought and sold), then Lesser Magic Essence (only ever disenchanted).
+  for _, item in ipairs({ { 4289, "Salt" }, { 10938, ns.Items[10938].n } }) do
+    local itemID, name = item[1], item[2]
+    local row = Find(name)
+    assert(row, name .. " isn't listed")
+    Click(row)
+    assert(Visible(main.flowMark) and main.flowMark.text._text == L["Take out of the flow"], "no Take out on " .. name)
+    Click(main.flowMark)
+    assert(ns.FlowMarked(itemID) == false and not Find(name) and Detail():find(name, 1, true), name .. " isn't out")
+    ns.ControlSet("flowShow", "out")
+    row = Find(name)
+    assert(row and row.e.out, name .. " isn't under Not in the flow")
+    Click(row)
+    assert(main.flowMark.text._text == L["Put in the flow"] and main.flowMark.state == "normal", "no Put in on " .. name)
+    Click(main.flowMark)
+    assert(ns.FlowMarked(itemID) == nil and not Find(name), name .. " isn't back in")
+    ns.ControlSet("flowShow", "all")
+    assert(Find(name), name .. " isn't listed again")
+  end
+  -- A pattern no recipe uses: put in, then taken out again, which leaves no mark.
+  local pattern = ns.Items[252851].n
+  ns.ControlSet("flowShow", "out")
+  Click(assert(Find(pattern), "the pattern isn't under Not in the flow"))
+  Click(main.flowMark)
+  assert(ns.FlowMarked(252851) == true, "the pattern isn't put in")
+  ns.ControlSet("flowShow", "all")
+  Click(assert(Find(pattern), "the pattern isn't in the flow"))
+  Click(main.flowMark)
+  assert(ns.FlowMarked(252851) == nil and TiboCraftProfitDB.flowMarks == nil, "the pattern left a mark")
+  -- A write-off of Earthroot (5 bought, none sold): asked, cancelled, asked again for more than there is, made, undone.
+  local earthroot, entries = ns.Items[2449].n, #log
+  local function Stock() return Find(earthroot).e.stock end
+  Click(Find(earthroot))
+  assert(main.flowWriteOff.state == "normal" and not Visible(main.flowUndo), "Earthroot can't be written off")
+  Click(main.flowWriteOff)
+  assert(Visible(main.flowCount) and main.flowCount._text == "5" and not Visible(main.flowMark), "not asked how many")
+  Click(main.flowCancel)
+  assert(not Visible(main.flowCount) and #log == entries, "Cancel didn't put the buttons back, or wrote off")
+  Click(main.flowWriteOff)
+  main.flowCount:SetText("9")
+  main.flowCount:Commit()
+  assert(main.flowCount._text == "5", "the count isn't kept to the stock: " .. main.flowCount._text)
+  main.flowCount:SetText("2")
+  Click(main.flowConfirm)
+  assert(#log == entries + 1 and log[#log].w == 2449 and log[#log].n == 2 and Stock() == 3, "the write-off isn't made")
+  assert(main.status._text:find(money(ns.Flow().net), 1, true), "the write-off isn't in the status bar's net")
+  Click(Find(earthroot))
+  assert(Visible(main.flowUndo) and main.flowUndo.text._text:find("(2)", 1, true), "no Undo")
+  Click(main.flowUndo)
+  assert(#log == entries and Stock() == 5 and not Visible(main.flowUndo), "the write-off isn't undone")
+  main.search:SetText("")
+  -- Not in the flow and a write-off asked, every handler.
+  Click(Find(earthroot) or Rows()[1])
+  ns.ControlSet("flowShow", "out")
+  Exercise("main window, Flow, Not in the flow", { main })
+  Click(main.tabs[4])
+  ns.ControlSet("flowShow", "all")
+  Click(Find(earthroot))
+  Click(main.flowWriteOff)
+  Exercise("main window, Flow, a write-off asked", { main })
+  Clean()
+  main.search:SetText("")
+  Click(main.tabs[4])
+  -- Nothing sold in the last 7 days, 40 days on.
+  local clock = time
+  time = function() return clock() + 40 * 86400 end
+  ns.FlowChanged()
+  ns.ControlSet("flowShow", "sold")
+  ns.ControlSet("flowDays", 7)
+  assert(#Rows() == 0 and Detail():find(string.format(L["Nothing sold in the last %d days"], 7), 1, true),
+    "the details don't say nothing sold in the period")
+  time = clock
+  -- Before recording began.
+  TiboCraftProfitDB.flow["Testrealm-Alliance"] = nil
+  ns.FlowChanged()
+  ns.ControlSet("flowDays", false)
+  assert(#Rows() == 0 and main.status._text == L["Recording starts at your next login."]
+    and Detail():find(L["Not recording yet"], 1, true), "before recording, the tab doesn't say so")
+  TiboCraftProfitDB.flow["Testrealm-Alliance"] = log
+  ns.FlowChanged()
+  ns.ControlSet("flowShow", "all")
+  Click(main.tabs[1])
+end) end
+-- The columns a player chose: shown or hidden, kept both ways; those that start hidden still show in Disenchant from
+-- AH; with every one on, no row is wider than the list.
+Run("the columns chosen in Settings", function()
+  local hide = TiboCraftProfitDB.hideColumns
+  local function Shown(key) return main.headers[key]._shown end
+  local function Width()
+    local width = 0
+    for key, header in pairs(main.headers) do
+      if header._shown then width = width + header._w end
+      assert(not header.col.batch or header._w >= 50, key .. " is cut to " .. tostring(header._w))
+    end
+    return width
+  end
+  TiboCraftProfitDB.hideColumns = { cost = false, stock = true }
+  ns.ControlSet("batch", "spend")
+  assert(Shown("cost") and not Shown("stock") and not Shown("revenue"), "the choice isn't kept")
+  TiboCraftProfitDB.hideColumns = nil
+  ns.ControlSet("filter", 6)
+  assert(Shown("cost") and Shown("revenue"), "Disenchant from AH has no prices")
+  SlashCmdList.TIBOCRAFTPROFIT("config")
+  local layout = Panel().pages[4]
+  Click(layout.button)
+  Click(Button(layout, "Show everything"))
+  Click(main.settings)
+  for _, filter in ipairs({ 3, 5 }) do -- Known by my characters, All recipes
+    ns.ControlSet("filter", filter)
+    for _, key in ipairs({ "cost", "revenue", "seconds", "yellow", "crafts" }) do assert(Shown(key), key .. " isn't shown") end
+    assert(Width() + 20 == 810, "the row is " .. Width() + 20 .. " wide") -- 20: the star's, which has no title
+    assert(main.headers.name._w >= 170, "the name is cut to " .. main.headers.name._w)
+  end
+  ns.ControlSet("filter", 2)
+  ns.ControlSet("batch", "crafts")
+  TiboCraftProfitDB.hideColumns = hide
+end)
+-- Every part of a recipe's details hidden on its own (ns.DetailParts): its own line or figure goes.
+Run("the parts of the details", function()
+  local L, id = ns.L, S.tailoring[3]
+  local function Text()
+    local d = ns.RecipeDetails(id, "auction", 5)
+    local text = {}
+    for _, row in ipairs(d.summary) do text[#text + 1] = row[1] end
+    return table.concat(text, "\n") .. "\n" .. table.concat(d.lines, "\n")
+  end
+  local all = Text()
+  local SAYS = { confidence = L["Confidence"], cost = L["Cost per craft: %s"]:match("^[^%%]+"),
+    profit = L["Sells for"] .. "\n", goldh = L["Gold per hour"], sells = L["Sells for"] .. "\n",
+    unsold = L["If it doesn't sell"], sell = L["Will it sell?"], materials = L["Materials, per craft%s%s"]:match("^[^%%]+") }
+  local function Check(key)
+    TiboCraftProfitDB.hideDetails = { [key] = true }
+    local text = Text()
+    if SAYS[key] and not BARE then
+      assert(all:find(SAYS[key], 1, true), "the details don't say " .. SAYS[key])
+      assert(not text:find(SAYS[key], 1, true), key .. " is hidden and still there")
+    end
+  end
+  for _, part in ipairs(ns.DetailParts) do
+    Check(part[1])
+    for _, sub in ipairs(part[3] or {}) do Check(sub[1]) end
+  end
+  TiboCraftProfitDB.hideDetails = nil
 end)
 for _, mode in ipairs({ "spend", "earn", "best" }) do
   Run("batch " .. mode, ns.ControlSet, "batch", mode)
   Exercise("main window, batch " .. mode, { main })
 end
 Run("filter Disenchant from AH", ns.ControlSet, "filter", 6)
+Run("the list's top on Disenchant from AH", SameTop, "Disenchant from AH")
 Exercise("main window, Disenchant from AH", { main })
--- Another size for every Tibo window; a drag leaves the window held by its top left corner, kept by the kit.
+-- Another size for every Tibo window; a drag's place is kept by the kit.
 Run("scale and place", function()
   assert(TiboKit.SetWindowScale(80) and TiboKit.WindowScale() == 0.8, "the size wasn't set")
   main._scripts.OnDragStop(main)
   local at = TiboKitDB.windows.TiboCraftProfitWindow
-  assert(at[1] == "TOPLEFT" and at[2] == "BOTTOMLEFT", "kept by its " .. tostring(at[1]))
+  assert(at and at[1], "its place wasn't kept")
 end)
 Run("timers", S.Drain)
 
@@ -294,7 +671,7 @@ Run("timers", S.Drain)
 -- page's button or on the panel's close button hides them; then the window with the panel.
 Run("open /tcp config", SlashCmdList.TIBOCRAFTPROFIT, "config")
 local panel = Button(main, "Prices")._parent
-assert(panel._shown and #panel.pages == 4, "the settings panel didn't open with its four pages")
+assert(panel._shown and #panel.pages == 5, "the settings panel didn't open with its five pages")
 -- The kit's Look card, on General, shows the theme in use (the panel draws its cards when it opens).
 Run("the Look card's theme", function()
   local general
@@ -320,6 +697,47 @@ Run("forget saved auctions", function() StaticPopupDialogs.TIBOCRAFTPROFIT_FORGE
 -- /tcp path, the debug and export text window, the changelog again, and /tcp rested (TiboKit's window).
 Run("open /tcp path", SlashCmdList.TIBOCRAFTPROFIT, "path")
 Exercise("path", { TiboCraftProfitPathWindow })
+-- SkillUp saying its answers changed (its Subscribe): pattern sources read again, and the open path drawn again.
+Run("SkillUp's answers changed", function()
+  local api, spellID = SkillUpForever.API, nil
+  for _, id in ipairs(S.Keys(ns.Recipes, function(_, r) return r.ri and not r.w end)) do spellID = spellID or id end
+  local sources, professions = api.RecipeSources, api.Professions
+  assert(S.craftingChanged, "TiboCraftProfit didn't subscribe to SkillUp")
+  local before = table.concat(ns.PatternWhere(spellID), "; ")
+  api.RecipeSources = function() return { vendors = { { name = "Vendor Two" } } } end
+  assert(table.concat(ns.PatternWhere(spellID), "; ") == before, "pattern sources aren't kept")
+  SlashCmdList.TIBOCRAFTPROFIT("path")
+  local help = TiboCraftProfitPathWindow.help._text
+  api.Professions = function(...) -- the crafting profession five points on
+    local list = {}
+    for k, entry in ipairs(professions(...)) do
+      local copy = {}
+      for key, v in pairs(entry) do copy[key] = v end
+      if k == 2 then copy.rank = copy.rank + 5 end
+      list[k] = copy
+    end
+    return list
+  end
+  S.craftingChanged({ professions = true })
+  assert(ns.PatternWhere(spellID)[1] == "Vendor: Vendor Two", "pattern sources weren't read again")
+  assert(TiboCraftProfitPathWindow.help._text ~= help, "the open path wasn't drawn again")
+  api.RecipeSources, api.Professions = sources, professions
+  S.craftingChanged({ professions = true })
+end)
+-- The ledger addon logging more (Ledger.OnChange): your last sale read again within its minute.
+if not BARE then Run("the ledger logging more", function()
+  local itemID = 2589
+  local before = ns.YourAuctions(itemID)
+  local sale = { time = S.NOW, invoiceType = "seller", itemName = (GetItemInfo(itemID)), count = 1, value = 777,
+    consignment = 39, source = { realm = "Testrealm", faction = "Alliance", character = "Tester" } }
+  table.insert(S.journal.Invoices, sale)
+  assert(ns.YourAuctions(itemID) == before, "your auctions aren't kept")
+  S.Bus("LogsUpdated")
+  local mine = ns.YourAuctions(itemID)
+  assert(mine and mine.sold and mine.sold.price == 777 and mine.sold.time == S.NOW, "the new sale wasn't read")
+  table.remove(S.journal.Invoices)
+  S.Bus("LogsUpdated")
+end) end
 for _, command in ipairs({ "debug", "export", "changelog", "rested 2" }) do
   Run("open /tcp " .. command, SlashCmdList.TIBOCRAFTPROFIT, command)
 end

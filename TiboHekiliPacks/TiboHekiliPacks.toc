@@ -4,10 +4,13 @@
 ## Version: 0.2.0
 ## X-License: GPL-3.0-or-later
 ## Dependencies: Hekili, TiboKit
-## SavedVariables: TiboHekiliPacksDB
+## SavedVariables: TiboHekiliPacksDB, TiboHekiliPacksImmune
+## SavedVariablesPerCharacter: TiboHekiliPacksCharDB
 
 Locale.lua
 Recipes.lua
 Edits.lua
 Core.lua
+Immune.lua
+Dump.lua
 UI.lua

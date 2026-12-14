@@ -6,6 +6,7 @@ local _, ns = ...
 -- the kit's (Kit.MinimapButton), and so is the look of its tooltip. The
 -- game's addon menu opens the window too. Its tooltip is in the player's
 -- language (ns.L).
+-- License: GPL-3.0-or-later.
 
 local Map = {}
 ns.Minimap = Map

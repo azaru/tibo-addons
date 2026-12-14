@@ -1,7 +1,8 @@
 -- On-screen overlay: one icon per bound key, laid out as a keyboard group and
 -- a mouse group, showing what each key casts right now, for the modifier layer
--- being held. The keyboard group is on the left unless TiboRoleBindDB.hudMouseFirst
--- is set (left-handed mouse).
+-- being held. The keyboard group is on the left unless ns.opt.hudMouseFirst
+-- is set (left-handed mouse). The look settings are read through ns.opt: the
+-- account's, or this character's own (Settings.lua).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local Kit = TiboKit
@@ -181,22 +182,22 @@ end
 -- Whether the overlay draws the cell of a modifier ("SHIFT-", ...). Cmd is
 -- hidden unless the player shows it or the client is a Mac one.
 function ns.HUDModShown(mod)
-    local set = TiboRoleBindDB.hudMods and TiboRoleBindDB.hudMods[mod]
+    local set = ns.opt.hudMods and ns.opt.hudMods[mod]
     if set ~= nil then
         return set
     end
-    return not TiboRoleBindDB.hudHideMods and (mod ~= "META-" or (IsMacClient and IsMacClient()) or false)
+    return not ns.opt.hudHideMods and (mod ~= "META-" or (IsMacClient and IsMacClient()) or false)
 end
 
 function ns.ToggleHUDMod(mod)
-    TiboRoleBindDB.hudMods = TiboRoleBindDB.hudMods or {}
-    TiboRoleBindDB.hudMods[mod] = not ns.HUDModShown(mod)
+    ns.opt.hudMods = ns.opt.hudMods or {}
+    ns.opt.hudMods[mod] = not ns.HUDModShown(mod)
     ns.UpdateHUD(ns.Plan(), waiting)
 end
 
 -- Colours the player can change in the Visuals tab: the marks of the three
 -- recommendation displays (ns.Recommender.DISPLAYS) and the press flash.
--- TiboRoleBindDB.hudColors holds the changed ones.
+-- ns.opt.hudColors holds the changed ones.
 local DEFAULT_COLORS = {
     Primary = { 0.30, 0.85, 1 },
     Defensives = { 0.35, 1, 0.45 },
@@ -206,14 +207,14 @@ local DEFAULT_COLORS = {
 
 function ns.HUDColor(name)
     -- The defaults while the saved settings are not loaded yet.
-    local color = (TiboRoleBindDB and TiboRoleBindDB.hudColors or {})[name] or DEFAULT_COLORS[name]
+    local color = (ns.opt.hudColors or {})[name] or DEFAULT_COLORS[name]
     return color[1], color[2], color[3]
 end
 
 -- The look settings of the Visuals tab that live on each icon.
 local function StyleIcon(icon)
     -- How far outside the icon the mark runs.
-    local out = TiboRoleBindDB.hudGlowOffset or 3
+    local out = ns.opt.hudGlowOffset or 3
     icon.ring:ClearAllPoints()
     icon.ring:SetPoint("TOPLEFT", -math.max(out, 2), math.max(out, 2))
     icon.ring:SetPoint("BOTTOMRIGHT", math.max(out, 2), -math.max(out, 2))
@@ -227,16 +228,16 @@ local function StyleIcon(icon)
     icon.flashFill:SetColorTexture(ns.HUDColor("flash"))
     -- An outline, as the game's own hotkey texts have: readable on any icon.
     if icon.labelFont then
-        icon.label:SetFont(icon.labelFont, TiboRoleBindDB.hudLabelSize or 10, "OUTLINE")
+        icon.label:SetFont(icon.labelFont, ns.opt.hudLabelSize or 10, "OUTLINE")
     end
-    if TiboRoleBindDB.hudHideLabels then
+    if ns.opt.hudHideLabels then
         icon.label:Hide()
     else
         icon.label:Show()
     end
     -- The game's own countdown digits over the sweep.
     if icon.cooldown and icon.cooldown.SetHideCountdownNumbers then
-        icon.cooldown:SetHideCountdownNumbers(TiboRoleBindDB.hudHideNumbers and true or false)
+        icon.cooldown:SetHideCountdownNumbers(ns.opt.hudHideNumbers and true or false)
     end
 end
 
@@ -306,7 +307,7 @@ local function SelectLayer(icon)
     local shown = modifier
     -- With "Empty keys" left to the game, a key with nothing on the held
     -- layer casts its plain spell (the game's fallback): show that.
-    local row = icon.layers[shown] or (TiboRoleBindDB.keepEmptyKeys and icon.layers[""]) or nil
+    local row = icon.layers[shown] or (ns.opt.keepEmptyKeys and icon.layers[""]) or nil
     local action = row and row.action
     if row == icon.row then
         return
@@ -320,8 +321,8 @@ local function SelectLayer(icon)
         pcall(icon.cooldown.SetCooldown, icon.cooldown, 0, 0)
     end
     icon.dirty = true -- its cooldown must be read again
-    if icon.ghost or (row and (action or not TiboRoleBindDB.hudHideEmpty))
-        or (not row and shown ~= "" and not TiboRoleBindDB.hudHideEmpty) then
+    if icon.ghost or (row and (action or not ns.opt.hudHideEmpty))
+        or (not row and shown ~= "" and not ns.opt.hudHideEmpty) then
         icon:Show()
     else
         -- With no modifier held, a key that only has a bind on another
@@ -375,7 +376,7 @@ local function SetLook(icon, ready, spell, noPower, item)
         icon.tex:SetVertexColor(0.5, 0.5, 1)
     elseif not ready then
         icon.tex:SetVertexColor(0.6, 0.6, 0.6) -- grey alone still looks lit
-    elseif not TiboRoleBindDB.hudNoRange and (OutOfRange(spell) or item and ItemOutOfRange(item)) then
+    elseif not ns.opt.hudNoRange and (OutOfRange(spell) or item and ItemOutOfRange(item)) then
         icon.tex:SetVertexColor(1, 0.3, 0.3)
     else
         icon.tex:SetVertexColor(1, 1, 1)
@@ -552,7 +553,7 @@ end
 -- modifier layer: the layer being held counts double, so a key that needs
 -- another modifier is only marked when no key casts the spell as it is.
 local function HintLevel(icon, name)
-    local natural = icon.layers[modifier] or (TiboRoleBindDB.keepEmptyKeys and icon.layers[""]) or nil
+    local natural = icon.layers[modifier] or (ns.opt.keepEmptyKeys and icon.layers[""]) or nil
     local level = RowLevel(natural, name)
     if level then
         return level + 2
@@ -583,7 +584,7 @@ local function HintStyle()
         return "ring"
     end
     for _, style in ipairs(STYLES) do
-        if style == TiboRoleBindDB.hintStyle then
+        if style == ns.opt.hintStyle then
             return style
         end
     end
@@ -689,7 +690,7 @@ end
 
 -- The mark styles, in the order the General tab cycles them.
 function ns.CycleHintStyle()
-    TiboRoleBindDB.hintStyle = NextStyle(HintStyle())
+    ns.opt.hintStyle = NextStyle(HintStyle())
     if hud then
         ApplyHint()
     end
@@ -697,7 +698,7 @@ end
 
 -- One of STYLES, picked from the list of the Visuals tab.
 function ns.SetHintStyle(style)
-    TiboRoleBindDB.hintStyle = style
+    ns.opt.hintStyle = style
     if hud then
         ApplyHint()
     end
@@ -783,7 +784,7 @@ local function CreateHUD()
         hud:StopMovingOrSizing()
         local point, _, relPoint, x, y = hud:GetPoint()
         saved.point, saved.relPoint, saved.x, saved.y = point, relPoint, x, y
-        saved.scale = TiboRoleBindDB.hudScale or 1 -- the offsets are in units of this scale
+        saved.scale = ns.opt.hudScale or 1 -- the offsets are in units of this scale
     end)
     title = handle:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     title:SetPoint("LEFT")
@@ -824,7 +825,7 @@ local function CreateHUD()
             inCombat = event == "PLAYER_REGEN_DISABLED"
             -- A plain frame: showing and hiding it in combat is allowed.
             if TiboRoleBindCharDB.enabled and TiboRoleBindCharDB.hud.shown then
-                if TiboRoleBindDB.hudCombatOnly and not inCombat then
+                if ns.opt.hudCombatOnly and not inCombat then
                     hud:Hide()
                 else
                     hud:Show()
@@ -849,7 +850,7 @@ end
 -- point stays put and the overlay grows or shrinks from it.
 local function PlaceHUD()
     local saved = TiboRoleBindCharDB.hud
-    local scale = TiboRoleBindDB.hudScale or 1
+    local scale = ns.opt.hudScale or 1
     hud:ClearAllPoints()
     if saved.point then
         local k = (saved.scale or 1) / scale
@@ -859,13 +860,13 @@ local function PlaceHUD()
     end
 end
 
--- Applies the account-wide size and opacity.
+-- Applies the size and opacity in use.
 function ns.ApplyHUDLook()
     if not hud then
         return
     end
-    hud:SetScale(TiboRoleBindDB.hudScale or 1)
-    hud:SetAlpha(TiboRoleBindDB.hudAlpha or 1)
+    hud:SetScale(ns.opt.hudScale or 1)
+    hud:SetAlpha(ns.opt.hudAlpha or 1)
     PlaceHUD()
 end
 
@@ -882,7 +883,7 @@ function ns.UpdateHUD(rows, notApplied)
         title:SetText("|cffff5555" .. ns.L["TiboRoleBind: waiting for combat to end"] .. "|r")
     else
         -- Without its text the label can still be dragged: it is only unseen.
-        title:SetText(TiboRoleBindDB.hudHideTitle and "" or "TiboRoleBind")
+        title:SetText(ns.opt.hudHideTitle and "" or "TiboRoleBind")
     end
     for _, icon in ipairs(active) do
         icon:Hide()
@@ -932,7 +933,7 @@ function ns.UpdateHUD(rows, notApplied)
 
     -- The player's own movement keys, as dim empty cells: they show where
     -- the hand rests. A key that TiboRoleBind binds keeps its icon instead.
-    if TiboRoleBindDB.hudMovement then
+    if ns.opt.hudMovement then
         for _, command in ipairs(MOVEMENT) do
             for _, key in ipairs({ GetBindingKey(command) }) do
                 local position = keys[key]
@@ -953,7 +954,7 @@ function ns.UpdateHUD(rows, notApplied)
     -- The mouse buttons TiboRoleBind takes without a role (the ones the mouse
     -- software maps to a key, Apply.lua): empty cells, so the overlay shows
     -- every button it controls.
-    if not TiboRoleBindDB.hudHideEmpty and not TiboRoleBindDB.keepEmptyKeys then
+    if not ns.opt.hudHideEmpty and not ns.opt.keepEmptyKeys then
         for _, def in ipairs((ns.MICE[TiboRoleBindDB.mouse] or {}).buttons or {}) do
             local id = "m:" .. def.id
             if def.ghub and def.key and def.hud and not byId[id] then
@@ -990,11 +991,11 @@ function ns.UpdateHUD(rows, notApplied)
     end
 
     -- Each group starts where the other one ends.
-    local CELL = ICON + (TiboRoleBindDB.hudGap or 4)
+    local CELL = ICON + (ns.opt.hudGap or 4)
     local mouseWidth = maxCol and (maxCol * CELL + ICON + GROUP_GAP) or 0
     local keyWidth = maxX and ((maxX - minX) * CELL + ICON + GROUP_GAP) or 0
-    local mouseLeft = TiboRoleBindDB.hudMouseFirst and 0 or keyWidth
-    local keysLeft = TiboRoleBindDB.hudMouseFirst and mouseWidth or 0
+    local mouseLeft = ns.opt.hudMouseFirst and 0 or keyWidth
+    local keysLeft = ns.opt.hudMouseFirst and mouseWidth or 0
     local width, height = 0, 0
     for index, cell in ipairs(cells) do
         local x, y
@@ -1044,7 +1045,7 @@ function ns.UpdateHUD(rows, notApplied)
     end
 
     hud:SetSize(math.max(width, 70), HEADER + height)
-    if TiboRoleBindDB.hudCombatOnly and not inCombat then
+    if ns.opt.hudCombatOnly and not inCombat then
         hud:Hide() -- built now, shown when a fight starts
         return
     end
@@ -1055,7 +1056,7 @@ end
 -- Called when a TiboRoleBind key is pressed: flashes the border of its icon.
 function ns.FlashKey(key)
     local icon = byKey[key] or byBase[key]
-    if not icon or TiboRoleBindDB.hudNoFlash then
+    if not icon or ns.opt.hudNoFlash then
         return
     end
     if not icon.flashLeft or icon.flashLeft <= 0 then
@@ -1108,24 +1109,24 @@ function ns.ResetHUDPosition()
     end
 end
 
--- Shows or hides the movement keys (account-wide).
+-- Shows or hides the movement keys.
 function ns.ToggleHUDMovement()
-    TiboRoleBindDB.hudMovement = not TiboRoleBindDB.hudMovement
+    ns.opt.hudMovement = not ns.opt.hudMovement
     ns.UpdateHUD(ns.Plan(), waiting)
 end
 
--- Swaps the two groups (account-wide: it follows the player's mouse hand).
+-- Swaps the two groups (it follows the player's mouse hand).
 function ns.SwapHUD()
-    TiboRoleBindDB.hudMouseFirst = not TiboRoleBindDB.hudMouseFirst
+    ns.opt.hudMouseFirst = not ns.opt.hudMouseFirst
     ns.UpdateHUD(ns.Plan(), waiting)
-    return TiboRoleBindDB.hudMouseFirst
+    return ns.opt.hudMouseFirst
 end
 
 -- A colour of the Visuals tab (see DEFAULT_COLORS); no values puts the
 -- default back.
 function ns.SetHUDColor(name, r, g, b)
-    TiboRoleBindDB.hudColors = TiboRoleBindDB.hudColors or {}
-    TiboRoleBindDB.hudColors[name] = r and { r, g, b } or nil
+    ns.opt.hudColors = ns.opt.hudColors or {}
+    ns.opt.hudColors[name] = r and { r, g, b } or nil
     for _, hint in ipairs(HINTS) do
         if hint[1] == name then
             hint[2], hint[3], hint[4] = ns.HUDColor(name)
@@ -1134,10 +1135,11 @@ function ns.SetHUDColor(name, r, g, b)
     ns.UpdateHUD(ns.Plan(), waiting)
 end
 
--- Account-wide look settings of the Visuals tab. `name` is a TiboRoleBindDB key;
--- size and opacity only need the frame restyled, the rest a rebuild.
+-- Look settings of the Visuals tab. `name` is a key of ns.opt, written where
+-- this character keeps it; size and opacity only need the frame restyled,
+-- the rest a rebuild.
 function ns.SetHUDOption(name, value)
-    TiboRoleBindDB[name] = value
+    ns.opt[name] = value
     if name == "hudScale" or name == "hudAlpha" then
         ns.ApplyHUDLook()
     else
@@ -1145,9 +1147,22 @@ function ns.SetHUDOption(name, value)
     end
 end
 
--- Shows the overlay only while in combat (account-wide).
+-- After the look settings went from the account to this character or back:
+-- the rotation helper's colours are read again and the overlay redrawn.
+function ns.RefreshHUDSettings()
+    for index = 1, HELPER_HINTS do
+        local hint = HINTS[index]
+        hint[2], hint[3], hint[4] = ns.HUDColor(hint[1])
+    end
+    if hud then
+        ns.ApplyHUDLook()
+        ns.UpdateHUD(ns.Plan(), waiting)
+    end
+end
+
+-- Shows the overlay only while in combat.
 function ns.ToggleHUDCombatOnly()
-    TiboRoleBindDB.hudCombatOnly = not TiboRoleBindDB.hudCombatOnly
+    ns.opt.hudCombatOnly = not ns.opt.hudCombatOnly
     ns.UpdateHUD(ns.Plan(), waiting)
 end
 
@@ -1155,7 +1170,7 @@ function ns.ToggleHUD()
     TiboRoleBindCharDB.hud.shown = not TiboRoleBindCharDB.hud.shown
     -- Plan() touches no binding, so this is safe in combat.
     ns.UpdateHUD(ns.Plan(), waiting)
-    if TiboRoleBindDB.keysFollowHUD then
+    if ns.opt.keysFollowHUD then
         ns.RequestApply() -- the keys go with the overlay; waits for combat to end
     end
     if ns.RefreshUI then

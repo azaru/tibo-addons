@@ -16,8 +16,8 @@ the end: new code follows the standard, and a file is brought to it whole, in a 
 ## A file
 
 1. A comment that says what the file holds, the shape of the data it owns (saved variable keys, table fields),
-   and what it leaves to other files. In TiboKit, TiboHub, TiboRoleBind and TiboHekiliPacks it ends with
-   `-- License: GPL-3.0-or-later.` (TiboCraftProfit is MIT, its `LICENSE`).
+   and what it leaves to other files. It ends with `-- License: GPL-3.0-or-later.`, every
+   addon's licence (its `LICENSE`).
 2. `local _, ns = ...`, or `local addonName, ns = ...` when the file uses the addon's name; no other name for
    it. TiboKit's files start `local Kit = TiboKit` instead, then `local L = select(2, ...).L` when they show a
    text (its `Locale.lua` makes `ns.L`). TiboHub's start `local Hub = TiboHub` (`Registry.lua`, loaded first,
@@ -103,5 +103,3 @@ is in one: `TiboGearRoute: add a switch for open world quests`. No prefix when i
   whole.
 - **Category colours**: TiboGearRoute's `W.SOURCE` has a yellow and a blue close to the kit's gold and blue
   ([style-ui.md](style-ui.md)).
-- **Licence**: TiboKit, TiboHub, TiboRoleBind and TiboHekiliPacks are GPL-3.0-or-later, TiboCraftProfit is MIT, and
-  TiboGearRoute has no `LICENSE` file. Not decided.

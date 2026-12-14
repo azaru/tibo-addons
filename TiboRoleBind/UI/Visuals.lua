@@ -4,8 +4,9 @@ local _, ns = ...
 local L = ns.L
 local UI = ns.UI
 
--- Two cards side by side (UI.SettingsCard). Everything is account-wide
--- except the first two rows.
+-- Two cards side by side (UI.SettingsCard). The first two rows are this
+-- character's; the rest are the overlay looks, the account's or this
+-- character's own copy (ns.opt, switched in the General tab).
 
 -- A swatch for one of the overlay's colours (ns.HUDColor).
 local function ColorOf(name, tip)
@@ -42,14 +43,14 @@ local function RedrawSample()
             rows[#rows + 1] = row
         end
     end
-    local gap, out = TiboRoleBindDB.hudGap or 4, TiboRoleBindDB.hudGlowOffset or 3
-    sample.holder:SetAlpha(TiboRoleBindDB.hudAlpha or 1)
+    local gap, out = ns.opt.hudGap or 4, ns.opt.hudGlowOffset or 3
+    sample.holder:SetAlpha(ns.opt.hudAlpha or 1)
     for index, cell in ipairs(sample.cells) do
         local row = rows[index]
         cell:ClearAllPoints()
         cell:SetPoint("LEFT", (index - 1) * (36 + gap + 8), 0)
         local mark = row and SAMPLE_MARKS[index]
-        cell.flashing = mark == "flash" and not TiboRoleBindDB.hudNoFlash
+        cell.flashing = mark == "flash" and not ns.opt.hudNoFlash
         cell.ring:ClearAllPoints()
         cell.ring:SetPoint("TOPLEFT", -math.max(out, 2), math.max(out, 2))
         cell.ring:SetPoint("BOTTOMRIGHT", math.max(out, 2), -math.max(out, 2))
@@ -78,9 +79,9 @@ local function RedrawSample()
             cell.tex:SetTexture(UI.ActionIcon(row.action))
             cell.label:SetText(UI.ShortKey(row.entry) or "")
             if cell.labelFont then
-                cell.label:SetFont(cell.labelFont, TiboRoleBindDB.hudLabelSize or 10, "OUTLINE")
+                cell.label:SetFont(cell.labelFont, ns.opt.hudLabelSize or 10, "OUTLINE")
             end
-            if TiboRoleBindDB.hudHideLabels then
+            if ns.opt.hudHideLabels then
                 cell.label:Hide()
             else
                 cell.label:Show()
@@ -161,45 +162,45 @@ local function CreateVisualsPage(page)
             function() ns.ResetHUDPosition() end, action = true },
         { "Overlay size", "How big the overlay is drawn on screen.",
             slider = { 60, 160, 5, "%d %%",
-                function() return math.floor((TiboRoleBindDB.hudScale or 1) * 100 + 0.5) end,
+                function() return math.floor((ns.opt.hudScale or 1) * 100 + 0.5) end,
                 function(value) Option("hudScale", value / 100) end } },
         { "Overlay opacity", "How see-through the overlay is. Lower values keep it out of the way.",
             slider = { 20, 100, 5, "%d %%",
-                function() return math.floor((TiboRoleBindDB.hudAlpha or 1) * 100 + 0.5) end,
+                function() return math.floor((ns.opt.hudAlpha or 1) * 100 + 0.5) end,
                 function(value) Option("hudAlpha", value / 100) end } },
         { "Icon spacing", "The gap between the icons, in pixels.",
             slider = { 0, 12, 1, "%d px",
-                function() return TiboRoleBindDB.hudGap or 4 end,
+                function() return ns.opt.hudGap or 4 end,
                 function(value) Option("hudGap", value) end } },
         { "Only in combat", "Hides the overlay until a fight starts, and again when it ends.",
-            function() return TiboRoleBindDB.hudCombatOnly and L["On"] or L["Off"], TiboRoleBindDB.hudCombatOnly end,
+            function() return ns.opt.hudCombatOnly and L["On"] or L["Off"], ns.opt.hudCombatOnly end,
             function() ns.ToggleHUDCombatOnly() end },
         { "Overlay order", "Which group is drawn on the left. Mouse first suits a left-handed mouse.",
             toggles = {
-                { function() return L["Keyboard, mouse"], not TiboRoleBindDB.hudMouseFirst end,
+                { function() return L["Keyboard, mouse"], not ns.opt.hudMouseFirst end,
                     function()
-                        if TiboRoleBindDB.hudMouseFirst then
+                        if ns.opt.hudMouseFirst then
                             ns.SwapHUD()
                         end
                     end },
-                { function() return L["Mouse, keyboard"], TiboRoleBindDB.hudMouseFirst end,
+                { function() return L["Mouse, keyboard"], ns.opt.hudMouseFirst end,
                     function()
-                        if not TiboRoleBindDB.hudMouseFirst then
+                        if not ns.opt.hudMouseFirst then
                             ns.SwapHUD()
                         end
                     end },
             } },
         { "Movement keys", "Draws your movement keys on the overlay as dim empty cells, so you can see where your hand rests.",
-            function() return TiboRoleBindDB.hudMovement and L["Shown"] or L["Hidden"], TiboRoleBindDB.hudMovement end,
+            function() return ns.opt.hudMovement and L["Shown"] or L["Hidden"], ns.opt.hudMovement end,
             function() ns.ToggleHUDMovement() end },
         { "Keys without a spell", "Keys whose role has nothing to cast on this character, drawn as dim empty cells.",
-            function() return TiboRoleBindDB.hudHideEmpty and L["Hidden"] or L["Shown"], not TiboRoleBindDB.hudHideEmpty end,
-            function() ns.SetHUDOption("hudHideEmpty", not TiboRoleBindDB.hudHideEmpty or nil) end },
+            function() return ns.opt.hudHideEmpty and L["Hidden"] or L["Shown"], not ns.opt.hudHideEmpty end,
+            function() ns.SetHUDOption("hudHideEmpty", not ns.opt.hudHideEmpty or nil) end },
         { "Modifier keys", "Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it.",
             toggles = ModToggles() },
         { "\"TiboRoleBind\" label", "The small text above the overlay. Hidden, you can still drag the overlay from that spot.",
-            function() return TiboRoleBindDB.hudHideTitle and L["Hidden"] or L["Shown"], not TiboRoleBindDB.hudHideTitle end,
-            function() ns.SetHUDOption("hudHideTitle", not TiboRoleBindDB.hudHideTitle or nil) end },
+            function() return ns.opt.hudHideTitle and L["Hidden"] or L["Shown"], not ns.opt.hudHideTitle end,
+            function() ns.SetHUDOption("hudHideTitle", not ns.opt.hudHideTitle or nil) end },
     })
     UI.SettingsCard(page, half + 12, 0, half, "Icons", {
         { "Key highlight", "How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings.",
@@ -218,25 +219,25 @@ local function CreateVisualsPage(page)
                 ColorOf("Interrupts", "Interrupt colour") } },
         { "Highlight offset", "How far outside the icon the highlight runs. Raise it if the glow sits over the icon.",
             slider = { 0, 8, 1, "%d px",
-                function() return TiboRoleBindDB.hudGlowOffset or 3 end,
+                function() return ns.opt.hudGlowOffset or 3 end,
                 function(value) Option("hudGlowOffset", value) end } },
         { "Key names", "The name of the key in the corner of each icon.",
-            function() return TiboRoleBindDB.hudHideLabels and L["Hidden"] or L["Shown"], not TiboRoleBindDB.hudHideLabels end,
-            function() ns.SetHUDOption("hudHideLabels", not TiboRoleBindDB.hudHideLabels or nil) end },
+            function() return ns.opt.hudHideLabels and L["Hidden"] or L["Shown"], not ns.opt.hudHideLabels end,
+            function() ns.SetHUDOption("hudHideLabels", not ns.opt.hudHideLabels or nil) end },
         { "Key name size", "How big the key names are written.",
             slider = { 8, 16, 1, "%d",
-                function() return TiboRoleBindDB.hudLabelSize or 10 end,
+                function() return ns.opt.hudLabelSize or 10 end,
                 function(value) Option("hudLabelSize", value) end } },
         { "Press flash", "A gold border for a moment on the key you press.",
-            function() return TiboRoleBindDB.hudNoFlash and L["Off"] or L["On"], not TiboRoleBindDB.hudNoFlash end,
-            function() ns.SetHUDOption("hudNoFlash", not TiboRoleBindDB.hudNoFlash or nil) end,
+            function() return ns.opt.hudNoFlash and L["Off"] or L["On"], not ns.opt.hudNoFlash end,
+            function() ns.SetHUDOption("hudNoFlash", not ns.opt.hudNoFlash or nil) end,
             swatches = { ColorOf("flash", "Flash colour") } },
         { "Cooldown numbers", "The seconds left, written over the cooldown sweep by the game.",
-            function() return TiboRoleBindDB.hudHideNumbers and L["Hidden"] or L["Shown"], not TiboRoleBindDB.hudHideNumbers end,
-            function() ns.SetHUDOption("hudHideNumbers", not TiboRoleBindDB.hudHideNumbers or nil) end },
+            function() return ns.opt.hudHideNumbers and L["Hidden"] or L["Shown"], not ns.opt.hudHideNumbers end,
+            function() ns.SetHUDOption("hudHideNumbers", not ns.opt.hudHideNumbers or nil) end },
         { "Out-of-range tint", "Icons turn red when the spell cannot reach your target.",
-            function() return TiboRoleBindDB.hudNoRange and L["Off"] or L["On"], not TiboRoleBindDB.hudNoRange end,
-            function() ns.SetHUDOption("hudNoRange", not TiboRoleBindDB.hudNoRange or nil) end },
+            function() return ns.opt.hudNoRange and L["Off"] or L["On"], not ns.opt.hudNoRange end,
+            function() ns.SetHUDOption("hudNoRange", not ns.opt.hudNoRange or nil) end },
     })
 end
 UI.CreateVisualsPage = CreateVisualsPage

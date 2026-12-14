@@ -3,6 +3,7 @@ local addonName, ns = ...
 -- TiboCraftProfit's windows are drawn with TiboKit, the shared look of the Tibo addons: its palette, window, header and
 -- controls. This file keeps what is TiboCraftProfit's own: the window every TiboCraftProfit window starts from,
 -- and the window's dropdown.
+-- License: GPL-3.0-or-later.
 local Kit = TiboKit
 ns.BAND_HEIGHT = Kit.HEADER -- the kit's header: room for its icon
 ns.ICON = "Interface\\Icons\\INV_Misc_Coin_01" -- every window's, the minimap button's

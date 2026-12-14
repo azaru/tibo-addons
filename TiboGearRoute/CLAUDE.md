@@ -11,12 +11,16 @@ Plans a character's gear from its level to the cap with as few swaps as possible
 - Sources of items are read at run time from other addons, never copied, all through TiboHub: items, quests,
   vendors and dungeons through `TiboHub.Items`, `.Quests`, `.Vendors` and `.Dungeons` (aliased as `ns.Catalog`,
   `ns.QuestSource`, `ns.VendorSource`, `ns.DungeonSource` in `Data.lua`), crafted gear and prices through
-  `TiboHub.Crafting` and `.Prices`, scores through `TiboHub.Scores`. No file here names another addon's globals.
+  `TiboHub.Crafting` and `.Prices`, scores through `TiboHub.Scores`, the auction addon's shopping lists through
+  `TiboHub.AuctionHouse` (`ns.Market`). No file here names another addon's globals.
   `Sources.lua` puts them together.
 - Only TiboKit and TiboHub are hard dependencies. With any other addon missing the addon still loads, and the window
   and the settings' Addons section say what is lost: keep that true for a new source.
-- Settings are account-wide in `TiboGearRouteDB` (`ns.db`), defaults in `Core.DEFAULTS`. A setting that changes the
-  route works it out again; Display's only redraw the list.
+- Settings are account-wide in `TiboGearRouteDB`, defaults in `Core.DEFAULTS`, unless a character turns on its own
+  (the panel's first switch): then the keys of `Core.OWN` (`UI.FILTERS` and `Settings.KEYS` but `minimap`) are read
+  and written in its copy, `chars[name].settings`. `ns.db` is a proxy that routes each key (`Core.lua`, "whose
+  settings"): always go through it, and never `pairs` it (it is empty; the tools copy `TiboGearRouteDB`). A setting
+  that changes the route works it out again; Display's, and Swapping's "Show skipped upgrades", only redraw the list.
 - Each setting has one place. Filters are on the window's bar (`UI.lua`): a kind of source's own options in its
   chip's pop-up (`OPTIONS`, built on `W.Form`, a row shown while its `needs` holds), the rest on More's line. The
   settings panel (`Settings.lua`) holds Addons, Swapping, Display and the kit's Look card. The bar's Reset puts back

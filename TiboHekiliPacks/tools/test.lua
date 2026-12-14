@@ -1,5 +1,6 @@
 -- Offline test: runs the addon against the priorities the installed Hekili
--- Forever ships, with a few stubs for the game.
+-- Forever ships, with a few stubs for the game; and the character dump
+-- (Dump.lua) against stand-ins for the game's calls.
 -- Usage (from the addon's folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/test.lua "<path to Interface/AddOns>"
 -- License: GPL-3.0-or-later.
@@ -74,10 +75,48 @@ do
         return { RegisterEvent = function() end, SetScript = function() end }
     end
     GetLocale = function() return "enUS" end
-    for _, file in ipairs({ "Locale.lua", "Recipes.lua", "Edits.lua", "Core.lua" }) do
+    for _, file in ipairs({ "Locale.lua", "Recipes.lua", "Edits.lua", "Core.lua", "Immune.lua" }) do
         assert(loadfile(file))("TiboHekiliPacks", ns)
     end
 end
+-- Immune.lua's pairing of our casts with the target's feedback (its game half needs Hekili's shared spec: not here).
+do
+    local I = ns.Immune
+    local store = {}
+    I.Cast("garrote", "Skeleton", 10)
+    Check(I.Feedback(store, "IMMUNE", "Skeleton", 10.1) and store.garrote.Skeleton, "immune: learned at the first one")
+    Check(not (store.rupture and store.rupture.Skeleton), "immune: for that spell only")
+    I.Cast("rupture", "Skeleton", 20)
+    Check(not I.Feedback(store, "IMMUNE", "Skeleton", 20.5), "immune: a late one is not ours")
+    I.Cast("rupture", "Skeleton", 30)
+    Check(not I.Feedback(store, "IMMUNE", "Other", 30.1), "immune: another target's is not ours")
+    Check(not I.Feedback(store, "PARRY", "Skeleton", 30.2) and not I.Feedback(store, "IMMUNE", "Skeleton", 30.3),
+        "immune: a parry ends the cast")
+    I.Cast("garrote", nil, 40)
+    Check(not I.Feedback(store, "IMMUNE", nil, 40.1), "immune: no name (a player), nothing learned")
+    -- a remembered name stays while the spell is refused and goes when it lands
+    I.Cast("garrote", "Skeleton", 50)
+    I.Feedback(store, "DODGE", "Skeleton", 50.1)
+    Check(not I.Settle(store, 52) and store.garrote.Skeleton, "immune: a dodge is no landing")
+    I.Cast("garrote", "Skeleton", 60)
+    I.Lost()
+    Check(not I.Settle(store, 62) and store.garrote.Skeleton, "immune: a lost target is no landing")
+    I.Cast("garrote", "Skeleton", 70)
+    Check(not I.Settle(store, 70.5) and store.garrote.Skeleton, "immune: too early to call it landed")
+    Check(I.Settle(store, 71.2) and not store.garrote.Skeleton, "immune: forgotten once the spell lands")
+    store.garrote.Skeleton = true
+    I.Cast("garrote", "Skeleton", 75)
+    I.Feedback(store, "IMMUNE", "Skeleton", 75.6)
+    Check(not I.Settle(store, 77) and store.garrote.Skeleton, "immune: a late immune is no landing either")
+    I.Cast("garrote", "Boar", 80)
+    Check(not I.Settle(store, 82), "immune: a landing on a name not remembered changes nothing")
+    store.rupture = { Zed = true, Abe = true }
+    store.garrote.Mid = true
+    local rows = I.List(store)
+    Check(#rows == 4 and rows[1].name == "Mid" and rows[2].name == "Skeleton" and rows[3].name == "Abe" and rows[4].name == "Zed",
+        "immune: listed by spell and name")
+end
+
 -- ns.Sync on a fresh memory unless one is given; returns the names rebuilt (sorted) and whether there is news.
 local function Sync(packs, class, specs, store)
     store = store or {}
@@ -109,19 +148,52 @@ do
     for _, case in ipairs({
         { "Combat (wowsims.com)", "Combat + PvP stunlock", ns.lists.stunlock },
         { "Assassination (wowsims.com)", "Assassination + PvP stunlock", ns.lists.stunlock },
-        { "Subtlety (wowsims.com)", "Subtlety + PvP stunlock", ns.lists.stunlock },
-        { "Subtlety (wowsims.com)", "Subtlety + PvP Death Mark", ns.lists.deathmark },
+        { "Subtlety (wowsims.com)", "Subtlety + PvP stunlock", ns.lists.stunlock, true },
+        { "Subtlety (wowsims.com)", "Subtlety + PvP Death Mark", ns.lists.deathmark, true },
     }) do
-        local source, pack, list = before[case[1]], packs[case[2]], case[3]
+        local source, pack, list, subtlety = before[case[1]], packs[case[2]], case[3], case[4]
         local lists = pack.lists
         Check(#lists.default == 2 and lists.default[1].list_name == "pvp" and lists.default[2].list_name == "pve",
             case[2] .. ": default calls pvp, then pve")
-        -- pve: the built-in's default list, with Vanish off.
-        Check(#lists.pve == #source.lists.default, case[2] .. ": pve has the built-in's lines")
+        local pve = ns.Copy(lists.pve)
+        if subtlety then
+            -- Subtlety's PvE rules: Eviscerate on a dying target first, a Rupture line right before Death Mark.
+            Check(Same(table.remove(pve, 1), { action = "eviscerate", enabled = true,
+                criteria = "target.ttd_known&target.time_to_die<=6&combo_points.current>=3&!stealthed.all" }),
+                case[2] .. ": pve opens with Eviscerate")
+            local mark, rupture
+            for index, entry in ipairs(pve) do
+                if entry.action == "death_mark" then mark = index end
+            end
+            for _, entry in ipairs(source.lists.default) do
+                if entry.action == "rupture" then rupture = ns.Copy(entry) end
+            end
+            rupture.criteria = "target.time_to_die>14&((" .. rupture.criteria .. ")&!tibo_immune_rupture)"
+            Check(mark and mark > 1 and Same(pve[mark - 1], rupture), case[2] .. ": the Rupture line comes right before Death Mark")
+            if mark and mark > 1 then table.remove(pve, mark - 1) end
+            -- No Slice and Dice in pve or any list it calls.
+            local found = 0
+            for _, entry in ipairs(source.lists.default) do
+                if entry.action == "slice_and_dice" then found = found + 1 end
+            end
+            Check(found == 1, case[2] .. ": the built-in has a Slice and Dice line")
+            for _, entry in ipairs(lists.pve) do
+                for _, line in ipairs(entry.action == "call_action_list" and lists[entry.list_name] or { entry }) do
+                    Check(line.action ~= "slice_and_dice" or line.enabled == false, case[2] .. ": no Slice and Dice in pve")
+                end
+            end
+        end
+        -- pve otherwise: the built-in's default list, with Vanish off (and Slice and Dice for Subtlety) and
+        -- Preparation only on a boss and no bleed on a target seen immune to it.
+        Check(#pve == #source.lists.default, case[2] .. ": pve has the built-in's lines")
         for index, entry in ipairs(source.lists.default) do
             local expected = ns.Copy(entry)
-            if entry.action == "vanish" then expected.enabled = false end
-            Check(Same(lists.pve[index], expected), case[2] .. ": pve line " .. index)
+            if entry.action == "vanish" or (subtlety and entry.action == "slice_and_dice") then expected.enabled = false end
+            if entry.action == "preparation" then expected.criteria = "(" .. entry.criteria .. ")&boss" end
+            if entry.action == "garrote" or entry.action == "rupture" then
+                expected.criteria = "(" .. entry.criteria .. ")&!tibo_immune_" .. entry.action
+            end
+            Check(Same(pve[index], expected), case[2] .. ": pve line " .. index)
         end
         -- pvp: the built-in's defensive lines, then the recipe's list.
         local first = #lists.pvp - #list
@@ -160,6 +232,18 @@ do
     Check(packs["Combat + PvP stunlock"].builtIn == false, "rogue: the priority is not a built-in")
     -- Another class's recipes do not run.
     Check(#Sync(BuiltIns("Rogue"), "WARRIOR", specs) == 0, "rogue built-ins, warrior login: nothing")
+    -- A Subtlety built-in without its Death Mark line: both Subtlety priorities stay as they were and say why.
+    local subtlety = packs["Subtlety (wowsims.com)"]
+    local kept = packs["Subtlety + PvP Death Mark"]
+    for index = #subtlety.lists.default, 1, -1 do
+        if subtlety.lists.default[index].action == "death_mark" then table.remove(subtlety.lists.default, index) end
+    end
+    subtlety.version = subtlety.version + 1
+    rebuilt = Sync(packs, "ROGUE", specs, store)
+    Check(#rebuilt == 0 and packs["Subtlety + PvP Death Mark"] == kept, "rogue: Subtlety without Death Mark rebuilds nothing")
+    Check((store["Subtlety + PvP stunlock"].error or ""):find("0 death_mark lines", 1, true)
+        and (store["Subtlety + PvP Death Mark"].error or ""):find("0 death_mark lines", 1, true),
+        "rogue: and the reason is kept for the window")
 end
 
 -- The player's edits survive a new built-in. The "old" built-in is the shipped Combat with three lines as an
@@ -323,7 +407,9 @@ do
     end
 end
 
--- Tanks: only the gated lines differ from the built-in.
+-- Tanks: only the gated lines differ from the built-in (the paladin's Templar's Bulwark, a line with no condition
+-- of its own, is checked apart).
+local BULWARK = "health.known&health.pct<=40&!buff.divine_shield.up"
 for _, case in ipairs({
     { "Paladin", "PALADIN", "Paladin Protection (contextual)", "precombat", "righteous_fury", 1,
         "group||talent.improved_righteous_fury.enabled||talent.iron_creed.enabled" },
@@ -343,6 +429,11 @@ for _, case in ipairs({
                 Check(copy and Gated(copy.criteria, when), class .. ": " .. action .. " line " .. index .. " gated")
                 copy = copy and ns.Copy(copy)
                 if copy then copy.criteria = entry.criteria end
+            end
+            if copy and entry.action == "templars_bulwark" then
+                Check(not entry.criteria and copy.criteria == "(" .. BULWARK .. ")", class .. ": Templar's Bulwark only at low health")
+                copy = ns.Copy(copy)
+                copy.criteria = nil
             end
             Check(Same(copy, entry), class .. ": " .. listName .. " line " .. index .. " otherwise equal")
         end
@@ -461,6 +552,219 @@ do
     Check(loads == 1 and embeds == 1 and notes == 1, "hook: Hekili reloaded and the window asked for, once")
     ns.hook()
     Check(loads == 1 and embeds == 1 and notes == 1, "hook: nothing the second time")
+end
+
+-- Dump.lua: the character for hekili-sim, against stand-ins for the game's calls.
+do
+    local events, handler = {}, nil
+    local createFrame = CreateFrame
+    CreateFrame = function()
+        return {
+            RegisterEvent = function(_, event) events[event] = true end,
+            SetScript = function(_, _, script) handler = script end,
+        }
+    end
+    assert(loadfile("Dump.lua"))("TiboHekiliPacks", {})
+    CreateFrame = createFrame
+    Check(events.PLAYER_ENTERING_WORLD and events.PLAYER_LOGOUT and handler ~= nil,
+        "dump: written on entering the world and on logout")
+
+    -- Fires the handler with the globals of `game` set (false: absent), then puts them back. Returns
+    -- TiboHekiliPacksCharDB.
+    local function Run(game, event)
+        local saved = {}
+        for name, value in pairs(game) do
+            saved[name] = { rawget(_G, name) }
+            _G[name] = value or nil
+        end
+        local ok, err = pcall(handler, nil, event or "PLAYER_LOGOUT")
+        for name, value in pairs(saved) do
+            _G[name] = value[1]
+        end
+        Check(ok, "dump: the handler raised " .. tostring(err))
+        return TiboHekiliPacksCharDB
+    end
+    local function Raise() error("not now") end
+    local T0, now = 1796885495, 1796885495
+    local IDENTITY = {
+        time = function() return now end,
+        UnitName = function() return "Khamul" end,
+        GetRealmName = function() return "Cruzcampo" end,
+        UnitClass = function() return "Rogue", "ROGUE", 4 end,
+        UnitRace = function() return "Orco", "Orc", 2 end,
+        UnitLevel = function() return 42 end,
+    }
+    local function With(extra)
+        local game = {}
+        for name, value in pairs(IDENTITY) do game[name] = value end
+        for name, value in pairs(extra) do game[name] = value end
+        return game
+    end
+    local function Links(_, slot)
+        return slot == 1 and "|cff1eff00|Hitem:12345:0:0:0:0:0:0:0:42:0:0:0:1:5678|h[Some Blade]|h|r"
+            or slot == 16 and "|cffffffff|Hitem:2092::::::::42|h[Dagger]|h|r" or nil
+    end
+    local NAMES = { [1752] = "Sinister Strike", [2098] = "Eviscerate", [674] = "Dual Wield",
+        [101] = "Improved Gouge", [102] = "Improved Sinister Strike", [103] = "Lightning Reflexes",
+        [201] = "Remorseless Attacks", [202] = "Malice", [203] = "Murder" }
+
+    -- Forever's calls: one C_Traits tree in two groups, given out of order, and C_SpellBook walked to its end.
+    -- Combat (group 20) has columns 1..3 (x 100/160/220) and no talent on tier 2; Assassination (group 10)
+    -- has it (y 10/70/130).
+    local nodes = {
+        { posX = 100, posY = 10, groupIDs = { 20 }, activeRank = 3, entryIDs = { 101 } },
+        { posX = 160, posY = 10, groupIDs = { 20 }, activeRank = 0, entryIDs = { 102 } },
+        { posX = 220, posY = 130, groupIDs = { 20 }, currentRank = 2, entryIDs = { 103 } },
+        { posX = 400, posY = 70, groupIDs = { 10 }, ranksPurchased = 1, activeEntry = { entryID = 203 },
+            entryIDs = { 202, 203 } },
+        { posX = 400, posY = 10, groupIDs = { 10 }, activeRank = 0, entryIDs = { 201 } },
+        { posX = 460, posY = 10, groupIDs = { 99 }, activeRank = 1, entryIDs = { 101 } }, -- in no tab
+        { posX = 460, posY = 70, groupIDs = { 10 }, activeRank = 1, entryIDs = { 201 }, isVisible = false },
+    }
+    -- { item type, spell }: a spell, one not learned yet, a passive, a repeat, a flyout.
+    local book = { { 1, 1752 }, { 2, 2098 }, { 1, 674 }, { 1, 1752 }, { 4, 9 } }
+    local forever = With({
+        GetInventoryItemLink = Links,
+        Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Spell = 1 } },
+        C_ClassTalents = { GetActiveConfigID = function() return 7 end },
+        C_Traits = {
+            GetConfigInfo = function(config) return config == 7 and { treeIDs = { 70 } } or nil end,
+            GetGroupDisplayInfoByTreeID = function()
+                return { { groupID = 10, orderIndex = 1, displayName = "Assassination" },
+                    { groupID = 20, orderIndex = 0, displayName = "Combat" } }
+            end,
+            GetTreeNodes = function() return { 1, 2, 3, 4, 5, 6, 7 } end,
+            GetNodeInfo = function(_, node) return nodes[node] end,
+            GetEntryInfo = function(_, entry) return { definitionID = entry + 1000 } end,
+            GetDefinitionInfo = function(definition) return { spellID = definition - 1000 } end,
+        },
+        C_SpellBook = {
+            GetSpellBookItemType = function(slot, bank)
+                local item = bank == 0 and book[slot]
+                if item then return item[1], item[2] end
+            end,
+        },
+        C_Spell = { GetSpellName = function(id) return NAMES[id] end },
+        GetNumTalentTabs = Raise, GetNumSpellTabs = Raise, -- the classic functions are not reached
+    })
+    -- The last dump has another shape's version: nothing is carried over from it.
+    TiboHekiliPacksCharDB = { sim = { version = 0, stale = true, gear = { [2] = "item:1" } }, other = "kept" }
+    local db = Run(forever, "PLAYER_ENTERING_WORLD")
+    Check(db.other == "kept", "dump: the rest of TiboHekiliPacksCharDB is left alone")
+    local full = db.sim
+    Check(Same(full, {
+        version = 1, at = 1796885495, name = "Khamul", realm = "Cruzcampo", class = "ROGUE", race = "Orc", level = 42,
+        talents = {
+            { name = "Combat",
+                { tier = 1, column = 1, rank = 3, name = "Improved Gouge" },
+                { tier = 1, column = 2, rank = 0, name = "Improved Sinister Strike" },
+                { tier = 3, column = 3, rank = 2, name = "Lightning Reflexes" } },
+            { name = "Assassination",
+                { tier = 1, column = 1, rank = 0, name = "Remorseless Attacks" },
+                { tier = 2, column = 1, rank = 1, name = "Murder" } },
+        },
+        gear = { [1] = "item:12345:0:0:0:0:0:0:0:42:0:0:0:1:5678", [16] = "item:2092::::::::42" },
+        spells = { { id = 1752, name = "Sinister Strike" }, { id = 674, name = "Dual Wield" } },
+        partsAt = { talents = T0, gear = T0, spells = T0 },
+    }), "dump: Forever's calls give the whole shape, and nothing of another version's dump")
+
+    -- Later, the talents and the spellbook do not answer (as they may not at logout): those two are carried over
+    -- with the time they were read, the rest is the new read.
+    now = T0 + 60
+    local traits, spellbook = forever.C_Traits, forever.C_SpellBook
+    forever.C_Traits, forever.C_SpellBook, forever.GetNumTalentTabs, forever.GetNumSpellTabs = false, false, false, false
+    forever.UnitLevel = function() return 43 end
+    forever.GetInventoryItemLink = function(_, slot) return slot == 1 and Links(nil, 16) or nil end
+    db = Run(forever)
+    Check(Same(db.sim, {
+        version = 1, at = T0 + 60, name = "Khamul", realm = "Cruzcampo", class = "ROGUE", race = "Orc", level = 43,
+        talents = full.talents, spells = full.spells, gear = { [1] = "item:2092::::::::42" },
+        partsAt = { talents = T0, gear = T0 + 60, spells = T0 },
+    }), "dump: parts that do not answer are carried over, with the time they were read")
+    -- They answer again: replaced, and read now; the gear, gone in its turn, is carried.
+    now = T0 + 120
+    forever.C_Traits, forever.C_SpellBook, forever.GetNumTalentTabs, forever.GetNumSpellTabs = traits, spellbook, Raise, Raise
+    forever.GetInventoryItemLink = false
+    db = Run(forever)
+    Check(Same(db.sim.talents, full.talents) and Same(db.sim.spells, full.spells)
+        and Same(db.sim.gear, { [1] = "item:2092::::::::42" })
+        and Same(db.sim.partsAt, { talents = T0 + 120, gear = T0 + 60, spells = T0 + 120 }),
+        "dump: parts that answer again are replaced")
+    -- A real logout (seen in game): the links answer nil for every slot. Not a character with nothing on: the gear
+    -- is carried over.
+    now = T0 + 180
+    forever.GetInventoryItemLink = function() return nil end
+    db = Run(forever, "PLAYER_LOGOUT")
+    Check(Same(db.sim.gear, { [1] = "item:2092::::::::42" }) and db.sim.partsAt.gear == T0 + 60
+        and db.sim.partsAt.spells == T0 + 180, "dump: no link in any slot carries the gear over")
+    forever.GetInventoryItemLink = Links
+    -- From here on, parts as read: no last dump to carry them from.
+    now = T0
+
+    -- The classic functions, when C_Traits and C_SpellBook are absent.
+    local tabs = {
+        { "Assassination", { "Improved Eviscerate", 1, 1, 3 }, { "Remorseless Attacks", 1, 2, 0 } },
+        { "Combat", { "Improved Gouge", 1, 1, 2 } },
+    }
+    local slots = { { "SPELL", 1752, "Sinister Strike" }, { "FUTURESPELL", 2098, "Eviscerate" },
+        { "SPELL", 674, "Dual Wield" } }
+    TiboHekiliPacksCharDB = nil
+    db = Run(With({
+        C_Traits = false, C_SpellBook = false, C_Spell = false, Enum = false,
+        GetInventoryItemLink = Links,
+        GetNumTalentTabs = function() return #tabs end,
+        GetTalentTabInfo = function(tab) return tabs[tab][1], "icon", 0, "file" end,
+        GetNumTalents = function(tab) return #tabs[tab] - 1 end,
+        GetTalentInfo = function(tab, index)
+            local talent = tabs[tab][index + 1]
+            return talent[1], "icon", talent[2], talent[3], talent[4], 5
+        end,
+        GetNumSpellTabs = function() return 2 end,
+        GetSpellTabInfo = function(tab) return "tab", "icon", tab == 1 and 0 or 2, tab == 1 and 2 or 1 end,
+        GetSpellBookItemInfo = function(slot, kind) return kind == "spell" and slots[slot][1], slots[slot][2] end,
+        GetSpellBookItemName = function(slot) return slots[slot][3], "Rank 1" end,
+    }))
+    Check(Same(db.sim.talents, {
+        { name = "Assassination", { tier = 1, column = 1, rank = 3, name = "Improved Eviscerate" },
+            { tier = 1, column = 2, rank = 0, name = "Remorseless Attacks" } },
+        { name = "Combat", { tier = 1, column = 1, rank = 2, name = "Improved Gouge" } },
+    }), "dump: the classic talent functions, in GetTalentInfo order")
+    Check(Same(db.sim.spells, { { id = 1752, name = "Sinister Strike" }, { id = 674, name = "Dual Wield" } }),
+        "dump: the classic spellbook functions, learned spells only")
+
+    -- Calls missing or raising: their parts are left out, the rest is written.
+    local missing = With({
+        UnitRace = false, UnitLevel = Raise, GetInventoryItemLink = false,
+        C_ClassTalents = false, C_SpecializationInfo = false, C_Spell = false, Enum = false,
+        C_Traits = { GetConfigInfo = Raise },
+        C_SpellBook = { GetSpellBookItemType = Raise },
+        GetNumTalentTabs = false, GetNumSpellTabs = false,
+    })
+    TiboHekiliPacksCharDB = nil
+    db = Run(missing)
+    Check(Same(db.sim, { version = 1, at = T0, name = "Khamul", realm = "Cruzcampo", class = "ROGUE", partsAt = {} }),
+        "dump: missing and raising calls leave their parts out")
+    forever.C_Traits.GetGroupDisplayInfoByTreeID = nil
+    forever.GetNumTalentTabs = false
+    TiboHekiliPacksCharDB = nil
+    db = Run(forever)
+    Check(db.sim.talents == nil and db.sim.gear[1] ~= nil and #db.sim.spells == 2,
+        "dump: a C_Traits without its group call leaves only the talents out")
+    -- Answers with nothing in them (data not loaded yet) are not written as a character without talents or spells.
+    forever.C_Traits.GetGroupDisplayInfoByTreeID = function() return { { groupID = 10, displayName = "Assassination" } } end
+    forever.C_Traits.GetNodeInfo = function() return { posX = 1, posY = 1 } end -- no groupIDs
+    forever.C_SpellBook.GetSpellBookItemType = function() end
+    forever.GetNumSpellTabs = false
+    TiboHekiliPacksCharDB = nil
+    db = Run(forever)
+    Check(db.sim.talents == nil and db.sim.spells == nil and db.sim.gear[1] ~= nil,
+        "dump: no talent in any tab and an empty spellbook are left out")
+    -- No saved variable yet, and no game call at all.
+    TiboHekiliPacksCharDB = nil
+    local none = {}
+    for name in pairs(missing) do none[name] = false end
+    db = Run(none)
+    Check(type(db) == "table" and Same(db.sim, { version = 1, partsAt = {} }), "dump: with no game calls, the version only")
 end
 
 say(failures == 0 and "all checks passed" or (failures .. " check(s) failed"))

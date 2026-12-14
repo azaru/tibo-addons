@@ -20,11 +20,13 @@ the data pipeline and the recording workflow.
   named even while its addon isn't loaded.
 - `Core.lua`: the optional addons it reads (`ns.Integrations`, by what they give: "pace", "ledger", "crafting", "scores";
   `ns.Uses(use)`), whether there are prices yet (`ns.HasPrices`, for the window's first steps), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`,
-  `ns.UsualPrice`), your last sale and return from the ledger addon's log (`ns.YourAuctions`), trainer levels and fees and pattern sources from the crafting addon (`ns.PatternWhere`), skill colors, `ns.Rank` (filters and search), batch sizes from the market depth (`ns.BatchSteps`, the Best batch mode),
-  `ns.BreakdownLines`, `ns.FormatMoney`, and the `/tcp` slash commands (long form `/tibocraftprofit`), including `/tcp debug` (`API_FEATURES`: game
+  `ns.UsualPrice`), your last sale and return from the ledger addon's log (`ns.YourAuctions`, dropped with the Flow tab's cache and the window redrawn on the ledger's `OnChange`: `ns.FollowLedger`), trainer levels and fees and pattern sources from the crafting addon (`ns.PatternWhere`; `ns.FollowCrafting` drops them on its `Subscribe`), skill colors, `ns.Rank` (filters and search), batch sizes from the market depth (`ns.BatchSteps`, the Best batch mode),
+  a recipe's details (`ns.RecipeDetails`: the figures and the text under them; `ns.BreakdownLines`: both as lines, for chat), `ns.FormatMoney`, and the `/tcp` slash commands (long form `/tibocraftprofit`), including `/tcp debug` (`API_FEATURES`: game
   functions by name, other addons through their seams with `Via`).
 - `Path.lua`: `/tcp path`, which crosses SkillUp Forever's Enchanting route with another profession's
-  (`TiboHub.Crafting.Professions`) into one list, disenchanting the crafts once Enchanting can. TiboCraftProfit plans no route itself.
+  (`TiboHub.Crafting.Professions`, told apart by skill line: `ns.ProfessionLines`) into one list, disenchanting the
+  crafts once Enchanting can, drawn again while open when SkillUp's answers change (`ns.PathChanged`).
+  TiboCraftProfit plans no route itself.
 - `Known.lua`: the character's profession skills and known recipes (`TiboCraftProfitCharDB`; `ns.UnreadProfessions`: the ones whose window was never opened), every character's
   professions and materials held account-wide (`TiboCraftProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`, less what `TiboCraftProfitDB.countBags`, `countBank` or `countAlts` switch off; rested XP is TiboKit's now, `/tcp rested` only runs `/tibo rested`), the game's
   own materials for known recipes over the data's (`TiboCraftProfitDB.liveRecipes`), and `ns.OpenRecipe`. Supports both
@@ -32,23 +34,35 @@ the data pipeline and the recording workflow.
   (Core.lua), which prefers the game's.
 - `Record.lua`: records trainer skill levels, merchant items and disenchant results into `TiboCraftProfitDB`,
   plus the export string. Disenchant results the data didn't predict trigger a popup asking for an export. It also
-  logs each craft and disenchant for the flow ledger (`TiboCraftProfitDB.flow`, not exported).
-- `Flow.lua`: the flow ledger (`ns.Flow`, the Flow tab): what each sale really made, first in, first out, replayed
-  from those events and a ledger addon's purchases and sales (`ns.FlowSources`; Journalator, through
-  `TiboHub.Ledger`), and a row's details (`ns.FlowLines`).
+  logs each craft and disenchant for the flow ledger (`TiboCraftProfitDB.flow`, by realm and faction, not exported;
+  `ns.FlowLog`): a craft's `f` (its first cast), a disenchant's `v` (its outputs' prices then), and the write-offs
+  the window records (`w`).
+- `Flow.lua`: the flow ledger (`ns.Flow(opts)`, the Flow tab, `opts.days` its period): what each sale really made,
+  first in, first out, replayed from those events and a ledger addon's purchases, sales, postings and returns
+  (`ns.FlowSources`; Journalator, through `TiboHub.Ledger`, whose `OnChange` drops its cache), one row per item (its
+  stock, average cost, today's price and margin, the price not to lose, the last sale and return, the period's sales
+  and profit, and the same by origin in `kinds`) with the period's totals and today's stock; a row's details
+  (`ns.FlowLines`); marks that put an item in or take it out
+  (`TiboCraftProfitDB.flowMarks`, `ns.FlowMark`/`ns.FlowMarked`), what's left out (`ns.FlowUntracked`), and
+  write-offs (`ns.FlowWriteOff`, `ns.FlowLastWriteOff`, `ns.FlowUndoWriteOff`).
 - `Theme.lua`: TiboCraftProfit's windows are drawn with TiboKit (`../TiboKit`, a dependency): its palette, window, header
   and controls. This file keeps TiboCraftProfit's own part: the window every TiboCraftProfit window starts from (`ns.Window`, the
   kit's with its header and a close button), the icon of every window and of the minimap button (`ns.ICON`) and the
   window's dropdown (`ns.CreateDropdown`). Widgets the kit lacks belong in a new kit file, not
   here; the kit never names TiboCraftProfit.
-- `UI.lua`: the `/tcp` window (its size the kit's, one for every Tibo window): the tabs (`Kit.PlaceTabs`), the search,
-  Filters (folds the filter card away, `filtersFolded`) and Settings in its header; under it the filter card, every
-  filter of the tab (`CONTROLS`) on unlabelled lines (`BAR_LINES`) and the rarely changed ones on the line its Advanced
-  button opens (`ADVANCED`, `advancedOpen`), whose Reset sets back the controls marked `reset`, folded or not; the
-  list, `LIST_WIDTH` wide, with sortable columns of which the fitted ones take what they need and the name the rest;
-  the details' card; the kit's status bar. The "Disenchant from AH"
+- `UI.lua`: the `/tcp` window (its size the kit's, one for every Tibo window), as tall and its list at the same place on
+  every tab: the tabs (`Kit.PlaceTabs`) and Settings in its header; under it one line of controls (`LINE`), Reset and
+  Filters at its right end. Every control is defined once, in `CONTROLS`: on the line (`field`) or on the settings
+  panel's Filters page (`page`), which the Filters button opens and whose changed filters it counts; Reset sets back
+  those marked `reset`, on both. The list, `LIST_WIDTH` wide, has sortable columns, the name first (`ORDER`), of which
+  the fitted ones take what they need and the name the rest, and some start hidden (`DETAIL_COLUMNS`); the details' card; the kit's status bar. The "Disenchant from AH"
   filter lists items from `ns.DisenchantDeals` instead of recipes; the Upgrades tab, shown with Forever
   Leveling BiS, lists `ns.Upgrades`: buying or crafting each upgrade, each character's gains scored at its login.
+  The Flow tab has its Period and Show on the line (`flowDays`, `flowShow`), its own columns (`FLOW_COLUMNS`, and
+  `FLOW_OUT_COLUMNS` for Show: Not in the flow; money to the silver from a gold on and to the gold from a
+  thousand, `ListMoney`, so they fit),
+  its stock and the period's totals in the status bar, and on the details the buttons that take an item out or put it in and write off its
+  stock, asked how many in the card, with an undo of the last write-off.
   Also the copyable text window (`ns.ShowText`, the kit's `Kit.TextWindow`), and the Create All time at the bottom of
   the recipe's details in the game's Professions window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
@@ -63,11 +77,11 @@ the data pipeline and the recording workflow.
 - `CURSEFORGE.md`: the CurseForge project description, pasted into CurseForge by hand (not packaged).
   Update it when adding player-facing features.
 - `Options.lua`: the settings, a panel docked beside the `/tcp` window (TiboKit's `Kit.SidePanel`; the window's
-  Settings button, `/tcp config`, a right-click on the minimap button), its pages made of `Kit.SettingsCard`: Prices,
-  Selling, Layout (which hides the Crafts tab's columns, `ns.WindowColumns`, and parts of a recipe's details,
+  Settings button, `/tcp config`, a right-click on the minimap button), its pages made of `Kit.SettingsCard`: Filters
+  (those of the window's tab that aren't on its line: `ns.FilterPage`, set with `ns.ControlSet`), Prices, Selling, Layout (which hides the Crafts tab's columns, `ns.WindowColumns`, and parts of a recipe's details,
   `ns.DetailParts`) and General, which ends with the kit's Look card (`Kit.LookCard`: every Tibo window's size and
   theme); plus a page in the game's options that opens it (`Kit.OptionsPage`; opening those closes every other
-  window). No filter is set there: they are all on the window. Settings live in `TiboCraftProfitDB` (`panelOpen` and
+  window). Settings live in `TiboCraftProfitDB` (`panelOpen` and
   `settingsPage` are the panel's own), the window's size in TiboKit's; the window's filters and batch in
   `TiboCraftProfitCharDB.window`.
 - `Tooltip.lua`: disenchant value in item tooltips (`/tcp tooltip` toggles it).
@@ -76,13 +90,19 @@ the data pipeline and the recording workflow.
   (server loot, not in the client).
   `tools/hotfixes.py` holds server hotfixes the client tables don't have yet.
   `tools/zockify.py` scrapes Zockify's recipe tables for where recipes are learned.
-  `tools/skillup_patch.lua` is a local patch for SkillUp Forever that counts disenchant value in its routes, through
-  the global `ProfitAPI.DisenchantValue` in Core.lua (no longer applied: auction prices rarely sell);
-  `tools/skillup_detailsbar_patch.lua` measures SkillUp's
-  thresholds bar again on the next frame, so it isn't hidden by mistake; `tools/skillup_rank_patch.lua` adds `/surank`,
-  which switches SkillUp's route between its own recipe choice and its Cheapest skill-up sort's order;
-  `tools/skillup_route_patch.lua` adds the route's average cost to its header. `tools/patch_skillup.py`
-  appends those again after a SkillUp update.
+  Local patches for SkillUp Forever, which `tools/patch_skillup.py` appends again after a SkillUp update (each
+  file's header says what it relies on):
+  - `tools/skillup_detailsbar_patch.lua` measures SkillUp's thresholds bar again on the next frame, so it isn't
+    hidden by mistake.
+  - `tools/skillup_rank_patch.lua` adds `/surank`, which switches SkillUp's route between its own recipe choice and
+    its Cheapest skill-up sort's order.
+  - `tools/skillup_route_patch.lua` adds the route's average cost to its header.
+  - `tools/skillup_scrolls_patch.lua` adds `/suscrolls`: the route also plans vendor patterns SkillUp has no price
+    for (WoW Forever's own), at the client's buy price.
+  - `tools/skillup_scrollvendor_patch.lua` names the nearest vendor of a pattern SkillUp's catalogue names none for.
+  - `tools/skillup_patch.lua` counted disenchant value in SkillUp's routes, through the global
+    `ProfitAPI.DisenchantValue` in Core.lua; no longer applied (auction prices rarely sell), so `patch_skillup.py`
+    leaves it out.
 
 ## Conventions
 
@@ -101,7 +121,8 @@ the data pipeline and the recording workflow.
   Auctionator is optional too, but not an integration and not switched off: without a price addon nothing has a
   price, the auction house services (`Market`) do nothing, and the window says a price addon is needed
   (`ScanHint` in UI.lua).
-- Profession names are the English names from the recipe data (`ns.ProfessionNames`).
+- Profession names are the English names from the recipe data (`ns.ProfessionNames`); what the game names in its
+  language or by skill line goes through `ns.Profession` (Core.lua) first.
   Cooking, First Aid and Fishing are secondary (`ns.SecondaryProfessions`).
 - Money is in copper. Show it with `ns.FormatMoney`, which uses coin icons.
 - Comment style: short comments that explain why or describe the data shape. Keep files compact.
@@ -124,6 +145,10 @@ stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/
 Neither shows how anything looks: anything in the UI needs an in-game check, so say what needs checking in game.
 
 ## Releases
+
+TiboCraftProfit gets a CurseForge project of its own, not Profit's (seth's, 1719723): put its ID in the `.toc`'s
+`X-Curse-Project-ID` once it exists. The addon is GPL-3.0-or-later; Profit's
+MIT License asks that its notice, with seth's copyright, stays in the package: it is in `NOTICE`.
 
 `.github/workflows/release.yml` and `.pkgmeta` are from when this addon was its own repository
 (github.com/ExcEssIv3/profit): on a `v*` tag the workflow packaged it with the BigWigs packager and uploaded it to

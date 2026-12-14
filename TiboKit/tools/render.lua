@@ -41,10 +41,12 @@ end
 Draw.Theme(THEME)
 
 -- The account: this character at the top level, and three alts on the same
--- realm and faction (made up), one resting, one away, one never scanned.
+-- realm and faction (made up), one resting with its Well Rested rank read,
+-- one away, one never scanned; the rank set by hand for the others.
 TiboKitDB = { wellRested = 2, characters = { ["Realm-Alliance"] = {
     Preview = { class = "MAGE" },
-    Brightwing = { class = "PALADIN", rested = { xp = 21000, bar = 48000, level = 34, resting = true, at = NOW - 30 * 3600 } },
+    Brightwing = { class = "PALADIN", wellRested = 5,
+        rested = { xp = 21000, bar = 48000, level = 34, resting = true, at = NOW - 30 * 3600 } },
     Coldmoor = { class = "ROGUE", rested = { xp = 4000, bar = 98000, level = 52, resting = false, at = NOW - 50 * 3600 } },
     Dunstan = { class = "WARRIOR" },
 } } }

@@ -516,6 +516,7 @@ local function Card(parent, width, height, title)
         card.title:SetPoint("TOPLEFT", 14, -12)
         card.title:SetText(title)
         local rule = card:CreateTexture(nil, "ARTWORK")
+        card.rule = rule
         if card.look then
             Divider(rule, "TOP", 14, -32)
         else

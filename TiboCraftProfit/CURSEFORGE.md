@@ -3,7 +3,7 @@
 TiboCraftProfit shows which of your profession crafts actually make gold: what the materials cost, what the item sells for and the profit left, from Auctionator's auction house prices.
 
 *   **Requires TiboKit** (the look every Tibo addon shares) **and TiboHub** (which reads the other addons for it); **uses Auctionator, AHledger and Journalator when installed**. Auctionator gives every price: without it TiboCraftProfit lists your recipes unpriced. Built for WoW Forever.
-*   **In English and Spanish, but it reads your professions on English clients only for now:** on a client in another language TiboCraftProfit lists recipes only with Filter: All recipes.
+*   **In English and Spanish, but it reads your professions on English clients only for now:** on a client in another language TiboCraftProfit lists recipes only with All recipes picked beside the search.
 *   **Optional:** AHledger, Journalator, SkillUp Forever and Forever Leveling BiS each add features when installed, and each can be switched off in the settings.
 
 ## How to use
@@ -21,18 +21,18 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   Click a recipe for its details: its materials, where to learn it and whether it's likely to sell. One you know also opens in your profession window.
 *   Point at a column's title, or at a dropdown, for what it means.
 *   Click a column's title to sort by it. Right-click it to switch between per craft and the whole batch.
-*   **Filter:** your favorites (the star on a recipe's left), the recipes you know, the ones your characters know, the ones you know plus what you can learn now (from a trainer, or a pattern on sale from a vendor or on the auction house), or all recipes.
+*   **Which recipes**, beside the search: your favorites (the star on a recipe's left), the recipes you know, the ones your characters know, the ones you know plus what you can learn now (from a trainer, or a pattern on sale from a vendor or on the auction house), or all recipes.
 *   **Profession:** all, your main ones, or one.
 *   **Sell:** the auction house (after the cut), a vendor, whichever pays more, or **Safe** (AHledger): the auction house only for items that sell fast, at no more than their usual price, and the vendor otherwise.
 *   **Batch:** a number of crafts, the gold you want to spend, the profit you want to make, or **Best batch**: where to stop buying, before the materials get dearer, the margin gets thin, your gold runs out or (AHledger) you make more than sells in a few days.
 *   **Profitable only**, **Skill-ups only** and **Confident only** (a Confidence of 7 or more). The first two together show what levels a profession at a profit.
-*   **Every filter on the window:** the daily ones on a card above the list, the rarely changed ones on a line **Advanced** opens (with how many of them narrow the list). **Filters**, at the top, folds the card away for a shorter window, with a blue dot while a filter narrows it. **Reset** sets back the filters you've changed, folded or advanced ones too.
+*   **Filters:** one line above the list has the search, which recipes, the profession, Sell and Batch. The **Filters** button opens the tab's other filters in a panel beside the window, with how many of them you've changed. **Reset** sets back every filter you've changed.
 *   **Shopping list** fills an Auctionator shopping list with the batch's materials, less what you already hold.
 *   **Scan materials** searches the auction house for each material of the listed recipes.
 
 ## What it counts
 
-*   **Material cost:** auction prices, vendor prices for vendor materials like thread, dye and vials, or what it costs to make a material yourself (like bolts of cloth) when that's cheaper. The **Craft materials** setting, on the advanced line, picks between cheapest, best gold per hour and fastest.
+*   **Material cost:** auction prices, vendor prices for vendor materials like thread, dye and vials, or what it costs to make a material yourself (like bolts of cloth) when that's cheaper. The **Craft materials** setting, on the settings' Prices page, picks between cheapest, best gold per hour and fastest.
 *   **Market depth:** a batch's materials are priced from every auction TiboCraftProfit has seen of them, cheapest first, so one cheap listing doesn't set the price of the whole batch.
 *   **Time** and **gold per hour**, from the cast times of the recipe and of the materials you make yourself.
 *   **Confidence:** 0 to 10, how far to trust the profit: the chance it sells against what you lose if it doesn't.
@@ -49,7 +49,7 @@ Each row is a recipe: what its materials cost, what it sells for and the profit 
 *   **Disenchant:** every craft priced as if you disenchanted it and sold the materials, so you see what pays best to craft for disenchanting. Its Enchanting column says the skill each item needs, in green when one of your characters can disenchant it. **One result only** keeps the crafts that always disenchant into the same material, and the shopping list also searches what a craft disenchants into, to refresh those prices.
 *   **Disenchant from AH** (a filter, for enchanters): gear on the auction house worth more disenchanted than it costs. Click an item with the auction house open to search for it.
 *   **Upgrades** (Forever Leveling BiS): every way to upgrade each of your characters' gear, bought on the auction house or crafted by any of your characters, with its gain, its cost and its gain per gold. Each character's upgrades update when you log in on it.
-*   **Flow** (Journalator): what each sale really made, first in, first out. Buy materials, craft, mail to your enchanter, disenchant and sell the dust: the row shows what the whole chain cost, its profit and its margin, and how many are left to sell. TiboCraftProfit records your crafts and disenchants; purchases and sales come from Journalator.
+*   **Flow** (Journalator): what you hold and what each sale really made, first in, first out. Buy materials, craft, mail to your enchanter, disenchant and sell the dust: each item's row carries the cost of the whole chain. One row per item: how many you have, what one cost you on average, what one sells for today and the margin that leaves, the lowest price to list it at not to lose, the last price it sold at and the last it came back unsold at, and how many sold for all time or the last 7 or 30 days with their profit. The status bar sums up your stock at cost and at today's price, and the period's sales, profit and net of lost deposits and write-offs. Take out of the flow what you don't sell, put in what it leaves out, and write off stock that left without a sale. TiboCraftProfit records your crafts and disenchants; purchases, sales and deposits come from Journalator.
 
 ## Elsewhere
 
@@ -78,10 +78,11 @@ For bug reports and sharing data:
 
 ## Help fill in the data
 
-Some information isn't in the game files, like the skill needed to learn trainer recipes, which vendors sell what, and what disenchanting gives. TiboCraftProfit records this automatically when you open trainer and merchant windows and when you disenchant. When the data is missing, TiboCraftProfit says so instead of guessing. If a disenchant gives something TiboCraftProfit didn't expect, a popup asks you to share it. To help everyone, type `/tcp export`, copy the text, and post it at [github.com/ExcEssIv3/profit/issues](https://github.com/ExcEssIv3/profit/issues).
+Some information isn't in the game files, like the skill needed to learn trainer recipes, which vendors sell what, and what disenchanting gives. TiboCraftProfit records this automatically when you open trainer and merchant windows and when you disenchant. When the data is missing, TiboCraftProfit says so instead of guessing. If a disenchant gives something TiboCraftProfit didn't expect, a popup asks you to share it. To help everyone, type `/tcp export`, copy the text, and post it as a comment on this page.
 
 ## Notes
 
 *   Faction auction houses only (5% cut).
 *   Disenchant results use the Classic loot tables; WoW Forever may differ, which is why TiboCraftProfit records what your disenchants actually give.
-*   More detail in the [README](https://github.com/ExcEssIv3/profit#readme). Please report any issues.
+*   Please report any issues in the comments.
+*   Based on Profit, by seth (MIT License). TiboCraftProfit is GPL-3.0-or-later.

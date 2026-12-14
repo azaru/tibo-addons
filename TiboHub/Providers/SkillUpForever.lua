@@ -1,6 +1,9 @@
 -- TiboHub: SkillUp Forever as the provider of Crafting
 -- (Crafting.lua), from its public API, SkillUpForever.API, whose
--- functions have the same names as Crafting's.
+-- functions have the same names as Crafting's and are passed on whole: their
+-- answers are SkillUp's own tables (fresh on every call, the caller's to keep).
+-- Each is there only while that API has it (by its `minor`: 2 ShoppingList,
+-- 4 RequiredMaterials, 5 Subscribe, 18 RecipeSkill's chanceMultiplier).
 -- License: GPL-3.0-or-later.
 local Hub = TiboHub
 
@@ -18,7 +21,7 @@ function S.Supports(name)
 end
 
 for _, name in ipairs({ "Professions", "Recipes", "Recipe", "RecipeRequirement", "RecipeSources", "SubComponents",
-    "Characters", "Knows" }) do
+    "Characters", "Knows", "Subscribe", "RecipeSkill", "RequiredMaterials", "ShoppingList" }) do
     S[name] = function(...) return S.Api()[name](...) end
 end
 

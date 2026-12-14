@@ -1,12 +1,14 @@
 -- Development tool, not part of the addon: draws TiboCraftProfit's windows for the render tool (tools/render.sh at
--- the repository root), with the fixed data of tools/stubs.lua: the window on each tab and in its filter card's
--- states (a filter changed, the advanced line open, folded away), with its settings docked beside it on each page,
--- the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
+-- the repository root), with the fixed data of tools/stubs.lua: the window on each tab, with a recipe
+-- selected (for a set number of crafts, and for gold to spend), on Flow with an item selected, its write-off asked,
+-- made (with its undo) and the items not in the flow, with its settings docked beside it on
+-- each page and its Filters page on Upgrades and Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
 -- `small`, only the window with its settings on a 1366 by 768 screen, at the scale the kit fits them to. Loads the
 -- stubs (TiboRoleBind's game mock under them) and the render engine (TiboRoleBind/tools/draw.lua).
 -- Usage (from TiboCraftProfit/, with LuaJIT):
 --   luajit tools/render.lua <outDir> [locale] [theme] [small]
 -- Writes <outDir>/TiboCraftProfit/*.svg and index.part.html (index.small.part.html with `small`).
+-- License: GPL-3.0-or-later.
 local OUT = assert(arg[1], "usage: luajit tools/render.lua <outDir> [locale] [theme] [small]")
 local LOCALE, THEME, SMALL = arg[2] or "enUS", arg[3] or "dark", arg[4] == "small"
 
@@ -70,47 +72,86 @@ TiboCraftProfitChangelogWindow:Hide()
 SlashCmdList.TIBOCRAFTPROFIT("")
 local main = TiboCraftProfitWindow
 local KEYS = { "crafts", "disenchant", "upgrades", "flow" } -- (UI.lua's TABS, in order)
+-- On Flow, a Spanish client's name for Cured Light Hide, which a sale's mail gives (as tools/golden.lua has it): only a
+-- client in another language asks the game for its names.
+local function SpanishClient(on)
+  S.localNames[4231] = on and "Piel ligera curada" or nil
+  GetLocale = function() return on and "esES" or LOCALE end
+end
 for index, tab in ipairs(main.tabs) do
   if tab._shown then
+    SpanishClient(KEYS[index] == "flow")
     Click(tab)
     Shot("main-" .. KEYS[index], MAIN, Label(tab), { main })
   end
 end
+-- The Flow tab: an item selected (one sold with some left, so it can be written off), its write-off asked, and
+-- Show: Not in the flow with an item selected.
+if main.tabs[4]._shown then
+  Click(main.tabs[4])
+  local flow = MAIN .. ", " .. Label(main.tabs[4])
+  local function SelectRow(test)
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and w._shown and test(w.e) then return Click(w) end
+    end
+    error("no such row on Flow")
+  end
+  SelectRow(function(e) return e.stock > 0 and e.sold > 0 end)
+  Shot("main-flow-selected", flow, "An item selected", { main })
+  Click(main.flowWriteOff)
+  Shot("main-flow-writeoff", flow, "Writing it off", { main })
+  main.flowCount:SetText("1")
+  Click(main.flowConfirm)
+  Shot("main-flow-undo", flow, "One written off, which can be undone", { main })
+  Click(main.flowUndo)
+  ns.ControlSet("flowShow", "out")
+  SelectRow(function(e) return e.itemID ~= nil end)
+  Shot("main-flow-out", flow, "Not in the flow, an item selected", { main })
+  ns.ControlSet("flowShow", "all")
+end
+SpanishClient(false)
 Click(main.tabs[1])
 
--- The filter card's states on the Crafts tab: Sell: Vendor and gold to spend with a filter changed (Reset shows, and
--- the Filters button's dot); the advanced line open with one of its filters on (its count), there and on Upgrades;
--- the card folded away. Then everything as it was, so the pictures after these are the same as before.
+-- A recipe selected, as a click on its row does: the first of the list; with gold to spend and another character's
+-- recipes. Then everything as it was.
 local crafts = MAIN .. ", " .. Label(main.tabs[1])
-ns.ControlSet("sell", "vendor")
+local function Select()
+  for _, w in ipairs(S.all) do
+    if w._frame and w._parent == main and w.cells and w.e and w._shown then return Click(w) end
+  end
+  error("no rows to select")
+end
+Select()
+Shot("main-crafts-selected", crafts, "A recipe selected", { main })
+ns.ControlSet("filter", 3) -- Known by my characters
 ns.ControlSet("batch", "spend")
-ns.ControlSet("skillUps", true)
-Shot("main-crafts-changed", crafts, "Sell: Vendor, gold to spend, a filter changed", { main })
-Click(main.advanced)
-ns.ControlSet("confident", true)
-Shot("main-crafts-advanced", crafts, "The advanced line open", { main })
-Click(main.fold)
-Shot("main-crafts-folded", crafts, "The filters folded away", { main })
-Click(main.fold)
-if main.tabs[3]._shown then
-  Click(main.tabs[3])
-  ns.ControlSet("upBest", "gain")
-  Shot("main-upgrades-advanced", MAIN .. ", " .. Label(main.tabs[3]), "The advanced line open", { main })
-  ns.ControlSet("upBest", false)
-  Click(main.tabs[1])
-end
-Click(main.advanced)
-for key, value in pairs({ sell = "auction", batch = "crafts", skillUps = false, confident = false }) do
-  ns.ControlSet(key, value)
-end
+Select()
+Shot("main-crafts-spend", crafts, "A recipe selected, gold to spend, my characters' recipes", { main })
+ns.ControlSet("filter", 2)
+ns.ControlSet("batch", "crafts")
 
--- Its settings beside it, on each page.
+-- Its settings beside it, on each page: Filters with two of them changed, then on the tabs with other filters or none.
 SlashCmdList.TIBOCRAFTPROFIT("config")
 local panel = Panel(main)
+local SETTINGS = MAIN .. " with its settings"
 for _, page in ipairs(panel.pages) do
   Click(page.button)
-  Shot("settings-" .. page.key, MAIN .. " with its settings", Label(page.button), { main, panel })
+  local filters = page.key == "filters"
+  if filters then ns.ControlSet("profitable", true) ns.ControlSet("skillUps", true) end
+  Shot("settings-" .. page.key, SETTINGS, Label(page.button), { main, panel })
+  if filters then ns.ControlSet("profitable", false) ns.ControlSet("skillUps", false) end
 end
+Click(panel.pages[1].button)
+for _, index in ipairs({ 3, 4 }) do
+  if main.tabs[index]._shown then
+    SpanishClient(KEYS[index] == "flow")
+    Click(main.tabs[index])
+    Shot("settings-filters-" .. KEYS[index], SETTINGS, Label(panel.pages[1].button) .. ", " .. Label(main.tabs[index]),
+      { main, panel })
+  end
+end
+SpanishClient(false)
+Click(main.tabs[1])
 SlashCmdList.TIBOCRAFTPROFIT("config")
 main:Hide()
 

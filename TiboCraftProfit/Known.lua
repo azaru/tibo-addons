@@ -5,6 +5,11 @@ local addonName, ns = ...
 --   known[profession] = { [spellID] = true, ... }  added to each time that profession's window opens
 -- Only ever added to: Classic's window filters (e.g. "Have Materials") hide recipes you know.
 -- Supports both the modern C_TradeSkillUI API and Classic's trade skill / craft (Enchanting) APIs.
+-- Professions are keyed by the data's English names (ns.ProfessionNames) on an English or Spanish client: what the
+-- game gives by skill line ID or in Spanish is turned back into them (ns.Profession, Core.lua).
+-- License: GPL-3.0-or-later.
+
+local Profession = ns.Profession
 
 local function RecipesNamed(profession, name)
   local matches = {}
@@ -37,18 +42,35 @@ end
 
 -- Current skill in every profession, from the character's skill list. A collapsed header
 -- hides its skills, so only drop professions (e.g. after unlearning) on a complete read.
+-- C_SkillInfo first, by skill line ID: Forever's in place of the global skill list (Questie's QuestieCompat.lua says
+-- so; not tested in game). An empty list (at login) goes on to the other calls rather than drop every profession.
 local function ScanSkills()
   local found, complete = {}, true
-  if GetNumSkillLines and GetSkillLineInfo then
+  local skillInfo = C_SkillInfo
+  local lines = skillInfo and skillInfo.GetNumSkillLines and skillInfo.GetSkillLineInfo and skillInfo.GetNumSkillLines()
+    or 0
+  if lines > 0 then
+    for i = 1, lines do
+      local line = skillInfo.GetSkillLineInfo(i)
+      if type(line) == "table" then
+        if line.isHeader and line.isCollapsed then complete = false end
+        local name = not line.isHeader and Profession(line.name, line.skillID)
+        if name then found[name] = line.rank end
+      end
+    end
+  elseif GetNumSkillLines and GetSkillLineInfo then
     for i = 1, GetNumSkillLines() do
       local name, isHeader, isExpanded, rank = GetSkillLineInfo(i)
       if isHeader and not isExpanded then complete = false end
-      if not isHeader and ns.ProfessionNames[name] then found[name] = rank end
+      name = not isHeader and Profession(name)
+      if name then found[name] = rank end
     end
   elseif GetProfessions and GetProfessionInfo then
+    -- By name only: Forever's GetProfessionInfo gives other IDs than the skill lines (SkillUp Forever's Core.lua).
     for _, index in pairs({ GetProfessions() }) do
       local name, _, rank = GetProfessionInfo(index)
-      if ns.ProfessionNames[name] then found[name] = rank end
+      name = Profession(name)
+      if name then found[name] = rank end
     end
   else
     return
@@ -120,9 +142,10 @@ end
 
 local function ScanModern()
   local info = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
-  local profession = info and info.professionName
+  -- professionID: the skill line, as SkillUp Forever reads it (not tested in game)
+  local profession = info and Profession(info.professionName, info.professionID)
   if not profession and C_TradeSkillUI.GetTradeSkillLine then
-    profession = select(2, C_TradeSkillUI.GetTradeSkillLine())
+    profession = Profession((select(2, C_TradeSkillUI.GetTradeSkillLine())))
   end
   local spellIDs = {}
   local changed = false
@@ -158,17 +181,19 @@ end
 
 local function ScanTradeSkill()
   if C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs then return ScanModern() end
-  local profession, rank = GetTradeSkillLine()
+  local skill, rank = GetTradeSkillLine()
+  local profession = Profession(skill)
   ScanClassic(GetNumTradeSkills(), GetTradeSkillInfo, GetTradeSkillRecipeLink, profession)
   StoreSkill(profession, rank)
 end
 
 local function ScanCraft()
+  local skill, rank = GetCraftDisplaySkillLine()
+  local profession = Profession(skill)
   ScanClassic(GetNumCrafts(), function(i)
     local name, _, kind = GetCraftInfo(i)
     return name, kind
-  end, GetCraftRecipeLink or GetCraftItemLink, (GetCraftDisplaySkillLine()))
-  local profession, rank = GetCraftDisplaySkillLine()
+  end, GetCraftRecipeLink or GetCraftItemLink, profession)
   StoreSkill(profession, rank)
 end
 
@@ -183,7 +208,7 @@ local function SelectInClassicWindow(spellID)
   }
   for _, w in ipairs(windows) do
     local frame, line, count, info, link, select, update = unpack(w)
-    if frame and frame:IsShown() and line() == recipe.p then
+    if frame and frame:IsShown() and Profession((line())) == recipe.p then
       for i = 1, count() do
         if SpellIDFromLink(link and link(i)) == spellID or info(i) == recipe.n then
           _G[select](i)

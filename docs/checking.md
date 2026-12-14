@@ -41,16 +41,16 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`, the dialog a change shows to reload, against stand-ins for the game's; every widget of the kit built and drawn in classic; the kit's French and German: the Spanish keys, each with its key's placeholders, and a window on each client |
 | each addon's folder | `luajit ../TiboKit/tools/themed.lua classic <tool> [arguments]` | that tool with every window in TiboKit's classic theme; fails too when no window was made, or one was made in another theme. `tools/check.sh` runs TiboCraftProfit's `tools/ui_smoke.lua` and `tools/ui_smoke.lua bare`, TiboGearRoute's `tools/ui_smoke.lua`, TiboHekiliPacks' `tools/ui_smoke.lua "$ADDONS"` and TiboRoleBind's `tools/test.lua ROGUE enUS` this way. A new process the tool starts stays in dark, so each is run apart: the `bare` run that TiboCraftProfit's run without arguments starts, TiboRoleBind's other classes and languages |
 | `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data; empty when unchanged |
-| `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template |
+| `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template. Also TiboHub's `Crafting.Subscribe` and `Ledger.OnChange` firing: what was kept is read again, and an open `/tcp path` drawn again. And the professions read under the data's names, from the skill list in the client's language and from `C_SkillInfo` by skill line ID, and a trainer's recipes recorded from its skill so named |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua esES` | the same in Spanish, without the `bare` run; fails too when the Crafts tab is still in English |
-| `TiboGearRoute/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the routes and what the sources answer; empty when unchanged |
-| `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboHub's `Registry`, and its `Prices`, `Scores` and `Crafting` with their providers, loaded without TiboKit, with each of their addons present and missing |
+| `TiboGearRoute/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the routes and what the sources answer, QuestieDB through `GetLibQuestieDB` and refusing it, and TiboHub's `Dungeons.Raids` and `Chains`; empty when unchanged |
+| `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboHub's `Registry`, and its `Prices`, `Scores` and `Crafting` with their providers, loaded without TiboKit, with each of their addons present and missing; `Scores.Signature`, the wish lists and `Totals`, `Crafting.Subscribe` and `Crafting.RequiredMaterials` |
 | `TiboGearRoute/` | `luajit tools/ui_smoke.lua` and `luajit tools/ui_smoke.lua few` | the window, settings and slash commands; `few` with only Forever Leveling BiS and QuestieDB |
 | `TiboGearRoute/` | `luajit tools/ui_smoke.lua esES` and `luajit tools/ui_smoke.lua few esES` | the same in Spanish; fails too on a text the run reads that has no Spanish, and on any Spanish whose placeholders are not its key's or that does not format |
 | `TiboRoleBind/` | `luajit tools/test.lua` | `tools/test_cases.lua` for every class in every language (`luajit tools/test.lua MAGE esES` for one) |
 | `TiboRoleBind/` | `luajit tools/hekili_keys.lua "$ADDONS" [CLASS]` | a report, not a pass or fail: the spells Hekili's priorities ask for that no key casts |
 | `TiboRoleBind/` | `luajit tools/preview.lua <outDir>` | writes one SVG per tab: layout only (overlaps, alignment), not the real look |
-| `TiboHekiliPacks/` | `luajit tools/test.lua "$ADDONS"` | rebuilding the priorities and putting edits back |
+| `TiboHekiliPacks/` | `luajit tools/test.lua "$ADDONS"` | rebuilding the priorities and putting edits back; the character dump (`Dump.lua`) against stand-ins for the game's calls |
 | `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons |
 | `TiboHekiliPacks/` | `luajit tools/pvp_sim.lua <level> [stealth] ...` | prints a dry run of the rogue's PvP lists, to read |
 | `wow-fight-review/` | `node check.js` | the parser against four known fights; needs the combat logs of 2026-12-03 and 2026-12-04 in the game's `Logs/` |
@@ -196,16 +196,18 @@ used by other Forever addons; what is not known is how they behave here.
 ### TiboCraftProfit
 
 14. `/tcp`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Switch
-    through the tabs it shows: the window's top edge stays where it is while its height changes, and it stays
-    whole on the screen. Change "Profitable only", then press Reset at the filter card's right end: the filter
-    goes back and Reset hides. Open Advanced, turn on "Confident only", close Advanced: Advanced shows 1 in blue
-    and Reset shows; Reset clears it. Click Filters in the header: the card folds away and the window gets
-    shorter, with a blue dot on Filters while a filter is changed; `/reload`, `/tcp`: still folded, and Advanced
-    is as left. Click Filters again: the card comes back. On Flow, Filters is greyed and does nothing.
+    through the tabs it shows: the window's height, the line of controls and the list's top stay the same. The line
+    fits its card, nothing over anything else, with "Known by my characters" and Gold to spend picked. Click Filters
+    at its right end: the settings open on their Filters page and Filters turns gold. Turn on "Profitable only" and
+    "Confident only" there: the list follows, Filters shows 2 in blue and Reset shows beside it. Click Filters: the
+    settings close, the 2 stays, and pointing at Filters names both. Reset clears them and hides. With the page open,
+    switch tabs: it shows each tab's filters; on Flow it says there are none and Filters is greyed. Select a recipe:
+    its figures are in two columns, none over another, and scroll with the text; the list's names are not cut. Show
+    every column (Layout page, "Show everything"): no row runs under the scroll bar.
     Then, on a UI of 1366 by 768 (`/run print(UIParent:GetSize())` prints yours; skip a size you cannot set):
     `/run TiboKitDB.windows.TiboCraftProfitWindow=nil`, `/reload`, `/tcp`. Pass: from its default place, its left
-    edge is on the screen. Report: a tab that moves the top or pushes the window off the screen; a filter Reset
-    did not set back; what Filters or Advanced did instead; where the left edge was. Settles: the note in
+    edge is on the screen. Report: a tab that moves the list or pushes the window off the screen; a filter Reset
+    did not set back; what Filters did instead; a text cut or over another; where the left edge was. Settles: the note in
     `TiboKit/Window.lua` on `SetClampedToScreen`.
 15. The window's Settings button. Pass: the settings open beside the window, as tall as it, on its right; both
     fit on the screen, the window smaller if it must be. The settings' X closes them and the window grows back.
@@ -222,11 +224,11 @@ used by other Forever addons; what is not known is how they behave here.
     Then `/tibo scale 100`, and your UI scale back. Report: the item that failed, your UI size, and a screenshot.
     Settles: the notes in `TiboKit/Window.lua` on `GetLeft` and `GetRight` right after a `SetScale` or
     `SetPoint` (`PlacePanel`) and on a dragged window held by one point (`MovePoint`).
-16. In the settings, the four pages (Prices, Selling, Layout, General) switch. Layout has only "Columns in Crafts
+16. In the settings, the five pages (Filters, Prices, Selling, Layout, General) switch. Layout has only "Columns in Crafts
     and Disenchant" and "Recipe details". On General, the last card is Look: the current theme's button is lit.
     Type 80 in "Window size, %" and press Enter: the box keeps 80 and `/tibo scale` says 80%. Type 200 and Enter:
     the box shows 150. Clear it, type 1 and press Escape: the old value comes back and no window shrinks. The same
-    with the window's Batch box and, on the Upgrades tab, Max gold (under Advanced). Type 1 in a box and, while it
+    with the window's Batch box and, on the Upgrades tab, Max gold (Filters page). Type 1 in a box and, while it
     still has the focus, start a fight: the old value comes back and nothing changes. In the fight, click a box:
     its edge does not turn gold and your keys still work. Then type 100 in "Window size, %". Report: what Layout
     or the Look card shows instead; a box that kept or applied what Escape or the fight should have dropped.
@@ -258,7 +260,7 @@ used by other Forever addons; what is not known is how they behave here.
     the Quests chip opens its options: "Open world quests" off takes out the quests done outside dungeons, and the
     arrow and Filters show a blue dot. Reset on the bar puts it back and leaves the settings alone. Filters folds
     the bar away, and again brings it back. More opens a line with Slots, the best quality and "Heaviest armor
-    type only"; with "Up to rare" picked, More shows 1 in blue, as Advanced does in step 14. A click outside a
+    type only"; with "Up to rare" picked, More shows 1 in blue, as Filters does in step 14. A click outside a
     pop-up closes it, as does closing the window. With a source off, its arrow is grey. The settings show Addons,
     Swapping, Display and the Look card; "Reset to defaults" leaves the filters alone. With an addon missing, the
     status bar says `<n> addons missing` in red beside Undo veto. `/tgr shot` opens both and takes a screenshot.
@@ -347,3 +349,8 @@ imitates: the hook on Hekili's `RestoreDefaults`, Hekili reloading the prioritie
     lines.
 30. "Discard my edits" on that card. Pass: its count goes to 0 and, in Hekili's options (opened again), the line is
     back on. Report: whether the line came back.
+31. On any character, `/reload`. Pass: in that character's `SavedVariables/TiboHekiliPacks.lua` ([game.md](game.md)),
+    `TiboHekiliPacksCharDB.sim` holds `talents` (one entry per tab, with tiers and columns as the talent window
+    shows them), `gear` and `spells`. Then log out for real and look again: the same gear, its `partsAt.gear` older
+    than `at`. Report: which of the three is missing, and a talent whose tier or column is wrong. Seen on a rogue
+    (2026-12-10); worth running on another class, whose tabs `TiboHekiliPacks/Dump.lua` has not seen.

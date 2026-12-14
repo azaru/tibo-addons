@@ -4,7 +4,9 @@
 
 First version: the look and the widgets the Tibo addons share, taken out of TiboRoleBind.
 
-- `/tibo rested`: every character's rested XP on this realm and faction, and when it is full; a number from 0 to 5 sets your Well Rested rank. What TiboCraftProfit had recorded is carried over.
+- A settings card can fold to its title, a click on the title opening it: TiboGearRoute's Look card does. Not tested in game.
+- `/tibo rested`: every character's rested XP on this realm and faction, and when it is full; a number from 0 to 5 sets the Well Rested rank of characters not read yet. What TiboCraftProfit had recorded is carried over.
+- `/tibo rested` reads each character's Well Rested rank (Legacy) while you play it and works out its rested XP with it, shown on its line; the number you set is only for characters not read yet. Not tested in game.
 - `/tibo` lists the commands the Tibo addons add to it.
 - `/tibo check` records what this game client's widgets and windows answer, for the addons' own tests; `/reload` afterwards saves it.
 - `/tibo check` lists every kind of widget, not only 5 of 11. Seen in game: Button, CheckButton, EditBox, ScrollFrame, Slider and Cooldown failed with "CreateFrame(): Couldn't find inherited node 'no Frame'". The fix is not tested in game.

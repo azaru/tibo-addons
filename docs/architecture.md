@@ -44,7 +44,8 @@ not. It depends on nothing, TiboKit included, and has no saved variables.
   `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`, `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`,
   `.Ledger`, `.Glow` (one file each). A surface reads
   from the first of its *providers* whose addon is loaded, and answers nil, or empty, while none is.
-- **Providers** (`Providers/*.lua`): one file per outside addon, the only one that names its globals.
+- **Providers** (`Providers/*.lua`): one file per outside addon, the only one that names its globals (one
+  exception, under the table below).
   `Registry.lua` holds the providers and their state in one schema (`TiboHub.Registry`). Swapping an outside addon
   for another is one new provider file, listed in `TiboHub.toc`. Every lookup is lazy: TiboHub loads before or
   after the addons it reads.
@@ -55,16 +56,19 @@ Every outside addon is read through TiboHub, one provider file each.
 
 | Outside addon | Read in | As |
 |---|---|---|
-| Auctionator | `TiboHub/Providers/Auctionator.lua` | `TiboHub.Prices`, `.AuctionHouse` (`ns.Adapters.Market` in `TiboCraftProfit/Core.lua`) |
+| Auctionator | `TiboHub/Providers/Auctionator.lua` | `TiboHub.Prices`, `.AuctionHouse` (`ns.Adapters.Market` in `TiboCraftProfit/Core.lua`, `ns.Market` in `TiboGearRoute/Data.lua`) |
 | Forever Leveling BiS | `TiboHub/Providers/ForeverLevelingBiS.lua` | `TiboHub.Scores` |
 | SkillUp Forever | `TiboHub/Providers/SkillUpForever.lua` | `TiboHub.Crafting` |
 | AHledger | `TiboHub/Providers/AHledger.lua` | `TiboHub.Sales` (`ns.Adapters.Pace` in `TiboCraftProfit/Core.lua`) |
-| Journalator | `TiboHub/Providers/Journalator.lua` | `TiboHub.Ledger` (`ns.Adapters.Ledger` in `TiboCraftProfit/Core.lua`) |
-| QuestieDB | `TiboHub/Providers/QuestieDB.lua` | `TiboHub.Items`, `.Quests`, `.Vendors` (`ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` in `TiboGearRoute/Data.lua`) |
+| Journalator, and its optional Journalator_Statistics through Journalator's API | `TiboHub/Providers/Journalator.lua` | `TiboHub.Ledger` (`ns.Adapters.Ledger` in `TiboCraftProfit/Core.lua`) |
+| QuestieDB, through `GetLibQuestieDB` (an older one through its globals) | `TiboHub/Providers/QuestieDB.lua` | `TiboHub.Items`, `.Quests`, `.Vendors` (`ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` in `TiboGearRoute/Data.lua`) |
 | Dungeon Journal | `TiboHub/Providers/DungeonJournal.lua` | `TiboHub.Dungeons` (`ns.DungeonSource` in `TiboGearRoute/Data.lua`) |
 | Hekili Forever | `TiboHub/Providers/Hekili.lua` | `TiboHub.Rotation` (`ns.Recommender`, `ns.SpecProvider` in `TiboRoleBind/Recommendations.lua`) |
 | Masque | `TiboHub/Providers/Masque.lua` | `TiboHub.Skins` (the overlay's icons, `ns.SkinIcon` in `TiboRoleBind/Integrations.lua`) |
 | LibCustomGlow-1.0 (a library some addon loads, e.g. Hekili Forever) | `TiboHub/Providers/LibCustomGlow.lua` | `TiboHub.Glow` (the overlay's highlight marks, `ns.Glow` in `TiboRoleBind/Integrations.lua`) |
+
+One provider names a second addon: `Journalator.lua` listens on Auctionator's `EventBus` for Journalator's own
+`LogsUpdated`, which Journalator fires only there, and only while Auctionator is loaded.
 
 Code outside these files asks a surface or seam what it can do, never which addon is behind it. Two exceptions:
 
@@ -81,8 +85,8 @@ Code outside these files asks a surface or seam what it can do, never which addo
 | TiboHub | none | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |
-| TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` |
-| TiboHekiliPacks | `TiboHekiliPacksDB` | |
+| TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` (with `ownSettings`: three groups of the account's settings the character may take as its own copy, `Settings.lua`) |
+| TiboHekiliPacks | `TiboHekiliPacksDB` | `TiboHekiliPacksCharDB` (the character dump, `Dump.lua`) |
 
 What each key holds is in the header of the file that owns it. Players have these files: a key that changes shape
 needs the old shape read too.

@@ -7,7 +7,13 @@
 -- Only the data and logic files are loaded (no windows): TiboHub's surfaces and providers (which read the
 -- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Core, Path, Record, Known
 -- and Flow.
+-- License: GPL-3.0-or-later.
 local S = dofile("tools/stubs.lua")
+-- A clock past the frame's budget at every reading, so the background jobs (the upgrades scan, the suffix prices'
+-- read) yield after each entry: what they find must be what they found in one go. yields: how many times they did.
+local yields, clockMs, Yield = 0, 0, coroutine.yield
+debugprofilestop = function() clockMs = clockMs + 10 return clockMs end
+coroutine.yield = function(...) yields = yields + 1 return Yield(...) end
 local LOCALE = arg[1] or "enUS"
 GetLocale = function() return LOCALE end
 for line in io.lines("../TiboHub/TiboHub.toc") do
@@ -160,6 +166,7 @@ end
 Line("# ns.Upgrades")
 ns.ScanUpgrades(1)
 S.Drain()
+assert(yields > 100, "the upgrades scan didn't spread over frames: " .. yields .. " yields")
 Line("scan progress: " .. V(ns.UpgradeScanProgress()))
 local UPGRADE_FIELDS = { "name", "slot", "wearer", "gain", "pct", "lighter", "suffix", "random", "cost", "perGold",
   "source", "spellID", "crafter", "known", "skill", "color", "bop", "price" }
@@ -180,13 +187,138 @@ for _, opts in ipairs({ {}, { available = true, anyArmor = true, cheapest = true
 end
 
 Line("# ns.Flow")
-local flow = ns.Flow()
-Dump(flow, "  ", 0)
-for _, row in ipairs(ByKey(flow.rows)) do
-  Line("## " .. row.key)
-  Dump(row, "  ", 0)
-  Lines("lines", ns.FlowLines(row))
+-- The client's own name for Cured Light Hide, as a Spanish client gives it: a sale's mail names it so
+-- (tools/stubs.lua). Only a client in another language asks the game for its names.
+local locale = LOCALE
+LOCALE = "esES"
+S.localNames[4231] = "Piel ligera curada"
+-- Cured Light Hide crafted three days ago, cast three times 40 s apart: the first two make one entry, the third
+-- comes 80 s after that entry's first cast. Then one written off, a day ago.
+local clock, flowLog = time, TiboCraftProfitDB.flow["Testrealm-Alliance"]
+for k = 0, 2 do
+  time = function(t) return t and clock(t) or S.NOW - 3 * 86400 + 40 * k end
+  S.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", nil, 3816)
 end
+time = function(t) return t and clock(t) or S.NOW - 86400 + 100 end
+Line("write-off recorded: " .. V(ns.FlowWriteOff(4231, 1)) .. ", of none: " .. V(ns.FlowWriteOff(4231, 0)))
+time = clock
+for i = #flowLog - 2, #flowLog do
+  local e = flowLog[i]
+  Line(string.format("  logged t=%s f=%s s=%s w=%s n=%s", V(e.t), V(e.f), V(e.s), V(e.w), V(e.n)))
+end
+-- A row as one line, for the runs after the first.
+local function FlowRow(row)
+  local parts = { row.key }
+  for _, field in ipairs({ "sold", "got", "vendorSold", "unknown", "cost", "profit", "deposits", "writtenOff", "lost",
+    "stock", "stockCost", "avgCost", "stockValue", "minPrice" }) do
+    if row[field] ~= nil and row[field] ~= 0 then parts[#parts + 1] = field .. "=" .. V(row[field]) end
+  end
+  Line("  " .. table.concat(parts, " "))
+end
+-- The totals, then each row (whole, or one line each with `short`); fails unless the rows add up to the totals, an
+-- item's kinds to its row, and its row's average cost and lowest price to its stock.
+local function FlowDump(flow, short)
+  Dump(flow, "  ", 0)
+  local sums = { got = 0, unknown = 0, cost = 0, profit = 0, deposits = 0, lost = 0, held = 0, heldValue = 0 }
+  for _, row in ipairs(ByKey(flow.rows)) do
+    if short then
+      FlowRow(row)
+    else
+      Line("## " .. row.key)
+      Dump(row, "  ", 0, { sales = true, kinds = true, lastSold = true, lastReturned = true })
+      for _, last in ipairs({ "lastSold", "lastReturned" }) do
+        local e = row[last]
+        if e then Line(string.format("  %s t=%s price=%s n=%s how=%s", last, V(e.t), V(e.price), V(e.n), V(e.how))) end
+      end
+      for _, k in ipairs(row.kinds) do
+        Line(string.format("  kind %s stock=%s stockCost=%s sold=%s got=%s cost=%s profit=%s", k.kind, V(k.stock),
+          V(k.stockCost), V(k.sold), V(k.got), V(k.cost), V(k.profit)))
+        for _, s in ipairs(k.sources) do Line(string.format("    source %d x%d", s.itemID, s.n)) end
+      end
+      for _, s in ipairs(row.sales) do
+        Line(string.format("  sale t=%s n=%s money=%s cost=%s vendor=%s", V(s.t), V(s.n), V(s.money), V(s.cost),
+          V(s.vendor)))
+      end
+      Lines("lines", ns.FlowLines(row))
+    end
+    local stock, stockCost, sold, got = 0, 0, 0, 0
+    for _, k in ipairs(row.kinds) do
+      stock, stockCost, sold, got = stock + k.stock, stockCost + k.stockCost, sold + k.sold, got + k.got
+    end
+    assert(stock == row.stock and math.abs(stockCost - row.stockCost) < 1e-6 and sold == row.sold
+      and math.abs(got - row.got) < 1e-6, "flow kinds don't add up to " .. row.key)
+    if row.avgCost then
+      assert(math.abs(row.avgCost * row.stock - row.stockCost) < 1e-6, "flow avgCost of " .. row.key)
+      assert(not row.minPrice or row.minPrice * 0.95 >= row.avgCost - 1e-6
+        and (row.minPrice - 1) * 0.95 < row.avgCost, "flow minPrice of " .. row.key)
+    end
+    sums.got, sums.deposits, sums.lost = sums.got + row.got, sums.deposits + row.deposits, sums.lost + row.lost
+    sums.held, sums.heldValue = sums.held + row.stockCost, sums.heldValue + (row.stockValue or 0)
+    if row.profit then sums.cost, sums.profit = sums.cost + row.cost, sums.profit + row.profit end
+    sums.unknown = sums.unknown + row.unknown
+  end
+  for key, sum in pairs(sums) do
+    assert(math.abs(sum - flow[key]) < 1e-6, "flow rows don't add up to " .. key .. ": " .. sum .. " " .. flow[key])
+  end
+  assert(math.abs(flow.net - (flow.profit - flow.deposits - flow.used - flow.lost)) < 1e-6, "flow net")
+end
+local function Untracked(title, opts)
+  Line("## ns.FlowUntracked, " .. title)
+  for _, item in ipairs(ns.FlowUntracked(opts)) do
+    Line(string.format("  id=%s %s bought=%d spent=%s sold=%d got=%s out=%s", V(item.id), V(item.name), item.bought,
+      V(item.spent), item.sold, V(item.got), V(item.out)))
+  end
+end
+local flow = ns.Flow()
+FlowDump(flow)
+Line("kept: " .. V(ns.Flow() == flow))
+Line("## the last 2 days")
+FlowDump(ns.Flow({ days = 2 }), true)
+Untracked("since recording began")
+Untracked("the last 2 days", { days = 2 })
+-- Light Hide out of the flow (its purchase, sale and return ignored; the crafts take it at its price then), the
+-- pattern in (its purchase and sale counted).
+ns.FlowMark(783, false)
+ns.FlowMark(252851, true)
+Line("## marked: Light Hide " .. V(ns.FlowMarked(783)) .. ", the pattern " .. V(ns.FlowMarked(252851)) ..
+  ", Salt " .. V(ns.FlowMarked(4289)))
+local marked = ns.Flow()
+Line("dropped on marking: " .. V(marked ~= flow))
+FlowDump(marked, true)
+Untracked("marked")
+ns.FlowMark(783, nil)
+ns.FlowMark(252851, nil)
+Line("marks cleared: " .. V(TiboCraftProfitDB.flowMarks))
+-- An hour ago, Light Hide posted with no buyout and cancelled: its last return stays the one with a price. And one
+-- more Earthroot bought, so its 6 cost 190c each, whose lowest price not to lose is exactly 200c. Taken out after.
+local added = {}
+local function Add(section, e)
+  e.source = { realm = "Testrealm", faction = "Alliance", character = "Tester" }
+  table.insert(S.journal[section], e)
+  added[#added + 1] = { section, e }
+end
+Add("Posting", { time = S.NOW - 3600, itemName = "Piel ligera", itemLink = "item:783", count = 1, deposit = 10 })
+Add("Failures", { time = S.NOW - 3500, itemName = "Piel ligera", itemLink = "item:783", count = 1,
+  failedType = "cancelled" })
+Add("Invoices", { time = S.NOW - 3600, invoiceType = "buyer", itemName = ns.Items[2449].n, itemLink = "item:2449",
+  count = 1, value = 440 })
+ns.FlowChanged()
+Line("## no buyout, an exact lowest price")
+for _, row in ipairs(ByKey(ns.Flow().rows)) do
+  if row.itemID == 783 or row.itemID == 2449 then
+    FlowRow(row)
+    local back = row.lastReturned
+    Line(string.format("    lastReturned t=%s price=%s how=%s", V(back and back.t), V(back and back.price),
+      V(back and back.how)))
+  end
+end
+for _, a in ipairs(added) do
+  for i, e in ipairs(S.journal[a[1]]) do if e == a[2] then table.remove(S.journal[a[1]], i) break end end
+end
+ns.FlowChanged()
+ns.Flow() -- kept, until the integration switch below drops it
+S.localNames[4231] = nil
+LOCALE = locale
 
 Line("# ns.Path")
 local path, why = ns.Path()

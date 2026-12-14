@@ -1,4 +1,4 @@
-local _, ns = ...
+local addonName, ns = ...
 
 -- The window (/tgr, /tibogearroute), in TiboKit's look (Widgets.lua).
 --   header       the level range; Filters (folds the bar away), Vetoed,
@@ -8,21 +8,34 @@ local _, ns = ...
 --                the route), how the list is grouped and which levels show
 --                (the list only), More's line, Reset (see "filter bar")
 --   list         the steps under folding headers. A step:
---                  [icon] Item name                          +18%
+--                  [icon] Item name                   +13.4 (+18%)
 --                         Legs · Quest: Name          until level 38
+--                (a step bought or crafted at a price, with "Show gold per
+--                point": "1g 20s/point · until level 38" at the right)
 --                Hover: the item's tooltip, what it replaces, the source.
 --                Shift-click links it. The cross at its right vetoes it:
 --                a vetoed item is never planned again.
+--                With the auction's "Show what the caps leave out", a
+--                "Left out by price" group after Now: the upgrades a price
+--                cap leaves out now, each with its cost per point. With
+--                Swapping's "Show skipped upgrades", a "Skipped for a better
+--                one" group after that: what the levels rule skips now, each
+--                with the level the better one comes at.
 --   Vetoed       the vetoed items instead of the route, to accept them again
 --   footer       the state: working, loading (the list may change), complete;
---                on its right Undo veto, and the kit's red notice while
---                addons are missing (Settings' Addons section says which)
+--                on its right Buy (while the auction addon can make lists:
+--                see "shopping list"), Undo veto, and the kit's red notice
+--                while addons are missing (Settings' Addons section says
+--                which)
+-- The route is worked out again while the window is open when gear, level,
+-- spec, quests or the price addon's prices change.
 -- /tgr debug | reset | refresh | shot (a screenshot of the window, for
 -- checking how it looks).
 -- Where the window opens is TiboKit's to keep (TiboKitDB); an ns.db.window
 -- of this addon's is handed to it the first time the window is made.
 -- Its texts are in the player's language (ns.L, Locale.lua); /tgr debug's
 -- lines stay English, for bug reports.
+-- License: GPL-3.0-or-later.
 
 local UI = {}
 ns.UI = UI
@@ -116,6 +129,8 @@ local function SourceText(s, short)
         elseif s.skill and not s.by then
             where = L["%s (skill %d)"]:format(where, s.skill)
         end
+        -- (its materials' cost at the auction house, when every one was priced)
+        if s.price then where = L["%s, materials %s"]:format(where, Money(s.price)) end
     else
         -- (Dungeon Journal's English name for a dungeon's ordinary enemies, as a boss)
         local boss = s.boss == ns.DungeonSource.TRASH and L["Trash Drops"] or s.boss
@@ -128,9 +143,26 @@ local function Lasts(step)
     return step.untilLevel and L["until level %d"]:format(step.untilLevel) or L["to the end"]
 end
 
--- "+12%": what a step (or one spec's part of it) adds over what it replaces.
+-- "+6.1 (+8%)": the score a step (or one spec's part of it) adds, and its
+-- share of what it replaces (of both hands, for a hand: Route.Build), as
+-- Forever Leveling BiS's tooltip says it; "+6.1" alone into an empty slot.
 local function Gain(step)
-    return step.prevScore > 0 and ("+%d%%"):format((step.score / step.prevScore - 1) * 100 + 0.5) or L["new"]
+    local gain, base = step.gain or (step.score - step.prevScore), step.base or step.prevScore
+    local text = ("%+.1f"):format(gain)
+    if base > 0 then
+        local pct = gain / base * 100
+        text = text .. (" (%+d%%)"):format(pct < 0 and math.ceil(pct - 0.5) or math.floor(pct + 0.5))
+    end
+    return text
+end
+
+-- "1g 20s per point" (`short`: "1g 20s/point"): what each score point a
+-- step with a price (bought, or a craft's materials) adds costs; nil when it
+-- costs nothing.
+local function PerPoint(step, short)
+    local price, gain = step.source.price, step.gain or (step.score - step.prevScore)
+    if not price or gain <= 0 then return nil end
+    return (short and L["%s/point"] or L["%s per point"]):format(Money(math.floor(price / gain + 0.5)))
 end
 
 -- The specs a step is for, with several planned at once: "All specs" or
@@ -203,13 +235,13 @@ local function Row(i)
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.name = W.Text(row, "body")
     row.name:SetPoint("TOPLEFT", 46, -5)
-    row.name:SetPoint("TOPRIGHT", -104, -5)
-    row.sub = W.Text(row, "small")
-    row.sub:SetPoint("BOTTOMLEFT", 46, 5)
-    row.chip = W.Fill(row, "BORDER", C_BOUND, 0.14)
     row.gain = W.Text(row, "body")
     row.gain:SetPoint("TOPRIGHT", -40, -5)
     row.gain:SetJustifyH("RIGHT")
+    row.name:SetPoint("TOPRIGHT", row.gain, "TOPLEFT", -12, 0) -- (cut before the gain, however wide)
+    row.sub = W.Text(row, "small")
+    row.sub:SetPoint("BOTTOMLEFT", 46, 5)
+    row.chip = W.Fill(row, "BORDER", C_BOUND, 0.14)
     row.chip:SetPoint("RIGHT", row.gain, "RIGHT", 5, 0)
     row.lasts = W.Text(row, "small")
     row.lasts:SetPoint("BOTTOMRIGHT", -40, 5)
@@ -240,9 +272,17 @@ local function Row(i)
         local step = self.step
         GameTooltip:AddLine(" ")
         if step then
-            TipLine(step.level <= Core.result.level and L["TiboGearRoute: now, kept %s"]:format(Lasts(step))
-                or L["TiboGearRoute: at level %d, kept %s"]:format(step.level, Lasts(step)), C_GOLD)
+            if step.missed then
+                TipLine(L["TiboGearRoute: left out by your price caps"], C_EMPTY)
+            elseif step.skipped then
+                TipLine(L["TiboGearRoute: skipped, %s comes at level %d"]:format(
+                    (ItemName(step.betterId, step.betterSuffix)), step.betterLevel), C_MUTED, true)
+            else
+                TipLine(step.level <= Core.result.level and L["TiboGearRoute: now, kept %s"]:format(Lasts(step))
+                    or L["TiboGearRoute: at level %d, kept %s"]:format(step.level, Lasts(step)), C_GOLD)
+            end
             TipLine(SourceText(step.source), C_WHITE, true)
+            if PerPoint(step) then TipLine(PerPoint(step), C_WHITE, true) end
             TipLine(step.prevId and L["Replaces %s"]:format((ItemName(step.prevId))) or L["Fills an empty slot"], C_WHITE, true)
             -- (what it costs at the auction house, when that isn't its source already)
             local price, age
@@ -257,7 +297,8 @@ local function Row(i)
             end
             -- (several specs at once: what it is for each spec that plans it)
             for _, own in ipairs(step.specs or {}) do
-                TipLine(own.prevId and L["%s: %s at level %d, kept %s, replaces %s"]:format(own.label, Gain(own), own.level,
+                TipLine(own.betterLevel and L["%s: %s, a better one at level %d"]:format(own.label, Gain(own), own.betterLevel)
+                    or own.prevId and L["%s: %s at level %d, kept %s, replaces %s"]:format(own.label, Gain(own), own.level,
                     Lasts(own), (ItemName(own.prevId)))
                     or L["%s: %s at level %d, kept %s, replaces nothing"]:format(own.label, Gain(own), own.level, Lasts(own)),
                     C_MUTED, true)
@@ -315,7 +356,7 @@ local function Draw(lines)
             h:SetPoint("TOPLEFT", 0, -y)
             y = y + HEADER
             h.key = line.key
-            Kit.Color(h.bar, line.source and W.SOURCE[line.source] or C_GOLD)
+            Kit.Color(h.bar, line.muted and C_MUTED or line.source and W.SOURCE[line.source] or C_GOLD)
             h.title:SetText(line.title)
             h.count:SetText((line.note and (L["levels %s"]:format(line.note) .. "  ·  ") or "")
                 .. (line.count == 1 and L["1 item"] or L["%d items"]:format(line.count)))
@@ -353,7 +394,11 @@ local function Draw(lines)
                 row.gain:SetText(W.Hex(C_BOUND) .. gain .. "|r")
                 row.chip:SetSize(row.gain:GetStringWidth() + 10, 16)
                 row.chip:Show()
-                row.lasts:SetText(Lasts(step) .. (step.level > result.weightsTo and " *" or ""))
+                -- (the cost per point beside how long it lasts, which the line on its left is cut before)
+                local lasts = (step.skipped and L["a better one at level %d"]:format(step.betterLevel) or Lasts(step))
+                    .. (step.level > result.weightsTo and " *" or "")
+                local perPoint = (ns.db.showPerPoint or step.missed) and PerPoint(step, true)
+                row.lasts:SetText(perPoint and (perPoint .. "  ·  " .. lasts) or lasts)
             else
                 row.sub:SetText(L["Vetoed: never planned"])
                 row.gain:SetText("")
@@ -397,7 +442,7 @@ local KINDS = {
     { kind = "vendor", key = "vendors", own = { "vendorOrdinary", "vendorLimited", "vendorReputation",
         "vendorBattleground", "vendorPvP" } },
     { kind = "auction", key = "auction", own = { "auctionLastScan", "auctionMaxAge", "auctionMaxPrice",
-        "auctionPerLevel", "auctionOnlyAlone", "auctionMinLast" } },
+        "auctionPerLevel", "auctionPerPoint", "auctionPerUse", "auctionMissed", "auctionOnlyAlone", "auctionMinLast" } },
     { kind = "owned", key = "owned", own = { "ownedBags", "ownedBank" } },
 }
 local MORE = { "slotsOff", "maxQuality", "classArmor" }
@@ -410,6 +455,7 @@ for _, k in ipairs(KINDS) do
     for _, key in ipairs(k.own) do UI.FILTERS[#UI.FILTERS + 1] = key end
 end
 for _, key in ipairs(MORE) do UI.FILTERS[#UI.FILTERS + 1] = key end
+for _, key in ipairs(UI.FILTERS) do Core.OWN[key] = true end -- (a character may keep its own: Core.lua)
 
 local function Differs(keys)
     for _, key in ipairs(keys) do
@@ -452,7 +498,7 @@ local TIPS = {
         L["The arrow at its right: this kind's own options."] .. " " .. L["Dungeon quests are under Quests."] },
     craft = { L["Crafted gear"], L["Gear made with professions, as SkillUp Forever lists it."] },
     vendor = { L["Vendor gear"], L["Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone."] },
-    auction = { L["Auction house gear"], L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows."]
+    auction = { L["Auction house gear"], L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows, unless it is a craft whose materials cost more here. The price caps apply to crafts too, by what their materials cost."]
         .. "\n\n" .. L["What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer."] },
     owned = { L["Gear you already have"], L["Gear in your bags or bank that beats what you wear is planned first: a step says where it is. Each copy is scored as it is, its random suffix included, and it stands in for the same item from any other source."] },
 }
@@ -537,21 +583,38 @@ function OPTIONS.auction(F)
             local a = Core.auction
             return ns.db.auction and a and a.suffixes and a.suffixes.unreadable or false
         end })
-    F:Tick("auctionLastScan", L["Only my last scan"], L["Only what was for sale the day of your last scan (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."], auction)
+    F:Tick("auctionLastScan", L["Only my last scan"], L["Only what your last scan saw. After a full scan, exactly what it listed; after a quick scan, what was for sale that day (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."], auction)
     F:Stepper("auctionMaxAge", L["Seen in the last %d days"], L["Seen today"], L["How old a sighting still counts. Lower: closer to what is really for sale, if you scan often."], 0, 21, 1,
         { indent = 1, needs = function() return ns.db.auction and not ns.db.auctionLastScan end })
     F:Scale("auctionMaxPrice", { 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 2000, 5000 },
         function(gold)
             if gold == 0 then return L["At any price"] end
             return gold < 1 and L["Up to %d silver"]:format(gold * 100 + 0.5) or L["Up to %s gold"]:format(gold)
-        end, L["Items whose lowest price was above this are left out."], auction)
-    F:Scale("auctionPerLevel", { 0, 0.05, 0.1, 0.15, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
+        end, L["Items whose lowest price was above this are left out, and crafts whose materials cost more."], auction)
+    F:Scale("auctionPerLevel", { 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
         function(gold)
             if gold == 0 then return L["No cap per level"] end
             return gold < 1 and L["Up to %d silver per level"]:format(gold * 100 + 0.5) or L["Up to %s gold per level"]:format(gold)
-        end, L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Both caps apply."], auction)
+        end, L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Every cap applies."], auction)
+    F:Scale("auctionPerPoint", { 0, 0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
+        function(gold)
+            if gold == 0 then return L["No cap per point"] end
+            return gold < 1 and L["Up to %d silver per point"]:format(gold * 100 + 0.5) or L["Up to %s gold per point"]:format(gold)
+        end, L["A cap by what an item brings: this much for each score point it adds over what it replaces. A big upgrade may cost more than a small one. Every cap applies."], auction)
+    F:Scale("auctionPerUse", { 0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
+        function(gold)
+            if gold == 0 then return L["No cap per level it lasts"] end
+            return gold < 1 and L["Up to %d silver per level it lasts"]:format(gold * 100 + 0.5)
+                or L["Up to %s gold per level it lasts"]:format(gold)
+        end, L["A cap by how long an item is worn: this much for each level until a better one would replace it. At 1 gold per level, a helmet replaced 3 levels later counts up to 3 gold. An item nothing replaces before the last level planned isn't limited by it. Every cap applies."], auction)
+    F:Tick("auctionMissed", L["Show what the caps leave out"], L["Under Now, the upgrades you could buy or craft now that a price cap leaves out, with what each score point costs, so you can tell whether one is worth it anyway."],
+        { needs = function()
+            local db = ns.db
+            return db.auction and (db.auctionMaxPrice > 0 or db.auctionPerLevel > 0 or db.auctionPerPoint > 0
+                or db.auctionPerUse > 0)
+        end })
     F:Tick("auctionOnlyAlone", L["Only what nothing else gives"], L["The auction house only for items no quest, dungeon, recipe or vendor gives, whatever the other filters: world drops, mostly."], auction)
-    F:Stepper("auctionMinLast", L["Bought gear lasts %d levels"], L["Bought gear lasts as any other"], L["An item to buy is skipped when a better one would replace it within this many levels. It counts when higher than the one in Settings, under Swapping."], 0, 20, 1, auction)
+    F:Stepper("auctionMinLast", L["Bought gear lasts %d levels"], L["Bought gear lasts as any other"], L["An item to buy, or to craft from priced materials, is skipped when a better one would replace it within this many levels. It counts when higher than the one in Settings, under Swapping."], 0, 20, 1, auction)
 end
 
 function OPTIONS.owned(F)
@@ -791,6 +854,157 @@ function UpdateBar()
     if bar.slots.popup:IsShown() then bar.slots.popup:Open(Anchor(bar.slots)) end
 end
 
+---------------------------------------------------------------- shopping list
+
+-- The status bar's Buy, while the auction addon can make lists: a
+-- pop-up with each item the route buys at the auction house at the
+-- character's level now, ticked, then the auction house's Left out by price
+-- (when shown; not crafts), unticked; Make list replaces the auction addon's list
+-- "TiboGearRoute: <character>" with the ticked ones, each by its exact name.
+-- Not tested in game.
+local SHOP_WIDTH = 340
+local chosen = {} -- [key] = true|false: ticked or unticked by the player, until /reload
+
+-- Whether shopping list item `item` is ticked: as the player left it, else
+-- the route's are and those left out by price aren't.
+local function Ticked(item)
+    if chosen[item.key] ~= nil then return chosen[item.key] end
+    return not item.missed
+end
+
+-- The route's auction house steps at the character's level now, once each,
+-- then the auction sources the price caps leave out (`missed`); not what
+-- the levels rule skips (result.skipped):
+-- { { key, id, suffix, price, age, missed }, ... }.
+local function ShopItems()
+    local result = Core.status ~= "missing" and Core.status ~= "error" and Core.result
+    local items, seen = {}, {}
+    for _, step in ipairs(result and result.steps or {}) do
+        local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
+        if step.level <= result.level and step.source.type == "auction" and not seen[key] then
+            seen[key] = true
+            items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
+                age = step.source.age }
+        end
+    end
+    -- (a craft left out by price isn't bought here)
+    for _, step in ipairs(result and result.missed or {}) do
+        local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
+        if step.source.type == "auction" and not seen[key] then
+            seen[key] = true
+            items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
+                age = step.source.age, missed = true }
+        end
+    end
+    return items
+end
+
+local function ShopTicked(shop)
+    local n = 0
+    for _, item in ipairs(shop.items) do
+        if Ticked(item) then n = n + 1 end
+    end
+    return n
+end
+
+local function MakeList(shop)
+    local terms, names, unknown = {}, {}, {}
+    for _, item in ipairs(shop.items) do
+        if Ticked(item) then
+            -- (an item with a random suffix only by its whole name, "... of the Bear": the exact search
+            -- finds nothing by the item's own)
+            local name
+            if item.suffix then
+                name = Info(ns.Sources.ItemString(item.id, item.suffix))
+            else
+                name = Info(item.id) or ns.Catalog.Name(item.id)
+            end
+            if name then
+                terms[#terms + 1] = ns.Market.SearchTerm(addonName, name)
+                names[#names + 1] = name
+            else
+                unknown[#unknown + 1] = (ItemName(item.id))
+            end
+        end
+    end
+    local list = "TiboGearRoute: " .. (UnitName("player") or "?")
+    if terms[1] then
+        ns.Market.MakeList(addonName, list, terms)
+        print(L["|cffffd100TiboGearRoute:|r shopping list \"%s\": %s"]:format(list, table.concat(names, ", ")))
+    end
+    if unknown[1] then
+        print(L["|cffffd100TiboGearRoute:|r left out, its name isn't loaded yet (try again): %s"]:format(table.concat(unknown, ", ")))
+    end
+    shop:Close()
+end
+
+-- Fills the pop-up from the route as it is now.
+local function FillShop(shop)
+    shop.items = ShopItems()
+    local y = 6
+    local missed = shop.items[#shop.items] and shop.items[#shop.items].missed
+    shop.note:SetText(missed and L["What the route buys at the auction house at your level, ticked, and what a price cap leaves out, unticked."]
+        or shop.items[1] and L["What the route buys at the auction house at your level. Untick what you don't want."]
+        or L["The route buys nothing at the auction house at your level."])
+    shop.note:SetPoint("TOPLEFT", 10, -y)
+    y = y + (shop.note:GetStringHeight() or 12) + 8
+    for i, item in ipairs(shop.items) do
+        local tick = shop.ticks[i]
+        if not tick then
+            tick = W.Tick(shop.content, SHOP_WIDTH - 30, "",
+                -- (a tick past the items listed now is hidden, and does nothing)
+                function() return shop.items[i] and Ticked(shop.items[i]) end,
+                function(on)
+                    if not shop.items[i] then return end
+                    chosen[shop.items[i].key] = on and true or false
+                    Kit.SetState(shop.make, ShopTicked(shop) > 0 and "normal" or "disabled")
+                end)
+            shop.ticks[i] = tick
+        end
+        local name = ItemName(item.id, item.suffix)
+        -- (one left out by price: its price in the colour of a warning)
+        tick.label:SetText(("%s  %s%s|r"):format(name, W.Hex(item.missed and C_EMPTY or C_MUTED), Money(item.price)))
+        W.Tip(tick, name, AuctionText(item.price, item.age) .. (item.missed and ("\n" .. L["Left out by price"]) or ""))
+        tick:ClearAllPoints()
+        tick:SetPoint("TOPLEFT", 6, -y)
+        tick:Update()
+        tick:Show()
+        y = y + 22
+    end
+    for i = #shop.items + 1, #shop.ticks do shop.ticks[i]:Hide() end
+    shop.make:SetShown(shop.items[1] ~= nil)
+    if shop.items[1] then
+        shop.make:SetPoint("TOPLEFT", 10, -(y + 4))
+        Kit.SetState(shop.make, ShopTicked(shop) > 0 and "normal" or "disabled")
+        y = y + 32
+    end
+    shop:Fit(y)
+end
+
+local function MakeShop()
+    local shop = W.Popup(frame, SHOP_WIDTH)
+    shop.ticks = {}
+    shop.note = W.Text(shop.content, "small")
+    shop.note:SetWidth(SHOP_WIDTH - 38)
+    shop.note:SetJustifyH("LEFT")
+    shop.note:SetWordWrap(true)
+    shop.make = W.Button(shop.content, L["Make list"], nil, 22, function() MakeList(shop) end)
+    shop.make.kind = "primary"
+    W.Tip(shop.make, L["Make list"], L["Replaces the auction addon's shopping list \"TiboGearRoute: <character>\" with the ticked items. Search it from the auction house's Shopping tab."])
+    return shop
+end
+
+local function ToggleShop()
+    local owner = frame.shop
+    if not owner.popup then owner.popup = MakeShop() end
+    if owner.popup:IsShown() then
+        owner.popup:Close()
+    else
+        FillShop(owner.popup)
+        owner.popup:Open("BOTTOMRIGHT", owner, "TOPRIGHT", 0, 4)
+    end
+end
+
 ---------------------------------------------------------------- the window
 
 local function Create()
@@ -848,8 +1062,12 @@ local function Create()
     frame.message:SetWordWrap(true)
     frame.message:SetTextColor(C_MUTED[1], C_MUTED[2], C_MUTED[3])
 
-    -- (the kit's status bar: the state on the left, Undo veto on the right)
+    -- (the kit's status bar: the state on the left, Buy and Undo veto on
+    -- the right: UI.Update places them)
     frame.note = frame.statusLine
+    frame.shop = W.Button(frame, L["Buy"], nil, 18, ToggleShop)
+    frame.shop:SetPoint("BOTTOMRIGHT", -PAD, 5)
+    W.Tip(frame.shop, L["Shopping list"], L["A shopping list for the auction addon with what the route buys at the auction house at your level: untick what you don't want, then Make list."])
     frame.undo = W.Button(frame, L["Undo veto"], nil, 18, function()
         if undo then Accept(undo) end
     end)
@@ -882,12 +1100,27 @@ function UI.Update()
     frame.vetoed:SetLabel(nVetoes > 0 and L["Vetoed (%d)"]:format(nVetoes) or L["Vetoed"])
     frame.vetoed:SetActive(mode == "veto")
     frame.undo:SetShown(undo ~= nil and vetoes[undo] == true)
-    -- (Undo veto, then the kit's notice of missing addons, at the status
-    -- bar's right end: the line stops 8 before them)
+    local canShop = ns.Market.Has("shoppingList")
+    frame.shop:SetShown(canShop)
+    -- (an open pop-up follows the route, worked out again in the background)
+    local shop = frame.shop.popup
+    if shop and shop:IsShown() then
+        if canShop then FillShop(shop) else shop:Close() end
+    end
+    -- (Buy, Undo veto, then the kit's notice of missing addons,
+    -- from the status bar's right end: the line stops 8 before them)
     local missing = MissingCount()
     frame.statusNotice:SetText(missing == 0 and "" or missing == 1 and L["1 addon missing"]
         or L["%d addons missing"]:format(missing))
-    local right = frame.undo:IsShown() and PAD + frame.undo:GetWidth() + 8 or 20
+    local right = PAD
+    for _, button in ipairs({ frame.shop, frame.undo }) do
+        if button:IsShown() then
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOMRIGHT", -right, 5)
+            right = right + button:GetWidth() + 4
+        end
+    end
+    right = right > PAD and right + 4 or 20
     frame.statusNotice:ClearAllPoints()
     frame.statusNotice:SetPoint("BOTTOMRIGHT", -right, 9)
     if missing > 0 then right = right + (frame.statusNotice:GetStringWidth() or 0) + 8 end
@@ -912,9 +1145,12 @@ function UI.Update()
     else
         local dungeons = {}
         for _, d in ipairs(ns.Sources.DungeonList()) do dungeons[d.name] = d.level end
+        local skipped = ns.db.showSkipped and result.skipped or nil
         lines, shown = View.Lines(steps, { view = ns.db.view, range = ns.db.range, level = result.level,
-            folded = ns.db.folded, dungeons = dungeons })
-        if #steps == 0 then
+            folded = ns.db.folded, dungeons = dungeons, missed = result.missed, skipped = skipped })
+        if (result.missed and result.missed[1]) or (skipped and skipped[1]) then
+            message = ""
+        elseif #steps == 0 then
             message = result.loading == 0 and L["Nothing to change: what you wear lasts."] or ""
         elseif shown == 0 then
             message = ns.db.range == "now" and L["Nothing to get at your level."] or L["Nothing to get in the next 5 levels."]
@@ -992,6 +1228,7 @@ local function Command(msg)
         print(("TiboGearRoute: %s | BiS API %s | QuestieDB items %s | with a source %d | wearable %d | loading %d | set aside %d | missing %d | steps %d")
             :format(tostring(d.status), tostring(d.bisApi), tostring(d.questieItems), d.itemsWithSource, d.wearable,
                 d.loading, d.setAside, d.missing, #d.route))
+        print("TiboGearRoute: " .. ns.Sources.FullScanText())
         print("TiboGearRoute: the full dump is saved on /reload (SavedVariables/TiboGearRoute.lua).")
     elseif msg:match("^%s*reset") then
         if not shown then UI.Toggle() end
@@ -1031,12 +1268,36 @@ local function Changed()
     end))
 end
 
+-- While the window is open, follow the price addon's new prices (a scan): the
+-- auction house steps change. It may tell many times in a row during a scan,
+-- so the route is worked out again once it has been quiet for PRICES_QUIET
+-- seconds. Not tested in game.
+local PRICES_QUIET = 3
+local pricesAt, pricesQueued = 0, false
+local function PricesWait()
+    local left = PRICES_QUIET - (GetTime() - pricesAt)
+    if left > 0 then
+        C_Timer.After(left, W.Safe(PricesWait))
+        return
+    end
+    pricesQueued = false
+    if frame and frame:IsShown() then Core.Refresh() end
+end
+local function PricesChanged()
+    pricesAt = GetTime()
+    if pricesQueued or not (frame and frame:IsShown()) then return end
+    pricesQueued = true
+    C_Timer.After(PRICES_QUIET, W.Safe(PricesWait))
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("QUEST_TURNED_IN")
 W.On(events, "OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         TiboHub.Scores.OnChanged(Changed)
+        TiboHub.Prices.OnChanged(addonName, PricesChanged)
+        ns.Sources.WatchFullScans()
     elseif frame and frame:IsShown() then
         -- (a quest turned in: its rewards are no longer a source)
         Core.Refresh()

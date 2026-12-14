@@ -1,7 +1,7 @@
 # TiboCraftProfit
 
 A WoW Forever addon that ranks profession crafts by profit, using Auctionator's prices for the
-materials and the crafted items.
+materials and the crafted items. Based on Profit, by seth.
 
 **Requires** TiboKit (the Tibo addons' shared look, `TiboKit/` in this repository) and TiboHub (which reads the other
 addons for it, `TiboHub/`). **Uses** Auctionator, AHledger and Journalator when installed. **Optional:** each one adds
@@ -38,13 +38,12 @@ which step is missing. Point at a column's title or a dropdown for what it means
 
 ### The window
 
-The filters are on a card above the list: what it lists on the first line, how it's priced on the next.
-**Advanced** opens a line with the ones you rarely change (marked "advanced" below); the number after it counts
-those that narrow the list now. **Filters**, at the top of the window, folds the card away for a shorter window; a
-blue dot on it means a filter still narrows the list. Both stay as you left them.
+One line above the list, on every tab, has the search, what the list shows and how it's priced. The tab's other
+filters are on the settings' **Filters** page, which the line's **Filters** button opens and closes: the number on it
+counts those that aren't as they start, and pointing at it names them.
 
-- **Filter:** Favorites (star a recipe in its row), Known only, Known by my characters, Known + available (what
-  you can learn now from a trainer or a pattern on sale), or All recipes.
+- **Which recipes**, beside the search: Favorites (star a recipe in its row), Known only, Known by my characters,
+  Known + available (what you can learn now from a trainer or a pattern on sale), or All recipes.
 - **Profession:** all, your main ones, or one.
 - **Sell:**
   - **AH:** the lowest auction, after the cut.
@@ -67,20 +66,23 @@ blue dot on it means a filter still narrows the list. Both stay as you left them
     With AHledger, a sale price over the usual one by more than the "inflated price" setting counts at that much:
     it may not hold for a whole batch. The percentages are set in the settings' Prices page, and the details say
     which limit stopped it.
-- **Checkboxes:**
+- **Filters** page:
   - **Profitable only** hides recipes that make no profit or can't make their batch.
   - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
     that character's skill).
-  - **Confident only** (advanced) keeps a Conf of 7 or more.
-- **Reset**, at the card's right end, shows when some filters aren't as they start, advanced or folded away ones
-  too, and sets them all back; Sell, Batch, Craft materials and the search stay.
-- **Craft materials** (advanced):
+  - **Confident only** keeps a Conf of 7 or more.
+- **Reset**, beside Filters, shows when some of the tab's filters aren't as they start, the Filters page's too, and sets
+  them all back; Sell, Batch and the search stay.
+- **Craft materials** (the settings' Prices page):
   - **Cheapest:** make what you can when that's cheaper.
   - **Best gold/h:** make it only when that gives more gold per hour.
   - **Fastest:** buy everything.
 
 Click a column to sort. Right-click a column's title to switch between per craft and the whole batch. Click a
 recipe for its details; if you know it, it also opens in your profession window.
+
+Cost, Sells for and Time start hidden, since the details give them: the settings' Layout page shows and hides columns.
+Skill isn't shown with Known only.
 
 | Column | What it is |
 |---|---|
@@ -93,17 +95,20 @@ recipe for its details; if you know it, it also opens in your profession window.
 
 ### Recipe details
 
-- **Profit:** the batch's profit, sale and materials, with a warning when a vendor would pay more or when the
-  price is from a previous day (none listed since).
+- **The batch's figures**, first: its profit (and as a share of the cost), materials, sale, gold per hour and time, and
+  what you'd make if it doesn't sell.
+- **Confidence:** how far to trust the profit, and why; then warnings, such as a vendor paying more or a price from a
+  previous day (none listed since).
+- **Cost per craft:** today's prices next to what you paid.
+- **Materials:** with what you paid for each on average (Journalator), marked green or red against today's
+  price, and which character already holds them.
 - **Will it sell?** Stock, the usual price, and your own last sale and return.
-- **If it doesn't sell:** what you'd get back (the vendor price, less the deposit).
 - **Suggested price:** just under the cheapest auction, never above the usual price (AHledger) or one of yours
   that just came back (Journalator); "vendor it" when vendors pay more. Sell: Safe counts this same price.
 - **Post for** (AHledger): the shortest duration that runs through the evening, when most buyers are on, so the
   deposit doesn't pay for empty hours.
-- **Materials:** with what you paid for each on average (Journalator), marked green or red against today's
-  price, and which character already holds them.
-- **Cost per craft:** the batch at today's prices next to what you paid.
+- **What it sells for:** where, what vendors pay, and what you'd get back if it doesn't sell (the vendor price, less the
+  deposit).
 - **Batch sizes:** where each material gets dearer, what those crafts cost and the best size. Without sales data
   (AHledger) no size is called best: only how far the materials are worth buying.
 - **Disenchant:** what it gives, and whether that beats selling it.
@@ -135,7 +140,7 @@ A red **!** means fewer were listed than the batch needs.
 - **Disenchant:** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe). The
   Enchanting column says the skill each item needs and whether it binds on pickup or on equip, in green when one
   of your characters can disenchant it: for an item that binds on pickup, one who knows the recipe, since the
-  crafter has to. The details say who. **One result only** (advanced) keeps the crafts that disenchant into the same
+  crafter has to. The details say who. **One result only** (Filters page) keeps the crafts that disenchant into the same
   material every time (or all but 1 in 100), mostly blue and epic gear: green gear gives dust, an essence or a
   shard by chance.
 - **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
@@ -143,11 +148,11 @@ A red **!** means fewer were listed than the batch needs.
   the auction house open to search for it.
 - **Upgrades** (Forever Leveling BiS): every way to upgrade each character's gear, bought or crafted, with its gain
   and gain per gold. Each character is scored when it logs in.
-  - Pick a character or a slot, and (advanced) the most you want to pay.
-  - **Best per slot** (advanced) keeps the biggest upgrade in each slot (the hands count as one), or the best value for
-    the gold.
-  - Checkboxes add recipes your characters can learn now, keep only the cheaper way to get each item (crafting
-    stays when it gives skill) and (advanced) count armor lighter than the wearer's class.
+  - Pick a character or a slot. Its other filters are on the Filters page.
+  - **Max gold** is the most you want to pay.
+  - **Best per slot** keeps the biggest upgrade in each slot (the hands count as one), or the best value for the gold.
+  - The others add recipes your characters can learn now, keep only the cheaper way to get each item (crafting stays when
+    it gives skill) and count armor lighter than the wearer's class.
   - Weapons follow the weapon setup picked in Forever Leveling BiS: no two-handers for a sword-and-board tank.
   - An item with random suffixes is listed once per suffix on the auction house ("of the Bear"), each with its
     own gain and price.
@@ -155,16 +160,36 @@ A red **!** means fewer were listed than the batch needs.
   craft passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest
   first: so materials bought, crafted, mailed to an enchanter, disenchanted and sold as dust show the profit of
   the whole chain.
-  - Each row is an item and where it came from (bought, crafted, or disenchanting what), with how many you sold,
-    for how much after the cut, what they cost, the profit, its share of the cost, and how many are left.
-  - TiboCraftProfit records your crafts and disenchants, on every character it's loaded on. Purchases and sales (auction
-    house and vendors) come from Journalator's logs, when you open the mail. Nothing from before recording began
-    is counted.
-  - Your characters on the realm share one stock, so mailing between them changes nothing.
+  - Each row is an item, its money for one of it: **Have** (how many you still have), **Cost each** (what one cost
+    you on average), **Today each** (one at today's lowest auction, before the cut), **Margin** (what one makes sold
+    at that, after the cut, as a share of its cost: green a gain, red a loss), **Min. price** (the lowest price to
+    list one at that gets its cost back after the cut), **Last sold** and **Last returned** (what one went for the
+    last time one sold on the auction house, and what one was listed at the last time one came back unsold), then
+    for the period **Sold** (how many) and **Profit** (all of them). Figures from a gold on are shown to the silver, and
+    from a thousand gold to the gold; the details give them to the copper. The list starts with what holds the most gold at cost. Click a column's
+    title to sort by it, or point at it for what it means.
+  - The status bar: your stock at what it cost and at today's prices after the cut, and the period's sales, profit
+    and **net** (the profit less deposits lost on auctions that came back, what was written off, and the materials of
+    crafts that make no item, such as enchants).
+  - **Period**: all time, or the last 7 or 30 days, for Sold, Profit and the status bar's totals. **Show**: what
+    sold in the period, what you still have, or everything (also what lost a deposit or was written off).
   - **~**: part of the cost is an estimate. Materials TiboCraftProfit didn't see bought (farmed, or held from before) count
-    at their price when you crafted. **?**: sold without having been bought or made since, so no cost is known.
-  - Not counted: deposits of auctions that didn't sell, Cooking's extra items, and what leaves without a sale
-    (traded, mailed away, used or destroyed), which stays in Left.
+    at their price when you crafted. **?**: sold without having been bought or made since, so no cost is known and
+    the profit leaves it out.
+  - Click an item for its details: the same figures spelled out with the dates of the last sale and return, then the
+    period's sales, costs, deposits lost and write-offs, the same by where it came from (bought, crafted, or
+    disenchanting what you crafted, bought or had, and from what), and the latest sales. There:
+    - **Take out of the flow**, for what you don't sell (gear you wear, what you use): its purchases and sales stop
+      counting. **Show: Not in the flow** lists those, and whatever you bought or sold that no recipe or disenchant
+      uses; select one and **Put in the flow** to count it.
+    - **Write off...**, for stock that left without a sale (traded, mailed away, used, destroyed): it asks how many,
+      all of it to start with, oldest first. They stop counting as stock and their cost counts as lost. **Undo the
+      last write-off** takes it back.
+  - TiboCraftProfit records your crafts and disenchants, on every character it's loaded on. Purchases, sales, deposits
+    and returns (auction house and vendors) come from Journalator's logs, when you open the mail. Nothing from before
+    recording began is counted. Without Journalator the tab says so, and nothing counts as sold.
+  - Your characters on the realm share one stock, so mailing between them changes nothing.
+  - Not counted: Cooking's extra items, and what leaves without a sale until you write it off.
 
 ### Elsewhere
 
@@ -235,3 +260,7 @@ python3 tools/patch_skillup.py
 
 The disenchant-value patch (`tools/skillup_patch.lua`) is kept but no longer applied: the lowest auction rarely
 sells.
+
+## License
+
+GPL-3.0-or-later ([LICENSE](LICENSE)). Based on Profit, by seth, whose MIT notice is in [NOTICE](NOTICE).

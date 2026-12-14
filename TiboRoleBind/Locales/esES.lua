@@ -67,7 +67,7 @@ ns.LOCALES.esES = {
     ["desc.cd_offensive"] = "Reutilización ofensiva.",
     ["desc.utility"] = "Utilidad de la clase.",
     ["desc.self_heal_ooc"] = "Curación entre combates.",
-    ["desc.mount"] = "Tu montura: elige el objeto en la pestaña Roles.",
+    ["desc.mount"] = "Tu montura: arrástrala desde la colección, o su objeto desde las bolsas, a la pestaña Roles.",
     ["desc.extra_1"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
     ["desc.extra_2"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
     ["desc.extra_3"] = "Hueco libre: el hechizo, objeto o macro que elijas en la pestaña Roles.",
@@ -124,8 +124,8 @@ ns.LOCALES.esES = {
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Qué grupo se dibuja a la izquierda. El ratón primero va mejor para zurdos.",
     ["Second layer"] = "Segunda capa",
-    ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one."] =
-        "El modificador del segundo juego de teclas (huecos libres 9 a 15 y la montura). Al cambiarlo, esas teclas pasan al nuevo.",
+        ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one. On all your characters."] =
+        "El modificador del segundo juego de teclas (huecos libres 9 a 15 y la montura). Al cambiarlo, esas teclas pasan al nuevo. En todos tus personajes.",
     ["Modifier keys"] = "Teclas modificadoras",
     ["Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it."] =
         "Qué modificadores tienen casilla en el visor. Se enciende al mantenerlo y cuando el hechizo recomendado lo pide.",
@@ -136,8 +136,8 @@ ns.LOCALES.esES = {
     ["Interrupts, long control and friendly spells go to the unit under the cursor when there is one, and to your target otherwise."] =
         "Cortes, control largo y hechizos amistosos van a la unidad bajo el cursor cuando la hay, y si no a tu objetivo.",
     ["Mouse wheel"] = "Rueda del ratón",
-    ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling)."] =
-        "Invertida intercambia rueda arriba y rueda abajo, para sistemas que desplazan al revés (desplazamiento natural de macOS).",
+        ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling). On all your characters."] =
+        "Invertida intercambia rueda arriba y rueda abajo, para sistemas que desplazan al revés (desplazamiento natural de macOS). En todos tus personajes.",
     ["Normal"] = "Normal",
     ["Inverted"] = "Invertida",
     ["Minimap button"] = "Botón del minimapa",
@@ -298,8 +298,10 @@ ns.LOCALES.esES = {
     ["in stealth"] = "en sigilo",
     ["This class has no default for this role."] = "Esta clase no tiene valor por defecto para este rol.",
     ["Use another spell on this character (click one):"] = "Usar otro hechizo en este personaje (pulsa uno):",
-    ["Or drop a spell or an item here."] =
-        "O suelta aquí un hechizo u objeto.",
+    ["Or drop a spell, an item or a mount here."] =
+        "O suelta aquí un hechizo, objeto o montura.",
+    ["TiboRoleBind: this cannot go on a role (cursor: %s, %s, %s, %s)."] =
+        "TiboRoleBind: esto no se puede poner en un rol (cursor: %s, %s, %s, %s).",
     ["Back to class default"] = "Volver al valor de la clase",
     ["Your macro"] = "Tu macro",
     ["Save macro"] = "Guardar macro",
@@ -406,8 +408,8 @@ ns.LOCALES.esES = {
         "Este personaje conserva teclas propias en la rueda: cámbialas en la pestaña Ratón.",
     ["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."] =
         "Calibrando: pulsa en el dibujo una tecla oscura y luego esa tecla en tu teclado. Pulsa Terminar calibración cuando acabes.",
-    ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
-        "Para las teclas que TiboRoleBind no sabe nombrar solo (Ñ, signos, la fila de números en AZERTY): salen oscuras. Abre el teclado para enseñárselas.",
+        ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them. On all your characters."] =
+        "Para las teclas que TiboRoleBind no sabe nombrar solo (Ñ, signos, la fila de números en AZERTY): salen oscuras. Abre el teclado para enseñárselas. En todos tus personajes.",
     ["Key calibration"] = "Calibración de teclas",
     ["Finish calibration"] = "Terminar calibración",
     ["Key highlight"] = "Aviso de tecla",
@@ -472,8 +474,11 @@ ns.LOCALES.esES = {
     ["Click: choose a colour. Right-click: the default colour."] =
         "Clic: elegir un color. Clic derecho: el color por defecto.",
     -- Titles of the General tab's cards and the help panel of the settings tabs.
-    ["Keys (whole account)"] = "Teclas (toda la cuenta)",
-    ["Addon (whole account)"] = "Addon (toda la cuenta)",
+    ["Keys"] = "Teclas",
+    ["Addon"] = "Addon",
+    ["Own settings"] = "Ajustes propios",
+    ["Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
+        "Encendido: copia propia de este personaje, que parte de la de la cuenta. Teclas: las cuatro primeras filas de Teclas. Visor: el aspecto de la pestaña Aspecto. Addon: las cuatro primeras filas de Addon. Apagado: la de la cuenta.",
     ["Point at a setting to read what it does."] = "Pasa el ratón por un ajuste para leer qué hace.",
     -- /trb's list of commands (Core.lua)
     ["|cff66ccffTiboRoleBind|r commands:"] =

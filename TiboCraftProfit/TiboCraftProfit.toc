@@ -3,10 +3,9 @@
 ## Notes: Find your most profitable crafts using Auctionator prices
 ## Notes-esES: Encuentra tus fabricaciones más rentables con los precios de Auctionator
 ## Notes-esMX: Encuentra tus fabricaciones más rentables con los precios de Auctionator
-## Author: seth
+## X-Credits: seth, author of Profit, which this addon is based on
+## X-License: GPL-3.0-or-later
 ## Version: @project-version@
-## X-Curse-Project-ID: 1719723
-## X-Website: https://github.com/ExcEssIv3/profit
 ## Dependencies: TiboKit, TiboHub
 ## SavedVariables: TiboCraftProfitDB
 ## SavedVariablesPerCharacter: TiboCraftProfitCharDB

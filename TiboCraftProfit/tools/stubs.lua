@@ -1,6 +1,7 @@
 -- Development tool, not part of the addon: a stand-in for the game and for the addons TiboCraftProfit reads, with small
 -- made-up data that is the same on every run, for tools/golden.lua and tools/ui_smoke.lua (run those from TiboCraftProfit/).
 -- The widget mock is TiboRoleBind's (TiboRoleBind/tools/preview.lua, the part before its game API).
+-- License: GPL-3.0-or-later.
 local S = {}
 local NOW = 1764000000 -- the fixed "now": time(), date() and the data's ages are from it
 S.NOW = NOW
@@ -133,13 +134,58 @@ for loc, name in pairs({ INVTYPE_HEAD = "Head", INVTYPE_CHEST = "Chest", INVTYPE
   _G[loc] = name
 end
 
--- Professions: two primary ones and Cooking.
-local SKILLS = { { "Professions", true }, { "Tailoring", false, 125 }, { "Enchanting", false, 110 },
-  { "Secondary Skills", true }, { "Cooking", false, 80 } }
+-- Professions: two primary ones and Cooking, { English name, isHeader, rank, Spanish name, skill line ID, German
+-- name }; named in the client's language (GetLocale, read at each call: ui_smoke.lua sets it after loading this file).
+-- S.SkillInfo(): a C_SkillInfo listing them in German, which TiboCraftProfit has no names for: only their skill line
+-- IDs tell them.
+local SKILLS = { { "Professions", true, nil, "Profesiones", nil, "Berufe" },
+  { "Tailoring", false, 125, "Costura", 197, "Schneiderei" }, { "Enchanting", false, 110, "Encantamiento", 333,
+  "Verzauberkunst" }, { "Secondary Skills", true, nil, "Habilidades secundarias", nil, "Sekundäre Fertigkeiten" },
+  { "Cooking", false, 80, "Cocina", 185, "Kochkunst" } }
 GetNumSkillLines = function() return #SKILLS end
 GetSkillLineInfo = function(i)
   local s = SKILLS[i]
-  return s[1], s[2], true, s[3]
+  return GetLocale():match("^es") and s[4] or s[1], s[2], true, s[3]
+end
+function S.SkillInfo()
+  return { GetNumSkillLines = function() return #SKILLS end, GetSkillLineInfo = function(i)
+    local s = SKILLS[i]
+    return { name = s[6], isHeader = s[2], isCollapsed = false, rank = s[3], skillID = s[5] }
+  end }
+end
+
+-- S.Trainer(): a Tailoring trainer's functions by global name, named in the client's language (a Spanish service name
+-- is none of the data's, so only its item tells the recipe): a header, then two of the data's Tailoring recipes that
+-- make different items, the first at skill 50 and the second with no skill (its profession told by the first's).
+-- Returns them and the two recipes' spell IDs.
+function S.Trainer()
+  local ids = {}
+  for spellID, recipe in pairs(S.ns.Recipes) do
+    if recipe.p == "Tailoring" and recipe.m then ids[#ids + 1] = spellID end
+  end
+  table.sort(ids)
+  local first, second = ids[1]
+  for _, id in ipairs(ids) do
+    if S.ns.Recipes[id].m[1] ~= S.ns.Recipes[first].m[1] then second = id break end
+  end
+  local function Es() return GetLocale():match("^es") end
+  local services = { { header = true }, { id = first, skill = 50 }, { id = second } }
+  return {
+    GetNumTrainerServices = function() return #services end,
+    GetTrainerServiceInfo = function(i)
+      local s = services[i]
+      if s.header then return Es() and "Costura" or "Tailoring", nil, "header" end
+      return Es() and "Receta " .. i or S.ns.Recipes[s.id].n, nil, "available"
+    end,
+    GetTrainerServiceSkillReq = function(i)
+      local s = services[i]
+      if s.skill then return Es() and "Costura" or "Tailoring", s.skill, true end
+    end,
+    GetTrainerServiceItemLink = function(i)
+      local s = services[i]
+      return s.id and "|cffffffff|Hitem:" .. S.ns.Recipes[s.id].m[1] .. "::::::::|h[x]|h|r" or nil
+    end,
+  }, first, second
 end
 
 -- Items: what the data says, with made-up item levels, binding and slots. Gear is what the data disenchants.
@@ -174,9 +220,11 @@ local function Info(item)
   -- The link keeps an item string's bonus IDs (a random suffix), as the game's does.
   local itemString = type(item) == "string" and item:match("item:[%d:]+") or string.format("item:%d::::::::::::", itemID)
   local link = string.format("|cffffffff|H%s|h[%s]|h|r", itemString, data.n)
-  return data.n, link, data.q, 20 + itemID % 30, 1, "", "", 20, equipLoc, icon, data.v, class, 0,
-    itemID % 4 == 0 and 1 or 2
+  return S.localNames[itemID] or data.n, link, data.q, 20 + itemID % 30, 1, "", "", 20, equipLoc, icon, data.v, class,
+    0, itemID % 4 == 0 and 1 or 2
 end
+-- S.localNames[itemID]: the name GetItemInfo gives instead of the data's, as a client in another language would.
+S.localNames = {}
 GetItemInfo, GetItemInfoInstant = Info, Instant
 C_Item = {
   GetItemInfo = Info, GetItemInfoInstant = Instant,
@@ -286,9 +334,12 @@ AHledgerAPI = {
   end,
 }
 
--- Journalator: a few postings, sales, purchases, a return and vendor trades on this realm, filled by S.Setup.
+-- Journalator: a few postings, sales, purchases, a return and vendor trades on this realm, filled by S.Setup
+-- (S.journal); S.Bus("LogsUpdated") says it logged more, as it does on Auctionator's event bus.
 local journal = { Posting = {}, Invoices = {}, Failures = {}, Vendoring = {} }
+S.journal = journal
 Journalator = {
+  Events = { LogsUpdated = "LogsUpdated" },
   State = { Archive = {}, Source = { realm = "Testrealm" } },
   Archiving = { GetRange = function(since, section)
     local list = {}
@@ -298,8 +349,13 @@ Journalator = {
 }
 
 -- SkillUp Forever: trainers for a recipe in three, pattern sources, and an Enchanting and a Tailoring route.
+-- S.craftingChanged: what its Subscribe was given, called to say its answers changed.
 local routes
 SkillUpForever = { API = {
+  Subscribe = function(fn)
+    S.craftingChanged = fn
+    return function() S.craftingChanged = nil end
+  end,
   RecipeRequirement = function(spellID)
     if spellID % 3 ~= 0 then return nil end
     return { source = "trainer", skill = 50 + spellID % 100, trainerFee = 100 * (spellID % 50) }
@@ -451,8 +507,68 @@ function S.Setup(ns)
   table.insert(log, { t = t + 30, d = deItem, p = Price(deItem) or 0, r = { 10940, 2, 10938, 1 } })
   table.insert(journal.Invoices, { time = t + 600, invoiceType = "seller", itemName = ns.Items[10940] and ns.Items[10940].n,
     count = 1, value = 300, consignment = 15, source = { realm = "Testrealm", faction = "Alliance" } })
-  -- SkillUp's routes: Enchanting's and Tailoring's first known recipes, in skill order.
-  local function Route(name, rank, list)
+  -- The ledger's sale IDs and deposits (tools/ui_smoke.lua checks them), on items nothing here uses: a sale after
+  -- its posting, one before it, a name posted as two items, a name another character posted; and a cancelled return.
+  local function Source(character) return { realm = "Testrealm", faction = "Alliance", character = character } end
+  local function Post(dt, name, id, character)
+    table.insert(journal.Posting, { time = t + dt, itemName = name, itemLink = "item:" .. id, count = 2, buyout = 900,
+      deposit = 120, source = Source(character or "Testone") })
+  end
+  local function Sell(dt, name)
+    table.insert(journal.Invoices, { time = t + dt, invoiceType = "seller", itemName = name, count = 1, value = 900,
+      deposit = 60, consignment = 45, source = Source("Testone") })
+  end
+  Post(700, "Ledger Test Ring", 900001)
+  Sell(800, "Ledger Test Ring")
+  Sell(700, "Ledger Test Cloak")
+  Post(800, "Ledger Test Cloak", 900002)
+  Post(700, "Ledger Test Band", 900003)
+  Post(710, "Ledger Test Band", 900004)
+  Sell(800, "Ledger Test Band")
+  Post(700, "Ledger Test Boots", 900005, "Testtwo")
+  Sell(800, "Ledger Test Boots")
+  table.insert(journal.Failures, { time = t + 900, itemName = "Ledger Test Ring", itemLink = "item:900001", count = 1,
+    failedType = "cancelled", source = Source("Testone") })
+  -- More of the flow ledger, in round numbers on Leatherworking's items, which the other sections' recipes don't
+  -- read (ns.YourAuctions reads the log by name): four days ago, purchases (a vendor's too), a posting of Light Hide
+  -- under a name only its posting's link resolves, its sale and an expired return of two; a crafted pair of pants
+  -- disenchanted (with the outputs' prices then), a bought vest disenchanted (an event of the older shape), a bought
+  -- cloak disenchanted for nothing, an enchant (a craft that makes no item). A day ago, a sale under the client's
+  -- name for Cured Light Hide (tools/golden.lua sets it), Salt sold to a vendor, and a pattern bought and sold
+  -- (no recipe uses it: out of the flow until marked in).
+  local u, w = NOW - 4 * 86400, NOW - 86400
+  local function Buy(dt, id, count, value)
+    table.insert(journal.Invoices, { time = u + dt, invoiceType = "buyer", itemName = ns.Items[id].n,
+      itemLink = "item:" .. id, count = count, value = value, source = Source("Tester") })
+  end
+  Buy(0, 4231, 4, 1600)
+  Buy(0, 783, 10, 3000)
+  Buy(0, 2300, 1, 1000)
+  Buy(0, 2310, 1, 500)
+  Buy(0, 252851, 1, 5000)
+  Buy(0, 2449, 5, 700) -- never sold nor used: stock with a row of its own
+  table.insert(journal.Vendoring, { time = u, vendorType = "purchase", itemName = "Salt", itemLink = "item:4289",
+    count = 10, unitPrice = 50, source = Source("Tester") })
+  table.insert(journal.Posting, { time = u + 100, itemName = "Piel ligera", itemLink = "item:783", count = 5,
+    buyout = 500, deposit = 50, source = Source("Tester") })
+  table.insert(journal.Invoices, { time = u + 3600, invoiceType = "seller", itemName = "Piel ligera", count = 3,
+    value = 1500, consignment = 75, deposit = 30, source = Source("Tester") })
+  table.insert(journal.Failures, { time = u + 7200, itemName = "Piel ligera", itemLink = "item:783", count = 2,
+    failedType = "expired", source = Source("Tester") })
+  table.insert(log, { t = u + 600, f = u + 600, s = 2153, n = 1, i = 2303, y = 1, r = { 2318, 4, 25, 2320, 1, 20 } })
+  table.insert(log, { t = u + 700, d = 2303, p = 400, r = { 10940, 2, 10938, 1 }, v = { 300, 900 } })
+  table.insert(log, { t = u + 800, d = 2300, p = 0, r = { 10940, 3, 10938, 1 } })
+  table.insert(log, { t = u + 900, d = 2310, p = 0, r = {}, v = {} })
+  table.insert(log, { t = u + 1000, f = u + 1000, s = 7418, n = 2, r = { 247786, 1, 40 } })
+  table.insert(journal.Invoices, { time = w, invoiceType = "seller", itemName = "Piel ligera curada", count = 2,
+    value = 1000, consignment = 50, source = { realm = "Testrealm", faction = "Alliance" } })
+  table.insert(journal.Vendoring, { time = w + 200, vendorType = "sell", itemName = "Salt", itemLink = "item:4289",
+    count = 2, unitPrice = 12, source = Source("Tester") })
+  table.insert(journal.Invoices, { time = w + 300, invoiceType = "seller", itemName = ns.Items[252851].n, count = 1,
+    value = 8000, consignment = 400, source = Source("Tester") })
+  -- SkillUp's routes: Enchanting's and Tailoring's first known recipes, in skill order, named as on a Spanish
+  -- client (SkillUp's names are the client's).
+  local function Route(name, skillLineID, rank, list)
     local recipes, from, reagents = {}, rank, {}
     for k, spellID in ipairs(list) do
       local recipe = ns.Recipes[spellID]
@@ -465,9 +581,9 @@ function S.Setup(ns)
         end
       end
     end
-    return { name = name, rank = rank, recipes = recipes, reagents = reagents }
+    return { name = name, skillLineID = skillLineID, rank = rank, recipes = recipes, reagents = reagents }
   end
-  routes = { Route("Enchanting", 110, enchanting), Route("Tailoring", 125, tailoring) }
+  routes = { Route("Encantamiento", 333, 110, enchanting), Route("Sastrería", 197, 125, tailoring) }
 end
 
 -- The login, as the game runs it: ADDON_LOADED, PLAYER_LOGIN, then what was put off.

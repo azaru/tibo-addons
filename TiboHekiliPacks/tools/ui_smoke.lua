@@ -103,6 +103,7 @@ table.insert(lists.pve, select(2, Find(lists.pve, "kick")) + 1, { action = "fein
 Find(packs[SOURCE].lists.default, "riposte").criteria = "hekili.riposte"
 table.remove(packs[SOURCE].lists.default, select(2, Find(packs[SOURCE].lists.default, "kick")))
 packs[SOURCE].version = packs[SOURCE].version + 1
+TiboHekiliPacksImmune = { garrote = { Skeleton = true } } -- a learned immunity: its Forget button is clicked below
 InCombatLockdown = function() return true end
 Send("PLAYER_ENTERING_WORLD")
 InCombatLockdown = function() return false end
@@ -119,5 +120,6 @@ for _ = 1, 6 do
 end
 assert(total > 0, "no button was clicked")
 assert(#TiboHekiliPacksDB.Default[NAME].pending == 0, "the answers were not taken")
+assert(not TiboHekiliPacksImmune.garrote.Skeleton, "the immune target was not forgotten")
 SlashCmdList.TIBO("hekili")
 io.write(("ok: %d clicks, %s\n"):format(total, LOCALE))

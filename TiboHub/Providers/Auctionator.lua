@@ -1,11 +1,13 @@
 -- TiboHub: Auctionator as the provider of Prices (Prices.lua) and of
 -- AuctionHouse (AuctionHouse.lua): two provider tables, one per surface.
--- Prices and ages come from its public API (Auctionator.API.v1). Random
--- suffixes, item lists and listed counts come from its own tables, which
--- aren't part of that API: read only while they have the shape expected
--- (Auctionator.Database.db, keys "<item ID>" and "gr:<item ID>:<index>";
--- Auctionator.Utilities.SuffixBonusIDs, bonus ID -> index, and SuffixLabels,
--- index -> the name's ending), else answered as unknown.
+-- Prices and ages, by item ID and by link, and disenchant values come from
+-- its public API (Auctionator.API.v1). Random suffixes, item lists and
+-- listed counts come from its own tables, which aren't part of that API (so
+-- does a link's price while its API has no by-link functions): read only
+-- while they have the shape expected (Auctionator.Database.db, keys
+-- "<item ID>" and "gr:<item ID>:<index>"; Auctionator.Utilities.SuffixBonusIDs,
+-- bonus ID -> index, and SuffixLabels, index -> the name's ending), else
+-- answered as unknown.
 -- AuctionHouse: only its shopping lists and searches are its public API
 -- (Auctionator.API.v1); the rest reads its own tables (Config, EventBus, AH,
 -- Constants), each capability only while the paths it needs are there.
@@ -62,7 +64,13 @@ function A.Listed(itemID)
     local day, count
     for d, n in pairs(entry.a) do
         local num = tonumber(d)
-        if num and (not day or num > day) then day, count = num, n end
+        if num and (not day or num > day) then
+            day, count = num, n
+        elseif num and num == day and n > count then
+            -- (one day under a number key, from older saved data, and a
+            -- string key, from its writes since: the higher, as it keeps a day's)
+            count = n
+        end
     end
     return count
 end
@@ -141,6 +149,72 @@ function A.SuffixBonuses(suffix)
         if bonus ~= suffix and A.SuffixLabel(bonus) == label then table.insert(list, bonus) end
     end
     return list
+end
+
+-- (link or item string `link` as its item ID and its bonus IDs, or nil)
+local function ParseLink(link)
+    local itemString = link:match("|H(item:[^|]+)|h") or link:match("^(item:[^|]+)")
+    if not itemString then return nil end
+    local fields, start = {}, 1
+    while true do
+        local stop = itemString:find(":", start, true)
+        table.insert(fields, itemString:sub(start, stop and stop - 1))
+        if not stop then break end
+        start = stop + 1
+    end
+    local id = tonumber(fields[2])
+    if not id then return nil end
+    -- (field 14: how many bonus IDs follow)
+    local bonuses = {}
+    for i = 1, tonumber(fields[14]) or 0 do
+        local bonus = tonumber(fields[14 + i])
+        if bonus then table.insert(bonuses, bonus) end
+    end
+    return id, bonuses
+end
+
+-- What its by-link API answers (Source/API/v1, DBKeyFromLink on Forever),
+-- from its tables: a known suffix's own price and age, else the plain price
+-- and no age. Its API finds the suffix by the name's words, one index for
+-- words two bonus IDs share, hence every bonus ID of the same words here.
+local function LinkPriceFromTables(caller, link)
+    local id, bonuses = ParseLink(link)
+    if not id then return nil end
+    for _, bonus in ipairs(bonuses) do
+        if Index(bonus) then
+            for _, same in ipairs(A.SuffixBonuses(bonus)) do
+                local price, age = A.VariantPrice(id, same)
+                if price then return price, age end
+            end
+            return A.Price(caller, id), nil
+        end
+    end
+    return A.Price(caller, id), A.Age(caller, id)
+end
+
+-- (pcall: on a legacy auction house client its API reads suffix tables that
+-- only other clients' data defines; not tested in game)
+function A.LinkPrice(caller, link)
+    if type(link) ~= "string" then return nil end
+    local api = A.Api()
+    if api and api.GetAuctionPriceByItemLink and api.GetAuctionAgeByItemLink then
+        local ok, price, age = pcall(function()
+            return api.GetAuctionPriceByItemLink(caller, link), api.GetAuctionAgeByItemLink(caller, link)
+        end)
+        if ok then return price, age end
+    end
+    return LinkPriceFromTables(caller, link)
+end
+
+-- (its API calls Auctionator.Enchant's function, which only the Enchant
+-- module of the client's game type defines: Source_Classic/Enchant on
+-- Forever. Not tested in game)
+function A.DisenchantPrice(caller, itemID)
+    local api = A.Api()
+    if not (api and api.GetDisenchantPriceByItemID) then return nil end
+    local enchant = Auctionator.Enchant
+    if not (type(enchant) == "table" and enchant.GetDisenchantAuctionPrice) then return nil end
+    return api.GetDisenchantPriceByItemID(caller, itemID)
 end
 
 Hub.Registry.Add("prices", A)

@@ -32,6 +32,7 @@ Devices/Keyboard/FR_AZERTY.lua
 Devices/Keyboard/DE_QWERTZ.lua
 Devices/Mouse/G502X.lua
 Devices/Mouse/Generic5.lua
+Settings.lua
 Integrations.lua
 Recommendations.lua
 Template.lua

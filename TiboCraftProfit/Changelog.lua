@@ -6,15 +6,15 @@ local addonName, ns = ...
 -- reads it, and the English where a version has none.
 -- TiboCraftProfitDB.changelogSeen is the newest version the player has been shown; a fresh install
 -- skips the popup and just records it.
+-- License: GPL-3.0-or-later.
 local L = ns.L
 
 ns.Changelog = {
   { "0.3.5", {
-    "Profit is now called TiboCraftProfit. Its commands are /tcp and /tibocraftprofit; /prof and /profit no " ..
-      "longer work. The Auctionator shopping lists it makes are now named \"TiboCraftProfit: <recipe>\". " ..
-      "Profit's saved data (favorites, settings, recordings) is only read once copied to the new name, which " ..
-      "tools/migrate-saved-variables.sh in the source repository does with the game closed; otherwise " ..
-      "TiboCraftProfit starts afresh: open each profession window once again.",
+    "TiboCraftProfit is based on Profit, by seth, and is now an addon of its own. Its commands are /tcp and " ..
+      "/tibocraftprofit, not /prof or /profit. The Auctionator shopping lists it makes are named " ..
+      "\"TiboCraftProfit: <recipe>\". It doesn't read Profit's saved data (favorites, settings, recordings): open " ..
+      "each profession window once again.",
     "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
       "TiboCraftProfit window has its look (not tested in game).",
     "Upgrades tab, with Forever Leveling BiS: every way to upgrade each of your characters' gear, bought on the " ..
@@ -27,9 +27,16 @@ ns.Changelog = {
       "item binds on pickup or on equip, in green when one of your characters can disenchant it. One result " ..
       "only keeps the crafts that always give the same material. Disenchant from AH lists what each item " ..
       "gives, in green what your SkillUp Forever Enchanting route still needs. Not tested in game.",
-    "Flow tab: what each sale really made, first in, first out. TiboCraftProfit logs your crafts and " ..
-      "disenchants, and Journalator your purchases and sales, so materials bought, crafted, mailed to an " ..
-      "enchanter, disenchanted and sold as dust show the profit of the whole chain. Not tested in game.",
+    "Flow tab: what you hold and what each sale really made, first in, first out. TiboCraftProfit logs your " ..
+      "crafts and disenchants, and Journalator your purchases, sales, deposits and returns, so materials bought, " ..
+      "crafted, mailed to an enchanter, disenchanted and sold as dust carry the cost of the whole chain. One row " ..
+      "per item: how many you have, what one cost you on average, what one sells for today and the margin that " ..
+      "leaves, the lowest price to list it at not to lose, the price of the last one sold and of the last one that " ..
+      "came back unsold, and how many sold in the period with their profit. The status bar sums up your stock at " ..
+      "cost and at today's price, and the period's sales, profit and net. Pick all time or the last 7 or 30 days. " ..
+      "Select an item for all of it spelled out, by where it came from, to take it out of the flow (gear you " ..
+      "wear), or to write off stock that left without a sale (it asks how many, and Undo takes it back); Show: Not " ..
+      "in the flow lists what you bought or sold that it leaves out, to put it in. Not tested in game.",
     "With AHledger: a Stock column (days for what's listed, plus your batch, to sell), the usual price in " ..
       "recipe details, a red ^ on a price well above it, and Sell: Safe, which counts the auction house only " ..
       "for items that sell fast, at no more than their usual price, and the vendor otherwise, so sorting by " ..
@@ -48,8 +55,9 @@ ns.Changelog = {
     "Shopping list, in a recipe's details: fills Auctionator's list with the batch's auction materials, less " ..
       "what you and your other characters hold, with what you can make broken down when that's cheaper. " ..
       "Vendor materials go to chat, and the crafted item is searched too, to refresh its price.",
-    "Recipe details open with the batch's profit, then whether it will sell: a Confidence score from 0 to 10 " ..
-      "(also a Conf column), a suggested price, how long to post for, what you get back if it doesn't sell, " ..
+    "Recipe details open with the batch's figures (profit, materials, sale, gold per hour, what you'd make if it " ..
+      "doesn't sell) and a Confidence score from 0 to 10 (also a Conf column), then the materials and whether it " ..
+      "will sell: a suggested price, how long to post for, what you get back if it doesn't sell, " ..
       "and a warning when a price is from a previous day. With Journalator, your last sale and return and what " ..
       "you paid for each material. Also the materials made along the way, and how many crafts pay back a " ..
       "trainer's fee.",
@@ -67,17 +75,18 @@ ns.Changelog = {
     "Settings: a panel beside the window, on its right, or on its left when the screen has no room there; " ..
       "with room on neither side, the window moves over for it. Open " ..
       "it with Settings at the top of the window, /tcp config or a right-click on the minimap button. Its pages " ..
-      "are Prices (Best batch's limits, your Master Chef and Bartering ranks, what shopping lists leave out), " ..
+      "are Filters (the window's tab's), Prices (Craft materials, Best batch's limits, your Master Chef and " ..
+      "Bartering ranks, what shopping lists leave out), " ..
       "Selling (AHledger's Stock colors and prices), Layout (which columns and details show) and General " ..
       "(tooltips, the minimap button, a switch for each optional addon, and TiboKit's Look: the size and theme " ..
       "of every Tibo window); point at a setting for what it does. Left open, it opens again with the window. " ..
       "Not tested in game.",
-    "Every filter is on the card above the list: what it lists on one line, how it's priced (Sell, Batch, Scan " ..
-      "materials) on the next. Advanced opens a line for the rarely changed ones (Craft materials, Confident " ..
-      "only, One result only; Max gold, Best per slot and Any armor type on Upgrades), its number how many of " ..
-      "them narrow the list. Filters, at the top, folds the card away, the window shorter, with a blue dot while " ..
-      "a filter narrows it. Reset, shown only then, sets them all back, folded or not. The window keeps both as " ..
-      "you left them. Not tested in game.",
+    "One line above the list has the search, which recipes it lists, the profession, Batch, Sell and Scan " ..
+      "materials, at the same place on every tab. The tab's other filters (Profitable only, Skill-ups only, " ..
+      "Confident only, One result only; Upgrades' own) are on the Filters page of Settings, which the line's Filters " ..
+      "button opens: its number is how many of them you've changed, and pointing at it names them. Reset, shown " ..
+      "only then, sets back every filter of the tab. The recipe's name is the list's first column, and Cost, Sells " ..
+      "for and Time start hidden: the details give them, and Layout in Settings shows them. Not tested in game.",
     "Every Tibo window fits the screen and opens where you left it. /tibo scale 70-150, or Window size on the " ..
       "General page of Settings, sets how big they are all drawn; a window shrinks further when the screen has " ..
       "no room for it. Not tested in game.",
@@ -94,6 +103,19 @@ ns.Changelog = {
     "Auctionator is now optional: TiboCraftProfit needs TiboKit and TiboHub, which reads Auctionator, AHledger " ..
       "and Journalator for it. Without an auction price addon it still lists your recipes, without prices, and " ..
       "the window says one is needed. Not tested in game.",
+    "The Upgrades tab goes through the auction prices a few milliseconds a frame, so a large Auctionator " ..
+      "database no longer stops it with a \"script ran too long\" error. Not tested in game.",
+    "Upgrades: changing Forever Leveling BiS's enemy type, blacklist or typed talent hit or defense scores your " ..
+      "gear again when the tab opens. Not tested in game.",
+    "/tcp path works on a client in another language than English: SkillUp Forever's professions are told " ..
+      "apart by their skill line, not their name. Not tested in game.",
+    "When SkillUp Forever's routes or recipes change, TiboCraftProfit reads its trainer levels and pattern " ..
+      "sources again, and an open /tcp path window is drawn again. Not tested in game.",
+    "With Journalator and Auctionator, your last sale and return in recipe details follow a new sale or posting " ..
+      "at once, not a minute later. Not tested in game.",
+    "Your professions are read on a client in Spanish too, so what needs them works there: your recipes, your " ..
+      "skill, the trainer levels it records, and the Disenchant from AH filter, which needs Enchanting. Not tested " ..
+      "in game.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
@@ -167,11 +189,10 @@ ns.Changelog = {
 
 ns.ChangelogSpanish = {
   ["0.3.5"] = {
-    "Profit pasa a llamarse TiboCraftProfit. Sus comandos son /tcp y /tibocraftprofit; /prof y /profit ya no " ..
-      "funcionan. Las listas de compras de Auctionator que crea se llaman ahora \"TiboCraftProfit: <receta>\". " ..
-      "Los datos guardados de Profit (favoritas, ajustes, registros) solo se leen una vez copiados al nombre " ..
-      "nuevo, lo que hace tools/migrate-saved-variables.sh del repositorio de código con el juego cerrado; si no, " ..
-      "TiboCraftProfit empieza de cero: vuelve a abrir cada ventana de profesión.",
+    "TiboCraftProfit se basa en Profit, de seth, y ahora es un addon propio. Sus comandos son /tcp y " ..
+      "/tibocraftprofit, no /prof ni /profit. Las listas de compras de Auctionator que crea se llaman " ..
+      "\"TiboCraftProfit: <receta>\". No lee los datos guardados de Profit (favoritas, ajustes, registros): vuelve a " ..
+      "abrir cada ventana de profesión.",
     "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
       "las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
     "Pestaña Mejoras, con Forever Leveling BiS: cada forma de mejorar el equipo de tus personajes, comprándolo hoy " ..
@@ -185,10 +206,17 @@ ns.ChangelogSpanish = {
       "puede desencantarlo. Solo un resultado deja solo las fabricaciones que siempre dan el mismo material. Para " ..
       "desencantar muestra lo que da cada objeto, en verde lo que aún necesita tu ruta de Encantamiento de SkillUp " ..
       "Forever. Sin probar en el juego.",
-    "Pestaña Flujo: lo que ganó de verdad cada venta, por orden de llegada: lo primero que entra es lo primero que " ..
-      "sale. TiboCraftProfit registra tus fabricaciones y desencantamientos, y Journalator tus compras y ventas, " ..
-      "así que los materiales comprados, fabricados, enviados por correo a un encantador, desencantados y vendidos " ..
-      "como polvo muestran el beneficio de toda la cadena. Sin probar en el juego.",
+    "Pestaña Flujo: lo que tienes y lo que ganó de verdad cada venta, por orden de llegada: lo primero que entra " ..
+      "es lo primero que sale. TiboCraftProfit registra tus fabricaciones y desencantamientos, y Journalator tus " ..
+      "compras, ventas, depósitos y devoluciones, así que los materiales comprados, fabricados, enviados por correo " ..
+      "a un encantador, desencantados y vendidos como polvo llevan el coste de toda la cadena. Una fila por objeto: " ..
+      "cuántos tienes, lo que te costó uno de media, por cuánto se vende uno hoy y el margen que deja, el precio más " ..
+      "bajo al que ponerlo para no perder, el precio del último vendido y del último que volvió sin venderse, y " ..
+      "cuántos se vendieron en el periodo con su beneficio. La barra de estado resume tu stock a su coste y al " ..
+      "precio de hoy, y las ventas, el beneficio y el neto del periodo. Elige todo o los últimos 7 o 30 días. " ..
+      "Selecciona un objeto para verlo todo explicado, por su origen, para sacarlo del flujo (equipo que llevas), o " ..
+      "para dar de baja stock que salió sin venderse (pregunta cuántos, y Deshacer lo anula); Ver: fuera del flujo " ..
+      "lista lo que compraste o vendiste y el flujo deja fuera, para meterlo. Sin probar en el juego.",
     "Con AHledger: una columna Stock (los días que tarda en venderse lo que hay en venta más tu lote), el precio " ..
       "habitual en los detalles de la receta, un ^ rojo en un precio muy por encima de él, y Venta: segura, que " ..
       "cuenta la casa de subastas solo para objetos que se venden rápido, a no más de su precio habitual, y el " ..
@@ -203,14 +231,15 @@ ns.ChangelogSpanish = {
     "Profundidad del mercado: TiboCraftProfit guarda cada subasta que ve de cada material y valora un lote " ..
       "empezando por la más barata, así que una sola subasta barata no fija el precio de todo un lote. Buscar " ..
       "materiales, con la casa de subastas abierta, busca cada material de las recetas de la lista.",
-    "Fabricar materiales: Más barato fabrica tú mismo un material cuando sale más barato, Mejor oro/h solo cuando " ..
+    "Hacer materiales: Más barato fabrica tú mismo un material cuando sale más barato, Mejor oro/h solo cuando " ..
       "rinde más por hora, Más rápido lo compra todo.",
     "Lista de compras, en los detalles de una receta: llena la lista de Auctionator con los materiales de subasta " ..
       "del lote, menos lo que tienes tú y tus otros personajes, con lo que puedes fabricar desglosado cuando sale " ..
       "más barato. Los materiales de vendedor van al chat, y también se busca el objeto fabricado, para actualizar " ..
       "su precio.",
-    "Los detalles de la receta empiezan por el beneficio del lote y luego si se venderá: una puntuación de " ..
-      "Confianza de 0 a 10 (también una columna Conf.), un precio sugerido, cuánto tiempo publicarlo, lo que " ..
+    "Los detalles de la receta empiezan por las cifras del lote (beneficio, materiales, venta, oro por hora, lo que " ..
+      "ganarías si no se vende) y una puntuación de Confianza de 0 a 10 (también una columna Conf.), y siguen con los " ..
+      "materiales y si se venderá: un precio sugerido, cuánto tiempo publicarlo, lo que " ..
       "recuperas si no se vende y un aviso cuando un precio es de un día anterior. Con Journalator, tu última venta " ..
       "y devolución y lo que pagaste por cada material. También los materiales fabricados por el camino y cuántas " ..
       "fabricaciones pagan la tarifa de un instructor.",
@@ -227,18 +256,20 @@ ns.ChangelogSpanish = {
       "el título de una columna o un desplegable para ver qué significa. Sin probar en el juego.",
     "Ajustes: un panel junto a la ventana, a su derecha, o a su izquierda cuando no hay sitio en la pantalla; sin " ..
       "sitio a ningún lado, la ventana se aparta para él. Ábrelo con Ajustes, arriba en la ventana, /tcp config o " ..
-      "un clic derecho en el botón del minimapa. Sus páginas son Precios (los límites de Mejor lote, tus rangos de " ..
+      "un clic derecho en el botón del minimapa. Sus páginas son Filtros (los de la pestaña de la " ..
+      "ventana), Precios (Hacer materiales, los límites de Mejor lote, tus rangos de " ..
       "Master Chef y Bartering, lo que dejan fuera las listas de compras), Venta (los colores de Stock y los " ..
       "precios de AHledger), Diseño (qué columnas y detalles se ven) y General (tooltips, el botón del minimapa, " ..
       "un interruptor para cada addon opcional, y el Aspecto de TiboKit: el tamaño y el tema de todas las " ..
       "ventanas Tibo); señala un ajuste para ver qué hace. Si lo dejas abierto, se vuelve a abrir con la ventana. " ..
       "Sin probar en el juego.",
-    "Todos los filtros están en la tarjeta encima de la lista: lo que lista en una línea, cómo se valora (Venta, " ..
-      "Lote, Buscar materiales) en la siguiente. Avanzado abre una línea para los que casi no se cambian (Fabricar " ..
-      "materiales, Solo fiables, Solo un resultado; Oro máx., Mejor por ranura y Cualquier armadura en Mejoras), " ..
-      "con su número los que acotan la lista. Filtros, arriba, pliega la tarjeta y acorta la ventana, con " ..
-      "un punto azul mientras un filtro acota la lista. Limpiar, que solo sale entonces, los devuelve todos a su " ..
-      "estado inicial, plegados o no. La ventana guarda las dos cosas como las dejaste. Sin probar en el juego.",
+    "Una línea sobre la lista tiene la búsqueda, qué recetas muestra, la profesión, Lote, Venta y Buscar " ..
+      "materiales, en el mismo sitio en todas las pestañas. Los demás filtros de la pestaña (Solo rentables, Solo " ..
+      "suben habilidad, Solo fiables, Solo un resultado; los propios de Mejoras) están en la página Filtros de " ..
+      "Ajustes, que abre el botón Filtros de la línea: su número es cuántos has cambiado, y al señalarlo los nombra. " ..
+      "Limpiar, que solo sale cuando has cambiado alguno, devuelve todos los filtros de la pestaña a su estado " ..
+      "inicial. El nombre de la receta es la primera columna de la lista, y Coste, Venta y Tiempo empiezan ocultas: " ..
+      "las dan los detalles, y Diseño, en Ajustes, las muestra. Sin probar en el juego.",
     "Todas las ventanas Tibo caben en la pantalla y se abren donde las dejaste. /tibo scale 70-150, o Tamaño de " ..
       "ventana en la página General de Ajustes, fija el tamaño al que se dibujan todas; una ventana se encoge más " ..
       "cuando no cabe en la pantalla. Sin probar en el juego.",
@@ -256,6 +287,20 @@ ns.ChangelogSpanish = {
     "Auctionator pasa a ser opcional: TiboCraftProfit necesita TiboKit y TiboHub, que lee Auctionator, AHledger " ..
       "y Journalator por él. Sin un addon de precios de subasta sigue listando tus recetas, sin precios, y la " ..
       "ventana dice que hace falta uno. Sin probar en el juego.",
+    "La pestaña Mejoras recorre los precios de subasta unos milisegundos por fotograma, así que una base de datos " ..
+      "grande de Auctionator ya no la detiene con un error \"script ran too long\". Sin probar en el juego.",
+    "Mejoras: cambiar en Forever Leveling BiS el tipo de enemigo, la lista negra o el golpe o la defensa de " ..
+      "talentos escritos a mano vuelve a puntuar tu equipo al abrir la pestaña. Sin probar en el juego.",
+    "/tcp path funciona en un cliente en otro idioma que el inglés: las profesiones de SkillUp Forever se " ..
+      "distinguen por su línea de habilidad, no por su nombre. Sin probar en el juego.",
+    "Cuando cambian las rutas o las recetas de SkillUp Forever, TiboCraftProfit vuelve a leer sus niveles de " ..
+      "instructor y de dónde salen las recetas clásicas, y una ventana de /tcp path abierta se vuelve a dibujar. Sin " ..
+      "probar en el juego.",
+    "Con Journalator y Auctionator, tu última venta y devolución en los detalles de la receta siguen al momento " ..
+      "una venta o una subasta nueva, no un minuto después. Sin probar en el juego.",
+    "Tus profesiones se leen también en un cliente en español, así que lo que las necesita funciona ahí: tus " ..
+      "recetas, tu habilidad, los niveles de instructor que registra y el filtro Para desencantar, que necesita " ..
+      "Encantamiento. Sin probar en el juego.",
   },
   ["0.3.4"] = {
     "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..

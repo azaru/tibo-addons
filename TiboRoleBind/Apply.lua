@@ -1,4 +1,5 @@
--- Resolves roles to actions and applies them as override bindings.
+-- Resolves roles to actions and applies them as override bindings; keeps
+-- the rows the last apply bound (ns.BoundRows), for the rotation helper.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 
@@ -317,7 +318,7 @@ local function ResolveOwn(role)
         if known and (not options.gear or ns.HasGear(options.gear))
             and (not options.spec or ns.Spec() == options.spec)
             -- `solo`: the key a chained spell gets when chaining is off.
-            and (not options.solo or TiboRoleBindDB.noChain) then
+            and (not options.solo or ns.opt.noChain) then
             -- Conditions that decide when this candidate is the one cast.
             local form = hasForms and options.form
             local index = form and FormIndex(data, form)
@@ -341,7 +342,7 @@ local function ResolveOwn(role)
                     mouseover = options.mouseover, toggle = options.toggle,
                     stopcasting = options.stopcasting, stopattack = options.stopattack,
                     cancelform = options.cancelform, attack = options.attack,
-                    first = not TiboRoleBindDB.noChain and options.first and KnownNames(data, options.first) or nil,
+                    first = not ns.opt.noChain and options.first and KnownNames(data, options.first) or nil,
                     sequence = options.sequence and KnownNames(data, options.sequence) or nil,
                     reset = options.reset,
                 }
@@ -585,10 +586,10 @@ local function ClauseText(clause)
         where = Bracket("@mouseover,exists", clause.cond, clause.guard)
     elseif clause.target then
         where = Bracket("@" .. clause.target, clause.cond, clause.guard)
-    elseif clause.mouseover == "harm" and TiboRoleBindDB.mouseover then
+    elseif clause.mouseover == "harm" and ns.opt.mouseover then
         -- The enemy under the cursor when there is one, else the target.
         where = Bracket("@mouseover,harm,nodead", clause.cond, clause.guard) .. (own ~= "" and own or "[]")
-    elseif clause.mouseover == "help" and TiboRoleBindDB.mouseover then
+    elseif clause.mouseover == "help" and ns.opt.mouseover then
         -- The friend under the cursor, else a friendly target, else yourself.
         where = Bracket("@mouseover,help,nodead", clause.cond, clause.guard)
             .. Bracket("help,nodead", clause.cond, clause.guard)
@@ -597,7 +598,7 @@ local function ClauseText(clause)
         where = Bracket("help,nodead", clause.cond, clause.guard) .. Bracket("@player", clause.cond, clause.guard)
     elseif clause.mouseover == "any" then
         -- A spell that heals a friend and hurts an enemy: whoever is under the cursor, else the target, else yourself.
-        where = (TiboRoleBindDB.mouseover and Bracket("@mouseover,exists,nodead", clause.cond, clause.guard) or "")
+        where = (ns.opt.mouseover and Bracket("@mouseover,exists,nodead", clause.cond, clause.guard) or "")
             .. Bracket("exists,nodead", clause.cond, clause.guard)
             .. Bracket("@player", clause.cond, clause.guard)
     else
@@ -818,13 +819,23 @@ function ns.IdleKeys(rows)
     return list, bound
 end
 
+-- The rows whose key casts something now (the last apply), for the rotation
+-- helper's key text (Recommendations.lua): read whenever the helper wants,
+-- in combat too, so a list kept here and not a new plan.
+local boundRows = {}
+function ns.BoundRows()
+    return boundRows
+end
+
 -- Must only be called out of combat (Core guards this).
 -- Returns the plan that was applied.
 function ns.ApplyBindings()
     ClearOverrideBindings(owner)
     local rows = ns.Plan()
+    boundRows = {}
     -- "Keys with the overlay": hiding the overlay gives the keys back too.
-    if not TiboRoleBindCharDB.enabled or (TiboRoleBindDB.keysFollowHUD and not TiboRoleBindCharDB.hud.shown) then
+    if not TiboRoleBindCharDB.enabled or (ns.opt.keysFollowHUD and not TiboRoleBindCharDB.hud.shown) then
+        ns.HelperKeysChanged()
         return rows
     end
     for index, row in ipairs(rows) do
@@ -837,9 +848,11 @@ function ns.ApplyBindings()
             local button = MacroButton(index, MacroText(action))
             button.boundKey = row.key
             SetOverrideBindingClick(owner, false, row.key, button:GetName(), "LeftButton")
+            boundRows[#boundRows + 1] = row
         end
     end
-    if not TiboRoleBindDB.keepEmptyKeys then
+    ns.HelperKeysChanged()
+    if not ns.opt.keepEmptyKeys then
         -- One call at a time: a key name the game does not accept must not
         -- stop the rest. ns.idleStatus is for /trb check.
         local keys, rejected = ns.IdleKeys(rows), nil

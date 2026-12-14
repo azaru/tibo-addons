@@ -67,7 +67,7 @@ ns.LOCALES.frFR = {
     ["desc.cd_offensive"] = "Temps de recharge offensif.",
     ["desc.utility"] = "Utilitaire de la classe.",
     ["desc.self_heal_ooc"] = "Soins entre les combats.",
-    ["desc.mount"] = "Votre monture : choisissez l'objet dans l'onglet Rôles.",
+    ["desc.mount"] = "Votre monture : glissez-la depuis la collection, ou son objet depuis vos sacs, vers l'onglet Rôles.",
     ["desc.extra_1"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
     ["desc.extra_2"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
     ["desc.extra_3"] = "Emplacement libre : le sort, l'objet ou la macro de votre choix dans l'onglet Rôles.",
@@ -124,8 +124,8 @@ ns.LOCALES.frFR = {
     ["Which group is drawn on the left. Mouse first suits a left-handed mouse."] =
         "Quel groupe est dessiné à gauche. Souris en premier convient à une souris pour gaucher.",
     ["Second layer"] = "Deuxième couche",
-    ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one."] =
-        "La touche de modification du second jeu de touches (emplacements libres 9 à 15 et la monture). La changer y déplace ces touches.",
+        ["The modifier of the second set of keys (free slots 9 to 15 and the mount). Changing it moves those keys to the new one. On all your characters."] =
+        "La touche de modification du second jeu de touches (emplacements libres 9 à 15 et la monture). La changer y déplace ces touches. Sur tous vos personnages.",
     ["Modifier keys"] = "Touches de modification",
     ["Which modifiers get a small cell on the overlay. It lights up while held and when the recommended spell needs it."] =
         "Les touches de modification qui ont une case sur l'affichage. Elle s'allume quand vous la maintenez et quand le sort recommandé la demande.",
@@ -136,8 +136,8 @@ ns.LOCALES.frFR = {
     ["Interrupts, long control and friendly spells go to the unit under the cursor when there is one, and to your target otherwise."] =
         "Les interruptions, le contrôle long et les sorts amicaux visent l'unité sous le curseur s'il y en a une, et sinon votre cible.",
     ["Mouse wheel"] = "Molette de la souris",
-    ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling)."] =
-        "Inversée échange molette haut et molette bas, pour les systèmes qui défilent dans l'autre sens (défilement naturel de macOS).",
+        ["Inverted swaps wheel up and wheel down, for systems that scroll the other way round (macOS natural scrolling). On all your characters."] =
+        "Inversée échange molette haut et molette bas, pour les systèmes qui défilent dans l'autre sens (défilement naturel de macOS). Sur tous vos personnages.",
     ["Normal"] = "Normale",
     ["Inverted"] = "Inversée",
     ["Minimap button"] = "Bouton de la minicarte",
@@ -293,8 +293,10 @@ ns.LOCALES.frFR = {
     ["in stealth"] = "en furtivité",
     ["This class has no default for this role."] = "Cette classe n'a pas de valeur par défaut pour ce rôle.",
     ["Use another spell on this character (click one):"] = "Utiliser un autre sort sur ce personnage (cliquez) :",
-    ["Or drop a spell or an item here."] =
-        "Ou déposez ici un sort ou un objet.",
+    ["Or drop a spell, an item or a mount here."] =
+        "Ou déposez ici un sort, objet ou monture.",
+    ["TiboRoleBind: this cannot go on a role (cursor: %s, %s, %s, %s)."] =
+        "TiboRoleBind : ceci ne peut pas aller sur un rôle (curseur : %s, %s, %s, %s).",
     ["Back to class default"] = "Revenir à la valeur de la classe",
     ["Your macro"] = "Votre macro",
     ["Save macro"] = "Enregistrer la macro",
@@ -406,8 +408,8 @@ ns.LOCALES.frFR = {
         "Ce personnage garde ses propres touches sur la molette : changez-les dans l'onglet Souris.",
     ["Calibrating: click a dark key on the drawing, then press that key on your keyboard. Press Finish calibration when you are done."] =
         "Calibrage : cliquez sur une touche sombre du dessin, puis appuyez sur cette touche de votre clavier. Cliquez sur Terminer le calibrage à la fin.",
-    ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them."] =
-        "Pour les touches que TiboRoleBind ne sait pas nommer (Ñ, ponctuation, chiffres AZERTY) : elles sont sombres. Ouvre le clavier pour les apprendre.",
+        ["For keys TiboRoleBind cannot name by itself (Ñ, punctuation, the AZERTY number row): they are drawn dark. Opens the keyboard to teach them. On all your characters."] =
+        "Pour les touches que TiboRoleBind ne sait pas nommer (Ñ, ponctuation, chiffres AZERTY) : elles sont sombres. Ouvre le clavier pour les apprendre. Sur tous vos personnages.",
     ["Key calibration"] = "Calibrage des touches",
     ["Finish calibration"] = "Terminer le calibrage",
     ["Key highlight"] = "Mise en avant",
@@ -472,8 +474,11 @@ ns.LOCALES.frFR = {
     ["Click: choose a colour. Right-click: the default colour."] =
         "Clic : choisir une couleur. Clic droit : la couleur par défaut.",
     -- Titles of the General tab's cards and the help panel of the settings tabs.
-    ["Keys (whole account)"] = "Touches (tout le compte)",
-    ["Addon (whole account)"] = "Addon (tout le compte)",
+    ["Keys"] = "Touches",
+    ["Addon"] = "Addon",
+    ["Own settings"] = "Réglages propres",
+    ["Lit: this character's own copy of the group, started from the account's. Keys: the first four rows of Keys. Overlay: the looks in the Visuals tab. Addon: the first four rows of Addon. Unlit: the account's."] =
+        "Allumé : copie propre à ce personnage, partie de celle du compte. Touches : les quatre premières lignes de Touches. Affichage : l'apparence de l'onglet Apparence. Addon : les quatre premières lignes d'Addon. Éteint : celle du compte.",
     ["Point at a setting to read what it does."] = "Survolez un réglage pour lire ce qu'il fait.",
     -- /trb's list of commands (Core.lua)
     ["|cff66ccffTiboRoleBind|r commands:"] =

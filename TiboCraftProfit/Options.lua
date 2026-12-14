@@ -4,20 +4,24 @@ local addonName, ns = ...
 -- Settings button, /tcp config and a right-click on the minimap button; Options > AddOns > TiboCraftProfit only links
 -- to it, since opening the game's options closes the auction house and every other window. Its pages, picked by the
 -- buttons under its header, are the kit's settings cards (Kit.SettingsCard), each row with its help on hover:
---   Prices    batches and saved auctions, the Legacy perks, what a shopping list leaves out
+--   Filters   the filters of the window's tab that aren't on its control line (ns.FilterPage, UI.lua), drawn again as
+--             the tab or a filter changes; the window's Filters button opens it
+--   Prices    how materials are got, batches and saved auctions, the Legacy perks, what a shopping list leaves out
 --   Selling   the selling pace, with the sales addon
 --   Layout    the columns and the parts of a recipe's details the window shows
 --   General   the window, the other addons it reads, what's new, export and debug, and the kit's Look card (the
 --             size and theme of every Tibo window)
 -- Settings live in TiboCraftProfitDB, but for the window's size and theme, TiboKit's: `panelOpen` (the panel shows
--- when the window does) and `settingsPage` (the page it opens on) are the panel's own. The window's filters are all
--- on its filter card (UI.lua); TiboCraftProfitDB.hideControls, from when this panel hid them, is no longer read.
+-- when the window does) and `settingsPage` (the page it opens on: the last one shown) are the panel's own. The
+-- filters are the window's, kept for each character (UI.lua's state): this panel only sets them (ns.ControlSet).
+-- TiboCraftProfitDB.hideControls, from when it hid them from the window, is no longer read.
+-- License: GPL-3.0-or-later.
 
 local Kit, L = TiboKit, ns.L
 local WIDTH, PAD = 380, 12
 local INNER = WIDTH - 2 * PAD - 10 -- the cards' width, clear of the scroll bar
-local PAGES = { { "prices", L["Prices"] }, { "selling", L["Selling"] }, { "layout", L["Layout"] },
-  { "general", L["General"] } }
+local PAGES = { { "filters", L["Filters"] }, { "prices", L["Prices"] }, { "selling", L["Selling"] },
+  { "layout", L["Layout"] }, { "general", L["General"] } }
 
 local panel
 local redraws = {} -- one function per control, each draws its control from its setting
@@ -25,6 +29,7 @@ local redraws = {} -- one function per control, each draws its control from its 
 local function Redraw()
   if not (panel and panel:IsShown()) then return end
   for _, redraw in ipairs(redraws) do redraw() end
+  ns.DrawFilterPage()
 end
 
 StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET = {
@@ -92,10 +97,21 @@ local function Action(label, help, text, run)
   return { label, help, function() return type(text) == "function" and text() or text end, run, action = true }
 end
 
--- A setting kept as a table of what's switched off, TiboCraftProfitDB[field][key].
+-- The row of one of the window's controls (ns.Controls): a list, a typed value or a switch.
+local function ControlRow(c)
+  local function Set(value) if value ~= c.get() then ns.ControlSet(c.key, value) end end
+  if c.choices then return Choice(c.label, c.tip, c.choices, c.get, Set) end
+  if c.parse then
+    return { c.rowLabel or c.label, c.tip, boxes = { { c.text, function(text) Set(c.parse(text)) end } } }
+  end
+  return Switch(c.label, c.tip, c.get, Set)
+end
+
+-- Keeps whether a column or a part of the details is hidden, TiboCraftProfitDB[field][key]: false, a choice too, for
+-- one shown, since some columns start hidden (ns.ColumnShown).
 local function Hide(field, key, on)
   TiboCraftProfitDB[field] = TiboCraftProfitDB[field] or {}
-  TiboCraftProfitDB[field][key] = not on or nil
+  TiboCraftProfitDB[field][key] = not on
   ns.Refresh()
 end
 
@@ -111,7 +127,7 @@ end
 
 -- The pages ------------------------------------------------------------------------------------------------------
 
--- Each page: a list of cards, { title, rows }, or { look = true } for the kit's Look card.
+-- Each page but Filters (DrawFilterPage): a list of cards, { title, rows }, or { look = true } for the kit's Look card.
 local function PricesPage()
   local held = {}
   for _, h in ipairs({ { "countBags", L["In bags"] }, { "countBank", L["In the bank"] },
@@ -124,6 +140,7 @@ local function PricesPage()
   end
   return {
     { L["Prices and crafting"], {
+      ControlRow(ns.Controls.craftMode),
       Number(L["Seconds to switch recipe"], L["Added to a batch's time for each recipe it uses (the crafted item " ..
         "and the materials you make), for Time and Gold/h. 0 to 120."],
         Whole(0, 120, function() return TiboCraftProfitDB.switchSeconds or 5 end,
@@ -217,7 +234,8 @@ local function LayoutPage()
   for _, c in ipairs(ns.WindowColumns) do
     local key = c[1]
     columns[#columns + 1] = Switch(c[2], L["Whether the Crafts and Disenchant tabs show this column. A hidden " ..
-      "column's room goes to the recipe's name, which always shows."],
+      "column's room goes to the recipe's name, which always shows. Cost, Sells for and Time start hidden: a recipe's " ..
+      "details give them."],
       function() return ns.ColumnShown(key) end, function(on) Hide("hideColumns", key, on) end)
   end
   columns[#columns + 1] = Switch(L["Disenchanting"], L["The Disenchant tab, the Disenchant from AH filter and the " ..
@@ -226,8 +244,9 @@ local function LayoutPage()
       ns.Refresh()
     end)
   columns[#columns + 1] = Action(L["Columns and details"], L["Shows every column and every part of a recipe's " ..
-    "details again."], L["Show everything"], function()
-      TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.hideDetails = nil, nil
+    "details."], L["Show everything"], function()
+      TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.hideDetails = {}, nil
+      for _, c in ipairs(ns.WindowColumns) do TiboCraftProfitDB.hideColumns[c[1]] = false end
       ns.Refresh()
     end)
 
@@ -295,6 +314,43 @@ end
 
 -- The panel ------------------------------------------------------------------------------------------------------
 
+-- The page shown, or nil with the panel closed.
+function ns.SettingsPage()
+  if not (panel and panel:IsShown()) then return nil end
+  for _, page in ipairs(panel.pages) do if page:IsShown() then return page.key end end
+end
+
+-- The Filters page, for the list the window shows. A card's rows are made once, so each set of filters gets its own
+-- card, made the first time it's needed and shown again after that. Update (UI.lua) runs it.
+local filterCards = {} -- [the list's name and its filters' keys] = { frame, height, redraws }
+function ns.DrawFilterPage()
+  if ns.SettingsPage() ~= "filters" then return end
+  local page, name, controls = panel.pages[1], ns.FilterPage()
+  local id, rows = name, {}
+  for i, c in ipairs(controls) do id, rows[i] = id .. " " .. c.key, ControlRow(c) end
+  local shown = filterCards[id]
+  if not shown then
+    shown = { redraws = {} }
+    local title = string.format(L["Filters: %s"], name)
+    if #rows > 0 then
+      shown.height, shown.frame = Kit.SettingsCard(page, 0, 0, INNER, title, rows,
+        { redraws = shown.redraws, onChanged = Redraw })
+    else
+      shown.height, shown.frame = 74, Kit.Card(page, INNER, 74, title)
+      shown.frame:SetPoint("TOPLEFT")
+      local text = Kit.Text(shown.frame, "GameFontHighlightSmall", Kit.C_MUTED)
+      text:SetPoint("TOPLEFT", 14, -46)
+      text:SetText(L["This list has no more filters."])
+    end
+    filterCards[id] = shown
+  end
+  for _, card in pairs(filterCards) do card.frame:SetShown(card == shown) end
+  for _, redraw in ipairs(shown.redraws) do redraw() end
+  page.height = shown.height + 10
+  page:SetHeight(page.height)
+  panel.scroll:Fit(page.height)
+end
+
 local function ShowPage(key)
   local shown
   for _, page in ipairs(panel.pages) do
@@ -305,6 +361,8 @@ local function ShowPage(key)
   if not shown then return ShowPage(PAGES[1][1]) end
   TiboCraftProfitDB.settingsPage = key
   panel.scroll:Fit(shown.height)
+  ns.DrawFilterPage()
+  ns.PaintPanelButtons()
 end
 
 local function Create(window)
@@ -325,7 +383,7 @@ local function Create(window)
     page:SetPoint("TOPLEFT")
     page:SetWidth(INNER)
     local y = 0
-    for _, card in ipairs(build[p[1]]()) do
+    for _, card in ipairs(build[p[1]] and build[p[1]]() or {}) do
       y = y + (card.look and Kit.LookCard(page, 0, y, INNER, options)
         or Kit.SettingsCard(page, 0, y, INNER, card[1], card[2], options)) + 10
     end
@@ -341,14 +399,13 @@ local function Create(window)
   end)
 end
 
--- Shows the panel beside the window, opening that too.
-function ns.OpenOptions()
+-- Shows the panel beside the window, opening that too, on `page` or the last one shown.
+function ns.OpenOptions(page)
   local window = ns.ShowWindow()
   if not panel then Create(window) end
   TiboCraftProfitDB.panelOpen = true -- open again next time
   panel:Show()
-  ShowPage(TiboCraftProfitDB.settingsPage)
-  Kit.SetState(window.settings, "active")
+  ShowPage(page or TiboCraftProfitDB.settingsPage)
 end
 
 -- The window's Settings button, and the panel's close button.
@@ -356,7 +413,12 @@ function ns.ToggleOptions()
   if not (panel and panel:IsShown()) then return ns.OpenOptions() end
   panel:Hide()
   TiboCraftProfitDB.panelOpen = nil
-  Kit.SetState(ns.ShowWindow().settings, "normal")
+  ns.PaintPanelButtons()
+end
+
+-- The window's Filters button: the panel on its Filters page, or closed when it's there.
+function ns.ToggleFilters()
+  if ns.SettingsPage() == "filters" then ns.ToggleOptions() else ns.OpenOptions("filters") end
 end
 
 local frame = CreateFrame("Frame")

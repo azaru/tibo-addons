@@ -126,7 +126,7 @@ end
 
 local DEBUG_KEYS = { "status", "complete", "bisApi", "questieItems", "dungeonJournal", "skillUp", "sources", "specs",
     "itemsWithSource", "judged", "wearable", "loading", "setAside", "missing", "weightsTo", "heavierArmorFrom",
-    "auction", "owned", "addons", "vendorKinds", "vendorSample", "setAsideSample", "vetoed", "multiSpec", "route" }
+    "auction", "owned", "addons", "vendorKinds", "vendorSample", "setAsideSample", "vetoed", "multiSpec", "route", "skipped" }
 
 local function Report(ns, title)
     local C = ns.Core
@@ -137,6 +137,13 @@ local function Report(ns, title)
         P("result", Show({ complete = r.complete, loading = r.loading, level = r.level, maxLevel = r.maxLevel,
             weightsTo = r.weightsTo, specs = r.specs, several = r.several }))
         P(RouteText(ns))
+        -- (with auctionMissed: what the price caps leave out now)
+        for _, m in ipairs(r.missed or {}) do P("missed " .. StepText(m)) end
+        -- (what the levels rule skips now, and the better one it waits for)
+        for _, s in ipairs(r.skipped or {}) do
+            P(("skipped %s | better %d%s at %d"):format(StepText(s), s.betterId,
+                s.betterSuffix and (":" .. s.betterSuffix) or "", s.betterLevel))
+        end
     end
     P("cache", C.timing and C.timing.cache)
     local d = ns.db.debug or {}
@@ -162,7 +169,7 @@ end
 local IDS = {}
 for id in pairs(Fake.ITEMS) do IDS[#IDS + 1] = id end
 table.sort(IDS)
-local PLAYER = { faction = "A", raceMask = 1, classMask = 1 }
+local PLAYER = { faction = "A", raceMask = 1, classMask = 1, level = 20 }
 
 local function Copy(t)
     local c = {}
@@ -192,6 +199,37 @@ local function Of(ns, title, db, ids)
     end
 end
 
+-- What TiboHub's real files answer from the fakes, beyond what the route
+-- asks: drops, the quest an item begins, NPC levels and flags, the quests'
+-- own rules, the journal's kinds of loot and quests, its raids and chains.
+local function HubAnswers(title)
+    local H = TiboHub
+    P("== TiboHub answers: " .. title)
+    P("items", Show({ npcDrops = H.Items.NpcDrops(1106), objectDrops = H.Items.ObjectDrops(1103),
+        startQuest = H.Items.StartQuest(9002), noQuest = H.Items.StartQuest(1001) or false,
+        teaches = H.Items.TeachesSpell(4004), npc = H.Items.Npc(901), noNpc = H.Items.Npc(999) or false,
+        object = H.Items.Object(1901), noObject = H.Items.Object(1) or false }))
+    for _, quest in ipairs({ 512, 513, 514, 515, 516, 517, 518 }) do P("quest", quest, Show(H.Quests.Get(quest))) end
+    P("race masks", Show({ H.Quests.RaceMask(95), H.Quests.RaceMask(96) }), "allows",
+        Show({ H.Quests.MaskAllows(2 ^ 32, 2 ^ 32), H.Quests.MaskAllows(2 ^ 32, 1), H.Quests.MaskAllows(2 ^ 33 + 1, 1),
+            H.Quests.MaskAllows(nil, nil), H.Quests.MaskAllows(4, nil) }))
+    P("flags", Show({ H.Vendors.HasFlag(801, "REPAIR"), H.Vendors.HasFlag(802, "REPAIR"), H.Vendors.HasFlag(807, "VENDOR"),
+        H.Vendors.HasFlag(703, "VENDOR") == nil, H.Vendors.HasFlag(801, "NO_SUCH_FLAG") == nil, H.Vendors.HasFlag(901, "NONE") }))
+end
+
+-- What TiboHub reads of Dungeon Journal: trash and loot chests, shared loot,
+-- random enchants, "choose one" rewards and the quests before them, what isn't
+-- indexed, and the raids and chains apart.
+local function JournalAnswers()
+    local D = TiboHub.Dungeons
+    local j = D.Journal()
+    P("== TiboHub answers: Dungeon Journal")
+    for _, id in ipairs({ 1103, 1108, 1110, 1111, 1201, 1109 }) do P("loot", id, Show(j.loot[id])) end
+    for _, id in ipairs({ 1112, 1113, 1114, 1115 }) do P("quests", id, Show(j.quests[id])) end
+    P("raids", Show(D.Raids().list), Show(D.Raids().loot))
+    P("chains", Show(D.Chains().list), Show(D.Chains().quests))
+end
+
 local function Addons(ns, title)
     P("== addons: " .. title)
     for _, a in ipairs(ns.Sources.Addons()) do
@@ -216,14 +254,29 @@ for _, id in ipairs(IDS) do
         "auction=" .. Show({ price, age }))
 end
 P("item string", ns.Sources.ItemString(1402, 12722))
+HubAnswers("QuestieDB's globals")
+JournalAnswers()
 -- (1207 is not loaded yet: the first run loads it)
 Of(ns, "crafted, before the game loads 1207", ns.db, { 1205, 1206, 1207 })
 
 Run(ns, "run: defaults (Arms)")
-local defaults = Copy(ns.db)
+local defaults = Copy(TiboGearRouteDB)
 Of(ns, "defaults", defaults)
+-- (the quests' own rules: a race past 2^32 refused to a Human and given to its
+-- own race; the highest level a quest is taken at. What Sources read of an
+-- item is kept for the session, for one player: forgotten around the others)
+local QUEST_RULED = { 1010, 1011, 1012, 1013, 1014, 1015, 1016 }
+for _, other in ipairs({ { "a Skyborne player (race 95)", { raceMask = ns.QuestSource.RaceMask(95) } },
+    { "a race 96 player", { raceMask = ns.QuestSource.RaceMask(96) } }, { "a level 14 player", { level = 14 } } }) do
+    local player = Copy(PLAYER)
+    for k, v in pairs(other[2]) do player[k] = v end
+    ns.Sources.Forget()
+    P("== Sources.Of: quests' own rules, " .. other[1])
+    for _, id in ipairs(QUEST_RULED) do P(id, Show(ns.Sources.Of(id, Fake.ITEMS[id][3], player, defaults))) end
+end
+ns.Sources.Forget()
 
-local everything = Copy(ns.db)
+local everything = Copy(TiboGearRouteDB)
 for k, v in pairs({ vendors = true, vendorReputation = true, vendorBattleground = true, vendorPvP = true,
     questRep = "always", questRaid = true, craftBy = "anyone", auction = true }) do everything[k] = v end
 P("== Sources.AuctionIds")
@@ -248,17 +301,284 @@ for _, a in ipairs({ { "last scan only", { auctionLastScan = true } }, { "max 2 
     for k, v in pairs(a[2]) do db[k] = v end
     Of(ns, "auction, " .. a[1], db, AUCTIONED)
 end
+-- (an empty slot takes a free item replaced a level later, not one that costs
+-- money: bought, or a craft whose materials have a price)
+for _, case in ipairs({ { false }, { 100 }, { 100, "craft" } }) do
+    local price, kind = case[1], case[2]
+    local g = { key = "NECK", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 1, score = 10, sources = { { level = 20, price = price or nil, minLast = 5, type = kind } } },
+        { id = 2, score = 20, sources = { { level = 21, price = price or nil, minLast = 5, type = kind } } } } }
+    local got = {}
+    for _, s in ipairs(ns.Route.Build({ g }, 20, 30, 0, 3)) do got[#got + 1] = s.level .. ":" .. s.id end
+    P("== Route.Build, empty slot, price " .. tostring(price) .. (kind and (", a " .. kind) or ""), table.concat(got, " "))
+end
+-- (a cap per score point: an upgrade too dear for what it adds is passed over,
+-- for the item's next source or the next item)
+for _, perPoint in ipairs({ 0, 1000 }) do
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 20, sources = { { level = 20, price = 50000 } } },
+        { id = 2, score = 15, sources = { { level = 20, price = 1000 } } },
+        { id = 3, score = 18, sources = { { level = 20, price = 100000 }, { level = 25, quest = 77 } } } } }
+    local got = {}
+    for _, s in ipairs(ns.Route.Build({ g }, 20, 30, 0, 0, nil, perPoint)) do got[#got + 1] = s.level .. ":" .. s.id end
+    P("== Route.Build, " .. perPoint .. " copper per point", table.concat(got, " "))
+end
+-- (a cap per level worn: leggings 1 at 3 gold, replaced by 3 at 22, last 2
+-- levels: over 1 gold per level they are passed over, and 2 at 1.5 gold,
+-- within the tolerance of 1, is taken (it lasts until 22 too). 4, at 1000
+-- gold, nothing replaces: never capped. The same for a craft with a price)
+local function PerUse(title, kind, perUse, second, noQuest)
+    local first = { { level = 20, price = 30000, type = kind } }
+    if not noQuest then first[2] = { level = 21, quest = 78 } end
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 20, sources = first },
+        { id = 2, score = second, sources = { { level = 20, price = 15000, type = kind } } },
+        { id = 3, score = 30, sources = { { level = 22, quest = 77 } } },
+        { id = 4, score = 40, sources = { { level = 23, price = 10000000, type = kind } } } } }
+    local got = {}
+    for _, s in ipairs(ns.Route.Build({ g }, 20, 30, 0, 0, nil, 0, perUse)) do
+        got[#got + 1] = s.level .. ":" .. s.id .. ":" .. tostring(s.source.type)
+    end
+    P("== Route.Build, " .. title .. kind .. ", " .. perUse .. " copper per level worn", table.concat(got, " "))
+end
+for _, kind in ipairs({ "auction", "craft" }) do
+    for _, perUse in ipairs({ 0, 10000, 20000 }) do PerUse("", kind, perUse, 19) end
+end
+-- (2 at 15 instead, which 1 would replace: 1 at 3 gold, open at 20 and passed
+-- over, doesn't count, so 2 lasts until 3 at 22 and is taken; with its quest
+-- at 21, 1 still comes then, so 2 lasts a level and is passed over too, and
+-- at 21 leggings 1 come from their quest)
+PerUse("a better one passed over doesn't count, ", "auction", 10000, 15, true)
+PerUse("a better one passed over, from its quest a level later, ", "auction", 10000, 15)
+-- (two rings, at 1 gold per level worn, ring 1 (20) going into the worse
+-- slot (10) at 20: rings 2 (30) at 21 and 3 (40) at 25 come from quests.
+-- Worn 12 beside it, ring 2 replaces the 12 and ring 1 lasts until ring 3,
+-- 5 levels: at 1.5 gold it is taken; at 6 gold it is passed over, and listed
+-- until 25. Worn 25 beside it, ring 1 is the worse of the two and ring 2
+-- replaces it at 21: 1 level, so at 1.5 gold it is passed over, and listed)
+for _, case in ipairs({ { 12, 15000 }, { 25, 15000 }, { 12, 60000 } }) do
+    local beside, price = case[1], case[2]
+    local g = { key = "FINGER", tolerance = 0.1, worn = { { id = 9, score = 10 }, { id = 8, score = beside } },
+        candidates = {
+            { id = 1, score = 20, sources = { { level = 20, price = price, type = "auction" } } },
+            { id = 2, score = 30, sources = { { level = 21, quest = 81 } } },
+            { id = 3, score = 40, sources = { { level = 25, quest = 82 } } } }, dear = {} }
+    local steps = ns.Route.Build({ g }, 20, 30, 0, 0, nil, 0, 10000)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.slot .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 20, 30, 0, 0, 0, 10000)) do
+        got[#got + 1] = ("missed %d over %d at %d until %s"):format(m.id, m.prevId, m.perPoint, tostring(m.untilLevel))
+    end
+    P(("== Route.Build, two rings, worn %d beside, ring 1 at %d copper, 10000 copper per level worn"):format(
+        beside, price), table.concat(got, ", "))
+end
+-- (the hands judged together: a hand's tolerance is of both hands' score; a
+-- two-hander beats both and empties the other hand; a worn two-hander keeps
+-- the other hand empty until a one-hander and what the other hand can take
+-- beat it together)
+local function Hands(title, main, off, level)
+    main.key, off.key, main.pair, off.pair = "MAINHAND", "OFFHAND", "OFFHAND", "MAINHAND"
+    main.tolerance, off.tolerance = 0.15, 0.15
+    local got = {}
+    for _, s in ipairs(ns.Route.Build({ main, off }, level or 20, 30, 0, 0)) do
+        got[#got + 1] = ("%d:%s:%d gain %s of %s until %s"):format(s.level, s.group, s.id, Show(s.gain), Show(s.base),
+            tostring(s.untilLevel))
+    end
+    P("== Route.Build, hands: " .. title, table.concat(got, ", "))
+end
+Hands("+4 of 40 isn't 15%, +7 is",
+    { worn = { { id = 9, score = 20 } }, candidates = { { id = 1, score = 24, sources = { { level = 20 } } },
+        { id = 2, score = 27, sources = { { level = 25 } } } } },
+    { worn = { { id = 8, score = 20 } }, candidates = {} })
+Hands("a two-hander beats both hands, and empties the other",
+    { worn = { { id = 9, score = 20 } }, candidates = {
+        { id = 1, score = 30, twoHand = true, sources = { { level = 20 } } },
+        { id = 2, score = 42, twoHand = true, sources = { { level = 24 } } } } },
+    { worn = { { id = 8, score = 15 } }, candidates = {} })
+Hands("a worn two-hander, for a one-hander and a shield",
+    { worn = { { id = 9, score = 30, twoHand = true } }, candidates = { { id = 1, score = 20, sources = { { level = 20 } } } } },
+    { worn = { { score = 0 } }, candidates = { { id = 2, score = 15, sources = { { level = 20 } } } } })
+Hands("a worn two-hander, kept: a one-hander and a shield don't beat it",
+    { worn = { { id = 9, score = 40, twoHand = true } }, candidates = { { id = 1, score = 20, sources = { { level = 20 } } } } },
+    { worn = { { score = 0 } }, candidates = { { id = 2, score = 15, sources = { { level = 20 } } } } })
+
+-- (what the caps leave out: each priced item past a cap that beats what is
+-- worn as a swap must and is better than what the route has the slot hold
+-- now, the cheapest per point first, three at most)
+for _, perPoint in ipairs({ 0, 1000 }) do
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 2, score = 13, sources = { { level = 20, price = 1000 } } },
+        { id = 7, score = 16, sources = { { level = 20, price = 20000 } } } }, dear = {
+        { id = 4, score = 18, sources = { { level = 20, price = 60000, dear = true } } },
+        { id = 5, score = 25, sources = { { level = 20, price = 900000, dear = true } } },
+        { id = 6, score = 14, sources = { { level = 20, price = 50000, dear = true } } },
+        { id = 8, score = 30, sources = { { level = 22, price = 70000, dear = true } } } } }
+    local steps = ns.Route.Build({ g }, 20, 30, 2, 0, nil, perPoint)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 20, 30, 2, perPoint)) do
+        got[#got + 1] = ("missed %d over %d at %d until %s"):format(m.id, m.prevId, m.perPoint, tostring(m.untilLevel))
+    end
+    P("== Route.Missed, " .. perPoint .. " copper per point", table.concat(got, ", "))
+end
+-- (the cap per level worn: leggings 1 at 3 gold last until 22, 2 levels;
+-- over 1 gold per level they are left out and listed, under 2 gold the route
+-- takes them)
+for _, perUse in ipairs({ 10000, 20000 }) do
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 20, sources = { { level = 20, price = 30000, type = "auction" } } },
+        { id = 3, score = 30, sources = { { level = 22, quest = 77 } } } }, dear = {} }
+    local steps = ns.Route.Build({ g }, 20, 30, 0, 0, nil, 0, perUse)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 20, 30, 0, 0, 0, perUse)) do
+        got[#got + 1] = ("missed %d over %d at %d until %s"):format(m.id, m.prevId, m.perPoint, tostring(m.untilLevel))
+    end
+    P("== Route.Missed, " .. perUse .. " copper per level worn", table.concat(got, ", "))
+end
+-- (a belt a cap takes out of the route, for one not 20% worse: still listed,
+-- kept until the better belt the route takes at 33)
+do
+    local g = { key = "WAIST", tolerance = 0.2, worn = { { id = 9, score = 12.9 } }, candidates = {
+        { id = 2, score = 17, sources = { { level = 27, price = 5000 } } },
+        { id = 4, score = 26, sources = { { level = 33, quest = 88 } } } }, dear = {
+        { id = 3, score = 19.6, sources = { { level = 27, price = 41000, dear = true } } } } }
+    local steps = ns.Route.Build({ g }, 27, 40, 2, 0)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 27, 40, 2, 0)) do
+        got[#got + 1] = ("missed %d over %d at %d until %s"):format(m.id, m.prevId, m.perPoint, tostring(m.untilLevel))
+    end
+    P("== Route.Missed, a belt taken out by a cap", table.concat(got, ", "))
+end
+-- (an item the levels rule skips, not a cap: better leggings come at 22, within
+-- `minLast` levels of 20. Only listed while the rule wouldn't skip it: minLast 0
+-- or 2. Second: the item also has a craft under the caps, which the route
+-- skipped for the same rule; a craft's cost counts as a price)
+for _, case in ipairs({ { 3, false }, { 2, false }, { 0, false }, { 3, true }, { 0, true } }) do
+    local minLast, cheap = case[1], case[2]
+    local dearSources = { { level = 20, price = 60000, dear = true, type = "auction" } }
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 2, score = 20, sources = { { level = 22, quest = 91 } } } }, dear = {
+        { id = 4, score = 15, sources = dearSources } } }
+    if cheap then
+        table.insert(g.candidates, { id = 4, score = 15, sources = { { level = 20, price = 1000, type = "craft" } } })
+        table.insert(dearSources, 1, { level = 20, price = 1000, type = "craft" })
+    end
+    local steps = ns.Route.Build({ g }, 20, 30, 0, minLast)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 20, 30, 0, 0, minLast)) do
+        got[#got + 1] = ("missed %d over %d at %d"):format(m.id, m.prevId, m.perPoint)
+    end
+    P(("== Route.Missed, minLast %d%s"):format(minLast, cheap and ", a craft under the caps too" or ""),
+        table.concat(got, ", "))
+end
+-- (into an empty slot the rule skips what costs money: neither an auction
+-- sighting nor a craft over a cap is listed)
+for _, kind in ipairs({ "auction", "craft" }) do
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 2, score = 20, sources = { { level = 22, quest = 91 } } } }, dear = {
+        { id = 4, score = 15, sources = { { level = 20, price = 60000, dear = true, type = kind } } } } }
+    local steps = ns.Route.Build({ g }, 20, 30, 0, 3)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 20, 30, 0, 0, 3)) do
+        got[#got + 1] = ("missed %d into an empty slot at %d"):format(m.id, m.perPoint)
+    end
+    P("== Route.Missed, minLast 3, an empty slot, " .. kind, table.concat(got, ", "))
+end
+-- (what the levels rule skips at the character's level: the item the route
+-- would have taken then, with the best better one and the level it comes at
+-- (not the first to come, which may be skipped in turn); a skip at
+-- a later level isn't listed, nor an empty slot's free item, which it takes;
+-- a craft with a price is skipped as an item to buy is)
+local function Skipped(title, groups, level, minLast)
+    local steps, skipped = ns.Route.Build(groups, level, 30, 0, minLast)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.group .. ":" .. s.id end
+    for _, s in ipairs(skipped) do
+        got[#got + 1] = ("skipped L%d %s/%d %d over %s gain %s of %s, %d better at %d (%s)"):format(s.level, s.group,
+            s.slot, s.id, tostring(s.prevId), Show(s.gain), Show(s.base), s.betterId, s.betterLevel, tostring(s.source.type))
+    end
+    P("== Route.Build, skipped: " .. title, table.concat(got, ", "))
+end
+Skipped("a free item, the best better one named, a later skip not listed",
+    { { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 15, sources = { { level = 20, quest = 1, type = "quest" } } },
+        { id = 2, score = 30, sources = { { level = 22, quest = 2, type = "quest" } } },
+        { id = 5, score = 22, sources = { { level = 21, type = "dungeon" } } },
+        { id = 3, score = 40, sources = { { level = 26, type = "dungeon" } } },
+        { id = 4, score = 60, sources = { { level = 27, type = "dungeon" } } } } } }, 20, 3)
+Skipped("minLast 0: nothing skipped",
+    { { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 15, sources = { { level = 20, quest = 1, type = "quest" } } },
+        { id = 2, score = 30, sources = { { level = 22, quest = 2, type = "quest" } } } } } }, 20, 0)
+Skipped("an auction item, by its own minLast",
+    { { key = "HEAD", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 15, sources = { { level = 20, price = 100, minLast = 5, type = "auction" } } },
+        { id = 2, score = 30, sources = { { level = 23, quest = 2, type = "quest" } } } } } }, 20, 0)
+Skipped("a craft with a price, by its own minLast",
+    { { key = "HEAD", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 15, sources = { { level = 20, price = 100, minLast = 5, type = "craft" } } },
+        { id = 2, score = 30, sources = { { level = 23, quest = 2, type = "quest" } } } } } }, 20, 0)
+Skipped("an empty slot takes a free item",
+    { { key = "NECK", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 1, score = 10, sources = { { level = 20, type = "quest", quest = 1 } } },
+        { id = 2, score = 20, sources = { { level = 21, type = "quest", quest = 2 } } } } } }, 20, 3)
+Skipped("an empty slot waits past an item to buy",
+    { { key = "NECK", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 1, score = 10, sources = { { level = 20, type = "auction", price = 100 } } },
+        { id = 2, score = 20, sources = { { level = 21, type = "quest", quest = 2 } } } } } }, 20, 3)
+Skipped("a craft over a worn item, and one into an empty slot",
+    { { key = "WRIST", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 15, sources = { { level = 20, price = 1000, type = "craft" } } },
+        { id = 2, score = 30, sources = { { level = 22, quest = 2, type = "quest" } } } } },
+      { key = "FEET", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 3, score = 15, sources = { { level = 20, price = 1000, type = "craft" } } },
+        { id = 4, score = 30, sources = { { level = 22, quest = 4, type = "quest" } } } } } }, 20, 3)
+Skipped("the hands: a two-hander over both, waiting for a better one",
+    { { key = "MAINHAND", pair = "OFFHAND", tolerance = 0.15, worn = { { id = 9, score = 20 } }, candidates = {
+        { id = 1, score = 42, twoHand = true, sources = { { level = 20, type = "dungeon" } } },
+        { id = 2, score = 55, twoHand = true, sources = { { level = 22, type = "dungeon" } } } } },
+      { key = "OFFHAND", pair = "MAINHAND", tolerance = 0.15, worn = { { id = 8, score = 15 } }, candidates = {
+        { id = 3, score = 19, sources = { { level = 20, type = "quest", quest = 3 } } } } } }, 20, 3)
+Skipped("two rings: one slot filled, the other skips",
+    { { key = "FINGER", tolerance = 0.1, worn = { { id = 9, score = 10 }, { score = 0 } }, candidates = {
+        { id = 1, score = 12, sources = { { level = 20, type = "quest", quest = 1 } } },
+        { id = 2, score = 16, sources = { { level = 20, type = "dungeon" } } },
+        { id = 3, score = 30, sources = { { level = 21, type = "dungeon" } } } } } }, 20, 3)
+do
+    local db = Copy(everything)
+    db.auctionMaxPrice, db.auctionPerLevel = 1, 0.05
+    P("== Sources.Of: over a price cap, apart")
+    for _, id in ipairs(AUCTIONED) do
+        local sources, _, cut = ns.Sources.Of(id, Fake.ITEMS[id][3], PLAYER, db, true)
+        P(id, Show(BySuffix(sources)), Show(BySuffix(cut)))
+    end
+end
 for _, q in ipairs({ { "rep never", { questRep = "never" } }, { "no class quests", { questClass = false } },
     { "no profession quests", { questProfession = false } }, { "no repeatable", { questRepeatable = false } },
     { "no dungeon quests", { dungeonQuests = false } }, { "no world quests", { worldQuests = false } },
     { "Deadmines off", { dungeonsOff = { ["The Deadmines"] = true } } }, { "no trash", { trash = false } }, { "below 0", { questBelow = 0, dungeonBelow = 0 } } }) do
     local db = Copy(everything)
     for k, v in pairs(q[2]) do db[k] = v end
-    Of(ns, q[1], db, { 1001, 1003, 1004, 1005, 1006, 1007, 1009, 1101, 1103, 1104, 1107 })
+    -- (1015: a quest that takes either of two professions; 1108: a loot chest
+    -- the journal flags as trash; 1118: trash the journal doesn't flag)
+    Of(ns, q[1], db, { 1001, 1003, 1004, 1005, 1006, 1007, 1009, 1015, 1101, 1103, 1104, 1107, 1108, 1118 })
 end
 
 ns.db.auction = true
 Run(ns, "run: auction house on")
+-- (at level 21 the route wears leggings from the bags; those with another
+-- suffix at 1g 50s add 1.1 points over them)
+Fake.level = 21
+ns.db.auctionMaxPrice, ns.db.auctionMissed = 1, true
+Run(ns, "run: level 21, auction under 1 gold, what it leaves out")
+ns.db.auctionMaxPrice, ns.db.auctionPerPoint = 0, 0.1
+Run(ns, "run: level 21, auction under 10 silver per point, what it leaves out")
+ns.db.auctionPerPoint, ns.db.auctionMissed = 0, false
+Fake.level = 20
 ns.db.vendors, ns.db.vendorReputation, ns.db.vendorBattleground, ns.db.vendorPvP = true, true, true, true
 Run(ns, "run: vendors too")
 ns.db.multiSpec = true
@@ -282,6 +602,17 @@ ns.Core.SelectLine(ns.Core.Lines()[2].key, true)
 Run(ns, "run: Prot alone")
 ns.Core.Defaults()
 Run(ns, "run: defaults again, fresh", true)
+-- (a Forever Leveling BiS setting that changes scores without telling, the
+-- Enemy type: the scores start over, and again once it is put back, as one
+-- set of scores is kept per spec line)
+local bisChar = ForeverLevelingBiSDB.chars[ForeverLevelingBiSChar.key]
+for _, target in ipairs({ "beast", "humanoid" }) do
+    bisChar.target = target
+    ns.Core.Refresh()
+    Pump()
+    P("== scores after the Enemy type is " .. target, ns.Core.timing.cache)
+    Errors()
+end
 
 ---------------------------------------------------------------- a fresh start while the job runs
 
@@ -306,7 +637,7 @@ Race("Reset mid-run", function() ns.Core.Reset() end)
 
 ---------------------------------------------------------------- session 2: the saved caches
 
-local saved = ns.db
+local saved = TiboGearRouteDB
 Fake.Unload()
 ns = Load(saved)
 Run(ns, "session 2: saved scores")
@@ -379,6 +710,11 @@ ns.db.auction = true
 Addons(ns, "Forever Leveling BiS and Dungeon Journal only")
 Run(ns, "run: BiS and Dungeon Journal only, auction house on")
 Keys(ns.db, "BiS and Dungeon Journal only")
+-- (a quest chain page's quests stand in for QuestieDB's: open-world quests)
+Of(ns, "the journal's quests without QuestieDB", ns.db, { 1104, 1112, 1117 })
+ns.db.worldQuests = false
+Of(ns, "...open-world quests off", ns.db, { 1104, 1117 })
+ns.db.worldQuests = true
 
 ---------------------------------------------------------------- recipes to learn: whether they can be had
 
@@ -398,7 +734,7 @@ ns.Core.Refresh()
 Pump()
 Errors()
 local function Patterns(title, changes)
-    local db = Copy(ns.db)
+    local db = Copy(TiboGearRouteDB)
     db.auctionLastScan = false
     db.professions = { Tester = { [164] = 300, [165] = 300 } }
     for k, v in pairs(changes or {}) do db[k] = v end
@@ -464,5 +800,171 @@ P("three runs before the later one: later runs so far", runs)
 Pump()
 P("three runs before the later one: later runs", runs)
 Errors()
+
+---------------------------------------------------------------- SkillUp telling its answers changed
+
+-- A SkillUp with Subscribe, followed from the first run: what Sources kept of
+-- its answers is dropped when it tells; an open window runs again then only
+-- when the last run found something still loading, and the polling stands
+-- down.
+Fake.All()
+Fake.addons.QuestieDB, Fake.addons.Auctionator = { "4.2.1" }, { "11.0.5" }
+Fake.Unload()
+Fake.SkillUp(true, true)
+ns = Load(nil)
+P("== SkillUp's Subscribe", "listeners before a run", #Fake.craftingListeners)
+ns.Core.Refresh()
+Pump()
+P("listeners after a run", #Fake.craftingListeners)
+Errors()
+local learner = Copy(TiboGearRouteDB)
+learner.professions = { Tester = { [164] = 300 } }
+Of(ns, "1203's recipe from a trainer", learner, { 1203 })
+Fake.RECIPES[3003][4] = 4003 -- (its recipe now from a pattern nobody sells)
+Of(ns, "...from a pattern now, SkillUp silent: kept", learner, { 1203 })
+Fake.CraftingChanged()
+Of(ns, "...SkillUp told", learner, { 1203 })
+Fake.RECIPES[3003][4] = nil
+Fake.CraftingChanged()
+ns.UI.IsShown = function() return true end
+runs, refresh = 0, ns.Core.Refresh
+ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+Fake.CraftingChanged()
+Fake.CraftingChanged()
+Pump()
+P("SkillUp told twice, nothing loading: later runs", runs)
+do
+    local api = SkillUpForever.API
+    local RecipeSources = api.RecipeSources
+    api.RecipeSources = function() return nil, "loading" end
+    Of(ns, "a pattern still loading", learner, { 1204 })
+    api.RecipeSources = RecipeSources
+end
+refresh()
+Pump()
+P("a run after it, SkillUp followed: no polling, later runs", runs)
+Fake.CraftingChanged()
+Pump()
+P("SkillUp told, a pattern was loading: later runs", runs)
+Fake.skillUpLoading = true
+Fake.CraftingChanged()
+Pump()
+P("SkillUp told, loading its recipes again: later runs", runs)
+refresh()
+Pump()
+Fake.skillUpLoading = false
+Fake.CraftingChanged()
+Pump()
+P("SkillUp told, its recipes were loading: later runs", runs)
+Errors()
+
+-- (the gathering professions by skill line ID, where the client has C_SkillInfo)
+C_SkillInfo = { GetNumSkillLines = function() return 2 end, GetSkillLineInfo = function(i)
+    return ({ { name = "Profesiones", isHeader = true }, { name = "Desuello", skillID = 393, rank = 140 } })[i]
+end }
+do
+    local db = {}
+    ns.Sources.RecordProfessions(db)
+    P("== professions noted, C_SkillInfo", Show(db.professions))
+end
+C_SkillInfo = nil
+
+---------------------------------------------------------------- QuestieDB through GetLibQuestieDB
+
+-- QuestieDB 1.1.13 hands its tables out through GetLibQuestieDB(6, ...),
+-- without the globals; one that refuses the contract counts as not loaded.
+Fake.All()
+Fake.Unload()
+Fake.Questie(6)
+ns = Load(nil)
+Addons(ns, "QuestieDB through GetLibQuestieDB")
+HubAnswers("QuestieDB's GetLibQuestieDB")
+P("asked", table.concat(Fake.questieAsked, ", "))
+do
+    local db = Copy(TiboGearRouteDB)
+    db.vendors = true
+    Of(ns, "QuestieDB through GetLibQuestieDB", db, { 1001, 1010, 1011, 1016, 1301, 1302 })
+end
+Errors()
+Fake.Unload()
+GetLibQuestieDB = function() error("QuestieDB: contract refused") end
+ns = Load(nil)
+Addons(ns, "QuestieDB refusing the contract")
+P("items", tostring(TiboHub.Items.Ids()), "rewarding", tostring(TiboHub.Quests.Rewarding(1001)))
+Errors()
+GetLibQuestieDB = nil
+
+---------------------------------------------------------------- crafts priced by their materials
+
+-- (Fake.CraftCosts: each craft's materials at the auction house's prices. With
+-- the auction house on, a craft costs that: the route takes it or the auction
+-- house, whichever is cheaper, and the price caps apply to it, and "Bought gear
+-- lasts" (minLast); of two recipes, the cheaper. A cost not known whole is
+-- none, as before)
+Fake.CraftCosts()
+Fake.All()
+Fake.Unload()
+Fake.SkillUp(true, true)
+ns = Load(nil)
+local COSTED = { 1209, 1210, 1211, 1212, 1213, 1214, 1215 }
+local function Costs(title, changes, dear)
+    local db = Copy(TiboGearRouteDB)
+    db.auction = true
+    for k, v in pairs(changes) do db[k] = v end
+    P("== Sources.Of: crafts' costs, " .. title)
+    for _, id in ipairs(COSTED) do
+        local sources, loading, cut = ns.Sources.Of(id, Fake.ITEMS[id][3], PLAYER, db, dear)
+        P(id, Show(sources), loading, Show(cut))
+    end
+end
+Costs("auction house on", {})
+Costs("auction house off", { auction = false, auctionMaxPrice = 1, auctionPerLevel = 0.05 })
+Costs("at most 1 gold, what it leaves out", { auctionMaxPrice = 1 }, true)
+Costs("at most 1 gold, without what it leaves out", { auctionMaxPrice = 1 })
+Costs("at most 10 silver per level, what it leaves out", { auctionPerLevel = 0.1 }, true)
+Costs("only what nothing else gives", { auctionOnlyAlone = true, auctionMaxPrice = 1 }, true)
+Costs("bought gear lasts 4, at most 1 gold", { auctionMinLast = 4, auctionMaxPrice = 1 }, true)
+ns.db.auction = true
+Run(ns, "run: crafts' costs, auction house on")
+Fake.level = 21
+ns.db.auctionMaxPrice, ns.db.auctionMissed = 1, true
+Run(ns, "run: crafts' costs, level 21, at most 1 gold, what it leaves out")
+ns.db.auctionMaxPrice, ns.db.auctionPerPoint = 0, 0.05
+Run(ns, "run: crafts' costs, level 21, at most 5 silver per point, what it leaves out")
+-- (5 silver per level worn: the leggings at 1.5 gold, replaced at 44, are
+-- left out; the crafts and the cloak, which nothing replaces (mail isn't
+-- swapped out when plate opens at 40), pass whatever their price)
+ns.db.auctionPerPoint, ns.db.auctionPerUse = 0, 0.05
+Run(ns, "run: crafts' costs, level 21, at most 5 silver per level worn, what it leaves out")
+ns.db.auctionPerUse, ns.db.auctionPerPoint = 0, 0.05
+ns.db.auction = false
+Run(ns, "run: crafts' costs, level 21, auction house off, 5 silver per point kept")
+Fake.level = 20
+-- (SkillUp without RequiredMaterials, then Auctionator gone: no cost)
+Fake.SkillUp(true)
+Costs("a SkillUp without RequiredMaterials", {})
+Fake.SkillUp(true, true)
+Auctionator, Fake.addons.Auctionator = nil, nil
+Costs("Auctionator absent", {})
+
+---------------------------------------------------------------- an item's level not known yet
+
+-- (Fake.UnknownLevels: two items scored but not loaded, whose level QuestieDB
+-- gives as 0 or not at all, priced over the cap per level at level 1. The
+-- first route leaves them out and asks the game for them; once they load,
+-- each counts at its own level: 1702 a step at 24, under the cap there; 1701
+-- over the cap at 43, not now, so not listed)
+Fake.All()
+Fake.Unload()
+Fake.UnknownLevels()
+ns = Load(nil)
+ns.db.auction, ns.db.auctionPerLevel, ns.db.auctionMissed = true, 0.1, true
+Fake.level = 21
+ns.Core.Refresh()
+Pump(function() return ns.Core.status == "done" end)
+Report(ns, "run: levels not known yet, the first route")
+Pump()
+Report(ns, "run: levels not known yet, once loaded")
+Fake.level = 20
 
 io.write(table.concat(out, "\n"), "\n")

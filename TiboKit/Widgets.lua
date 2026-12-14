@@ -551,15 +551,23 @@ Kit.Segments = Segments
 --   redraws     a list the card adds one function per control to: each
 --               redraws its control, and the window runs them all
 --   swatchHelp  the tip text of every swatch
--- Returns the height of the card.
+--   fold        { open, toggle }: a card that folds to its title. A click on
+--               the title runs toggle(); each redraw shows the rows while
+--               open() is true. The addon keeps whether it is open.
+-- Returns the height of the card (open), and the card: a folding card's
+-- height changes with each redraw (card:GetHeight()).
+local FOLDED_H = 36
 local ROW_H = 32
 
 function Kit.SettingsCard(page, x, y, width, title, rows, options)
-    local card = Card(page, width, 42 + #rows * ROW_H + 6, title)
+    local height = 42 + #rows * ROW_H + 6
+    local card = Card(page, width, height, title)
     card:SetPoint("TOPLEFT", x, -y)
     local redraw, onTip, onChanged = options.redraws, options.onTip, options.onChanged
+    local frames = {}
     for index, def in ipairs(rows) do
         local row = CreateFrame("Frame", nil, card)
+        frames[index] = row
         row:SetSize(width - 12, ROW_H)
         row:SetPoint("TOPLEFT", 6, -(38 + (index - 1) * ROW_H))
         row:EnableMouse(true)
@@ -689,7 +697,24 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
             label:SetPoint("RIGHT", row, "RIGHT", -(right + 2), 0) -- (`right` is 6 past the leftmost control)
         end
     end
-    return 42 + #rows * ROW_H + 6 -- the height of the card
+    local fold = options.fold
+    if fold then
+        local head = CreateFrame("Button", nil, card)
+        head:SetPoint("TOPLEFT")
+        head:SetPoint("TOPRIGHT")
+        head:SetHeight(FOLDED_H)
+        local sign = Text(head, "GameFontNormal", C_MUTED)
+        sign:SetPoint("TOPRIGHT", -14, -12)
+        head:SetScript("OnClick", function() fold.toggle() end)
+        redraw[#redraw + 1] = function()
+            local open = fold.open() and true or false
+            sign:SetText(open and "-" or "+")
+            for _, row in ipairs(frames) do row:SetShown(open) end
+            card.rule:SetShown(open)
+            card:SetHeight(open and height or FOLDED_H)
+        end
+    end
+    return height, card
 end
 
 -- The card that ends every addon's settings: the two settings the kit keeps

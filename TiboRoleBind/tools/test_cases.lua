@@ -345,8 +345,37 @@ if CLASS == "PALADIN" then
     TiboRoleBindDB.noChain = true
     Check(not ns.ResolveRole("builder").clauses[1].first, "the builder still chains with chaining off")
     Check(Id("finisher") == data.spells.JUDGEMENT.id and Id("cd_offensive") == data.spells.SWIFT_JUDGEMENT.id
-        and Id("extra_2") == data.spells.HAMMER_OF_WRATH.id, "chained spells have no key of their own with chaining off")
+        and Id("extra_9") == data.spells.HAMMER_OF_WRATH.id, "chained spells have no key of their own with chaining off")
+    -- With a shield, Holy Shield takes free slot 2 and Hammer of Wrath
+    -- still has a key.
+    local shield = TiboRoleBindCharDB.gear.shield
+    TiboRoleBindCharDB.gear.shield = true
+    local keyed = false
+    for _, row in ipairs(ns.Plan()) do
+        local action = row.action
+        for _, clause in ipairs(action and (action.clauses or { action }) or {}) do
+            keyed = keyed or (row.key ~= nil and clause.id == data.spells.HAMMER_OF_WRATH.id)
+        end
+    end
+    Check(Id("extra_2") == data.spells.HOLY_SHIELD.id and keyed,
+        "with Holy Shield and a shield, Hammer of Wrath has no key with chaining off")
+    TiboRoleBindCharDB.gear.shield = shield
     TiboRoleBindDB.noChain = nil
+
+    -- Chaining off on this character alone, and the other way round: the
+    -- character's own nil is not the account's true.
+    ns.SetSettingsScope("behaviour", true)
+    ns.opt.noChain = true
+    Check(TiboRoleBindDB.noChain == nil and Id("cd_offensive") == data.spells.SWIFT_JUDGEMENT.id
+        and Id("extra_9") == data.spells.HAMMER_OF_WRATH.id, "chaining off on this character alone changed no role")
+    ns.opt.noChain = nil
+    TiboRoleBindDB.noChain = true
+    Check(Id("cd_offensive") ~= data.spells.SWIFT_JUDGEMENT.id and Id("extra_9") == nil,
+        "the account's chaining off reached a character with its own key settings")
+    ns.SetSettingsScope("behaviour", false)
+    Check(Id("cd_offensive") == data.spells.SWIFT_JUDGEMENT.id, "back to the account's key settings, chaining is not the account's")
+    TiboRoleBindDB.noChain = nil
+    TiboRoleBindCharDB.ownSettings.copies.behaviour = nil
 elseif CLASS == "ROGUE" then
     -- Garrote after a Ghostly Strike: the next press of Ghostly Strike's key.
     -- No Garrote is tried before the strike: refused, it blocks the strike.
@@ -362,6 +391,42 @@ elseif CLASS == "ROGUE" then
     local alone, guarded = ns.ResolveRole("extra_4").clauses, ns.ResolveRole("extra_6").clauses
     Check(#alone == 1 and alone[1].id == data.spells.PREMEDITATION.id and not alone[1].cond, "Premeditation shares its key")
     Check(guarded[2] and guarded[2].id == data.spells.PREPARATION.id and guarded[2].cond == "combat", "Preparation is not guarded")
+end
+
+-- Settings of this character's own: a group switched to the character keeps
+-- its values at the switch, then each side keeps its own; back to the
+-- account, the account's values are read and the copy is kept.
+do
+    local own = TiboRoleBindCharDB.ownSettings
+    local mouseover, gap, colors = TiboRoleBindDB.mouseover, TiboRoleBindDB.hudGap, TiboRoleBindDB.hudColors
+    TiboRoleBindDB.mouseover, TiboRoleBindDB.hudGap = true, 6
+    TiboRoleBindDB.hudColors = { Primary = { 1, 0, 0 } }
+    Check(not ns.SettingsScope("behaviour") and not ns.SettingsScope("overlay") and ns.opt.mouseover == true,
+        "a character does not start on the account's settings")
+    ns.SetSettingsScope("behaviour", true)
+    ns.SetSettingsScope("overlay", true)
+    Check(ns.SettingsScope("behaviour") and ns.opt.mouseover == true and ns.opt.hudGap == 6
+        and ns.HUDColor("Primary") == 1, "switching to this character's own settings changed a value")
+    Check(ns.opt.hudColors ~= TiboRoleBindDB.hudColors, "this character's colours are the account's table")
+    ns.opt.mouseover = false
+    ns.SetHUDOption("hudGap", 2)
+    ns.SetHUDColor("Primary", 0, 1, 0)
+    Check(TiboRoleBindDB.mouseover == true and TiboRoleBindDB.hudGap == 6 and TiboRoleBindDB.hudColors.Primary[1] == 1,
+        "an edit of this character's own settings reached the account")
+    Check(ns.HUDColor("Primary") == 0 and ns.opt.hudGap == 2, "an edit of this character's own settings did not take")
+    TiboRoleBindDB.mouseover = nil
+    Check(ns.opt.mouseover == false, "an edit of the account reached this character's own settings")
+    ns.SetSettingsScope("behaviour", false)
+    ns.SetSettingsScope("overlay", false)
+    Check(ns.opt.mouseover == nil and ns.opt.hudGap == 6 and ns.HUDColor("Primary") == 1,
+        "back to the account, its settings are not read")
+    Check(own.copies.behaviour.mouseover == false and own.copies.overlay.hudGap == 2, "this character's copy was not kept")
+    ns.SetSettingsScope("overlay", true)
+    Check(ns.opt.hudGap == 2 and ns.HUDColor("Primary") == 0, "this character's kept copy was not used again")
+    ns.SetSettingsScope("overlay", false)
+    own.copies.behaviour, own.copies.overlay = nil, nil
+    TiboRoleBindDB.mouseover, TiboRoleBindDB.hudGap, TiboRoleBindDB.hudColors = mouseover, gap, colors
+    ns.RefreshHUDSettings()
 end
 
 -- Free slots 7 to 15 (the Shift layer) are roles.
@@ -732,6 +797,20 @@ do
         Check(math.abs(TiboRoleBindDB.minimap.angle - 90) < 1e-9 and math.abs(point.x) < 1e-9 and math.abs(point.y - 75) < 1e-9,
             "the drag did not move the button to 90 degrees")
         Check(button._scripts.OnUpdate == nil, "the drag did not stop")
+        -- This character's own addon settings: the same button, dragged to
+        -- below the centre, moves the copy's angle only, and the account's
+        -- comes back with the account.
+        ns.SetSettingsScope("addon", true)
+        GetCursorPosition = function() return 1000, 400 end
+        button._scripts.OnDragStart(button)
+        button._scripts.OnUpdate(button, 0.1)
+        button._scripts.OnDragStop(button)
+        Check(math.abs(TiboRoleBindDB.minimap.angle - 90) < 1e-9 and math.abs(ns.opt.minimap.angle + 90) < 1e-9
+            and TiboRoleBindMinimapButton == button, "a drag on this character's own settings moved the account's button")
+        ns.SetSettingsScope("addon", false)
+        point = button._points[1]
+        Check(math.abs(point.x) < 1e-9 and math.abs(point.y - 75) < 1e-9, "the button did not go back to the account's angle")
+        TiboRoleBindCharDB.ownSettings.copies.addon = nil
         local hud = TiboRoleBindCharDB.hud.shown
         button._scripts.OnClick(button, "RightButton")
         Check(TiboRoleBindCharDB.hud.shown == not hud, "right-click did not toggle the overlay")
@@ -825,26 +904,42 @@ end
 
 -- The rotation helper (TiboHub's Rotation.lua and Providers/Hekili.lua,
 -- Recommendations.lua), with a stand-in for Hekili Forever that keeps its
--- contract: a method call that returns true, five displays,
--- payload[1].actionID.
+-- contract (v1.0.3 Integrations/Recommendations.lua and Buttons.lua): a
+-- method call that returns true, five displays, payload[1].actionID; a
+-- listener given a display hears only it, at most 8 such, the same function
+-- again moves; button providers by name, scanned with add(button, kind, id,
+-- binding, page). `old`: an older Hekili, which ignores the display and has
+-- no button providers.
 do
     local function Fire(event, ...) -- to every frame, as the preview's ADDON_LOADED
         for _, w in ipairs(all) do
             if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, event, ...) end
         end
     end
-    local function FakeHelper()
-        local fake = { listeners = {}, chosen = {}, State = { spec = {} } }
-        function fake:RegisterRecommendationListener(fn)
-            for _, known in ipairs(self.listeners) do
-                if known == fn then return true end
+    local function FakeHelper(old, taken)
+        local fake = { listeners = {}, filters = {}, chosen = {}, State = { spec = {} }, providers = {}, changed = 0,
+            taken = taken or 0 }
+        function fake:RegisterRecommendationListener(fn, display)
+            if old then display = nil end
+            local active = self.taken
+            for index, known in ipairs(self.listeners) do
+                if known ~= fn and self.filters[index] then active = active + 1 end
+            end
+            if display and active >= 8 then return false end
+            for index, known in ipairs(self.listeners) do
+                if known == fn then self.filters[index] = display or false return true end
             end
             self.listeners[#self.listeners + 1] = fn
+            self.filters[#self.listeners] = display or false
             return true
         end
         function fake:UnregisterRecommendationListener(fn)
             for index, known in ipairs(self.listeners) do
-                if known == fn then table.remove(self.listeners, index) return end
+                if known == fn then
+                    table.remove(self.listeners, index)
+                    table.remove(self.filters, index)
+                    return
+                end
             end
         end
         function fake:SetSpecChoice(key)
@@ -852,7 +947,44 @@ do
             return key ~= "nothing" and { key = key } or nil
         end
         function fake:Publish(display, id)
-            for _, fn in ipairs(self.listeners) do fn(display, { { actionID = id } }) end
+            for index, fn in ipairs(self.listeners) do
+                local filter = self.filters[index]
+                if not filter or filter == display then fn(display, { { actionID = id } }) end
+            end
+        end
+        function fake:Kept() -- the displays its listeners keep computed, sorted
+            local out = {}
+            for index in ipairs(self.listeners) do
+                if self.filters[index] then out[#out + 1] = self.filters[index] end
+            end
+            table.sort(out)
+            return table.concat(out, ",")
+        end
+        if not old then
+            fake.ButtonProviderAPI = 1
+            function fake:RegisterButtonProvider(name, impl)
+                assert(type(impl) == "table" and impl.api == 1 and type(impl.Scan) == "function", "malformed provider")
+                if self.providers[name] and self.providers[name] ~= impl then return false end
+                self.providers[name] = impl
+                self.changed = self.changed + 1
+                return true
+            end
+            function fake:UnregisterButtonProvider(name)
+                self.providers[name] = nil
+                self.changed = self.changed + 1
+            end
+            function fake:ButtonsChanged()
+                self.changed = self.changed + 1
+            end
+            function fake:Scan(name) -- what provider `name` adds, as "kind:id:binding:button" lines, sorted
+                local out = {}
+                self.providers[name].Scan(function(button, kind, id, binding, page)
+                    out[#out + 1] = ("%s:%s:%s:%s:%s"):format(kind, tostring(id), tostring(binding), tostring(button),
+                        tostring(page))
+                end)
+                table.sort(out)
+                return out
+            end
         end
         return fake
     end
@@ -878,7 +1010,8 @@ do
     Hekili = fake
     ns.ToggleRecord()
     Fire("PLAYER_LOGIN")
-    Check(#fake.listeners == 1, "not listening to the helper after login with the overlay hidden")
+    Check(#fake.listeners == 3 and fake:Kept() == "Defensives,Interrupts,Primary",
+        "not listening to each of the helper's three displays after login with the overlay hidden: " .. fake:Kept())
     fake:Publish("Primary", 1234)
     fake:Publish("AOE", 999) -- a display TiboRoleBind does not use
     fake:Publish("Interrupts", 0) -- 0: nothing recommended
@@ -887,18 +1020,91 @@ do
         "the recording missed the helper's rows: " .. table.concat(log, " / "))
     Check(Shown("Primary") == "Spell 1234" and Shown("AOE") == nil, "the overlay did not get the recommendation")
 
+    -- Our keys go to the helper: each spell (every clause) and item a key
+    -- casts, with no button; every apply has it read them again.
+    local savedFollow = TiboRoleBindDB.keysFollowHUD
+    TiboRoleBindDB.keysFollowHUD = nil
+    local changed = fake.changed
+    ns.ApplyBindings()
+    Check(fake.changed == changed + 1, "an apply did not tell the helper the keys changed")
+    local want = {}
+    for _, row in ipairs(ns.Plan()) do
+        local action = row.action
+        if row.key and action and not action.command and action.kind ~= "macro" then
+            for _, clause in ipairs(action.kind == "spell" and (action.clauses or { action }) or { action }) do
+                want[#want + 1] = ("%s:%s:%s:nil:nil"):format(action.kind, tostring(clause.id), row.key)
+            end
+        end
+    end
+    table.sort(want)
+    local given = fake.providers.TiboRoleBind and fake:Scan("TiboRoleBind") or {}
+    Check(#given > 0 and table.concat(given, " ") == table.concat(want, " "),
+        "the helper did not get the keys: " .. table.concat(given, " ") .. " | expected " .. table.concat(want, " "))
+    TiboRoleBindCharDB.enabled = false
+    ns.ApplyBindings()
+    Check(#fake:Scan("TiboRoleBind") == 0, "the helper still has the keys of a switched off TiboRoleBind")
+    TiboRoleBindCharDB.enabled = true
+    ns.ApplyBindings()
+    TiboRoleBindDB.keysFollowHUD = savedFollow
+
     -- Switched off: no listening, no tree, no recommendation left; on again.
     ns.ToggleHelper()
     Check(TiboRoleBindDB.noHekili == true and ns.HelperState() == "off" and #fake.listeners == 0,
         "switching the helper off did not stop listening")
+    Check(fake.providers.TiboRoleBind == nil, "switching the helper off left it our keys")
     Check(Shown("Primary") == nil, "a recommendation stayed after switching the helper off")
     fake.State.spec.key = ns.SpecKey(1)
     Check(ns.DetectSpec() == nil, "a tree is detected with the helper switched off")
     ns.TellHelperSpec(1)
     Check(#fake.chosen == 0, "a tree was passed to the helper switched off")
     ns.ToggleHelper()
-    Check(TiboRoleBindDB.noHekili == nil and ns.HelperState() == "on" and #fake.listeners == 1,
+    Check(TiboRoleBindDB.noHekili == nil and ns.HelperState() == "on" and #fake.listeners == 3,
         "switching the helper on did not listen again")
+    Check(fake.providers.TiboRoleBind ~= nil, "switching the helper on did not give it our keys again")
+
+    -- The switch on this character's own addon settings: the account's
+    -- stays on, and going back to it listens again.
+    local before = requested
+    ns.SetSettingsScope("addon", true)
+    ns.ToggleHelper()
+    Check(ns.opt.noHekili == true and TiboRoleBindDB.noHekili == nil and ns.HelperState() == "off"
+        and #fake.listeners == 0, "switching the helper off on this character alone did not stop listening")
+    ns.SetSettingsScope("addon", false)
+    Check(ns.HelperState() == "on" and #fake.listeners == 3, "back to the account's helper setting, not listening")
+    ns.SetSettingsScope("addon", true)
+    Check(ns.HelperState() == "off" and #fake.listeners == 0, "this character's kept helper setting was not used again")
+    ns.SetSettingsScope("addon", false)
+    TiboRoleBindCharDB.ownSettings.copies.addon = nil
+    requested = before
+
+    -- Its 8 kept displays taken by other addons: each display is heard as it
+    -- is shown, and still once. (The recording writes a display's change
+    -- only: new spells each time.)
+    local spell = 2000
+    local function Once(helper, what)
+        ns.ToggleHelper()
+        Hekili = helper
+        ns.ToggleHelper()
+        local before = #(TiboRoleBindCharDB.record or {})
+        helper:Publish("Primary", spell + 1)
+        helper:Publish("Defensives", spell + 2)
+        helper:Publish("AOE", 999)
+        spell = spell + 2
+        local rows = #(TiboRoleBindCharDB.record or {}) - before
+        Check(#helper.listeners == 3 and rows == 2, what .. ": " .. #helper.listeners .. " listeners, " .. rows .. " rows")
+    end
+    local full = FakeHelper(false, 8)
+    Once(full, "a helper with no display left to keep")
+    Check(full:Kept() == "" and ns.Recommender.Describe():find("displays kept 0/3", 1, true),
+        "a refused display is not heard as shown: " .. full:Kept())
+    -- An older helper: no display argument, no button providers.
+    local older = FakeHelper(true)
+    Once(older, "an older helper")
+    Check(older:Kept() == "" and older.RegisterButtonProvider == nil, "the older stand-in is not older")
+    Check(pcall(ns.ApplyBindings), "an apply failed with an older helper")
+    ns.ToggleHelper()
+    Hekili = fake
+    ns.ToggleHelper()
 
     -- Loaded after login: picked up when it loads, not at the next refresh.
     ns.ToggleHelper()
@@ -908,7 +1114,8 @@ do
     local late = FakeHelper()
     Hekili = late
     Fire("ADDON_LOADED", "Hekili")
-    Check(#late.listeners == 1 and #fake.listeners == 0, "a helper loaded after login is not listened to")
+    Check(#late.listeners == 3 and #fake.listeners == 0 and late.providers.TiboRoleBind ~= nil,
+        "a helper loaded after login is not listened to")
 
     -- Tree keys: each tree maps both ways; the druid's bear is Feral.
     for index, name in ipairs(data.specs) do
@@ -952,7 +1159,7 @@ do
     InCombatLockdown = function() return false end
     ns.ShowCheck()
     local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.edit:GetText() or ""
-    Check(report:find("\nHekili tree: " .. ns.SpecKey(2) .. "\n", 1, true) and report:find("\nHekili: on | SetSpecChoice false\n", 1, true),
+    Check(report:find("\nHekili tree: " .. ns.SpecKey(2) .. "\n", 1, true) and report:find("\nHekili: on | SetSpecChoice false | displays kept 3/3 | buttons 1\n", 1, true),
         "the check report lost the helper's lines")
 
     ns.ToggleHelper() -- unsubscribes
@@ -961,6 +1168,82 @@ do
     print, TiboRoleBindDB.chat, ns.RequestApply = savedPrint, savedChat, savedRequest
     TiboRoleBindCharDB.hud.shown = savedShown
     ns.UpdateHUD(ns.Plan())
+end
+
+-- /trb record times a loss of control on its own clock: the game's
+-- startTime and duration are secret in combat and never read. /trb check
+-- says which fields are secret without showing them.
+do
+    local recorder -- Record.lua's frame, found by its handler's upvalue
+    for _, w in ipairs(all) do
+        local handler = w._frame and w._scripts.OnEvent
+        for i = 1, handler and 30 or 0 do
+            local name = debug.getupvalue(handler, i)
+            if not name then break end
+            if name == "OnLossOfControl" then recorder = w end
+        end
+    end
+    local function Refuse() error("a secret value was used") end
+    local secret = setmetatable({}, { __add = Refuse, __sub = Refuse, __concat = Refuse, __lt = Refuse,
+        __le = Refuse, __tostring = Refuse })
+    local secrets = { [secret] = true, SECRET_TYPE = true, [999] = true }
+    local savedLoss, savedSecret, savedTime = C_LossOfControl, issecretvalue, GetTime
+    local now, losses, count = 100, {}, nil
+    GetTime = function() return now end
+    issecretvalue = function(value) return secrets[value] == true end
+    C_LossOfControl = {
+        GetActiveLossOfControlDataCount = function() return count or #losses end,
+        GetActiveLossOfControlData = function(index) return losses[index] end,
+    }
+    local function Fire(event) recorder._scripts.OnEvent(recorder, event) end
+    local function Rows()
+        local rows = {}
+        for _, row in ipairs(TiboRoleBindCharDB.record or {}) do
+            if row:find("|L|", 1, true) then rows[#rows + 1] = row end
+        end
+        return rows
+    end
+    local function Ends(text, suffix) return text and text:sub(-#suffix) == suffix end
+
+    Check(recorder ~= nil, "Record.lua's frame was not found")
+    Check(ns.ToggleRecord() == true, "the recording did not start")
+    if recorder then
+        losses[1] = { startTime = secret, duration = secret, locType = "STUN", spellID = 118 }
+        local ok, message = pcall(Fire, "LOSS_OF_CONTROL_ADDED")
+        Check(ok and #Rows() == 0, "a loss of control was written before it ended: " .. tostring(message))
+        InCombatLockdown = function() return false end
+        ns.ShowCheck()
+        local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.edit:GetText() or ""
+        Check(report:find("\nloss of control: count 1 | first: startTime secret, duration secret, "
+            .. "locType plain string, spellID plain number\n", 1, true),
+            "the check report lost the loss of control line")
+        now = 102.5
+        losses[1] = nil
+        ok, message = pcall(Fire, "LOSS_OF_CONTROL_UPDATE")
+        local rows = Rows()
+        Check(ok and #rows == 1 and Ends(rows[1], "|L|STUN|Spell 118|2.5"),
+            "the loss of control was not timed by the addon: " .. tostring(message)
+            .. " / " .. table.concat(rows, " / "))
+
+        -- A secret type is written "?", a secret spell as none.
+        losses[1] = { startTime = secret, duration = secret, locType = "SECRET_TYPE", spellID = 999 }
+        Fire("LOSS_OF_CONTROL_ADDED")
+        now = 104
+        losses[1] = nil
+        ok, message = pcall(Fire, "LOSS_OF_CONTROL_UPDATE")
+        rows = Rows()
+        Check(ok and #rows == 2 and Ends(rows[2], "|L|?||1.5") and not table.concat(rows):find("SECRET_TYPE", 1, true),
+            "a secret type or spell was written: " .. tostring(message) .. " / " .. table.concat(rows, " / "))
+
+        -- A secret count is not read.
+        count, losses[1] = secret, { startTime = secret, duration = secret }
+        ok, message = pcall(Fire, "LOSS_OF_CONTROL_ADDED")
+        count, losses[1] = 0, nil
+        Fire("LOSS_OF_CONTROL_UPDATE")
+        Check(ok and #Rows() == 2, "a secret count was read: " .. tostring(message))
+    end
+    ns.ToggleRecord()
+    C_LossOfControl, issecretvalue, GetTime = savedLoss, savedSecret, savedTime
 end
 
 -- /trb check builds its report.
@@ -1150,6 +1433,53 @@ do
         Check(size._text == "120", "the look card shows " .. tostring(size._text) .. " after /tibo scale 120")
         TiboKit.SetWindowScale(before)
     end
+end
+
+-- The Roles tab's drop slot: a mount from the collection, in either form the
+-- cursor may give it, becomes the role's macro "/cast <name>"; a spell and an
+-- item stay overrides; anything else stores nothing, stays on the cursor and
+-- is named in the chat; a click with an empty cursor says nothing.
+do
+    local UI, db = ns.UI, TiboRoleBindCharDB
+    local drop = UI.detail.drop
+    local saved = { GetCursorInfo, ClearCursor, C_MountJournal, GetCompanionInfo, print, ns.RequestApply,
+        db.overrides, db.macros, UI.detailRole }
+    local cursor, said = nil, {}
+    GetCursorInfo = function() if cursor then return unpack(cursor, 1, cursor.n) end end
+    ClearCursor = function() cursor = nil end
+    C_MountJournal = { GetMountInfoByID = function(id) return id == 7 and "Dire Wolf" or nil, id == 7 and 6654 or nil end }
+    GetCompanionInfo = function(kind, index) return 101, kind == "MOUNT" and index == 3 and "Wolf" or nil, nil end
+    print = function(line) said[#said + 1] = tostring(line) end
+    ns.RequestApply = function() end
+    db.overrides, db.macros, UI.detailRole = {}, {}, "mount"
+    local function Drop(...)
+        cursor, said = { n = select("#", ...), ... }, {}
+        drop._scripts.OnReceiveDrag(drop)
+    end
+
+    Drop("mount", 7)
+    Check(db.macros.mount == "/cast " .. ns.SpellName(6654) and db.overrides.mount == nil and cursor == nil,
+        "a journal mount ends as " .. tostring(db.macros.mount))
+    db.macros.mount = nil
+    Drop("companion", 3, "MOUNT")
+    Check(db.macros.mount == "/cast Wolf" and cursor == nil, "a companion mount ends as " .. tostring(db.macros.mount))
+    db.macros.mount = nil
+    Drop("companion", 3, "CRITTER")
+    Check(db.macros.mount == nil and cursor ~= nil and #said == 1, "a critter is taken as a mount")
+    Drop("battlepet", "x", nil, 9)
+    Check(db.macros.mount == nil and db.overrides.mount == nil and cursor ~= nil
+        and #said == 1 and said[1]:find("battlepet, x, nil, 9", 1, true), "an unknown cursor kind: " .. tostring(said[1]))
+    Drop("item", 5)
+    Check(db.overrides.mount == "item:5" and db.macros.mount == nil and #said == 0, "an item drop is not an override")
+    Drop("spell", 1, "spell", 6654)
+    Check(db.overrides.mount == "spell:6654" and #said == 0, "a spell drop is not an override")
+    cursor, said = nil, {}
+    drop._scripts.OnClick(drop)
+    Check(#said == 0, "a click with an empty cursor printed " .. tostring(said[1]))
+
+    GetCursorInfo, ClearCursor, C_MountJournal, GetCompanionInfo, print, ns.RequestApply,
+        db.overrides, db.macros, UI.detailRole = unpack(saved, 1, 9)
+    UI.Refresh()
 end
 
 return failures

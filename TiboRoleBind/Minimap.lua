@@ -1,6 +1,7 @@
 -- Minimap button: opens the window, toggles the overlay, can be dragged
--- around the minimap and hidden (TiboRoleBindDB.minimap, account-wide). The
--- button itself is TiboKit's (Kit.MinimapButton).
+-- around the minimap and hidden (ns.opt.minimap: { shown, angle }, the
+-- account's or this character's, Settings.lua). The button itself is
+-- TiboKit's (Kit.MinimapButton).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -9,6 +10,14 @@ local L = ns.L
 local ICON = "Interface\\Icons\\INV_Misc_Key_03"
 
 local button
+
+-- What the kit's button reads and writes: it keeps this table, so the table
+-- stays the same and forwards to the minimap settings in use, which change
+-- when the addon settings go from the account to this character.
+local state = setmetatable({}, {
+    __index = function(_, key) return ns.opt.minimap[key] end,
+    __newindex = function(_, key, value) ns.opt.minimap[key] = value end,
+})
 
 local function OnClick(mouseClick)
     if mouseClick == "RightButton" then
@@ -23,9 +32,9 @@ function ns.UpdateMinimapButton()
     if not Minimap then
         return
     end
-    if TiboRoleBindDB.minimap.shown and not button then
+    if ns.opt.minimap.shown and not button then
         -- The tip every Tibo button shows; the kit adds its line for dragging.
-        button = TiboKit.MinimapButton("TiboRoleBindMinimapButton", ICON, TiboRoleBindDB.minimap, OnClick,
+        button = TiboKit.MinimapButton("TiboRoleBindMinimapButton", ICON, state, OnClick,
             { "TiboRoleBind", L["Left-click: settings"], L["Right-click: overlay on or off"] })
     end
     if button then
@@ -34,10 +43,10 @@ function ns.UpdateMinimapButton()
 end
 
 function ns.ToggleMinimapButton()
-    TiboRoleBindDB.minimap.shown = not TiboRoleBindDB.minimap.shown
+    ns.opt.minimap.shown = not ns.opt.minimap.shown
     ns.UpdateMinimapButton()
     if ns.RefreshUI then
         ns.RefreshUI()
     end
-    return TiboRoleBindDB.minimap.shown
+    return ns.opt.minimap.shown
 end

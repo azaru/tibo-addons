@@ -5,6 +5,7 @@ local _, ns = ...
 -- level, by slot, by kind of source or by dungeon. These choices only change what is
 -- shown, never the route. Names and titles are in the player's language
 -- (ns.L); the keys beside them are not.
+-- License: GPL-3.0-or-later.
 
 local View = {}
 ns.View = View
@@ -30,13 +31,19 @@ for i, key in ipairs(View.SOURCE_ORDER) do RANK[key] = i end
 -- steps: the route's (Route.Build), in level order.
 -- o: { view = "level"|"slot"|"source"|"dungeon", range = "all"|"now"|"soon"
 --   (the next five levels), level (the character's), folded = { [header key]
---   = true }, dungeons = { [name] = its level range as text } (optional) }.
+--   = true }, dungeons = { [name] = its level range as text } (optional),
+--   missed = { <step>, ... } (optional: what the price caps leave out now),
+--   skipped = { <step>, ... } (optional: what the levels rule skips now) }.
 -- The dungeon view has a group per dungeon (its loot and its quests), lowest
 -- dungeon first (those of the same level in the order the route sends you
--- there), and one for every other step, last.
+-- there), and one for every other step, last. What the price caps leave out
+-- is a group of its own, "missed", after Now's in the level view (first when
+-- there is none) and last in the others; its steps aren't counted as shown.
+-- What the levels rule skips is another, "skipped", right after it.
 -- Returns the lines, top to bottom: { header = true, key, title, note (the
 --   dungeon's levels), count, folded, source (the kind whose colour it
---   takes) } or { step = <step> }; and how many steps passed the range.
+--   takes), muted (no kind's colour: the skipped group) } or
+--   { step = <step> }; and how many steps passed the range.
 function View.Lines(steps, o)
     local groups, order, shown = {}, {}, 0
     for _, s in ipairs(steps) do
@@ -72,11 +79,20 @@ function View.Lines(steps, o)
         end
     end
     table.sort(order, function(a, b) return a.rank < b.rank end)
+    local at = #order + 1
+    if o.view == "level" then at = order[1] and order[1].rank == 0 and 2 or 1 end
+    if o.missed and o.missed[1] then
+        table.insert(order, at, { key = "missed", title = L["Left out by price"], steps = o.missed, source = "auction" })
+        at = at + 1
+    end
+    if o.skipped and o.skipped[1] then
+        table.insert(order, at, { key = "skipped", title = L["Skipped for a better one"], steps = o.skipped, muted = true })
+    end
     local lines = {}
     for _, g in ipairs(order) do
         local folded = o.folded[g.key] and true or false
         lines[#lines + 1] = { header = true, key = g.key, title = g.title, note = g.note, count = #g.steps,
-            folded = folded, source = g.source }
+            folded = folded, source = g.source, muted = g.muted }
         if not folded then
             for _, s in ipairs(g.steps) do lines[#lines + 1] = { step = s } end
         end

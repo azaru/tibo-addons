@@ -2,15 +2,23 @@ local _, ns = ...
 
 -- The settings panel, docked beside the window: what is set once, in
 -- folding sections, one open at a time (ns.db.settingsOpen), then TiboKit's
--- Look card (every Tibo window's size and theme). The filters are on the
+-- Look card (every Tibo window's size and theme), which folds with them
+-- ("look"). The filters are on the
 -- window's bar (UI.lua). Each row has a tooltip saying what it does; a
--- change works the route out again (Display's only redraws the list).
+-- change works the route out again (Display's, and Swapping's "Show skipped
+-- upgrades", only redraw the list).
+-- Above the sections, a switch: whether this character uses its own copy of
+-- the bar's filters and these sections' settings, the minimap button's
+-- aside (Core.Own, Core.SetOwn); turning it works the route out again.
 --   Addons     the addons it reads, and what is lost without each
---   Swapping   how eagerly to swap, and how far to plan
+--   Swapping   how eagerly to swap, and how far to plan; whether the list
+--              shows what the levels rule skips now
 --   Display    the minimap button, and what the list's lines and tooltips show
 -- "Reset to defaults" (the footer) puts these sections' settings back
--- (Settings.KEYS); the bar's filters, the specs, vetoes and the Look stay.
+-- (Settings.KEYS) in the settings in use; the bar's filters, the specs,
+-- vetoes, the Look and the switch stay.
 -- Its texts are in the player's language (ns.L, Locale.lua).
+-- License: GPL-3.0-or-later.
 
 local Settings = {}
 ns.Settings = Settings
@@ -24,8 +32,12 @@ local INNER = WIDTH - 2 * PAD - 10 -- the sections' width (the scroll bar takes 
 local HEAD = 28
 
 -- The settings of the sections: what "Reset to defaults" puts back.
-Settings.KEYS = { "tolerance", "jewelryTolerance", "weaponTolerance", "minGain", "minLast", "ahead", "minimap",
-    "showScores", "auctionHint" }
+Settings.KEYS = { "tolerance", "jewelryTolerance", "weaponTolerance", "minGain", "minLast", "showSkipped", "ahead",
+    "minimap", "showScores", "showPerPoint", "auctionHint" }
+-- (a character may keep its own, but not the minimap button: Core.lua)
+for _, key in ipairs(Settings.KEYS) do
+    if key ~= "minimap" then Core.OWN[key] = true end
+end
 
 local panel
 local sections = {}
@@ -109,11 +121,17 @@ local function Build()
     F:Note(L["Keep an item until the best one you can get scores this much more:"])
     F:Stepper("tolerance", L["Armor: +%d%%"], L["Armor: any gain"], L["For armor pieces and cloaks. Higher: fewer swaps, further from the best."], 0, 100, 5)
     F:Stepper("jewelryTolerance", L["Jewelry: +%d%%"], L["Jewelry: any gain"], L["For necks, rings and trinkets."], 0, 100, 5)
-    F:Stepper("weaponTolerance", L["Weapons: +%d%%"], L["Weapons: any gain"], L["For weapons, shields and off-hand items, where a swap usually matters more."], 0, 100, 5)
+    F:Stepper("weaponTolerance", L["Weapons: +%d%%"], L["Weapons: any gain"], L["For weapons, shields, off-hand items and ranged weapons. The two hands count together, as Forever Leveling BiS's tooltip counts them: a new main hand has to add this share of both hands' score, and a two-hander has to beat both hands."], 0, 100, 5)
     F:Stepper("minGain", L["Ignore gains under %d points"], L["No minimum gain"],
         L["Whatever the percentages, a swap worth fewer score points than this is left out. It stops slots with tiny scores (trinkets) from filling the route."], 0, 20, 1)
     F:Stepper("minLast", L["Skip items replaced within %d levels"], L["Take items however briefly they last"],
-        L["An item that a clearly better one would replace this soon is skipped: you keep what you wear and wait for the better one. Empty slots take what there is."], 0, 20, 1)
+        L["An item that a clearly better one would replace this soon is skipped: you keep what you wear and wait for the better one. Empty slots take what there is, unless it is bought or crafted from priced materials."], 0, 20, 1)
+    -- (only redraws: the route always notes what it skips; shown while a levels rule applies)
+    F:Switch("showSkipped", L["Show skipped upgrades"], L["Under Now, a group of the upgrades you could get now, from any source, that the route skips because a better one comes within these levels (or those of the Auction chip's \"Bought gear lasts\"), each with the level the better one comes at."],
+        { display = true, needs = function()
+            local db = ns.db
+            return db.minLast > 0 or (db.auction and db.auctionMinLast > 0)
+        end })
     F:Stepper("ahead", L["Plan %d levels ahead"], nil,
         L["How far the route goes, up to the level cap. Steps past your current stat-weight range are marked * (scored with today's weights)."], 1, 60, 1)
 
@@ -122,6 +140,7 @@ local function Build()
     F:Switch("minimap", L["Minimap button"], L["The button on the minimap's edge that opens this window. /tgr opens it too."], {
         set = function(on) ns.db.minimap = on ns.Minimap.Update() end, display = true })
     F:Switch("showScores", L["Show scores"], L["Each step's score beside its gain, as Forever Leveling BiS scores it."], { display = true })
+    F:Switch("showPerPoint", L["Show gold per point"], L["A step bought at the auction house, or crafted from materials priced there, says what each score point it adds costs: its price split over its gain. Its tooltip always says it."], { display = true })
     F:Switch("auctionHint", L["Show auction prices"], L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."], { display = true })
 end
 
@@ -152,23 +171,32 @@ local function Create()
     W.Tip(defaults, L["Reset to defaults"], L["Puts the settings of these sections back to their defaults."],
         L["The filters, the specs, the Look, vetoed items and saved scores stay."])
     panel.defaults = defaults
+    -- (above the sections: whose settings the panel and the bar show)
+    panel.own = W.Form(panel.scroll.content, INNER, Apply)
+    panel.own:Switch("own", L["This character uses its own settings"],
+        L["On: this character keeps its own copy of the window's filters and of the Swapping and Display settings, started from the account's, and changing them leaves your other characters' as they are. The minimap button and the Look stay the same for every character. Off: back to the account's settings; the copy is kept for next time."],
+        { get = Core.Own, set = Core.SetOwn })
     Build()
     -- (the kit's card, under the sections: moved by Settings.Update)
     panel.look = CreateFrame("Frame", nil, panel.scroll.content)
     panel.look:SetSize(INNER, 1)
     panel.lookRedraws = {}
-    panel.look:SetHeight(Kit.LookCard(panel.look, 0, 0, INNER,
-        { redraws = panel.lookRedraws, onChanged = W.Safe(RedrawLook) }))
+    local _, card = Kit.LookCard(panel.look, 0, 0, INNER, { redraws = panel.lookRedraws, onChanged = W.Safe(RedrawLook),
+        fold = { open = function() return ns.db.settingsOpen == "look" end, toggle = W.Safe(function()
+            ns.db.settingsOpen = ns.db.settingsOpen ~= "look" and "look" or ""
+            Settings.Update()
+        end) } })
+    panel.lookCard = card
 end
 
 -- Redraws every control from its setting and lays the sections out again.
 -- A saved open section that is gone (an older version's) opens Swapping.
 function Settings.Update()
     if not (panel and panel:IsShown()) then return end
-    local known = ns.db.settingsOpen == ""
+    local known = ns.db.settingsOpen == "" or ns.db.settingsOpen == "look"
     for _, s in ipairs(sections) do known = known or ns.db.settingsOpen == s.key end
     if not known then ns.db.settingsOpen = Core.DEFAULTS.settingsOpen end
-    local y = 0
+    local y = panel.own:Layout(0) + 6
     for _, s in ipairs(sections) do
         local open = ns.db.settingsOpen == s.key
         s.sign:SetText(open and "-" or "+")
@@ -190,7 +218,7 @@ function Settings.Update()
     panel.look:ClearAllPoints()
     panel.look:SetPoint("TOPLEFT", 0, -y)
     RedrawLook()
-    panel.scroll:Fit(y + panel.look:GetHeight())
+    panel.scroll:Fit(y + panel.lookCard:GetHeight())
 end
 
 function Settings.Show()

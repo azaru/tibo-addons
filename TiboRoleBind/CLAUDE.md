@@ -13,6 +13,8 @@ are in [../CLAUDE.md](../CLAUDE.md).
 - `Devices/Keyboard/*`, `Devices/Mouse/*`: one file per keyboard layout and mouse.
 - `Apply.lua`: resolves roles to actions and owns every override binding. `Core.lua`: events, the out-of-combat
   queue and `/trb`.
+- `Settings.lua`: the account's settings a character can take as its own copy. A setting of those groups is read
+  and written through `ns.opt`, never `TiboRoleBindDB`; the list of keys is there.
 - `HUD.lua`: the overlay. `Recommendations.lua`: what the rotation helper asks for (`TiboHub.Rotation`, kept as
   `ns.Recommender` and `ns.SpecProvider` for the rest of the addon).
 - `UI/`: the window, one file per tab, on TiboKit's widgets (`UI/Common.lua` wires them).

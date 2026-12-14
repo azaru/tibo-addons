@@ -2,10 +2,11 @@
 bar on the recipe isn't hidden by mistake;
 tools/skillup_rank_patch.lua, /surank, the route's recipes in the Cheapest skill-up order;
 tools/skillup_route_patch.lua, the route's average cost in its header;
-tools/skillup_scrolls_patch.lua, /suscrolls, the route also plans patterns sold by a vendor not visited yet or at the
-auction house; and tools/skillup_scrollvendor_patch.lua, which names the nearest vendor of those patterns.
+tools/skillup_scrolls_patch.lua, /suscrolls, the route also plans vendor patterns SkillUp has no price for (WoW
+Forever's own); and tools/skillup_scrollvendor_patch.lua, which names the nearest vendor of a pattern SkillUp's
+catalogue names none for.
 
-Run again after every SkillUp update (an update overwrites the files). tools/skillup_patch.lua (disenchant value
+Run again after every SkillUp update (an update overwrites the files); checked against SkillUp 1.22.3. tools/skillup_patch.lua (disenchant value
 in SkillUp's routes) is no longer applied: it priced the materials at Auctionator's lowest auction, which rarely
 sells, so SkillUp counts its own sale value (the vendor's). Running it on a patched copy replaces the old blocks, so it's safe to repeat.
 
@@ -27,7 +28,8 @@ PATCHES = [
      ["local function RenderMoney(", "page.MoneyText:SetText(text)", "local function Money(", "ns.PlanMoney(plan)"]),
     ("Core/Plan.lua", "skillup_scrolls_patch.lua",
      ["local function VendorTraining(", "local function Trainable(", "local function RecipesOf(",
-      "local function RouteThresholds(", "local function Skipped(", "function ns.CanUseRecipeItem("]),
+      "local function RouteThresholds(", "local function Skipped(", "function ns.CanUseRecipeItem(",
+      "source = purchaseSource", "source = purchase and purchase.source"]),
     ("Integrations/Sources.lua", "skillup_scrollvendor_patch.lua",
      ["function ns.NearestScrollVendor(", "function ns.NearestNPC("]),
 ]

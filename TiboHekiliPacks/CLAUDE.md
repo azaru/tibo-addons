@@ -12,6 +12,12 @@ rebuild has something to say. The repository's rules and map are in [../CLAUDE.m
   keep it so, it is what the offline test runs hardest.
 - `Core.lua`: when to rebuild, and what `TiboHekiliPacksDB` remembers per Hekili profile and priority (its header
   lists every key).
+- `Dump.lua`: the logged-in character (class, race, level, talents, gear, spells) in `TiboHekiliPacksCharDB.sim`,
+  per character, for hekili-sim's `sim.py` (outside this repository) to simulate it in WoWSims. Its keys are a
+  contract with that script: raise its `version` on a change of shape. No Hekili, no window.
+- `Immune.lua`: the targets seen immune to a bleed, per spell, in `TiboHekiliPacksImmune`, and the conditions
+  `tibo_immune_<spell>` it registers in Hekili for the recipes' PvE bleed lines. The pairing of casts with the
+  target's feedback is its first half, with no game calls (the offline test runs it); the events are not tested in game.
 - `UI.lua`: the window, on TiboKit's widgets. `Locale.lua`: English as written in the code, Spanish on top.
 - Hekili and TiboKit are required. This addon writes into Hekili's profile, so it follows Hekili's own tables:
   when Hekili updates, read its installed code ([../docs/game.md](../docs/game.md)) before trusting a field name.

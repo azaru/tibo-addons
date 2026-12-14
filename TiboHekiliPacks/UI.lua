@@ -222,7 +222,28 @@ Refresh = function()
         card:SetPoint("TOPLEFT", 0, -y)
         y = y + card.y + 8 + 10
     end
-    if #status == 0 then
+    -- The targets seen immune to a bleed (Immune.lua), each with a button to forget it.
+    local immune = ns.Immune.List(ns.Immune.Store())
+    if #immune > 0 then
+        local card = Card(#status + 1)
+        card.title:SetText(L["Immune targets"])
+        Write(card, L["No bleed is recommended on a target that was immune to it. A name leaves this list when the bleed lands on it."],
+            Kit.C_MUTED)
+        for _, row in ipairs(immune) do
+            card.y = card.y + 4
+            Write(card, ("%s: %s"):format(ns.Immune.SpellName(row.spell), row.name), Kit.C_TEXT, 10)
+            Button(card, L["Forget"], 10, nil, nil, function()
+                ns.Immune.Forget(row.spell, row.name)
+                Refresh()
+            end)
+            card.y = card.y + 28
+        end
+        card:SetHeight(card.y + 8)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", 0, -y)
+        y = y + card.y + 8 + 10
+    end
+    if #status == 0 and #immune == 0 then
         frame.empty:Show()
     else
         frame.empty:Hide()

@@ -4,6 +4,7 @@
 ## Notes-esES: Una ruta de equipo con los menos cambios posibles: objetos que duran, de misiones, mazmorras, profesiones y vendedores. Necesita Forever Leveling BiS (puntuaciones) y al menos uno de QuestieDB (misiones, vendedores), Dungeon Journal (mazmorras) y SkillUp Forever (profesiones); dice en el juego lo que falta.
 ## Notes-esMX: Una ruta de equipo con los menos cambios posibles: objetos que duran, de misiones, mazmorras, profesiones y vendedores. Necesita Forever Leveling BiS (puntuaciones) y al menos uno de QuestieDB (misiones, vendedores), Dungeon Journal (mazmorras) y SkillUp Forever (profesiones); dice en el juego lo que falta.
 ## Version: 0.3.0
+## X-License: GPL-3.0-or-later
 ## Dependencies: TiboKit, TiboHub
 ## OptionalDeps: ForeverLevelingBiS, QuestieDB, ForeverDungeonJournal, SkillUpForever, Auctionator
 ## SavedVariables: TiboGearRouteDB

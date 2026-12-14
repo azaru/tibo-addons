@@ -1,7 +1,9 @@
 -- TiboHub: LibCustomGlow-1.0 as the provider of Glow (Glow.lua). A library,
 -- not an addon: it is there when some addon that carries it has loaded it
 -- (LibStub("LibCustomGlow-1.0", true)), so Glow.Version() is usually nil.
--- Calls as read in that library (v1.0, MIT): PixelGlow_Start(frame, color, N,
+-- Calls as read in that library (the copy in Hekili Forever v1.0.3: toc
+-- v1.0.3, minor 25; its LICENSE file is MIT, though its toc's X-License says
+-- BSD; this file only calls it): PixelGlow_Start(frame, color, N,
 -- frequency, length, thickness, xOffset, yOffset, border, key),
 -- ButtonGlow_Start(frame, color, frequency), ProcGlow_Start(frame, { color,
 -- key, startAnim }), and their _Stop. ButtonGlow takes no key: one per frame.

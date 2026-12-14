@@ -89,7 +89,7 @@ end
 -- TODO: that it gives the level of the rank whose ID is passed is not
 -- documented.
 local function NextText(role)
-    if TiboRoleBindDB.hideNext or not (C_Spell and C_Spell.GetSpellLevelLearned) then
+    if ns.opt.hideNext or not (C_Spell and C_Spell.GetSpellLevelLearned) then
         return nil
     end
     local _, class = UnitClass("player")
@@ -139,12 +139,25 @@ local function KnownSpells()
     return list
 end
 
--- Takes whatever spell or item the cursor is holding as the role's choice.
+-- Takes the spell or item the cursor is holding as the role's choice, or a
+-- mount from the collection as the role's macro "/cast <name>". Anything
+-- else stays on the cursor and its raw values go to the chat.
 local function TakeCursor()
     local value = UI.CursorValue()
     if value then
         ClearCursor()
         SetOverride(UI.detailRole, value)
+        return
+    end
+    local mount = UI.CursorMount()
+    if mount then
+        ClearCursor()
+        detail.macro:ClearFocus() -- or its old text would survive the refresh
+        SetMacro(UI.detailRole, "/cast " .. mount)
+    elseif GetCursorInfo and GetCursorInfo() then
+        local a, b, c, d = GetCursorInfo()
+        print(L["TiboRoleBind: this cannot go on a role (cursor: %s, %s, %s, %s)."]
+            :format(tostring(a), tostring(b), tostring(c), tostring(d)))
     end
 end
 
@@ -381,7 +394,7 @@ local function CreateRolesPage(page)
     end
     local dropText = Text(detail.drop, "GameFontHighlightSmall", C_MUTED)
     dropText:SetPoint("CENTER")
-    dropText:SetText(L["Or drop a spell or an item here."])
+    dropText:SetText(L["Or drop a spell, an item or a mount here."])
     -- A drag ends in OnReceiveDrag; picking up with a click and clicking
     -- again to drop ends in OnClick.
     -- Seen in game (/trb check, 2026-11-26): OnReceiveDrag is accepted.

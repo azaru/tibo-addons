@@ -4,7 +4,8 @@ local addonName, ns = ...
 -- SkillUp Forever's two routes (public API, Professions, minor 6: each route's crafts with their counts and skill
 -- ranges, priced live by SkillUp) and crosses them. The crafter's items are disenchanted once Enchanting is high
 -- enough, and what they give goes into Enchanting's crafts before anything is bought. SkillUp is read through
--- TiboHub.Crafting.
+-- TiboHub.Crafting; an open window is drawn again when SkillUp says its answers changed (ns.PathChanged).
+-- License: GPL-3.0-or-later.
 local Crafting = TiboHub.Crafting
 local L = ns.L
 
@@ -66,8 +67,8 @@ local ROUTE_RECIPES = 25 -- the most recipes of a route SkillUp's API gives
 
 -- The routes crossed into steps, in order: { profession, from, to, what ("15x Brown Linen Robe"), train (learn it
 -- first), details (lines under it: what to make first, what disenchanting gives, what Enchanting uses) }; then
--- the notes for after the list, and where each route ends.
-local function Cross(ench, craft)
+-- the notes for after the list, and where each route ends. `craftName`: the crafting profession's name in the data.
+local function Cross(ench, craft, craftName)
   local E, C = ench.recipes, craft.recipes
   local eSkill, eEnd = ench.rank, #E > 0 and E[#E].toRank or ench.rank
   local cStart, cEnd = craft.rank, #C > 0 and C[#C].toRank or craft.rank
@@ -98,7 +99,7 @@ local function Cross(ench, craft)
     end
     local step = craftFirst and c or e
     local made = MadeFirst(step, inRoute)
-    local row = { profession = craftFirst and craft.name or "Enchanting", from = step.fromRank, to = step.toRank,
+    local row = { profession = craftFirst and craftName or "Enchanting", from = step.fromRank, to = step.toRank,
       what = step.count .. "x " .. Name(step.spellID, step.name), train = step.learned == false, details = {} }
     if made ~= "" then table.insert(row.details, string.format(L["first craft %s"], made)) end
     if craftFirst then
@@ -145,35 +146,36 @@ function ns.Path()
   if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then
     return nil, L["TiboCraftProfit: /tcp path needs SkillUp Forever, which plans each profession's route."]
   end
+  ns.FollowCrafting()
   local ok, list, reason = pcall(Crafting.Professions, { recipes = ROUTE_RECIPES })
   if not ok or type(list) ~= "table" then
     return nil, reason == "loading" and L["TiboCraftProfit: SkillUp Forever is still loading, try again in a moment."]
       or L["TiboCraftProfit: SkillUp Forever didn't give its routes."]
   end
-  local ench, craft
+  -- By skill line: SkillUp names a profession in the client's language.
+  local ench, craft, craftName
   for _, entry in ipairs(list) do
-    if entry.name == "Enchanting" then
+    local name = ns.ProfessionLines[entry.skillLineID]
+    if name == "Enchanting" then
       ench = entry
-    elseif ns.ProfessionNames[entry.name] and not ns.SecondaryProfessions[entry.name] then
-      craft = craft or entry
+    elseif not craft and name and ns.ProfessionNames[name] and not ns.SecondaryProfessions[name] then
+      craft, craftName = entry, name
     end
   end
   if not (ench and craft) then
     return nil, L["TiboCraftProfit: /tcp path is for a character with Enchanting and a profession that crafts gear."]
   end
-  local steps, notes, cEnd, eEnd = Cross(ench, craft)
-  return { title = string.format(L["%s %d to %d, Enchanting %d to %d"], ns.ProfessionText(craft.name), craft.rank,
+  local steps, notes, cEnd, eEnd = Cross(ench, craft, craftName)
+  return { title = string.format(L["%s %d to %d, Enchanting %d to %d"], ns.ProfessionText(craftName), craft.rank,
     cEnd, ench.rank, eEnd),
     steps = steps, notes = notes }
 end
 
 -- The path's window: one row per step, the profession, its skill range and what to craft, with the details under
--- it in grey.
+-- it in grey. Draw fills it with `path` (ns.Path's).
 local COLORS = { Enchanting = "|cffb48cff" }
 local window
-function ns.ShowPath()
-  local path, why = ns.Path()
-  if not path then print(why) return end
+local function Draw(path)
   if not window then
     -- A short title: the route, which a title would lose past the X, starts the help under it (room for three lines).
     local f = ns.Window("TiboCraftProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 10, L["Profession path"], "DIALOG")
@@ -242,6 +244,21 @@ function ns.ShowPath()
   end
   window.scroll:Fit(y)
   window.help:SetText(string.format(L["%s. SkillUp Forever's routes to the targets on its route page, crossed by " ..
-    "TiboCraftProfit with today's prices each time you type /tcp path. Not counting what you hold."], path.title))
+    "TiboCraftProfit with today's prices each time you type /tcp path or SkillUp's routes change. Not counting " ..
+    "what you hold."], path.title))
+end
+
+function ns.ShowPath()
+  local path, why = ns.Path()
+  if not path then print(why) return end
+  Draw(path)
   window:Show()
+end
+
+-- SkillUp Forever's answers changed (ns.FollowCrafting): an open window is drawn again, and left as it was when
+-- there is no path now (SkillUp loading again, say).
+function ns.PathChanged()
+  if not (window and window:IsShown()) then return end
+  local path = ns.Path()
+  if path then Draw(path) end
 end

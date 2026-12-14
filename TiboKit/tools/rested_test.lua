@@ -5,7 +5,9 @@
 -- before the kit, and checks that /tibo rested shows the lines
 -- TiboCraftProfit's rested command made from the same data (its
 -- ns.RestedLines, compared live until rested XP left TiboCraftProfit; its
--- lines are kept below as they were). Last, the kit loaded again on an esES
+-- lines are kept below as they were). Then a character on the other faction
+-- whose Well Rested rank is read from a faked Legacy tree (C_Traits), beside
+-- one using the rank set by hand. Last, the kit loaded again on an esES
 -- client: /tibo and the rested window in Spanish (Locale.lua).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/rested_test.lua
@@ -80,6 +82,13 @@ UnitLevel = function() return player.level end
 UnitXPMax = function() return player.bar end
 GetXPExhaustion = function() return player.xp end
 IsResting = function() return player.resting end
+-- The Legacy tree, given to the kit as C_Traits only in the Well Rested cases
+-- below: `legacy` is what it answers for Well Rested (nil: no config yet).
+local legacy
+local TRAITS = {
+    GetConfigIDByTreeID = function(tree) return tree == 1188 and legacy and 7 or nil end,
+    GetNodeInfo = function(config, node) return config == 7 and node == 110301 and legacy or nil end,
+}
 
 local function Serialize(value)
     if type(value) ~= "table" then
@@ -165,10 +174,11 @@ player.xp = 2900
 Fire(kitFrames, "UPDATE_EXHAUSTION")
 
 -- What TiboCraftProfit's ns.RestedLines made from the same data, at each check (the
--- command that sets the rank written as /tibo's): the lines the kit's must be.
+-- command that sets the rank written as /tibo's, and its rank line worded as the
+-- kit's, which reads each character's own): the lines the kit's must be.
 local EXPECTED = {
     ["Alta playing, resting, Well Rested 2"] = {
-        "|cffa0a0a0With Well Rested rank 2 (set with /tibo rested <0-5>)|r",
+        "|cffa0a0a0Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)|r",
         "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff24%|r |cffa0a0a0(0.4 levels, 2900 / 11988)|r full in |cffffffff7.6 days|r |cff40c040resting|r",
         "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
         "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff16%|r |cffa0a0a0(0.3 levels, 2285 / 14256)|r full in |cffffffff33.6 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.4 in an inn)|r",
@@ -176,7 +186,7 @@ local EXPECTED = {
         "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.6 levels, 64800 / 64800)|r |cff40c040full|r",
     },
     ["Foxtrot playing, not resting, Well Rested 2"] = {
-        "|cffa0a0a0With Well Rested rank 2 (set with /tibo rested <0-5>)|r",
+        "|cffa0a0a0Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)|r",
         "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff28%|r |cffa0a0a0(0.5 levels, 3399 / 11988)|r full in |cffffffff7.2 days|r |cff40c040logged out resting|r",
         "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
         "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff17%|r |cffa0a0a0(0.3 levels, 2433 / 14256)|r full in |cffffffff33.2 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.3 in an inn)|r",
@@ -193,7 +203,7 @@ local EXPECTED = {
         "|cffc69b6dFoxtrot|r: |cffa0a0a0level 33|r |cffa0a0a0[|r|cff40c040|||r|cffa0a0a0||||||||||||||||||]|r |cffffffff12%|r |cffa0a0a0(0.2 levels, 4000 / 32550)|r full in |cffffffff35.1 days|r |cffff8040not resting|r|cffa0a0a0 (8.8 in an inn)|r",
     },
     ["Foxtrot, Well Rested 5"] = {
-        "|cffa0a0a0With Well Rested rank 5 (set with /tibo rested <0-5>)|r",
+        "|cffa0a0a0Well Rested rank 5 for characters not read yet (set with /tibo rested <0-5>)|r",
         "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff27%|r |cffa0a0a0(0.5 levels, 3566 / 13320)|r full in |cffffffff7.3 days|r |cff40c040logged out resting|r",
         "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
         "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff16%|r |cffa0a0a0(0.3 levels, 2603 / 15840)|r full in |cffffffff33.4 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.4 in an inn)|r",
@@ -291,6 +301,84 @@ Check(listed, "/tibo lists rested")
 count = #printed
 SlashCmdList.TIBO("nope")
 Check(printed[count + 1] == "TiboKit: no command \"nope\"", "an unknown command is named")
+
+-- Well Rested read from each character's Legacy tree -----------------------------
+
+local function PlainLines(label, expected)
+    SlashCmdList.TIBO("rested")
+    local mine = WindowLines()
+    Check(#mine == #expected, label .. ": " .. #mine .. " lines, " .. #expected .. " expected")
+    for index = 1, math.max(#mine, #expected) do
+        local line = mine[index] and Plain(mine[index])
+        Check(line == expected[index], label .. ", line " .. index .. ": " .. tostring(line))
+    end
+end
+
+-- Hotel, on the other faction, logs in with rank 4: stored, and used for her
+-- cap (10000 * 1.5 * 1.16). Hordie, not read, uses the rank set by hand, 2
+-- (9000 * 1.5 * 1.08), and the line saying so shows.
+local foxtrot = player
+SlashCmdList.TIBO("rested 2")
+C_Traits = TRAITS
+legacy = { activeRank = 4, maxRanks = 5 }
+faction = "Horde"
+player = { name = "Hotel", class = "MAGE", level = 30, bar = 10000, xp = 0, resting = true }
+Fire(kitFrames, "PLAYER_LOGIN")
+Check(horde.Hotel and horde.Hotel.wellRested == 4, "the rank read at login is stored on the character")
+Check(horde.Hordie.wellRested == nil, "only on the character played")
+PlainLines("Hotel read, Hordie by hand", {
+    "Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)",
+    "Hordie: level 25 [||||||||||] 15% (0.3 levels, 2252 / 14580) full in 8.5 days logged out resting",
+    "Hotel: level 30 [||||||||||] 0% (0.0 levels, 0 / 17400) Well Rested 4 full in 10.0 days resting",
+})
+
+-- What doesn't answer, or isn't Well Rested, keeps the last reading.
+legacy = nil
+Fire(kitFrames, "TRAIT_CONFIG_UPDATED")
+Check(horde.Hotel.wellRested == 4, "no config yet keeps the last rank")
+legacy = { activeRank = 1, maxRanks = 3 }
+Fire(kitFrames, "TRAIT_NODE_CHANGED")
+Check(horde.Hotel.wellRested == 4, "a node without 5 ranks is ignored")
+legacy = { activeRank = 2, maxRanks = 5 }
+issecretvalue = function() return true end
+Fire(kitFrames, "TRAIT_NODE_CHANGED")
+Check(horde.Hotel.wellRested == 4, "a secret value is ignored")
+issecretvalue = nil
+
+-- India, alone on a third faction and read: no line about the rank set by
+-- hand, which no character uses.
+faction = "Neutral"
+legacy = { activeRank = 3, maxRanks = 5 }
+player = { name = "India", class = "MAGE", level = 10, bar = 2000, xp = 0, resting = true }
+Fire(kitFrames, "PLAYER_LOGIN")
+PlainLines("India read, rank set by hand unused", {
+    "India: level 10 [||||||||||] 0% (0.0 levels, 0 / 3360) Well Rested 3 full in 10.0 days resting",
+})
+faction = "Horde"
+player = { name = "Hotel", class = "MAGE", level = 30, bar = 10000, xp = 0, resting = true }
+legacy = { activeRank = 4, maxRanks = 5 }
+Fire(kitFrames, "PLAYER_LOGIN")
+
+-- Rank 0 is a reading: no bonus, not the rank set by hand.
+legacy = { activeRank = 0, maxRanks = 5 }
+Fire(kitFrames, "TRAIT_NODE_CHANGED")
+Check(horde.Hotel.wellRested == 0, "a trait event reads the rank again, 0 too")
+PlainLines("Hotel read at 0", {
+    "Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)",
+    "Hordie: level 25 [||||||||||] 15% (0.3 levels, 2252 / 14580) full in 8.5 days logged out resting",
+    "Hotel: level 30 [||||||||||] 0% (0.0 levels, 0 / 15000) full in 10.0 days resting",
+})
+
+-- No rank set by hand: no line about it; Hordie without a bonus.
+legacy = { activeRank = 4, maxRanks = 5 }
+Fire(kitFrames, "TRAIT_CONFIG_UPDATED")
+Check(horde.Hotel.wellRested == 4, "TRAIT_CONFIG_UPDATED reads the rank again")
+SlashCmdList.TIBO("rested 0")
+PlainLines("Hotel read, none by hand", {
+    "Hordie: level 25 [||||||||||] 15% (0.2 levels, 2085 / 13500) full in 8.5 days logged out resting",
+    "Hotel: level 30 [||||||||||] 0% (0.0 levels, 0 / 17400) Well Rested 4 full in 10.0 days resting",
+})
+C_Traits, legacy, faction, player = nil, nil, "Alliance", foxtrot
 
 -- The kit's own texts in Spanish: the kit loaded again, on an esES client ---------
 

@@ -1,6 +1,6 @@
--- TiboHub: the NPCs that sell an item, and who they are, from an NPC
--- database addon (Providers/QuestieDB.lua today). Every function
--- answers nil while no provider is loaded. Errors of the provider's API are
+-- TiboHub: the NPCs that sell an item, who they are and what they do (their
+-- flags), from an NPC database addon (Providers/QuestieDB.lua today). Every
+-- function answers nil while no provider is loaded. Errors of the provider's API are
 -- not caught: a caller that wants them caught wraps the call in pcall.
 -- Vendors.provider is the provider registered for it (set by that
 -- provider's file), for TiboHub.Registry's Status, Ok and AddonVersion.
@@ -35,3 +35,9 @@ function Vendors.Title(npc) return Call("Title", npc) end
 
 -- NPC `npc`'s zone (an area ID), if the data has zones.
 function Vendors.Zone(npc) return Call("Zone", npc) end
+
+-- Whether NPC `npc` has the game's NPC flag `flag`, by its name: "VENDOR",
+-- "REPAIR", "TRAINER", "INNKEEPER", "AUCTIONEER"... (QuestieDB's
+-- Enum.npcFlags names them). Nil when the data has no flags for the NPC or
+-- doesn't know `flag`.
+function Vendors.HasFlag(npc, flag) return Call("HasFlag", npc, flag) end

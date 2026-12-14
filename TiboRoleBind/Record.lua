@@ -3,16 +3,19 @@
 -- Kept in TiboRoleBindCharDB.record as plain strings, "<wall clock seconds>|<kind>|<fields>":
 --   C|spell                  the player cast it (UNIT_SPELLCAST_SUCCEEDED)
 --   R|display|spell          the first recommendation of a Hekili display changed (empty spell: none)
---   L|type|spell|seconds     a loss of control began (C_LossOfControl)
+--   L|type|spell|seconds     a loss of control (C_LossOfControl), written when it ends, timed on this addon's clock
 -- The clock is time() - GetTime() taken once, so it is right to about a second; the reader lines it up with the
 -- combat log through the casts both saw. Not tested in game.
+-- Seen in game: in combat startTime is a secret value, so no time of the game's is read. The counting that takes
+-- its place is not tested in game.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 
 local MAX = 6000 -- rows kept from one session to the next
 local base = time() - GetTime() -- wall clock at GetTime() == 0
 local shown = {} -- display -> spell recorded last
-local lost = {} -- start time of the losses of control already recorded
+-- The losses of control under way, in the game's order: { at = GetTime() when first seen, type, spell }.
+local active = {}
 
 local function Add(at, kind, fields)
     local log = TiboRoleBindCharDB and TiboRoleBindCharDB.record
@@ -34,22 +37,46 @@ end
 function ns.ToggleRecord()
     TiboRoleBindCharDB.record = not TiboRoleBindCharDB.record and {} or nil
     wipe(shown)
+    wipe(active)
     return TiboRoleBindCharDB.record ~= nil
 end
 
+-- `value` when it is a `kind` and not one of the client's secret values, else nil.
+local function Plain(value, kind)
+    if type(value) ~= kind or (issecretvalue and issecretvalue(value)) then
+        return nil
+    end
+    return value
+end
+
+-- Only the count is trusted: a loss is timed from when the count grows to when it shrinks. Limits: a loss that
+-- ends in the same frame another begins is missed (the count does not change); the entries are taken to keep
+-- their order, so when one in the middle ends, the last one's type and spell are written; a secret type is
+-- written "?", and the viewer then does not exempt roots.
 local function OnLossOfControl()
     local api = C_LossOfControl
     if not (api and api.GetActiveLossOfControlData and api.GetActiveLossOfControlDataCount) then
         return
     end
-    for index = 1, api.GetActiveLossOfControlDataCount() do
+    local count = Plain(api.GetActiveLossOfControlDataCount(), "number")
+    if not count then
+        return
+    end
+    local now = GetTime()
+    for index = #active + 1, count do
         local data = api.GetActiveLossOfControlData(index)
-        local start = data and data.startTime
-        if start and not lost[start] then
-            lost[start] = true
-            Add(start, "L", ("%s|%s|%.1f"):format(data.locType or "?", data.spellID and ns.SpellName(data.spellID) or "",
-                data.duration or 0))
+        local entry = { at = now }
+        if type(data) == "table" then
+            entry.type = Plain(data.locType, "string")
+            local id = Plain(data.spellID, "number")
+            entry.spell = id and Plain(ns.SpellName(id), "string")
         end
+        active[index] = entry
+    end
+    for index = #active, count + 1, -1 do
+        local entry = active[index]
+        Add(entry.at, "L", ("%s|%s|%.1f"):format(entry.type or "?", entry.spell or "", now - entry.at))
+        active[index] = nil
     end
 end
 

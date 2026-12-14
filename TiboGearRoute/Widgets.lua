@@ -13,6 +13,7 @@ local _, ns = ...
 --   helpers    W.On (scripts that record their errors), W.Text, W.Fill,
 --              W.Highlight, W.Tip, W.Hex, W.Cross
 -- Every control has Update(), which redraws it from its value (get()).
+-- License: GPL-3.0-or-later.
 
 local Kit = TiboKit
 local L = ns.L
@@ -373,9 +374,12 @@ end
 -- `content` (`width` less 18 wide: the caller fills it);
 -- popup:Fit(height) sizes it to `height` of content, scrolling past 420;
 -- popup:Open(...) shows it, anchored with SetPoint(...), and closes any
--- other; popup:Close() closes it, as a click outside it does.
+-- other; popup:Close() closes it, as a click outside it does. Not a child
+-- of `parent`: the caller closes it when its window hides (W.ClosePopup).
 function W.Popup(parent, width)
-    local popup = CreateFrame("Frame", nil, parent)
+    -- (it hangs from UIParent, as the kit's drop-down list: a child of the
+    -- window stayed under the catcher in game, which took every click on it)
+    local popup = CreateFrame("Frame", nil, UIParent)
     popup:SetFrameStrata("FULLSCREEN_DIALOG")
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
@@ -405,6 +409,8 @@ function W.Popup(parent, width)
             catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             W.On(catcher, "OnClick", W.ClosePopup)
         end
+        -- (at its window's scale)
+        self:SetScale(parent:GetEffectiveScale() / UIParent:GetEffectiveScale())
         self:ClearAllPoints()
         self:SetPoint(...)
         opened = self
@@ -414,7 +420,6 @@ function W.Popup(parent, width)
     function popup:Close()
         if opened == self then W.ClosePopup() else self:Hide() end
     end
-    -- (hidden with its window)
     popup:SetScript("OnHide", Forget)
     return popup
 end

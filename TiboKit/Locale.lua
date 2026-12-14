@@ -48,7 +48,7 @@ if locale == "esES" or locale == "esMX" then
     L["Drag: move"] = "Arrastrar: mover"
 
     -- Rested.lua: the rested XP window and /tibo rested
-    L["With Well Rested rank %d (set with /tibo rested <0-5>)"] = "Con el rango %d de Well Rested (se fija con /tibo rested <0-5>)"
+    L["Well Rested rank %d for characters not read yet (set with /tibo rested <0-5>)"] = "Rango %d de Well Rested para los personajes aún no leídos (se fija con /tibo rested <0-5>)"
     L["no data yet: log in on it once"] = "aún sin datos: conéctate con él una vez"
     L["top level, no rested XP"] = "nivel máximo, sin XP de descanso"
     L["resting"] = "descansando"
@@ -62,8 +62,9 @@ if locale == "esES" or locale == "esMX" then
     L["%.1f days"] = "%.1f días"
     L[" (%.1f in an inn)"] = " (%.1f en una posada)"
     L["Rested XP"] = "XP de descanso"
-    L["every character's rested XP and when it's full; a number sets your Well Rested rank (Legacy)"] = "la XP de descanso de cada personaje y cuándo está llena; un número fija tu rango de Well Rested (Legacy)"
-    L["TiboKit: /tibo rested <0-5> sets your Well Rested rank (the Legacy perk) for every character"] = "TiboKit: /tibo rested <0-5> fija tu rango de Well Rested (la ventaja de Legacy) para todos tus personajes"
+    L["every character's rested XP and when it's full; a number sets the Well Rested rank (Legacy) of characters not read yet"] = "la XP de descanso de cada personaje y cuándo está llena; un número fija el rango de Well Rested (Legacy) de los personajes aún no leídos"
+    L["TiboKit: /tibo rested <0-5> sets the Well Rested rank (Legacy) of characters not read yet; each one's own is read at login"] = "TiboKit: /tibo rested <0-5> fija el rango de Well Rested (Legacy) de los personajes aún no leídos; el de cada uno se lee al conectarse"
+    L["Well Rested %d"] = "Well Rested %d"
 
     -- Check.lua: /tibo check
     L["TiboKit: /tibo check recorded %d widget methods from %d of %d widgets; failed: %s"] = "TiboKit: /tibo check ha registrado %d métodos de widget de %d de %d widgets; fallidos: %s"
@@ -100,7 +101,7 @@ elseif locale == "frFR" then
     L["Drag: move"] = "Glisser : déplacer"
 
     -- Rested.lua: the rested XP window and /tibo rested
-    L["With Well Rested rank %d (set with /tibo rested <0-5>)"] = "Avec le rang %d de Well Rested (se fixe avec /tibo rested <0-5>)"
+    L["Well Rested rank %d for characters not read yet (set with /tibo rested <0-5>)"] = "Rang %d de Well Rested pour les personnages pas encore lus (se fixe avec /tibo rested <0-5>)"
     L["no data yet: log in on it once"] = "pas encore de données : connectez-vous une fois avec lui"
     L["top level, no rested XP"] = "niveau maximum, pas d'XP de repos"
     L["resting"] = "au repos"
@@ -114,8 +115,9 @@ elseif locale == "frFR" then
     L["%.1f days"] = "%.1f jours"
     L[" (%.1f in an inn)"] = " (%.1f dans une auberge)"
     L["Rested XP"] = "XP de repos"
-    L["every character's rested XP and when it's full; a number sets your Well Rested rank (Legacy)"] = "l'XP de repos de chaque personnage et quand elle est pleine ; un nombre fixe votre rang de Well Rested (Legacy)"
-    L["TiboKit: /tibo rested <0-5> sets your Well Rested rank (the Legacy perk) for every character"] = "TiboKit : /tibo rested <0-5> fixe votre rang de Well Rested (l'avantage de Legacy) pour tous vos personnages"
+    L["every character's rested XP and when it's full; a number sets the Well Rested rank (Legacy) of characters not read yet"] = "l'XP de repos de chaque personnage et quand elle est pleine ; un nombre fixe le rang de Well Rested (Legacy) des personnages pas encore lus"
+    L["TiboKit: /tibo rested <0-5> sets the Well Rested rank (Legacy) of characters not read yet; each one's own is read at login"] = "TiboKit : /tibo rested <0-5> fixe le rang de Well Rested (Legacy) des personnages pas encore lus ; celui de chacun est lu à la connexion"
+    L["Well Rested %d"] = "Well Rested %d"
 
     -- Check.lua: /tibo check
     L["TiboKit: /tibo check recorded %d widget methods from %d of %d widgets; failed: %s"] = "TiboKit : /tibo check a enregistré %d méthodes de widget de %d widgets sur %d ; en échec : %s"
@@ -152,7 +154,7 @@ elseif locale == "deDE" then
     L["Drag: move"] = "Ziehen: bewegen"
 
     -- Rested.lua: the rested XP window and /tibo rested
-    L["With Well Rested rank %d (set with /tibo rested <0-5>)"] = "Mit Rang %d von Well Rested (festlegen mit /tibo rested <0-5>)"
+    L["Well Rested rank %d for characters not read yet (set with /tibo rested <0-5>)"] = "Rang %d von Well Rested für noch nicht gelesene Charaktere (festlegen mit /tibo rested <0-5>)"
     L["no data yet: log in on it once"] = "noch keine Daten: einmal mit ihm einloggen"
     L["top level, no rested XP"] = "Höchststufe, keine Erholungs-EP"
     L["resting"] = "beim Ausruhen"
@@ -166,8 +168,9 @@ elseif locale == "deDE" then
     L["%.1f days"] = "%.1f Tagen" -- (only after "voll in")
     L[" (%.1f in an inn)"] = " (%.1f in einem Gasthaus)"
     L["Rested XP"] = "Erholungs-EP"
-    L["every character's rested XP and when it's full; a number sets your Well Rested rank (Legacy)"] = "die Erholungs-EP jedes Charakters und wann sie voll sind; eine Zahl legt deinen Rang von Well Rested fest (Legacy)"
-    L["TiboKit: /tibo rested <0-5> sets your Well Rested rank (the Legacy perk) for every character"] = "TiboKit: /tibo rested <0-5> legt deinen Rang von Well Rested (den Vorteil von Legacy) für alle deine Charaktere fest"
+    L["every character's rested XP and when it's full; a number sets the Well Rested rank (Legacy) of characters not read yet"] = "die Erholungs-EP jedes Charakters und wann sie voll sind; eine Zahl legt den Rang von Well Rested (Legacy) für noch nicht gelesene Charaktere fest"
+    L["TiboKit: /tibo rested <0-5> sets the Well Rested rank (Legacy) of characters not read yet; each one's own is read at login"] = "TiboKit: /tibo rested <0-5> legt den Rang von Well Rested (Legacy) für noch nicht gelesene Charaktere fest; der jedes Charakters wird beim Einloggen gelesen"
+    L["Well Rested %d"] = "Well Rested %d"
 
     -- Check.lua: /tibo check
     L["TiboKit: /tibo check recorded %d widget methods from %d of %d widgets; failed: %s"] = "TiboKit: /tibo check hat %d Widget-Methoden aus %d von %d Widgets aufgezeichnet; fehlgeschlagen: %s"

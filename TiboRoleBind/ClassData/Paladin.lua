@@ -132,11 +132,14 @@ TiboRoleBindClassData.PALADIN = {
         extra_7         = { { spell = "RIGHTEOUS_FURY", spec = 2 } },
         extra_3         = { { spell = "BLESSING_OF_PROTECTION", mouseover = "help" } },
         extra_4         = { { spell = "BLESSING_OF_KINGS", mouseover = "help" }, { spell = "BLESSING_OF_MIGHT", mouseover = "help" } },
-        extra_2         = { { spell = "HOLY_SHIELD", gear = "shield" }, { spell = "HAMMER_OF_WRATH", solo = true }, "HOLY_WRATH" },
+        extra_2         = { { spell = "HOLY_SHIELD", gear = "shield" }, "HOLY_WRATH" },
         extra_6         = { "DIVINE_FAVOR", "SEAL_OF_WISDOM" },
         -- Shift layer (2026-11-27): the other version of the key underneath,
         -- cooldowns and preparation, so every spell Hekili's priorities ask
         -- for has a key. `solo` candidates only count with chaining off.
+        -- Hammer of Wrath's key with chaining off: a slot of its own, since
+        -- Holy Shield takes free slot 2 whenever a shield is worn.
+        extra_9         = { { spell = "HAMMER_OF_WRATH", solo = true } },
         extra_12        = { "SEAL_OF_RIGHTEOUSNESS", "SEAL_OF_RIGHTEOUSNESS_M" },
         extra_13        = { "RETRIBUTION_AURA" },
         extra_5         = { { spell = "TEMPLARS_BULWARK", cond = "combat" } },
