@@ -431,9 +431,10 @@ do
     ns.RefreshHUDSettings()
 end
 
--- `npcFirst`: with its setting on, the rogue's stealth openers cast Pick
--- Pocket first, only on a live enemy NPC target and whatever chaining says;
--- the keys are built again when the target's answer changes, once, never in
+-- `npcFirst`: with its setting on, the rogue's stealth openers, and in
+-- stealth its direct strikes, cast Pick Pocket first, only on a live enemy
+-- NPC target and whatever chaining says; every other line stays as it was.
+-- The keys are built again when the target's answer changes, once, never in
 -- combat, and not for a class without such a spell or with the setting off.
 do
     local applies, apply = 0, ns.ApplyBindings
@@ -460,7 +461,9 @@ do
         Check(applies == 0, "a class without an npcFirst spell rebuilt its keys on a target change")
     else
         local pick = ns.SpellName(data.spells.PICK_POCKET.id)
-        local OPENERS = { opener = true, stun_main = true, extra_2 = true }
+        local line = "/cast [stealth,harm,nodead] " .. pick .. "\n"
+        -- The roles with the line: stealth openers and direct strikes.
+        local FIRST = { opener = true, stun_main = true, extra_2 = true, builder = true, extra_1 = true, extra_3 = true }
         -- role -> its macro, for every role with a key (one key per role here).
         local function Macros()
             local macros = {}
@@ -477,43 +480,82 @@ do
                 Check(role == "extra_6" or not text:find(pick, 1, true), what .. ": " .. role .. " casts Pick Pocket")
             end
         end
+        -- The spells of `keys` unknown until the returned function is called.
+        local function Forget(keys)
+            local book, info = C_SpellBook.FindSpellBookSlotForSpell, C_Spell.GetSpellInfo
+            local hidden = {}
+            for _, key in ipairs(keys) do
+                hidden[data.spells[key].id], hidden[ns.SpellName(data.spells[key].id)] = true, true
+            end
+            C_SpellBook.FindSpellBookSlotForSpell = function(x)
+                if hidden[x] then return nil end
+                return book(x)
+            end
+            C_Spell.GetSpellInfo = function(x)
+                if hidden[x] then return nil end
+                return info(x)
+            end
+            return function() C_SpellBook.FindSpellBookSlotForSpell, C_Spell.GetSpellInfo = book, info end
+        end
+        -- Each builder in turn, as a rogue knowing none above it has it.
+        local BUILDERS = { {}, { "MUTILATE" }, { "MUTILATE", "HEMORRHAGE" }, { "MUTILATE", "HEMORRHAGE", "SINISTER_STRIKE" } }
+        local CAST = { "MUTILATE", "HEMORRHAGE", "SINISTER_STRIKE", "BACKSTAB" }
         Check(ns.NpcFirstSpell() == pick, "the rogue's npcFirst spell is not Pick Pocket")
         TARGET = {}
         None("off by default")
-        ns.opt.npcFirst = true
+        -- With the setting on, the line goes first (before /targetenemy could
+        -- pick a player) and the rest is the macro the setting off gives.
         for _, noChain in ipairs({ false, true }) do
+            local what = "chaining " .. (noChain and "off" or "on") .. ": "
             TiboRoleBindDB.noChain = noChain or nil
+            local off = Macros()
+            ns.opt.npcFirst = true
             for role, text in pairs(Macros()) do
-                if OPENERS[role] then
-                    -- Before the strike, and before /targetenemy could pick a player.
-                    local at = text:find("/cast [stealth,harm,nodead] " .. pick .. "\n", 1, true)
-                    local enemy = text:find("/targetenemy", 1, true)
-                    Check(at and (not enemy or at < enemy) and #text <= 255,
-                        "chaining " .. (noChain and "off" or "on") .. ": " .. role .. " lacks Pick Pocket first: " .. text)
+                if FIRST[role] then
+                    Check(text == line .. off[role] and #text <= 255, what .. role .. " lacks Pick Pocket first: " .. text)
                 else
-                    Check(role == "extra_6" or not text:find(pick, 1, true), role .. " casts Pick Pocket first")
+                    Check(text == off[role], what .. role .. " changed with Pick Pocket first: " .. text)
                 end
             end
+            for index, keys in ipairs(BUILDERS) do
+                local restore = Forget(keys)
+                ns.opt.npcFirst = nil
+                local before = Macros().builder
+                ns.opt.npcFirst = true
+                local after = Macros().builder
+                restore()
+                local name = ns.SpellName(data.spells[CAST[index]].id)
+                Check(before:find("/cast " .. name, 1, true) and after == line .. before and #after <= 255,
+                    what .. CAST[index] .. " lacks Pick Pocket first: " .. after)
+            end
+            ns.opt.npcFirst = nil
         end
         TiboRoleBindDB.noChain = nil
+        -- Ambush, the opener with a dagger.
+        local dagger = TiboRoleBindCharDB.gear.dagger
+        TiboRoleBindCharDB.gear.dagger = true
+        local before = Macros().opener
+        ns.opt.npcFirst = true
+        local after = Macros().opener
+        ns.opt.npcFirst = nil
+        TiboRoleBindCharDB.gear.dagger = dagger
+        Check(before:find(ns.SpellName(data.spells.AMBUSH.id), 1, true) and after == line .. before,
+            "Ambush lacks Pick Pocket first: " .. after)
+        -- Any other target: the keys as with the setting off.
+        local off = Macros()
+        ns.opt.npcFirst = true
         for _, target in ipairs({ { player = true }, { controlled = true }, { friend = true }, { dead = true }, false }) do
             TARGET = target or nil
             local what = not target and "no target" or next(target) .. " target"
-            None(what)
+            for role, text in pairs(Macros()) do
+                Check(text == off[role], what .. ": " .. role .. " changed with Pick Pocket first: " .. text)
+            end
         end
         -- Not known: no line.
         TARGET = {}
-        local book, info = C_SpellBook.FindSpellBookSlotForSpell, C_Spell.GetSpellInfo
-        C_SpellBook.FindSpellBookSlotForSpell = function(x)
-            if x == data.spells.PICK_POCKET.id or x == pick then return nil end
-            return book(x)
-        end
-        C_Spell.GetSpellInfo = function(x)
-            if x == pick then return nil end
-            return info(x)
-        end
+        local restore = Forget({ "PICK_POCKET" })
         Check(not Macros().opener:find(pick, 1, true), "the opener casts a Pick Pocket the rogue does not know")
-        C_SpellBook.FindSpellBookSlotForSpell, C_Spell.GetSpellInfo = book, info
+        restore()
 
         -- The target's answer flipping rebuilds the keys once.
         apply()

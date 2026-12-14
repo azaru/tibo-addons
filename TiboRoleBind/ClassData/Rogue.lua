@@ -26,6 +26,9 @@
 --                   is neither a player nor controlled by one; the keys
 --                   follow the target out of combat only. Not tied to
 --                   chaining (`first`). Only for a clause cast on the target.
+--                   The line has the clause's condition and `harm,nodead`.
+--     npcFirstCond = extra condition of that line alone, e.g. "stealth" on
+--                    a strike cast in and out of stealth
 --     sequence    = key or list: spells cast by the next presses, after
 --                   this one (/castsequence); `reset` = seconds without a
 --                   press that start it over
@@ -137,8 +140,13 @@ TiboRoleBindClassData.ROGUE = {
         defensive_minor = { "FEINT" },
         -- Mutilate (Assassination) and Hemorrhage (Subtlety) replace Sinister
         -- Strike for whoever has the talent. Riposte is tried first: it only
-        -- goes off after a parry.
-        builder         = { "MUTILATE", "HEMORRHAGE", { spell = "SINISTER_STRIKE", first = "RIPOSTE" }, "BACKSTAB" },
+        -- goes off after a parry. Pick Pocket in stealth (see opener).
+        builder         = {
+            { spell = "MUTILATE", npcFirst = "PICK_POCKET", npcFirstCond = "stealth" },
+            { spell = "HEMORRHAGE", npcFirst = "PICK_POCKET", npcFirstCond = "stealth" },
+            { spell = "SINISTER_STRIKE", first = "RIPOSTE", npcFirst = "PICK_POCKET", npcFirstCond = "stealth" },
+            { spell = "BACKSTAB", npcFirst = "PICK_POCKET", npcFirstCond = "stealth" },
+        },
         finisher        = { "EVISCERATE" },
         maintain_buff   = { "SLICE_AND_DICE" },
         -- Garrote is on Ghostly Strike's key (extra_2), at the player's request.
@@ -148,12 +156,16 @@ TiboRoleBindClassData.ROGUE = {
         -- TODO: the dagger requirement is the Classic one, not read from a
         -- Forever page. Backstab also needs a dagger, and to be behind the
         -- target, so it stays a fallback.
-        -- Pick Pocket goes first on the stealth openers (here, Cheap Shot on
-        -- the stun key, Garrote), at the player's request, with the General
-        -- setting on (`npcFirst`). Not before Sap: that goes to the unit under
-        -- the cursor, Pick Pocket to the target. TODO: that both go off on
-        -- one press (Pick Pocket off the global cooldown) is from Classic
-        -- macros, not seen in Forever.
+        -- Pick Pocket goes first, with the General setting on (`npcFirst`), at
+        -- the player's request ("always from stealth, except in PvP"): on the
+        -- stealth openers (here, Cheap Shot on the stun key, Garrote) and, in
+        -- stealth only, on the direct strikes (builder, Shank, Death Mark).
+        -- Not before Sap: that goes to the unit under the cursor, Pick Pocket
+        -- to the target. Nor before finishers, control or buffs. Seen in game
+        -- (2026-12-14): Pick Pocket and Cheap Shot, and Pick Pocket and
+        -- Ambush, both go off on one press; on a beast Pick Pocket is refused
+        -- ("No pockets to pick") and Ambush still goes off. TODO: not seen
+        -- with a builder, Shank or Death Mark, nor on a target already picked.
         opener          = {
             { spell = "AMBUSH", stealth = true, gear = "dagger", npcFirst = "PICK_POCKET" },
             { spell = "CHEAP_SHOT", stealth = true, npcFirst = "PICK_POCKET" },
@@ -180,7 +192,7 @@ TiboRoleBindClassData.ROGUE = {
         -- 1 F, 2 the mouse button by the left click (far), 3 T, 4 G, 5 "5",
         -- 6 V, 7 X, 8 Z, then the Shift layer: 9 T, 10 R, 11 F, 12 "2", 13 C,
         -- 14 V, 15 X. Older comments below may name a slot by its old number.
-        extra_1         = { { spell = "SHANK", attack = true } },
+        extra_1         = { { spell = "SHANK", attack = true, npcFirst = "PICK_POCKET", npcFirstCond = "stealth" } },
         -- Ghostly Strike's landing lets the next Garrote go without Stealth
         -- (7 s, one charge; Hekili_Rogue, aura 1329326), which no macro
         -- condition can see, and a Garrote refused for lack of Stealth blocks
@@ -195,7 +207,9 @@ TiboRoleBindClassData.ROGUE = {
             { spell = "GHOSTLY_STRIKE", attack = true, sequence = "GARROTE", reset = 7 },
             { spell = "RIPOSTE", attack = true },
         },
-        extra_3         = { { spell = "DEATH_MARK", attack = true } },
+        extra_3         = {
+            { spell = "DEATH_MARK", attack = true, npcFirst = "PICK_POCKET", npcFirstCond = "stealth" },
+        },
         -- Premeditation alone: Hekili Forever asks for it out of stealth too
         -- (it gives the spell no Stealth requirement; not checked in game),
         -- and a key shared with Preparation spent that one instead.

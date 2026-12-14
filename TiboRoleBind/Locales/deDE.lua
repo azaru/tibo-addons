@@ -177,8 +177,8 @@ ns.LOCALES.deDE = {
     ["On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again."] =
         "An: Das Ausblenden der Anzeige schaltet auf diesem Charakter auch TiboRoleBinds Tasten ab, das Einblenden schaltet sie wieder ein.",
     ["%s first"] = "%s zuerst",
-    ["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
-        "Die Eröffnungstasten in Verstohlenheit wirken zuerst %s, im selben Tastendruck, wenn dein Ziel ein Feind ist, der weder ein Spieler noch dessen Begleiter ist. Die Tasten folgen dem Ziel nur außerhalb des Kampfes.",
+    ["In stealth, your opener and strike keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
+        "In Verstohlenheit wirken die Eröffnungs- und Schlagtasten zuerst %s, im selben Tastendruck, wenn dein Ziel ein Feind ist, der weder ein Spieler noch dessen Begleiter ist. Die Tasten folgen dem Ziel nur außerhalb des Kampfes.",
     ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
         "Bei dieser Maus müssen einige Tasten zuerst in ihrer eigenen Software belegt werden: Der Reiter Maus sagt, welche.",
     ["Undo"] = "Rückgängig",

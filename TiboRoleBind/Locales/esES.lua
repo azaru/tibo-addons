@@ -182,8 +182,8 @@ ns.LOCALES.esES = {
     ["On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again."] =
         "Encendido, ocultar el visor apaga también las teclas de TiboRoleBind en ese personaje, y enseñarlo las vuelve a encender.",
     ["%s first"] = "%s primero",
-    ["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
-        "Las teclas de apertura en sigilo lanzan antes %s, en la misma pulsación, si tu objetivo es un enemigo que no es un jugador ni la mascota de uno. Las teclas solo siguen al objetivo fuera de combate.",
+    ["In stealth, your opener and strike keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
+        "En sigilo, las teclas de apertura y de golpe lanzan antes %s, en la misma pulsación, si tu objetivo es un enemigo que no es un jugador ni la mascota de uno. Las teclas solo siguen al objetivo fuera de combate.",
     ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
         "Este ratón necesita que asignes antes algunos botones en su programa: la pestaña Ratón dice cuáles.",
     ["Undo"] = "Deshacer",

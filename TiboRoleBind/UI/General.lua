@@ -60,7 +60,7 @@ local function CreateGeneralPage(page)
     local npcSpell = ns.NpcFirstSpell()
     local npcRow = npcSpell and {
         L["%s first"]:format(npcSpell),
-        L["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."]:format(npcSpell),
+        L["In stealth, your opener and strike keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."]:format(npcSpell),
         function() return ns.opt.npcFirst and L["On"] or L["Off"], ns.opt.npcFirst end,
         function()
             ns.opt.npcFirst = not ns.opt.npcFirst or nil

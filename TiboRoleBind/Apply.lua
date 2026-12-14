@@ -266,10 +266,9 @@ end
 -- one (a pet, a mind-controlled NPC). No macro condition tells a player from
 -- an NPC, so the plan reads the target itself. False when a call is missing
 -- or fails. Not tested in game.
--- TODO: the creature type is not read (beasts have no pockets):
--- UnitCreatureType answers a localized text. A Pick Pocket refused there, or
--- on a target already picked, may block the opener after it; to be seen in
--- game.
+-- The creature type is not read: seen in game (2026-12-14), a Pick Pocket
+-- refused on a beast ("No pockets to pick") left the Ambush after it to go
+-- off. TODO: not seen on a target already picked.
 local function TargetIsEnemyNPC()
     if not (UnitExists and UnitCanAttack and UnitIsDead and UnitIsPlayer and UnitPlayerControlled) then
         return false
@@ -395,6 +394,7 @@ local function ResolveOwn(role)
                     first = not ns.opt.noChain and options.first and KnownNames(data, options.first) or nil,
                     -- Whatever chaining says: a setting of its own.
                     npcFirst = options.npcFirst and npcTarget and KnownNames(data, options.npcFirst) or nil,
+                    npcFirstCond = options.npcFirstCond,
                     sequence = options.sequence and KnownNames(data, options.sequence) or nil,
                     reset = options.reset,
                 }
@@ -719,12 +719,13 @@ local function MacroText(action)
     -- Spells for an enemy NPC target, there only while the target is one
     -- (ResolveOwn): on the target, so not before a clause cast on another
     -- unit, and before /targetenemy, which could pick a player. `harm,nodead`
-    -- keep the line quiet on a target that changed since; a refused cast can
-    -- block the lines after it.
+    -- keep the line quiet on a target that changed since, as the clause's
+    -- and the line's own conditions (`npcFirstCond`) do where the spell
+    -- cannot go: a refused cast can block the lines after it.
     for _, clause in ipairs(clauses) do
         if not clause.target and not clause.mouseover then
             for _, name in ipairs(clause.npcFirst or {}) do
-                lines[#lines + 1] = "/cast " .. Bracket(clause.cond, "harm,nodead") .. " " .. name
+                lines[#lines + 1] = "/cast " .. Bracket(clause.cond, clause.npcFirstCond, "harm,nodead") .. " " .. name
             end
         end
     end

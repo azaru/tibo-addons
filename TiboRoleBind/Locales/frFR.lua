@@ -177,8 +177,8 @@ ns.LOCALES.frFR = {
     ["On, hiding the overlay also turns TiboRoleBind's keys off on that character, and showing it turns them on again."] =
         "Activé, masquer l'affichage désactive aussi les touches de TiboRoleBind sur ce personnage, et l'afficher les réactive.",
     ["%s first"] = "%s d'abord",
-    ["Your stealth opener keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
-        "Les touches d'ouverture en camouflage lancent d'abord %s, dans la même pression, si votre cible est un ennemi qui n'est ni un joueur ni le familier d'un joueur. Les touches ne suivent la cible qu'hors combat.",
+    ["In stealth, your opener and strike keys cast %s first, in the same press, while your target is an enemy that is neither a player nor a player's pet. The keys follow your target out of combat only."] =
+        "En camouflage, les touches d'ouverture et de frappe lancent d'abord %s, dans la même pression, si votre cible est un ennemi qui n'est ni un joueur ni le familier d'un joueur. Les touches ne suivent la cible qu'hors combat.",
     ["This mouse needs some buttons assigned in its own software first: the Mouse tab says which."] =
         "Cette souris a besoin que certains boutons soient d'abord assignés dans son logiciel : l'onglet Souris dit lesquels.",
     ["Undo"] = "Annuler",
