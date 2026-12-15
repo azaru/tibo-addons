@@ -39,7 +39,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboKit/` | `luajit tools/check_test.lua` | `/tibo check`: what it records, that it saves no window; `methods_check.lua` on files it writes |
 | `TiboKit/` | `luajit tools/methods_check.lua <file>` | the mock's widget methods against a `/tibo check` dump (an account's `SavedVariables/TiboKit.lua`, [game.md](game.md)); exits 77, a skip, without one |
 | `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`, the dialog a change shows to reload, against stand-ins for the game's; every widget of the kit built and drawn in classic; the kit's French and German: the Spanish keys, each with its key's placeholders, and a window on each client |
-| each addon's folder | `luajit ../TiboKit/tools/themed.lua classic <tool> [arguments]` | that tool with every window in TiboKit's classic theme; fails too when no window was made, or one was made in another theme. `tools/check.sh` runs TiboCraftProfit's `tools/ui_smoke.lua` and `tools/ui_smoke.lua bare`, TiboGearRoute's `tools/ui_smoke.lua`, TiboHekiliPacks' `tools/ui_smoke.lua "$ADDONS"` and TiboRoleBind's `tools/test.lua ROGUE enUS` this way. A new process the tool starts stays in dark, so each is run apart: the `bare` run that TiboCraftProfit's run without arguments starts, TiboRoleBind's other classes and languages |
+| each addon's folder | `luajit ../TiboKit/tools/themed.lua classic <tool> [arguments]` | that tool with every window in TiboKit's classic theme; fails too when no window was made, or one was made in another theme. `tools/check.sh` runs TiboCraftProfit's `tools/ui_smoke.lua` and `tools/ui_smoke.lua bare`, TiboGearRoute's `tools/ui_smoke.lua`, TiboHekiliPacks' `tools/ui_smoke.lua "$ADDONS"`, TiboQoL's `tools/test.lua` and TiboRoleBind's `tools/test.lua ROGUE enUS` this way. A new process the tool starts stays in dark, so each is run apart: the `bare` run that TiboCraftProfit's run without arguments starts, TiboRoleBind's other classes and languages |
 | `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data; empty when unchanged |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template. Also TiboHub's `Crafting.Subscribe` and `Ledger.OnChange` firing: what was kept is read again, and an open `/tcp path` drawn again. And the professions read under the data's names, from the skill list in the client's language and from `C_SkillInfo` by skill line ID, and a trainer's recipes recorded from its skill so named |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua esES` | the same in Spanish, without the `bare` run; fails too when the Crafts tab is still in English |
@@ -53,6 +53,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboHekiliPacks/` | `luajit tools/test.lua "$ADDONS"` | rebuilding the priorities and putting edits back; the character dump (`Dump.lua`) against stand-ins for the game's calls |
 | `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons |
 | `TiboHekiliPacks/` | `luajit tools/pvp_sim.lua <level> [stealth] ...` | prints a dry run of the rogue's PvP lists, to read |
+| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with 15 made-up modules the list scrolling in a window of the same size, and a page too tall for it scrolling; in `esES`, the window in Spanish too |
 | `wow-fight-review/` | `node check.js` | the parser against four known fights; needs the combat logs of 2026-12-03 and 2026-12-04 in the game's `Logs/` |
 | repository root | `tools/render.sh <outDir> [enUS\|esES] [dark\|classic]` | not run by `tools/check.sh`: it writes files and reports, it does not pass or fail. Every window drawn as SVG, with an `index.html` and a list of likely layout problems; not the game's look, fonts or textures |
 
@@ -71,22 +72,22 @@ default.
 
 | Changed | Also run |
 |---|---|
-| `TiboKit/` look, widgets, window | every addon's `ui_smoke.lua`, and TiboRoleBind's `test.lua`; for `Window.lua`, TiboKit's `shell_test.lua` and `check_test.lua` too |
-| `TiboKit/Theme.lua`, or any widget | TiboKit's `theme_test.lua`, and the classic runs through `themed.lua` (TiboCraftProfit's `ui_smoke.lua` and `ui_smoke.lua bare`, TiboGearRoute's and TiboHekiliPacks' `ui_smoke.lua`, TiboRoleBind's `test.lua ROGUE enUS`): a widget made in classic is drawn by its own branch, which no dark run reaches |
+| `TiboKit/` look, widgets, window | every addon's `ui_smoke.lua`, and TiboRoleBind's and TiboQoL's `test.lua`; for `Window.lua`, TiboKit's `shell_test.lua` and `check_test.lua` too |
+| `TiboKit/Theme.lua`, or any widget | TiboKit's `theme_test.lua`, and the classic runs through `themed.lua` (TiboCraftProfit's `ui_smoke.lua` and `ui_smoke.lua bare`, TiboGearRoute's and TiboHekiliPacks' `ui_smoke.lua`, TiboRoleBind's `test.lua ROGUE enUS`, TiboQoL's `test.lua`): a widget made in classic is drawn by its own branch, which no dark run reaches |
 | `TiboHub/` | TiboHub's syntax and `tools/package.sh --check TiboHub`; TiboGearRoute's `adapters.lua`, `golden.lua`, `ui_smoke.lua` and `ui_smoke.lua few`, TiboCraftProfit's `golden.lua` and `ui_smoke.lua` (`bare` without Auctionator, AHledger and Journalator), TiboRoleBind's `test.lua` (with stand-ins for Hekili, Masque and LibCustomGlow). They run its surfaces through the real files; which run reaches which surface, and what none reaches, is in [TiboHub/CLAUDE.md](../TiboHub/CLAUDE.md). A surface's function is a public API that addons outside this repository may call: grep every folder before changing one, and put a breaking change beside it under a new name |
-| `TiboKit/Rested.lua`, `Commands.lua` | TiboKit's `rested_test.lua`, `shell_test.lua` and `check_test.lua` (it reads the events the kit registers under `pcall`), TiboHekiliPacks' `ui_smoke.lua` (it adds `/tibo hekili` as it loads) |
+| `TiboKit/Rested.lua`, `Commands.lua` | TiboKit's `rested_test.lua`, `shell_test.lua` and `check_test.lua` (it reads the events the kit registers under `pcall`), TiboHekiliPacks' `ui_smoke.lua` (it adds `/tibo hekili` as it loads), TiboQoL's `test.lua` (`/tibo qol`) |
 | `TiboRoleBind/tools/preview.lua` | everything in the table above: it is the game mock of every folder's tools |
 | `TiboRoleBind/ClassData/` (`first = ...`), `Record.lua`'s row format | `wow-fight-review`'s `node check.js`, and its parser |
 | A `.toc`, or a file added, moved or removed in an addon | `tools/package.sh --check` for that addon: a file the `.toc` misses is not loaded by the game, nor packaged |
 | A player text added or changed (an `L["..."]` key, or its Spanish) | `luajit tools/locale_check.lua <addon>`: the new text has its Spanish, and no entry is left for the old one; in TiboRoleBind, its `test.lua`; in TiboKit, its `theme_test.lua` too (French and German) |
-| TiboGearRoute's, TiboCraftProfit's or TiboHekiliPacks' `Locale.lua` | that addon's runs in Spanish: TiboGearRoute's `ui_smoke.lua esES` and `ui_smoke.lua few esES`, TiboCraftProfit's `ui_smoke.lua esES`, TiboHekiliPacks' `ui_smoke.lua "$ADDONS" esES` (`locale_check.lua` reads the texts; these draw them) |
+| TiboGearRoute's, TiboCraftProfit's, TiboHekiliPacks' or TiboQoL's `Locale.lua` | that addon's runs in Spanish: TiboGearRoute's `ui_smoke.lua esES` and `ui_smoke.lua few esES`, TiboCraftProfit's `ui_smoke.lua esES`, TiboHekiliPacks' `ui_smoke.lua "$ADDONS" esES`, TiboQoL's `test.lua esES` (`locale_check.lua` reads the texts; these draw them) |
 
 `preview.lua` is cut by the tools that load it, at lines to keep as they are (`TiboCraftProfit/tools/stubs.lua`
 and `TiboKit/tools/methods_check.lua` cut at a third, `-- Stand-in for the game API`, the second to return the
 `local METHODS` above it): the other folders' tools take what is above `-- TiboKit first` (the mock alone), and
 TiboRoleBind's `test.lua` takes what is above `local L = ns.L` (the mock, then TiboKit, TiboHub and the whole
-addon loaded in `.toc` order, its `UI/` included). TiboKit's and TiboHekiliPacks' tools load the kit without
-TiboHub, as neither addon reads a surface; TiboCraftProfit's, TiboGearRoute's and TiboRoleBind's (`render.lua`
+addon loaded in `.toc` order, its `UI/` included). TiboKit's, TiboHekiliPacks' and TiboQoL's tools load the kit
+without TiboHub, as none of them reads a surface; TiboCraftProfit's, TiboGearRoute's and TiboRoleBind's (`render.lua`
 too) load both.
 
 ## The mock's list of widget methods
@@ -118,6 +119,9 @@ on a frame itself is not checked against it.
 - `TiboCraftProfit/tools/stubs.lua`: the game and the addons TiboCraftProfit reads, with fixed data.
 - `TiboGearRoute/tools/fakes.lua`: a small fixed world (items, quests, vendors, dungeons, recipes, prices, scores).
 - TiboHekiliPacks' tools build their Hekili stand-in from the installed Hekili's own files.
+- `TiboQoL/tools/test.lua`: its own taxi API, `C_TaxiMap`, `C_Map`, `C_Traits`, `UnitOnTaxi` and a clock it moves,
+  and for the PvP alert units by token, `issecretvalue` (a value made secret), `IsInInstance`, `PlaySound` and
+  `C_CVar`, over the mock.
 
 ## In game
 
@@ -131,8 +135,8 @@ been seen in game. Each step says what to do, what a pass looks like and what to
   ([game.md](game.md)). Say which step it is for.
 - A step for a class or a profession you are not playing waits until you play one: say it was skipped.
 - What a step writes to the saved variables is read from the files after a `/reload`: say only that it is done.
-- Texts are quoted in English; TiboKit, TiboCraftProfit, TiboGearRoute, TiboRoleBind and TiboHekiliPacks show
-  them in Spanish on a Spanish client.
+- Texts are quoted in English; TiboKit, TiboCraftProfit, TiboGearRoute, TiboRoleBind, TiboHekiliPacks and TiboQoL
+  show them in Spanish on a Spanish client.
 - A step that passes settles the code comments it names: they then say "Seen in game" with the date.
 - TiboHub must be in the AddOns folder and enabled ([game.md](game.md)): without it TiboCraftProfit,
   TiboGearRoute and TiboRoleBind do not load, and the game's addon list says TiboHub is missing.
@@ -163,7 +167,7 @@ been seen in game. Each step says what to do, what a pass looks like and what to
 Every Tibo window is built by `TiboKit/Window.lua`: what fails here fails in every addon. Every method it calls is
 used by other Forever addons; what is not known is how they behave here.
 
-5. `/tibo`. Pass: the list has `check`, `hekili`, `rested` and `scale`. Report: what is missing.
+5. `/tibo`. Pass: the list has `check`, `hekili`, `qol`, `rested` and `scale`. Report: what is missing.
 6. `/tibo rested`. Pass: the window fades in, in the middle of the screen, and looks as before. Its X closes it;
    opened again, Esc closes it. Report: which way of closing failed; a screenshot if it looks wrong.
 7. `/tibo rested`, drag it near a corner, then paste this into the chat:
@@ -354,3 +358,100 @@ imitates: the hook on Hekili's `RestoreDefaults`, Hekili reloading the prioritie
     shows them), `gear` and `spells`. Then log out for real and look again: the same gear, its `partsAt.gear` older
     than `at`. Report: which of the three is missing, and a talent whose tier or column is wrong. Seen on a rogue
     (2026-12-10); worth running on another class, whose tabs `TiboHekiliPacks/Dump.lua` has not seen.
+
+### TiboQoL
+
+TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game.md)): from the repository root,
+`ln -s "$PWD/TiboQoL" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboQoL"`, then restart the game.
+
+32. `/tibo qol`. Pass: the window fades in with a list on its left: General ("Minimap button and look"), then Flight
+    bar and PvP alert, each with a line under its name and an on/off switch; General is selected (a gold bar on its
+    left) and its page on the right shows the "Minimap button" switch and the Look card. Click PvP alert: its row
+    turns gold and its page shows its description, a switch at the top and its settings. Close and open the window,
+    then `/reload` and open it: PvP alert is still the one shown. The mouse wheel over the list does nothing with
+    two modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
+    shows `TiboQoL`, `Click: settings` and `Drag: move`; a click opens the window, another closes it; it can be
+    dragged around the edge, and stays there after `/reload`. "Minimap button" off hides it, on brings it back. The
+    game's options, AddOns, TiboQoL: a line of text and an "Open settings" button that closes the options and opens
+    the window. Report: what is missing or does not open.
+33. Flight bar's page, "Place the bar", Move. Pass: the button says Done and a bar shows near the top of the screen,
+    "Drag the bar" and 2:30, partly filled. Drag it elsewhere and click Done: it hides. Close the window while
+    placing: it hides too. `/reload`, Move again: the bar is where you dropped it. Report: whether it could be
+    dragged, and where it came back. Settles: the notes in `TiboQoL/FlightBar.lua` on placing the bar.
+34. At a flight master, a flight with no stop on the way. Pass: nothing shows at the click; the bar shows as the
+    taxi leaves, with the destination's name and the time left counting down, the bar filling; it hides about 3
+    seconds after landing.
+    Note the time it showed as you took off, and time the flight on a clock: they agree within about 10 seconds.
+    Then click a destination you cannot fly to now (too little money, or close the map right away): no bar. Report:
+    the time shown and the time flown; a bar that showed at the click or stayed after landing. Settles: the notes in
+    `FlightBar.lua` on the `TakeTaxiNode` hook, `GetNumRoutes`, `TaxiGetNodeSlot`, `TaxiNodeName` and `UnitOnTaxi`.
+35. A flight with stops on the way (the map draws its route through other flight masters). Pass: the bar shows the
+    time left, not "flown"; it stays through every stop on the way, counting down without a break, and agrees with
+    the flight within about 10 seconds. With the flight master's map open,
+    paste:
+
+    ```
+    /run for _,n in pairs(C_TaxiMap.GetAllTaxiNodes(C_Map.GetBestMapForUnit("player"))) do print(n.slotIndex,n.nodeID,n.name) end
+    ```
+
+    It prints one line per flight master: a slot, a number and a name. Report: the times; the bar saying "flown"
+    instead of a time left; two or three of the printed lines. Settles: the notes in `FlightBar.lua` on
+    `C_TaxiMap.GetAllTaxiNodes` and on reading the route, and the one on `LANDING` (a moment off the taxi at a
+    stop). Then, on a Horde character, fly Undercity to Kargath and Tarren Mill to The Sepulcher, the two routes the
+    bar's speed does not fit (`SPEED` in `FlightBar.lua`): note the time the bar shows at takeoff and the time each
+    flight takes. Report: both pairs of times, and the stops the map drew on each route.
+36. Frequent Flier (Legacy perk): `/dump C_Traits.GetNodeInfo(C_Traits.GetConfigIDByTreeID(1188), 110300).activeRank`.
+    Pass: 1 on a character that has the perk, 0 on one that does not. On a character with it, a flight's time as
+    the bar shows it at takeoff agrees with the flight (the perk makes it a fifth shorter). Report: the number, and
+    both times. Settles: the note in `FlightBar.lua` on Frequent Flier.
+37. In the middle of a flight, `/reload`. Pass: once loaded, the bar is back with the same destination, its time
+    going on from where it was, give or take a second or two, and it hides on landing. Report: whether it came back,
+    and the time it showed. Then on a long flight, log out in the middle of it, wait a minute and log back in.
+    Pass: if the flight goes on, the bar does too, its time going on from where it was when you logged out (the
+    minute away not counted). Report: whether the flight went on or you were at its end, and the time the bar
+    showed. Settles: the notes in `FlightBar.lua` on resuming after a loading screen and on a logout.
+38. Both themes: with `/tibo theme classic` and `/reload`, steps 32 and 33 again, and a look at the bar in flight.
+    Pass: the window and the bar have the game's borders, the bar's fill gold; the switches are the game's check
+    boxes, the selected row lit as the quest log's, its gold bar kept, and no row's name or line runs under its
+    check box. `/tibo theme dark` to go back. Report: a screenshot of each in classic.
+39. The Flight bar row's switch off (without selecting its row: the page shown stays the same), then a flight. Pass:
+    no bar at all. Turn it on in the middle of that flight: still none until the next flight, which shows it.
+    Turning it off in the middle of a flight hides the bar at once. Report: a bar that showed while off.
+40. PvP alert, its page: `/tibo qol`, click PvP alert. Pass: its switch at the top, then a Settings card with Enemy
+    nameplates, Only if attackable, Ignore levels below, Same player again after (min), Sound, Big message, Messages
+    at once, List of enemies, Enemies listed (at most) and Listed for (min); the page scrolls with the mouse wheel
+    to its last rows. Sound opens a list: Raid warning, Alarm clock, GM message, Map ping, Invitation (those the
+    game has) and None; each one chosen plays at once, None plays nothing. With the game's enemy nameplates off (its
+    Interface options, or `/run C_CVar.SetCVar("nameplateShowEnemies", 0)`), opened again, the Enemy nameplates line
+    says in red that they are off in the game's settings; on again, it says on. Report: what the line said each
+    time; the sounds listed, and any that played nothing. Settles: the note in `PvPAlert.lua` on the sounds.
+41. PvP alert, what the game answers: target a hostile player of the other faction, out of combat, and paste these
+    two lines, one at a time:
+
+    ```
+    /run local s,t=issecretvalue or function()end,"target" for _,f in ipairs({"UnitIsPlayer","UnitIsPVP","UnitGUID","UnitName"}) do local o,v=pcall(_G[f],t) print(f,o,s(v) and "SECRET" or tostring(v)) end
+    /run local s,t=issecretvalue or function()end,"target" for _,f in ipairs({"UnitIsEnemy","UnitCanAttack"}) do local o,v=pcall(_G[f],"player",t) print(f,o,s(v) and "SECRET" or tostring(v)) end
+    ```
+
+    They print one line per call: its name, whether it ran, and its answer or SECRET. Then again in combat with that
+    player (or with one fighting near you). Report: both sets of lines. Settles: the notes in
+    `TiboQoL/PvPAlert.lua` on which answers are plain for an enemy player.
+42. PvP alert, in the open world near a hostile player, with enemy nameplates on. Pass: as their plate shows, the
+    chosen sound plays and the middle of the screen shows one line, their name in their class's colour, then
+    "— <class> <level>", the line centred as a whole, fading after about 4 seconds; and a small "Enemies seen" list
+    shows them with "0 s", counting up. Near a group, up to three lines at once, the newest on top, each fading on
+    its own. Seeing the same player again within 5 minutes alerts nothing; the list can be dragged (it comes back
+    there after `/reload`) and closed with its X. Then on its page, "Place the messages", Move: three sample lines
+    show where the messages appear, on a faint fill, not fading; drag them elsewhere and click Done: they hide. Set
+    "Size of the messages" to 150%: the samples (Move again) grow and stay where they were dropped; `/reload`, Move:
+    they are still there, at 150%. Close the window while placing: they hide too. Then with the game's "always show
+    nameplates" off: whether a hostile player's plate shows (and alerts) out of combat at all. Report: what showed;
+    whether the messages could be dragged, and where and at what size they came back after `/reload`; and a
+    screenshot of the lines (a dash shown as a box or missing, a line off centre); whether the sound played; whether
+    plates showed out of combat with always-shown plates off. Settles: the notes in `PvPAlert.lua` on
+    `NAME_PLATE_UNIT_ADDED`, `PlaySound`, the big messages, their place and size, and the list's place.
+43. PvP alert inside a dungeon (with a hostile player there if one can be found, else just a target and mouseover
+    of anything): nothing sounds or shows. Report: any alert inside. Settles: the note in `PvPAlert.lua` on
+    `IsInInstance`.
+44. PvP alert, the switch at the top of its page off (its row's switch turns off with it): near a hostile player,
+    nothing sounds or shows, and the list is gone. Report: any alert while off.

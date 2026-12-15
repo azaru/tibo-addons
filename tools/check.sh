@@ -24,8 +24,8 @@
 # /tibo check recorded: the newest WTF/Account/*/SavedVariables/TiboKit.lua of the same game that holds it. Its own
 # output goes to a folder under the repository's tmp/, removed at the end.
 
-FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks wow-fight-review"
-ADDON_FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks"
+FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL wow-fight-review"
+ADDON_FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL"
 HEKILI_CLASSES="Warrior Paladin Hunter Rogue Priest Shaman Mage Warlock Druid"
 HEKILI_LIBS="Hekili/Libs/LibStub/LibStub.lua Hekili/Libs/LibDeflate/LibDeflate.lua
 Hekili/Libs/AceSerializer-3.0/AceSerializer-3.0.lua"
@@ -277,6 +277,14 @@ if wanted TiboHekiliPacks; then
     fi
     check TiboHekiliPacks "pvp_sim 60 stealth (report)" "luajit tools/pvp_sim.lua 60 stealth" \
         luajit tools/pvp_sim.lua 60 stealth
+fi
+
+if wanted TiboQoL; then
+    check TiboQoL syntax "luajit -bl on every .lua" syntax
+    check TiboQoL test "luajit tools/test.lua" luajit tools/test.lua
+    check TiboQoL "test esES" "luajit tools/test.lua esES" luajit tools/test.lua esES
+    check TiboQoL "test classic" "luajit ../TiboKit/tools/themed.lua classic tools/test.lua" \
+        luajit ../TiboKit/tools/themed.lua classic tools/test.lua
 fi
 
 for folder in $ADDON_FOLDERS; do

@@ -21,7 +21,7 @@ widget is a change to that page too.
   no game templates, in either. A widget made in classic carries `look` and is painted by it, not by the theme:
   a change to a widget keeps its dark branch as it was and gets checked in both themes. Icons and the minimap
   button's ring are the game's textures.
-- A change here reaches four addons. A widget's arguments are read by all of them: grep the other folders before
+- A change here reaches five addons. A widget's arguments are read by all of them: grep the other folders before
   changing one.
 - Files carry `-- License: GPL-3.0-or-later.` in their header.
 - What a player would notice goes into `CHANGELOG.md`.

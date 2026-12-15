@@ -10,7 +10,7 @@
 #
 # Usage, from anywhere:
 #   tools/package.sh [addon...]           dist/<Addon>-<version>.zip at the repository root, for each addon asked
-#                                         (default: all six), replacing a zip of the same name; it holds the
+#                                         (default: all seven), replacing a zip of the same name; it holds the
 #                                         addon's folder and its dependencies' folders
 #   tools/package.sh --check [addon...]   builds nothing; one line per file a .toc lists that is missing, and per
 #                                         .lua or .xml in the addon's folder that its .toc does not list (but under
@@ -32,7 +32,7 @@
 # Needs bash; zip to build the zips (not for --check or install). Its staging goes to a folder under the
 # repository's tmp/, removed at the end.
 
-ADDONS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks"
+ADDONS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL"
 PLACEHOLDER="@project-version@"
 # Packaged beside the .toc and its files, when the addon has them.
 EXTRAS="Bindings.xml LICENSE NOTICE README.md CHANGELOG.md"

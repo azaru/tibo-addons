@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: TiboQoL
+## Notes: Small quality-of-life modules under one settings window: a bar with the time left on a flight-master flight, and an alert when an enemy player comes near.
+## Notes-esES: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, y un aviso cuando se acerca un jugador enemigo.
+## Notes-esMX: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, y un aviso cuando se acerca un jugador enemigo.
+## Version: 0.1.0
+## X-License: GPL-3.0-or-later
+## Dependencies: TiboKit
+## SavedVariables: TiboQoLDB
+## SavedVariablesPerCharacter: TiboQoLCharDB
+
+Locale.lua
+Core.lua
+FlightData.lua
+FlightBar.lua
+PvPAlert.lua
+UI.lua

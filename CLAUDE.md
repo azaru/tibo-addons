@@ -13,6 +13,7 @@ repository, plus a local viewer of combat logs. Lua 5.1 as the game runs it; the
 | `TiboGearRoute/` | Plans a character's gear with as few swaps as possible | `/tgr` | [TiboGearRoute/CLAUDE.md](TiboGearRoute/CLAUDE.md) |
 | `TiboRoleBind/` | Role-based keybinds for every class, and an on-screen overlay | `/trb` | [TiboRoleBind/CLAUDE.md](TiboRoleBind/CLAUDE.md) |
 | `TiboHekiliPacks/` | Keeps personal Hekili priorities rebuilt on Hekili's built-in ones | `/tibo hekili` | [TiboHekiliPacks/CLAUDE.md](TiboHekiliPacks/CLAUDE.md) |
+| `TiboQoL/` | Small quality-of-life modules under one settings window: the flight bar (time left on a flight-master flight) and the PvP alert (an enemy player nearby) | `/tibo qol` | [TiboQoL/CLAUDE.md](TiboQoL/CLAUDE.md) |
 | `wow-fight-review/` | Node web viewer of PvP fights from the game's combat logs (not an addon) | | its `README.md` |
 | `tools/` | `check.sh`: every offline check in one command. `package.sh`: the addons' zips in `dist/`, `--check` of the files their `.toc`s list, `install` into another machine's AddOns folder. `migrate-saved-variables.sh`: saved variables from the addons' old names to the new ones. `render.sh`: every window drawn offline as SVG, with an index page and the likely layout problems. `locale_check.lua`: each addon's Spanish against the texts its code reads | | each script's header |
 | `.git-old/` | The histories of the two repositories merged into this one (ignored) | | |

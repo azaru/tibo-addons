@@ -5,8 +5,9 @@
 ```
 TiboCraftProfit ─┐
 TiboGearRoute   ─┤
-TiboRoleBind    ─┼─> TiboKit    (the look: required by all four, `## Dependencies`)
-TiboHekiliPacks ─┘
+TiboRoleBind    ─┼─> TiboKit    (the look: required by all five, `## Dependencies`)
+TiboHekiliPacks ─┤
+TiboQoL         ─┘
 
 TiboCraftProfit ─┐
 TiboGearRoute   ─┼─> TiboHub    (other addons' data: required by the three that read a surface)
@@ -31,7 +32,7 @@ neither depends on the other. The two links that are not in any `.toc`:
   place: fitted to the screen, kept on it, reopened where the player left it. See [style-ui.md](style-ui.md).
 - **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Rested.lua` adds
   `rested`, `Window.lua` adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
-  [checking.md](checking.md)), TiboHekiliPacks adds `hekili`.
+  [checking.md](checking.md)), TiboHekiliPacks adds `hekili`, TiboQoL adds `qol`.
 
 TiboKit is the look only: it reads no other addon.
 
@@ -77,6 +78,9 @@ Code outside these files asks a surface or seam what it can do, never which addo
 - LibDataBroker-1.1, read directly by `TiboRoleBind/Integrations.lua` (its broker launcher): the library is itself
   the shared standard for broker bars, not another addon's data, so there is nothing for a surface to hide.
 
+Data copied from another addon is not reading it: `TiboQoL/FlightData.lua` is OpenMap's flight table (MIT, its
+notice in `TiboQoL/NOTICE`), copied once into the repository; TiboQoL reads no addon while the game runs.
+
 ## Saved variables
 
 | Addon | Account | Character |
@@ -87,6 +91,7 @@ Code outside these files asks a surface or seam what it can do, never which addo
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` (with `ownSettings`: three groups of the account's settings the character may take as its own copy, `Settings.lua`) |
 | TiboHekiliPacks | `TiboHekiliPacksDB` | `TiboHekiliPacksCharDB` (the character dump, `Dump.lua`) |
+| TiboQoL | `TiboQoLDB` (each module's settings, the minimap button, the entry its window shows) | `TiboQoLCharDB` (the flight in progress, `FlightBar.lua`) |
 
 What each key holds is in the header of the file that owns it. Players have these files: a key that changes shape
 needs the old shape read too.

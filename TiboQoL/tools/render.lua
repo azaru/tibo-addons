@@ -1,0 +1,158 @@
+-- Development tool, not part of the addon: draws TiboQoL's settings window,
+-- with General, the flight bar and the PvP alert selected, and its flight
+-- bar for the render tool (tools/render.sh at the repository root), with
+-- fixed data: the bar on a flight resumed from the saved
+-- variables (to Stormwind, a minute and a half flown of three and a half),
+-- on a flight whose time is not known, and as the sample shown while placing
+-- it; and the PvP alert's list, after four made-up enemy players, and its
+-- big messages, three stacked after two more, and their samples while
+-- placing them. Loads TiboKit and the addon against TiboRoleBind's game mock
+-- (the top of its tools/preview.lua) and its render engine
+-- (TiboRoleBind/tools/draw.lua).
+-- Usage (from the addon's folder, needs LuaJIT or Lua 5.1):
+--   luajit tools/render.lua <outDir> [locale] [theme]
+-- Writes <outDir>/TiboQoL/*.svg and index.part.html.
+-- License: GPL-3.0-or-later.
+
+local OUT = assert(arg[1], "usage: luajit tools/render.lua <outDir> [locale] [theme]")
+local LOCALE, THEME = arg[2] or "enUS", arg[3] or "dark"
+
+local function Read(path)
+    local file = assert(io.open(path, "rb"))
+    local text = file:read("*a")
+    file:close()
+    return text
+end
+
+-- The mock is the part of the preview tool before it loads TiboKit and TiboRoleBind.
+local preview = Read("../TiboRoleBind/tools/preview.lua")
+local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
+arg = { [0] = "render", OUT, LOCALE } -- (the mock reads its locale from arg)
+assert(loadstring(preview:sub(1, cut), "=mock"))()
+local Draw = dofile("../TiboRoleBind/tools/draw.lua").Setup({ out = OUT .. "/TiboQoL", addon = "TiboQoL",
+    locale = LOCALE })
+
+-- A fixed clock, on a taxi, and the minimap the button sits on.
+local NOW, clock = 1764000000, 5000
+time = function() return NOW + math.floor(clock - 5000) end
+GetTime = function() return clock end
+geterrorhandler = function() return function(message) error(message, 0) end end
+hooksecurefunc = function() end
+UnitOnTaxi = function() return true end
+Minimap = CreateFrame("Frame", "Minimap")
+Minimap:SetSize(140, 140)
+-- The enemy players the PvP alert sees, by nameplate token.
+local units = {}
+UnitIsPlayer = function(unit) return unit == "player" or units[unit] ~= nil end
+UnitIsEnemy = function(_, unit) return units[unit] ~= nil end
+UnitLevel = function(unit) return units[unit] and units[unit][3] or 60 end
+UnitClass = function(unit)
+    if units[unit] then return units[unit][2], units[unit][4] end
+    return "Rogue", "ROGUE"
+end
+UnitGUID = function(unit) return units[unit] and "Player-" .. units[unit][1] end
+local PlayerName = UnitName
+UnitName = function(unit) return units[unit] and units[unit][1] or PlayerName(unit) end
+IsInInstance = function() return false, "none" end
+C_CVar = { GetCVar = function() return "1" end }
+RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.96, b = 0.41 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 },
+    WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, PRIEST = { r = 1, g = 1, b = 1 },
+    HUNTER = { r = 0.67, g = 0.83, b = 0.45 }, WARLOCK = { r = 0.53, g = 0.53, b = 0.93 } }
+
+local kit, ns = {}, {}
+for line in io.lines("../TiboKit/TiboKit.toc") do
+    if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. (line:gsub("\\", "/"))))("TiboKit", kit) end
+end
+Draw.Theme(THEME)
+for line in io.lines("TiboQoL.toc") do
+    if line:match("%.lua$") then assert(loadfile((line:gsub("\\", "/"))))("TiboQoL", ns) end
+end
+local L = ns.L
+
+-- A flight saved 90 seconds before, of 210.
+TiboQoLCharDB = { flight = { destination = "Stormwind, Elwynn", total = 210, start = NOW - 90 } }
+Draw.Fire("ADDON_LOADED", "TiboKit")
+Draw.Fire("ADDON_LOADED", "TiboQoL")
+Draw.Fire("PLAYER_LOGIN")
+Draw.Fire("PLAYER_ENTERING_WORLD")
+local bar = ns.modules[1].bar
+
+local function Bar(file, tab)
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(file, { window = L["Flight bar"], tab = tab, roots = { bar }, zoom = 2, free = true })
+end
+Bar("bar", "In flight, drawn twice as big")
+
+-- A flight whose legs are not all in the table: the time flown, no fill.
+TiboQoLCharDB.flight = nil
+ns.SetEnabled(ns.modules[1], false)
+ns.SetEnabled(ns.modules[1], true)
+TiboQoLCharDB.flight = { destination = "Nowhere, Nowhere", start = NOW - 65 }
+Draw.Fire("PLAYER_ENTERING_WORLD")
+Bar("bar-unknown", "A flight of unknown time, drawn twice as big")
+
+-- The window, one picture per entry selected in its list.
+ns.SetEnabled(ns.modules[1], false)
+ns.SetEnabled(ns.modules[1], true)
+SlashCmdList.TIBO("qol")
+local function Window(file, key, tab)
+    local row = TiboQoLFrame.generalRow
+    for _, each in ipairs(TiboQoLFrame.rows) do
+        if each.key == key then row = each end
+    end
+    row._scripts.OnClick(row)
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(file, { window = L["Quality of life"] .. " (/tibo qol)", tab = tab, roots = { TiboQoLFrame },
+        scale = 1 })
+end
+Window("settings-general", "general", L["General"])
+Window("settings-pvp-alert", "pvpAlert", L["PvP alert"])
+Window("settings-flight-bar", "flightBar", L["Flight bar"])
+-- The bar being placed (its sample, not flying).
+for _, w in ipairs(PREVIEW_MOCK.all) do
+    if w._kind == "Button" and w.tipTitle == L["Place the bar"] and w._scripts.OnClick then
+        w._scripts.OnClick(w)
+    end
+end
+Bar("bar-sample", "Being placed, drawn twice as big")
+
+-- The PvP alert: four enemies seen, the last a moment ago.
+local pvp
+for _, module in ipairs(ns.modules) do
+    if module.key == "pvpAlert" then pvp = module end
+end
+for index, enemy in ipairs({ { "Brightwing", "Priest", 60, "PRIEST" }, { "Coldmoor", "Mage", 57, "MAGE" },
+        { "Dunstan", "Warrior", -1, "WARRIOR" }, { "Zedrik", "Rogue", 58, "ROGUE" } }) do
+    units["nameplate" .. index] = enemy
+    Draw.Fire("NAME_PLATE_UNIT_ADDED", "nameplate" .. index)
+    clock = clock + 40
+end
+clock = clock - 39
+Draw.Pump(2)
+Draw.Settle()
+Draw.Render("pvp-list", { window = L["PvP alert"], tab = "List of enemies seen", roots = { pvp.list }, zoom = 2,
+    free = true })
+-- Two more a moment apart: three big messages, the newest on top.
+for index, enemy in ipairs({ { "Ashveil", "Warlock", 59, "WARLOCK" }, { "Thornwick", "Hunter", 60, "HUNTER" } }) do
+    units["nameplate" .. (4 + index)] = enemy
+    Draw.Fire("NAME_PLATE_UNIT_ADDED", "nameplate" .. (4 + index))
+    clock = clock + 0.5
+end
+Draw.Pump()
+Draw.Settle()
+Draw.Render("pvp-message", { window = L["PvP alert"], tab = "Big messages, three at once", roots = { pvp.message },
+    free = true })
+-- Placing them: the samples on their faint fill.
+for _, w in ipairs(PREVIEW_MOCK.all) do
+    if w._kind == "Button" and w.tipTitle == L["Place the messages"] and w._scripts.OnClick then
+        w._scripts.OnClick(w)
+    end
+end
+Draw.Pump()
+Draw.Settle()
+Draw.Render("pvp-message-place", { window = L["PvP alert"], tab = "Big messages, being placed", roots = { pvp.message },
+    free = true })
+
+Draw.Finish()
