@@ -11,7 +11,7 @@ local _, ns = ...
 --   forms      W.Form: rows of settings, for the settings panel and the
 --              pop-ups alike
 --   helpers    W.On (scripts that record their errors), W.Text, W.Fill,
---              W.Highlight, W.Tip, W.Hex, W.Cross
+--              W.Highlight, W.Tip, W.Hex, W.Cross, W.Money
 -- Every control has Update(), which redraws it from its value (get()).
 -- License: GPL-3.0-or-later.
 
@@ -94,6 +94,32 @@ function W.Tip(frame, title, text, hint)
         text = (text and (text .. "\n") or "") .. W.Hex(Kit.C_MUTED) .. hint .. "|r"
     end
     frame.tipText = text
+end
+
+-- 12g 40s: a price in copper, in words.
+function W.Money(copper)
+    local gold, silver = math.floor(copper / 10000), math.floor(copper % 10000 / 100)
+    if gold > 0 then return silver > 0 and L["%dg %ds"]:format(gold, silver) or L["%dg"]:format(gold) end
+    return silver > 0 and L["%ds"]:format(silver) or L["%dc"]:format(copper)
+end
+
+-- Gold from what a player typed: a number of gold ("1.5", or "1,5" as in
+-- Spanish), or coins ("1g 50s", "75s", as in Spanish "1o 50p"); empty is 0.
+-- nil when it is neither.
+local COIN = { g = 1, o = 1, s = 0.01, p = 0.01, c = 0.0001 }
+local function ParseGold(text)
+    text = text:lower():gsub(",", "."):gsub("%s", "")
+    if text == "" then return 0 end
+    local gold = tonumber(text)
+    if gold then return gold end
+    if text:gsub("[%d%.]+[gospc]", "") ~= "" then return nil end
+    gold = 0
+    for number, coin in text:gmatch("([%d%.]+)([gospc])") do
+        number = tonumber(number)
+        if not number then return nil end
+        gold = gold + number * COIN[coin]
+    end
+    return gold
 end
 
 -- A cross drawn from two bars, `size` across, centred on `parent`. Returns
@@ -538,24 +564,58 @@ function W.Form(parent, width, changed)
         return Add(row, opts, key)
     end
 
-    -- A number setting `key` that moves along `values` (ascending) instead
-    -- of by a fixed step. text(value) gives its line.
-    function form:Scale(key, values, text, tip, opts)
+    -- A price setting `key`, in gold, 0 for no cap: its line (`name`, or
+    -- `zero` while 0), a box to type the price in (see ParseGold; rounded
+    -- to the silver, never below 0) and - and + that move to the next of
+    -- `values` (ascending, from 0) below or above it. Not tested in game.
+    function form:Price(key, name, zero, values, tip, opts)
         opts = opts or {}
-        local function At()
-            for i, v in ipairs(values) do
-                if v >= ns.db[key] then return i end
+        local row, box
+        local function Set(gold)
+            gold = math.floor(math.max(gold, 0) * 100 + 0.5) / 100
+            if gold ~= ns.db[key] then
+                ns.db[key] = gold
+                changed(opts.display)
             end
-            return #values
+            row:Update()
         end
-        local row = W.Stepper(parent, Width(opts), function(i) return text(values[i]) end, At, function(i)
-            ns.db[key] = values[i]
-            changed(opts.display)
-        end, 1, #values, 1)
-        local Update = row.Update
+        row = Kit.Stepper(parent, Width(opts), W.Safe(function(steps)
+            local gold = ns.db[key]
+            for _ = 1, math.abs(steps) do
+                local next
+                if steps > 0 then
+                    for i = 1, #values do
+                        if values[i] > gold then next = values[i] break end
+                    end
+                else
+                    for i = #values, 1, -1 do
+                        if values[i] < gold then next = values[i] break end
+                    end
+                end
+                if not next then break end
+                gold = next
+            end
+            Set(gold)
+        end))
+        local function Read()
+            local gold = ns.db[key]
+            return gold > 0 and W.Money(math.floor(gold * 10000 + 0.5)) or "0"
+        end
+        box = Kit.ValueBox(row, 64, Read, W.Safe(function(text)
+            local gold = ParseGold(text)
+            if gold then Set(gold) end
+        end))
+        box:SetHeight(18)
+        box:SetJustifyH("RIGHT")
+        -- Left of the stepper's - button (20 wide, 26 from the row's right).
+        box:SetPoint("RIGHT", row, "RIGHT", -52, 0)
+        row.label:SetPoint("RIGHT", box, "LEFT", -6, 0)
         function row:Update()
-            Update(row)
-            W.Tip(row, row.label:GetText(), tip, L["Shift-click - or +: five steps at a time."])
+            local gold = ns.db[key]
+            row:SetLine(gold > 0 and name or zero, gold > 0, gold < values[#values])
+            if not box:HasFocus() then box:SetText(Read()) end
+            W.Tip(row, row.label:GetText(), tip, L["Type a price in the box, as 1.5 or 1g 50s, or 0 for no cap. Shift-click - or +: five steps at a time."])
+            W.Tip(box, row.tipTitle, row.tipText)
         end
         return Add(row, opts, key)
     end

@@ -250,6 +250,46 @@ for _, chip in ipairs(bar.sources) do
 end
 ns.UI.Update()
 
+-- A price cap takes what is typed in its box (gold, a decimal comma, coins,
+-- rounded to the silver; junk changes nothing, empty is no cap), and its -
+-- and + move from a typed price to the steps on either side of it.
+for _, chip in ipairs(bar.sources) do
+    if chip.kind == "auction" then
+        local row, box, minus, plus
+        for _, c in ipairs(chip.popup.form.controls) do
+            if c.key == "auctionMaxPrice" then row = c.frame end
+        end
+        for _, f in ipairs(frames) do
+            if f._parent == row and f._kind == "EditBox" then box = f end
+            if f._parent == row and f.text and f.text:GetText() == "-" then minus = f end
+            if f._parent == row and f.text and f.text:GetText() == "+" then plus = f end
+        end
+        assert(row and box and minus and plus, "auction: no price box or no - and + on the price cap")
+        local function Type(text)
+            box:SetText(text)
+            box:Commit()
+            return ns.db.auctionMaxPrice
+        end
+        assert(Type("1,5") == 1.5 and box:GetText() == ns.L["%dg %ds"]:format(1, 50), "price box: 1,5")
+        assert(Type("2g 25s") == 2.25, "price box: coins")
+        assert(Type("1o 3p") == 1.03, "price box: Spanish coins")
+        assert(Type("0.123") == 0.12, "price box: not rounded to the silver")
+        assert(Type("junk") == 0.12 and box:GetText() == ns.L["%ds"]:format(12), "price box: junk changed the price")
+        assert(Type("-3") == 0, "price box: below 0")
+        assert(Type("1.37") == 1.37, "price box: 1.37")
+        Click(plus)
+        assert(ns.db.auctionMaxPrice == 1.5, "price cap: + from a typed price")
+        Type("1.37")
+        Click(minus)
+        assert(ns.db.auctionMaxPrice == 1, "price cap: - from a typed price")
+        Type("99999")
+        Click(plus)
+        assert(ns.db.auctionMaxPrice == 99999, "price cap: + past the last step")
+        assert(Type("") == 0 and box:GetText() == "0", "price box: empty")
+    end
+end
+ns.UI.Update()
+
 -- The header's Filters button folds the bar away and back.
 Click(frame.filters)
 assert(ns.db.filtersFolded == true and not bar:IsShown(), "Filters doesn't fold the bar away")

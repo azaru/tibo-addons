@@ -91,12 +91,7 @@ local VENDOR_KIND = { ordinary = L["Vendor"], limited = L["Vendor (limited stock
 
 -- A source as text: its kind in the kind's colour, then where (`short`:
 -- without the dungeon's name, under that dungeon's header).
--- 12g 40s: a price in copper, in words.
-local function Money(copper)
-    local gold, silver = math.floor(copper / 10000), math.floor(copper % 10000 / 100)
-    if gold > 0 then return silver > 0 and L["%dg %ds"]:format(gold, silver) or L["%dg"]:format(gold) end
-    return silver > 0 and L["%ds"]:format(silver) or L["%dc"]:format(copper)
-end
+local Money = W.Money
 
 -- "12g, seen today": what the price addon last saw of an item.
 local function AuctionText(price, age)
@@ -576,6 +571,10 @@ function OPTIONS.vendor(F)
     F:Tick("vendorPvP", L["PvP rank vendors"], L["The officers of the PvP halls: gear that asks for a PvP rank."], vendor)
 end
 
+-- The steps of the caps per level, per point and per level it lasts, in gold.
+local SMALL_PRICES = { 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.35,
+    0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, 7, 8, 10 }
+
 function OPTIONS.auction(F)
     local auction = { needs = On("auction") }
     F:Note(L["%sThis version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats."]:format(W.Hex(C_EMPTY)),
@@ -586,27 +585,19 @@ function OPTIONS.auction(F)
     F:Tick("auctionLastScan", L["Only my last scan"], L["Only what your last scan saw. After a full scan, exactly what it listed; after a quick scan, what was for sale that day (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."], auction)
     F:Stepper("auctionMaxAge", L["Seen in the last %d days"], L["Seen today"], L["How old a sighting still counts. Lower: closer to what is really for sale, if you scan often."], 0, 21, 1,
         { indent = 1, needs = function() return ns.db.auction and not ns.db.auctionLastScan end })
-    F:Scale("auctionMaxPrice", { 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 2000, 5000 },
-        function(gold)
-            if gold == 0 then return L["At any price"] end
-            return gold < 1 and L["Up to %d silver"]:format(gold * 100 + 0.5) or L["Up to %s gold"]:format(gold)
-        end, L["Items whose lowest price was above this are left out, and crafts whose materials cost more."], auction)
-    F:Scale("auctionPerLevel", { 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
-        function(gold)
-            if gold == 0 then return L["No cap per level"] end
-            return gold < 1 and L["Up to %d silver per level"]:format(gold * 100 + 0.5) or L["Up to %s gold per level"]:format(gold)
-        end, L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Every cap applies."], auction)
-    F:Scale("auctionPerPoint", { 0, 0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
-        function(gold)
-            if gold == 0 then return L["No cap per point"] end
-            return gold < 1 and L["Up to %d silver per point"]:format(gold * 100 + 0.5) or L["Up to %s gold per point"]:format(gold)
-        end, L["A cap by what an item brings: this much for each score point it adds over what it replaces. A big upgrade may cost more than a small one. Every cap applies."], auction)
-    F:Scale("auctionPerUse", { 0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10 },
-        function(gold)
-            if gold == 0 then return L["No cap per level it lasts"] end
-            return gold < 1 and L["Up to %d silver per level it lasts"]:format(gold * 100 + 0.5)
-                or L["Up to %s gold per level it lasts"]:format(gold)
-        end, L["A cap by how long an item is worn: this much for each level until a better one would replace it. At 1 gold per level, a helmet replaced 3 levels later counts up to 3 gold. An item nothing replaces before the last level planned isn't limited by it. Every cap applies."], auction)
+    F:Price("auctionMaxPrice", L["Price cap"], L["At any price"],
+        { 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 17.5, 20, 25, 30, 35, 40,
+            45, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000 },
+        L["Items whose lowest price was above this are left out, and crafts whose materials cost more."], auction)
+    F:Price("auctionPerLevel", L["Cap per level"], L["No cap per level"],
+        SMALL_PRICES,
+        L["A cap that grows with the item: this much for each level the item asks for. At 1 gold per level, a level 41 helmet counts up to 41 gold and a level 58 one up to 58. Every cap applies."], auction)
+    F:Price("auctionPerPoint", L["Cap per point"], L["No cap per point"],
+        SMALL_PRICES,
+        L["A cap by what an item brings: this much for each score point it adds over what it replaces. A big upgrade may cost more than a small one. Every cap applies."], auction)
+    F:Price("auctionPerUse", L["Cap per level it lasts"], L["No cap per level it lasts"],
+        SMALL_PRICES,
+        L["A cap by how long an item is worn: this much for each level until a better one would replace it. At 1 gold per level, a helmet replaced 3 levels later counts up to 3 gold. An item nothing replaces before the last level planned isn't limited by it. Every cap applies."], auction)
     F:Tick("auctionMissed", L["Show what the caps leave out"], L["Under Now, the upgrades you could buy or craft now that a price cap leaves out, with what each score point costs, so you can tell whether one is worth it anyway."],
         { needs = function()
             local db = ns.db
