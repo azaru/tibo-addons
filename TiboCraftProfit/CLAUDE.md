@@ -19,7 +19,9 @@ the data pipeline and the recording workflow.
   normalized log, `Ledger.Log`). Each has a `provider`, the surface's first in TiboHub.Registry (key, name),
   named even while its addon isn't loaded.
 - `Core.lua`: the optional addons it reads (`ns.Integrations`, by what they give: "pace", "ledger", "crafting";
-  `ns.Uses(use)`), whether there are prices yet (`ns.HasPrices`, for the window's first steps), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`,
+  `ns.Uses(use)`), whether there are prices yet (`ns.HasPrices`, for the window's first steps), the played
+  character's Legacy perks Master Chef and Bartering read from its Legacy professions tree (`ns.ReadLegacy`, kept in
+  `TiboCraftProfitCharDB.legacy`), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`,
   `ns.UsualPrice`), your last sale and return from the ledger addon's log (`ns.YourAuctions`, dropped with the Flow tab's cache and the window redrawn on the ledger's `OnChange`: `ns.FollowLedger`), trainer levels and fees and pattern sources from the crafting addon (`ns.PatternWhere`; `ns.FollowCrafting` drops them on its `Subscribe`), skill colors, `ns.Rank` (filters and search), batch sizes from the market depth (`ns.BatchSteps`, the Best batch mode),
   a recipe's details (`ns.RecipeDetails`: the figures and the text under them; `ns.BreakdownLines`: both as lines, for chat), `ns.FormatMoney`, and the `/tcp` slash commands (long form `/tibocraftprofit`), including `/tcp debug` (`API_FEATURES`: game
   functions by name, other addons through their seams with `Via`).
@@ -57,11 +59,13 @@ the data pipeline and the recording workflow.
   those marked `reset`, on both. The list, `LIST_WIDTH` wide, has sortable columns, the name first (`ORDER`), of which
   the fitted ones take what they need and the name the rest, and some start hidden (`DETAIL_COLUMNS`); the details' card; the kit's status bar. The "Disenchant from AH"
   filter lists items from `ns.DisenchantDeals` instead of recipes.
-  The Flow tab has its Period and Show on the line (`flowDays`, `flowShow`), its own columns (`FLOW_COLUMNS`, and
+  The Flow tab has its Period and Show on the line (`flowDays`, `flowShow`), its own columns (`FLOW_COLUMNS`, whose
+  Profit a right-click on its title switches between all sold and each, `flowEach`; and
   `FLOW_OUT_COLUMNS` for Show: Not in the flow; money to the silver from a gold on and to the gold from a
   thousand, `ListMoney`, so they fit),
   its stock and the period's totals in the status bar, and on the details the buttons that take an item out or put it in and write off its
-  stock, asked how many in the card, with an undo of the last write-off.
+  stock, asked how many in the card, with an undo of the last write-off; a right-click on a row takes it out or puts
+  it in at once (`ToggleFlowMark`).
   Also the copyable text window (`ns.ShowText`, the kit's `Kit.TextWindow`), and the Create All time at the bottom of
   the recipe's details in the game's Professions window.
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
@@ -131,7 +135,7 @@ the data pipeline and the recording workflow.
 There's no game client here. Syntax-check with `luajit -bl <file> > /dev/null` (`luac` isn't installed). From `TiboCraftProfit/`, with LuaJIT (both use the
 stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/tools/preview.lua`):
 
-- `luajit tools/golden.lua | diff -u tools/golden.expected -`: the logic's output (ranking, pricing, details, disenchant
+- `luajit tools/golden.lua | diff -u tools/golden.expected -`: the logic's output (ranking, pricing, Legacy perks, details, disenchant
   deals, flow, path, shopping lists, item searches) for fixed data, read through the real surfaces
   (`../TiboHub`; the stubs stand in for the other addons' globals). A change that should leave the logic alone leaves it empty; when the
   logic changes on purpose, check the diff and write the new output to `tools/golden.expected`.

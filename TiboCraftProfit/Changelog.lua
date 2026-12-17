@@ -29,9 +29,11 @@ ns.Changelog = {
       "leaves, the lowest price to list it at not to lose, the price of the last one sold and of the last one that " ..
       "came back unsold, and how many sold in the period with their profit. The status bar sums up your stock at " ..
       "cost and at today's price, and the period's sales, profit and net. Pick all time or the last 7 or 30 days. " ..
-      "Select an item for all of it spelled out, by where it came from, to take it out of the flow (gear you " ..
-      "wear), or to write off stock that left without a sale (it asks how many, and Undo takes it back); Show: Not " ..
-      "in the flow lists what you bought or sold that it leaves out, to put it in. Not tested in game.",
+      "Right-click an item to take it out of the flow (gear you wear), one after another. Select one for all of it " ..
+      "spelled out, by where it came from, or to write off stock that left without a sale (it asks how many, and " ..
+      "Undo takes it back). Show: Not in the flow lists what you bought or sold that it leaves out, and what you " ..
+      "took out: right-click one there to put it back in. A right-click on Profit's title shows it for each one " ..
+      "sold instead of all of them. Not tested in game.",
     "With AHledger: a Stock column (days for what's listed, plus your batch, to sell), the usual price in " ..
       "recipe details, a red ^ on a price well above it, and Sell: Safe, which counts the auction house only " ..
       "for items that sell fast, at no more than their usual price, and the vendor otherwise, so sorting by " ..
@@ -70,8 +72,8 @@ ns.Changelog = {
     "Settings: a panel beside the window, on its right, or on its left when the screen has no room there; " ..
       "with room on neither side, the window moves over for it. Open " ..
       "it with Settings at the top of the window, /tcp config or a right-click on the minimap button. Its pages " ..
-      "are Filters (the window's tab's), Prices (Craft materials, Best batch's limits, your Master Chef and " ..
-      "Bartering ranks, what shopping lists leave out), " ..
+      "are Filters (the window's tab's), Prices (Craft materials, Best batch's limits, what shopping lists leave " ..
+      "out), " ..
       "Selling (AHledger's Stock colors and prices), Layout (which columns and details show) and General " ..
       "(tooltips, the minimap button, a switch for each optional addon, and TiboKit's Look: the size and theme " ..
       "of every Tibo window); point at a setting for what it does. Left open, it opens again with the window. " ..
@@ -107,6 +109,9 @@ ns.Changelog = {
     "Your professions are read on a client in Spanish too, so what needs them works there: your recipes, your " ..
       "skill, the trainer levels it records, and the Disenchant from AH filter, which needs Enchanting. Not tested " ..
       "in game.",
+    "Your Master Chef and Bartering ranks (Legacy perks) are read from the character you play, not set in " ..
+      "Settings: Master Chef's extra items count in Cooking's profit, and Bartering's discount in vendor prices. " ..
+      "Not tested in game.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
@@ -200,9 +205,11 @@ ns.ChangelogSpanish = {
       "bajo al que ponerlo para no perder, el precio del último vendido y del último que volvió sin venderse, y " ..
       "cuántos se vendieron en el periodo con su beneficio. La barra de estado resume tu stock a su coste y al " ..
       "precio de hoy, y las ventas, el beneficio y el neto del periodo. Elige todo o los últimos 7 o 30 días. " ..
-      "Selecciona un objeto para verlo todo explicado, por su origen, para sacarlo del flujo (equipo que llevas), o " ..
-      "para dar de baja stock que salió sin venderse (pregunta cuántos, y Deshacer lo anula); Ver: fuera del flujo " ..
-      "lista lo que compraste o vendiste y el flujo deja fuera, para meterlo. Sin probar en el juego.",
+      "Haz clic derecho en un objeto para sacarlo del flujo (equipo que llevas), uno tras otro. Selecciona uno para " ..
+      "verlo todo explicado, por su origen, o para dar de baja stock que salió sin venderse (pregunta cuántos, y " ..
+      "Deshacer lo anula). Ver: fuera del flujo lista lo que compraste o vendiste y el flujo deja fuera, y lo que " ..
+      "sacaste: haz clic derecho en uno allí para volver a meterlo. Un clic derecho en el título de Beneficio lo " ..
+      "muestra por unidad vendida en vez de para todas. Sin probar en el juego.",
     "Con AHledger: una columna Stock (los días que tarda en venderse lo que hay en venta más tu lote), el precio " ..
       "habitual en los detalles de la receta, un ^ rojo en un precio muy por encima de él, y Venta: segura, que " ..
       "cuenta la casa de subastas solo para objetos que se venden rápido, a no más de su precio habitual, y el " ..
@@ -243,8 +250,8 @@ ns.ChangelogSpanish = {
     "Ajustes: un panel junto a la ventana, a su derecha, o a su izquierda cuando no hay sitio en la pantalla; sin " ..
       "sitio a ningún lado, la ventana se aparta para él. Ábrelo con Ajustes, arriba en la ventana, /tcp config o " ..
       "un clic derecho en el botón del minimapa. Sus páginas son Filtros (los de la pestaña de la " ..
-      "ventana), Precios (Hacer materiales, los límites de Mejor lote, tus rangos de " ..
-      "Master Chef y Bartering, lo que dejan fuera las listas de compras), Venta (los colores de Stock y los " ..
+      "ventana), Precios (Hacer materiales, los límites de Mejor lote, lo que dejan fuera las listas de " ..
+      "compras), Venta (los colores de Stock y los " ..
       "precios de AHledger), Diseño (qué columnas y detalles se ven) y General (tooltips, el botón del minimapa, " ..
       "un interruptor para cada addon opcional, y el Aspecto de TiboKit: el tamaño y el tema de todas las " ..
       "ventanas Tibo); señala un ajuste para ver qué hace. Si lo dejas abierto, se vuelve a abrir con la ventana. " ..
@@ -283,6 +290,9 @@ ns.ChangelogSpanish = {
     "Tus profesiones se leen también en un cliente en español, así que lo que las necesita funciona ahí: tus " ..
       "recetas, tu habilidad, los niveles de instructor que registra y el filtro Para desencantar, que necesita " ..
       "Encantamiento. Sin probar en el juego.",
+    "Tus rangos de Master Chef y Bartering (ventajas de Legacy) se leen del personaje que juegas, ya no se fijan " ..
+      "en Ajustes: los objetos extra de Master Chef cuentan en el beneficio de Cocina, y el descuento de Bartering " ..
+      "en los precios de vendedor. Sin probar en el juego.",
   },
   ["0.3.4"] = {
     "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..

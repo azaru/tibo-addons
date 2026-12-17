@@ -29,8 +29,10 @@ Run an Auctionator scan, then `/tcp` (or click the minimap button). Settings are
 the window: its **Settings** button, `/tcp config`, a right-click on the minimap button, or Options > AddOns >
 TiboCraftProfit. Besides what's
 named below, they set the seconds to switch recipe, the Stock colors' limits, the usual price's period (7 or 30
-days), your Master Chef and Bartering ranks and the size and theme of every Tibo window (also `/tibo scale 70-150`
-and `/tibo theme`), and forget the saved auctions. The window opens where you left it. The slash commands are in [COMMANDS.md](COMMANDS.md).
+days) and the size and theme of every Tibo window (also `/tibo scale 70-150`
+and `/tibo theme`), and forget the saved auctions. The window opens where you left it. Your Master Chef and Bartering
+ranks (Legacy perks) are read from the character you play: Master Chef's extra items count in Cooking's profit, and
+Bartering's discount in vendor prices. The slash commands are in [COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and TiboCraftProfit has read your professions (open each one's window once), the window says
 which step is missing. Point at a column's title or a dropdown for what it means.
@@ -154,7 +156,7 @@ A red **!** means fewer were listed than the batch needs.
     at that, after the cut, as a share of its cost: green a gain, red a loss), **Min. price** (the lowest price to
     list one at that gets its cost back after the cut), **Last sold** and **Last returned** (what one went for the
     last time one sold on the auction house, and what one was listed at the last time one came back unsold), then
-    for the period **Sold** (how many) and **Profit** (all of them). Figures from a gold on are shown to the silver, and
+    for the period **Sold** (how many) and **Profit** (all of them; a right-click on its title shows it for each one). Figures from a gold on are shown to the silver, and
     from a thousand gold to the gold; the details give them to the copper. The list starts with what holds the most gold at cost. Click a column's
     title to sort by it, or point at it for what it means.
   - The status bar: your stock at what it cost and at today's prices after the cut, and the period's sales, profit
@@ -170,7 +172,8 @@ A red **!** means fewer were listed than the batch needs.
     disenchanting what you crafted, bought or had, and from what), and the latest sales. There:
     - **Take out of the flow**, for what you don't sell (gear you wear, what you use): its purchases and sales stop
       counting. **Show: Not in the flow** lists those, and whatever you bought or sold that no recipe or disenchant
-      uses; select one and **Put in the flow** to count it.
+      uses; select one and **Put in the flow** to count it. A right-click on an item's row does either at once,
+      without opening it, so several go one after another.
     - **Write off...**, for stock that left without a sale (traded, mailed away, used, destroyed): it asks how many,
       all of it to start with, oldest first. They stop counting as stock and their cost counts as lost. **Undo the
       last write-off** takes it back.

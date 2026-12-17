@@ -9,9 +9,8 @@
 -- Left in English: slash commands and what is typed after them (the themes'
 -- "dark" and "classic"), what /tibo check names as failed (widget types and
 -- errors, for a bug report), and its window's title, which is never shown.
--- Well Rested and Legacy keep their English names, as TiboCraftProfit's
--- Spanish has them ("rango de Well Rested", "Ventajas de Legacy"): what a
--- Spanish, French or German client calls them was not seen in game.
+-- Well Rested and Legacy keep their English names: what a Spanish, French or
+-- German client calls them was not seen in game.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = setmetatable({}, { __index = function(_, key) return key end })

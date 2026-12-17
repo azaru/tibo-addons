@@ -469,10 +469,51 @@ function ns.VendorSupply(itemID)
   if (item and item.vl) or seen then return "limited" end
 end
 
--- Bartering, a Legacy perk: vendors' gold prices 5% lower per rank (2 at most). Set in Options (TiboCraftProfitDB.bartering),
--- so its worth can be seen before taking it.
-ns.BARTERING_RANKS = 2
-function ns.BarteringRanks() return TiboCraftProfitDB and TiboCraftProfitDB.bartering or 0 end
+-- Legacy perks, spent per character in its Legacy professions tree: Bartering (vendors' gold prices 5% lower per
+-- rank, 2 at most) and Master Chef (see ns.Yield). The played character's ranks are read from the game and kept in
+-- TiboCraftProfitCharDB.legacy = { bartering = n, masterChef = n }: the last reading stays when the game doesn't
+-- answer (the traits may not be loaded yet at login). TiboCraftProfitDB.masterChef and .bartering, set by hand before
+-- they were read, are no longer read. Tree 1187 (Constants.LegacyConsts.LEGACY_TREE_PROFESSIONS_ID,
+-- as SkillUp Forever reads its Working Overtime node there, Core/Core.lua:378-414), nodes and their ranks from the
+-- client's TraitNode tables for build 1.60.1.71346 (wago.tools). Not tested in game; to confirm:
+-- /dump C_Traits.GetNodeInfo(C_Traits.GetConfigIDByTreeID(1187), 110286).activeRank (Bartering; 110289 Master Chef)
+local LEGACY_TREE_PROFESSIONS = 1187
+local LEGACY_PERKS = { bartering = { node = 110286, ranks = 2 }, masterChef = { node = 110289, ranks = 5 } }
+ns.BARTERING_RANKS, ns.MASTER_CHEF_RANKS = LEGACY_PERKS.bartering.ranks, LEGACY_PERKS.masterChef.ranks
+-- A perk's rank on the played character, 0 to its most; nil when the game doesn't answer.
+local function ReadPerk(perk)
+  local traits = C_Traits
+  if not (type(traits) == "table" and traits.GetConfigIDByTreeID and traits.GetNodeInfo) then return nil end
+  local ok, rank = pcall(function()
+    local consts = type(Constants) == "table" and Constants.LegacyConsts
+    local tree = type(consts) == "table" and consts.LEGACY_TREE_PROFESSIONS_ID or LEGACY_TREE_PROFESSIONS
+    local configID = traits.GetConfigIDByTreeID(tree)
+    local info = configID and traits.GetNodeInfo(configID, perk.node)
+    if type(info) ~= "table" then return nil end
+    local value, ranks = info.activeRank, info.maxRanks
+    if type(issecretvalue) == "function" and (issecretvalue(value) or issecretvalue(ranks)) then return nil end
+    if ranks == perk.ranks and type(value) == "number" and value >= 0 and value <= ranks and value % 1 == 0 then
+      return value
+    end
+  end)
+  return ok and rank or nil
+end
+-- Reads the played character's perks again; true when a rank changed.
+function ns.ReadLegacy()
+  if not TiboCraftProfitCharDB then return false end
+  local saved, changed = TiboCraftProfitCharDB.legacy or {}, false
+  for key, perk in pairs(LEGACY_PERKS) do
+    local rank = ReadPerk(perk)
+    if rank and rank ~= (saved[key] or 0) then saved[key], changed = rank > 0 and rank or nil, true end
+  end
+  TiboCraftProfitCharDB.legacy = next(saved) and saved or nil
+  return changed
+end
+local function PerkRanks(key)
+  local saved = TiboCraftProfitCharDB and TiboCraftProfitCharDB.legacy
+  return saved and saved[key] or 0
+end
+function ns.BarteringRanks() return PerkRanks("bartering") end
 -- What a vendor charges for something listed at `copper`, with Bartering.
 local function VendorCost(copper)
   return copper and math.floor(copper * (1 - 0.05 * ns.BarteringRanks()) + 0.5)
@@ -552,9 +593,8 @@ ns.CastSeconds = CastSeconds
 -- Returns price, "vendor" | "auction" | "crafted", and for "crafted" the recipe's spell ID.
 -- `visiting` holds the items being priced further up, so recipe loops (essence conversions) end.
 -- Master Chef, a Legacy perk: a cooking craft has a 10% chance per rank (5 at most) to make an extra result, counted
--- as one more item. Set in Options (TiboCraftProfitDB.masterChef), so its worth can be seen before taking it.
-ns.MASTER_CHEF_RANKS = 5
-function ns.MasterChefRanks() return TiboCraftProfitDB and TiboCraftProfitDB.masterChef or 0 end
+-- as one more item. Read from the character (ns.ReadLegacy).
+function ns.MasterChefRanks() return PerkRanks("masterChef") end
 
 -- The items a craft of a recipe makes on average.
 function ns.Yield(recipe)
@@ -2344,7 +2384,7 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
     end
     if goldh and e.soldTo == "disenchant" then add(L["Gold per hour counts the time to disenchant them too"]) end
     if sells and r.p == "Cooking" and ns.MasterChefRanks() > 0 then
-      add(L["Master Chef %d: %.1f made per craft on average (set in Settings, Prices)"], ns.MasterChefRanks(),
+      add(L["Master Chef %d: %.1f made per craft on average"], ns.MasterChefRanks(),
         ns.Yield(r))
     end
     if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
@@ -2868,6 +2908,8 @@ local API_FEATURES = {
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
   { "Disenchant (items not in data)", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" } },
+  { "Legacy perks (Master Chef, Bartering)", { "C_Traits", "C_Traits.GetConfigIDByTreeID", "C_Traits.GetNodeInfo" },
+    optional = true },
   { "Disenchant recording", { "loot source", "GetLootSourceInfo", "C_Item.GetItemIDByGUID", "GetNumLootItems",
     "GetLootSlotLink", "GetLootSlotInfo" },
     { "bag click", "C_Container.UseContainerItem", "C_Container.GetContainerItemID", "SpellIsTargeting",
@@ -2944,6 +2986,8 @@ local function DebugText()
   local function Count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
   add("From the game instead of the data: %d vendor prices, %d recipes' materials", Count(TiboCraftProfitDB.liveSell),
     Count(TiboCraftProfitDB.liveRecipes))
+  add("Legacy perks read: Master Chef %d of %d, Bartering %d of %d", ns.MasterChefRanks(), ns.MASTER_CHEF_RANKS,
+    ns.BarteringRanks(), ns.BARTERING_RANKS)
   for _, feature in ipairs(API_FEATURES) do
     local using, missing = nil, {}
     for a = 2, #feature do
@@ -3045,7 +3089,15 @@ function ns.Refresh() end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+-- The Legacy perks again when the traits load or change (ns.ReadLegacy).
+local TRAIT_EVENTS = { PLAYER_ENTERING_WORLD = true, TRAIT_CONFIG_LIST_UPDATED = true, TRAIT_CONFIG_UPDATED = true,
+  TRAIT_NODE_CHANGED = true }
+for event in pairs(TRAIT_EVENTS) do pcall(frame.RegisterEvent, frame, event) end -- not every client has every event
 frame:SetScript("OnEvent", function(_, event, itemID)
+  if TRAIT_EVENTS[event] then
+    if ns.ReadLegacy() then ns.Refresh() end
+    return
+  end
   if event == "GET_ITEM_INFO_RECEIVED" then
     -- Only the first time: the game drops and reloads items, and each reload would redraw the window.
     if requested[itemID] == true then
@@ -3056,6 +3108,7 @@ frame:SetScript("OnEvent", function(_, event, itemID)
   end
   Prices.OnChanged(addonName, function() ns.Refresh() end)
   ns.WatchMarket()
+  ns.ReadLegacy()
   -- A game newer than the data: say so once per build. Vendor prices and your recipes' materials come from the game
   -- (ns.SellValue, Known.lua); the rest may be out of date until TiboCraftProfit's data is regenerated.
   local _, build = GetBuildInfo()

@@ -401,9 +401,10 @@ Run("Filters and Reset", function()
   Click(main.filters)
 end)
 -- The Flow tab: its Period, which the summary under the list follows and Reset sets back, and each Show; an item taken
--- out of the flow and put back from Not in the flow (one bought and sold, one never traded), one no recipe uses put in
--- and taken out again; a write-off asked, cancelled, made (its count kept to the stock) and undone. Then its empty
--- states: nothing sold in the period, before recording began, and (bare) without the ledger addon.
+-- out of the flow and put back from Not in the flow (one bought and sold, one never traded; then by right-clicks), one
+-- no recipe uses put in and taken out again; a write-off asked, cancelled, made (its count kept to the stock) and
+-- undone. Then its empty states: nothing sold in the period, before recording began, and (bare) without the ledger
+-- addon.
 if main.tabs[3]._shown then Run("the Flow tab", function()
   local L, money = ns.L, ns.FormatMoney
   local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
@@ -453,6 +454,38 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
   if Saved("sortKey") ~= "stock" then Click(main.headers.stock) end
   if Saved("ascending") then Click(main.headers.stock) end
   assert(Saved("sortKey") == "stock" and not Saved("ascending"), "Flow doesn't sort by stock")
+  -- Profit, all sold or each: a right-click on its title switches it, kept; sorting follows what's shown.
+  local function RightClickTitle(header) header._scripts.OnClick(header, "RightButton") end
+  if Saved("flowEach") then RightClickTitle(main.headers.profit) end -- (the handlers run above may have switched it)
+  assert(not Saved("flowEach") and main.headers.profit.text._text == L["Profit"], "Flow's Profit isn't for all sold")
+  local sample
+  for _, w in ipairs(Rows()) do
+    if w.e.sold > 1 and w.e.cost and w.e.profit ~= 0 and w.e.unknownSold == 0 then sample = w break end
+  end
+  assert(sample, "no row sold more than one with a known cost")
+  local item, total = sample.e.itemID, sample.cells.profit._text
+  RightClickTitle(main.headers.profit)
+  assert(Saved("flowEach") and main.headers.profit.text._text == string.format(L["%s each"], L["Profit"]),
+    "a right-click on Profit didn't switch it to each")
+  assert(main.headers.profit.tipText:find(L["Click to sort. Right-click to show it for all sold."], 1, true),
+    "Profit's tip doesn't say how to switch it back")
+  local function EachRow() for _, w in ipairs(Rows()) do if w.e.itemID == item then return w end end end
+  assert(EachRow().cells.profit._text ~= total, "Profit each is the total: " .. total)
+  Click(main.headers.profit)
+  local last = math.huge
+  for _, w in ipairs(Rows()) do
+    local known = w.e.sold - w.e.unknownSold
+    local each = w.e.profit and known > 0 and w.e.profit / known
+    if each then
+      assert(each <= last + 0.5, "Profit each isn't sorted, the most first, at " .. w.e.name)
+      last = each
+    end
+  end
+  RightClickTitle(main.headers.profit)
+  assert(not Saved("flowEach") and main.headers.profit.text._text == L["Profit"], "Profit didn't switch back")
+  assert(EachRow().cells.profit._text == total, "Profit isn't the total again")
+  Click(main.headers.stock)
+  if Saved("ascending") then Click(main.headers.stock) end
   local seen, before = {}, math.huge
   for _, w in ipairs(Rows()) do
     assert(w.e.key == "item:" .. w.e.itemID and not seen[w.e.itemID], "Flow has two rows for " .. w.e.name)
@@ -520,6 +553,14 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
     ns.ControlSet("flowShow", "all")
     assert(Find(name), name .. " isn't listed again")
   end
+  -- A right-click on the row does the same without selecting it: Salt out, then back in from Not in the flow.
+  local function RightClick(row) row._scripts.OnClick(row, "RightButton") end
+  RightClick(assert(Find("Salt"), "Salt isn't listed"))
+  assert(ns.FlowMarked(4289) == false and not Find("Salt"), "a right-click didn't take Salt out")
+  ns.ControlSet("flowShow", "out")
+  RightClick(assert(Find("Salt"), "Salt isn't under Not in the flow"))
+  assert(ns.FlowMarked(4289) == nil and not Find("Salt"), "a right-click didn't put Salt back in")
+  ns.ControlSet("flowShow", "all")
   -- A pattern no recipe uses: put in, then taken out again, which leaves no mark.
   local pattern = ns.Items[252851].n
   ns.ControlSet("flowShow", "out")

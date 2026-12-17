@@ -63,6 +63,7 @@ local RevenueText -- defined below; needs state
 local StockText
 local PerHourText -- defined below; needs Money
 local MarginText -- defined below; needs Money
+local FlowProfit -- defined below; needs state
 local TimeText -- defined below
 local SkillText -- defined below
 -- key, title, width, justify, title in "Disenchant from AH" ("" hides the column). fit: as wide as the widest
@@ -179,7 +180,7 @@ local ESTIMATED = " " .. MUTED .. "~|r" -- part of the cost is an estimate
 -- text(e) }, or the row's own field; the other columns are empty there. tip: what the column is, in its title's
 -- tooltip; sort(e): what it sorts by, when that isn't the row's field of its key (ns.Flow's rows are kept a minute
 -- and read by ns.FlowLines: Update puts it under s_sort); justify and width: its side and its widest, when not
--- COLUMNS'.
+-- COLUMNS'. each: a right-click on its title switches it between all sold and each (state.flowEach).
 local FLOW_COLUMNS = {
   name = { L["Item"], tip = L["What you sold or still have. Click one for its details and what you can do with it; " ..
     "with the auction house open, it's searched there too."] },
@@ -217,8 +218,10 @@ local FLOW_COLUMNS = {
   profit = { L["Profit"], function(e)
     if e.sold == 0 then return "" end
     if not e.cost then return MUTED .. "?|r" end
-    return Kit.Hex(e.profit < 0 and Kit.C_EMPTY or Kit.C_BOUND) .. ListMoney(e.profit) .. "|r"
-  end, tip = L["What the ones sold in the period made, all of them: what they sold for after the cut, less what " ..
+    local profit = FlowProfit(e)
+    return Kit.Hex(profit < 0 and Kit.C_EMPTY or Kit.C_BOUND) .. ListMoney(profit) .. "|r"
+  end, sort = function(e) return FlowProfit(e) end, each = true,
+    tip = L["What the ones sold in the period made, in all or each: what they sold for after the cut, less what " ..
     "they cost, oldest first. ?: no cost known: sold without being bought or made since recording began. Deposits " ..
     "lost and what was written off, and whether part of the cost is an estimate: in its details."] },
 }
@@ -226,7 +229,7 @@ local FLOW_COLUMNS = {
 -- and every item taken out: its own columns, the same way.
 local FLOW_OUT_COLUMNS = {
   name = { L["Item"], tip = string.format(L["Bought or sold (as %s logged it) but not in the flow: no recipe or " ..
-    "disenchant uses it, or you took it out. Select one to put it in."], LEDGER) },
+    "disenchant uses it, or you took it out. Right-click one to put it in."], LEDGER) },
   gives = { L["Why"], tip = L["Not used: no recipe or disenchant uses it. Taken out: you took it out of the flow."] },
   crafts = { L["Bought"], function(e) return e.bought > 0 and tostring(e.bought) or "" end,
     tip = L["How many you bought in the period."] },
@@ -254,10 +257,11 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   confident = false, -- and only recipes whose Confidence is CONFIDENT or more
   deSure = false, -- Disenchant: only crafts that disenchant into one material (ns.DisenchantSure)
   flowDays = false, -- Flow: the period, its last 7 or 30 days (false: since recording began),
-  flowShow = "all" } -- and its rows: "sold" (in the period), "stock" (some left), "all", or "out" (not in the flow)
+  flowShow = "all", -- and its rows: "sold" (in the period), "stock" (some left), "all", or "out" (not in the flow)
+  flowEach = false } -- and its Profit for each one sold instead of all of them
 -- Kept per character in TiboCraftProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "flowDays", "flowShow" }
+  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "flowDays", "flowShow", "flowEach" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -293,6 +297,14 @@ function Money(copper, colorSign)
   local text = ns.FormatMoney(copper)
   if colorSign then return (copper < 0 and "|cffff4040" or "|cff40c040") .. text .. "|r" end
   return text
+end
+
+-- A Flow row's Profit as shown: all its sales', or with flowEach one's, over those with a known cost (ns.Flow's
+-- profit leaves the others out); nil when none has one.
+function FlowProfit(e)
+  if not state.flowEach then return e.profit end
+  local known = e.sold - e.unknownSold
+  return e.profit and known > 0 and math.floor(e.profit / known + 0.5) or nil
 end
 
 -- The tabs that list recipes: Crafts, and Disenchant, which sells them by disenchanting.
@@ -353,7 +365,11 @@ end
 local function HeaderText(col)
   if Hidden(col[1]) then return "" end
   local tab = TabColumns()
-  if tab then return tab[col[1]] and tab[col[1]][1] or "" end
+  if tab then
+    local own = tab[col[1]]
+    if own and own.each and state.flowEach then return string.format(L["%s each"], own[1]) end
+    return own and own[1] or ""
+  end
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
   if col[1] == "enchanting" then return state.tab == "disenchant" and L["Enchanting"] or "" end
@@ -378,7 +394,9 @@ local function HeaderTip(header)
     return
   end
   header.tipTitle = title
-  local sort = (own or not col.batch) and L["Click to sort."] or Each(col[1])
+  local sort = own and own.each and (state.flowEach and L["Click to sort. Right-click to show it for all sold."]
+    or L["Click to sort. Right-click to show it for each one."])
+    or (own or not col.batch) and L["Click to sort."] or Each(col[1])
     and L["Click to sort. Right-click to show it for the whole batch."] or L["Click to sort. Right-click to show it per craft."]
   header.tipText = (tip and (tip .. "\n") or "") .. MUTED .. sort .. "|r"
 end
@@ -804,10 +822,11 @@ local function FlowIdleText()
     "gives, and a sale takes the oldest first. Your characters on a realm share one stock, so mailing between " ..
     "them changes nothing.\n\nTiboCraftProfit records your crafts and disenchants (on every character it's loaded " ..
     "on); purchases, sales, deposits and returns come from %s, when you open the mail. Nothing from before " ..
-    "recording began is counted.\n\nClick an item for its details. There you can take it out of the flow (gear " ..
-    "you wear, what you don't sell), or write off what left without a sale (traded, used, destroyed): it stops " ..
-    "counting as stock, and its cost as lost. Show: Not in the flow lists what you bought or sold that the flow " ..
-    "leaves out, to put it in.\n\nEach row is an item, its money for one of it but Profit: what one cost you on " ..
+    "recording began is counted.\n\nRight-click an item to take it out of the flow (gear you wear, what you don't " ..
+    "sell). Click it for its details, where you can also write off what left without a sale (traded, used, " ..
+    "destroyed): it stops counting as stock, and its cost as lost. Show: Not in the flow lists what you bought or " ..
+    "sold that the flow leaves out, and what you took out: right-click one there to put it in.\n\nEach row is an " ..
+    "item, its money for one of it but Profit (right-click its title for each one): what one cost you on " ..
     "average, what one sells for today, the lowest price not to lose, the last sale and return. The status bar " ..
     "sums up your stock and the period. Point at a column's title for what it means. Not counted: Cooking's extra " ..
     "items."], LEDGER))
@@ -854,6 +873,26 @@ local function DrawFlowButtons(row)
   end
   if last then f.flowUndo.text:SetText(string.format(L["Undo the last write-off (%d)"], last.n or 0)) end
   return last and FLOW_BUTTONS or 34
+end
+
+-- Says what an action on Flow did, at the top of the details, and redraws the list.
+local function FlowDone(note)
+  flowNote, writeOff = Kit.Hex(Kit.C_DIFF) .. note .. "|r", nil -- the kit's blue: changed since last time
+  Update()
+end
+-- Takes a Flow row's item out of the flow, or puts one listed by Show: Not in the flow in (its details' button, or a
+-- right-click on its row). A mark only where the default differs: true on what no recipe or disenchant uses, false
+-- on what they do.
+local function ToggleFlowMark(e)
+  if not (e and e.itemID) then return end
+  local mark = ns.FlowMarked(e.itemID)
+  if e.untracked then
+    if mark == false then ns.FlowMark(e.itemID, nil) else ns.FlowMark(e.itemID, true) end
+    FlowDone(string.format(L["%s is in the flow now."], e.name))
+  else
+    if mark == true then ns.FlowMark(e.itemID, nil) else ns.FlowMark(e.itemID, false) end
+    FlowDone(string.format(L["%s is out of the flow. Show: Not in the flow lists it, to put it back in."], e.name))
+  end
 end
 
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH and on Flow (Flow's "name:<name>" for
@@ -1274,8 +1313,8 @@ function Update()
     -- item), since when.
     local text = L["Recording starts at your next login."]
     if ledger and FlowOut() then
-      text = string.format(L["%d items you bought or sold that the flow leaves out, or that you took out. Select " ..
-        "one to put it in."], #list)
+      text = string.format(L["%d items you bought or sold that the flow leaves out, or that you took out. " ..
+        "Right-click one to put it in."], #list)
     elseif ledger then
       local gone = ledger.profit - ledger.net
       text = string.format(L["In stock: %s at cost, worth %s today after the cut."], Money(ledger.held),
@@ -1407,11 +1446,18 @@ local function CreateWindow()
     local header
     header = Kit.ColumnTitle(f, col[3], 18, function(_, button)
       if (header.text:GetText() or "") == "" then return end
-      -- Right-click a money column's title to switch it between the whole batch and per craft.
+      -- Right-click a money column's title to switch it between the whole batch and per craft, or Flow's Profit
+      -- between all sold and each.
       if button == "RightButton" then
-        if not col.batch or ItemList() then return end
-        state.perCraft[state.batchMode] = state.perCraft[state.batchMode] or {}
-        state.perCraft[state.batchMode][col[1]] = not Each(col[1])
+        local own = TabColumns() and TabColumns()[col[1]]
+        if own and own.each then
+          state.flowEach = not state.flowEach
+        elseif not col.batch or ItemList() then
+          return
+        else
+          state.perCraft[state.batchMode] = state.perCraft[state.batchMode] or {}
+          state.perCraft[state.batchMode][col[1]] = not Each(col[1])
+        end
         Update()
         header:GetScript("OnEnter")(header) -- refresh the tooltip
         return
@@ -1478,12 +1524,17 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    -- In Flow, the item's tooltip.
+    -- In Flow, the item's tooltip, and what a right-click does to it.
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
       if not (not RecipeTab() and self.e and self.e.itemID) then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetHyperlink("item:" .. self.e.itemID)
+      if FlowTab() then
+        local c = Kit.C_MUTED -- a note
+        GameTooltip:AddLine(self.e.untracked and L["Right-click: put in the flow"]
+          or L["Right-click: take out of the flow"], c[1], c[2], c[3])
+      end
       GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function(self)
@@ -1492,12 +1543,17 @@ local function CreateWindow()
     end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
     -- searches the auction house (through the auction addon, when it's open) for an item: to disenchant, or one in the
-    -- flow. Right-click adds or removes a favorite.
+    -- flow. Right-click adds or removes a favorite, or on Flow takes the item out of the flow or puts it in, at once:
+    -- one after another without opening each.
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", function(self, button)
       if not self.e then return end
       if button == "RightButton" then
-        if not self.e.itemID and RecipeTab() then
+        if FlowTab() then
+          ToggleFlowMark(self.e)
+          GameTooltip:Hide()
+          self:GetScript("OnEnter")(self) -- the row may show another item now
+        elseif not self.e.itemID and RecipeTab() then
           ns.ToggleFavorite(self.e.spellID)
           Update()
         end
@@ -1615,27 +1671,11 @@ local function CreateWindow()
 
   -- The Flow tab's buttons on the details (DrawFlowButtons places and labels them): its bottom line takes the item out
   -- of the flow or puts it in, and starts a write-off, which then asks how many on two lines; the line above offers
-  -- to undo the last one. Each action says what it did in the details (flowNote) and redraws the list.
+  -- to undo the last one. Each action says what it did in the details (FlowDone) and redraws the list.
   local function SelectedRow()
     for _, e in ipairs(state.list or {}) do if e.key == state.selected then return e end end
   end
-  local function Done(note)
-    flowNote, writeOff = Kit.Hex(Kit.C_DIFF) .. note .. "|r", nil -- the kit's blue: changed since last time
-    Update()
-  end
-  f.flowMark = Kit.FlatButton(card, 140, "", function()
-    local e = SelectedRow()
-    if not (e and e.itemID) then return end
-    local mark = ns.FlowMarked(e.itemID)
-    -- A mark only where the default differs: true on what no recipe or disenchant uses, false on what they do.
-    if e.untracked then
-      if mark == false then ns.FlowMark(e.itemID, nil) else ns.FlowMark(e.itemID, true) end
-      Done(string.format(L["%s is in the flow now."], e.name))
-    else
-      if mark == true then ns.FlowMark(e.itemID, nil) else ns.FlowMark(e.itemID, false) end
-      Done(string.format(L["%s is out of the flow. Show: Not in the flow lists it, to put it back in."], e.name))
-    end
-  end)
+  f.flowMark = Kit.FlatButton(card, 140, "", function() ToggleFlowMark(SelectedRow()) end)
   f.flowMark:SetHeight(22)
   f.flowWriteOff = Kit.FlatButton(card, 140, L["Write off..."], function()
     local e = SelectedRow()
@@ -1652,7 +1692,7 @@ local function CreateWindow()
   f.flowUndo = Kit.FlatButton(card, 140, "", function()
     local e = SelectedRow()
     if e and ns.FlowUndoWriteOff(e.itemID) then
-      Done(string.format(L["The last write-off of %s is undone: it counts as stock again."], e.name))
+      FlowDone(string.format(L["The last write-off of %s is undone: it counts as stock again."], e.name))
     end
   end)
   f.flowUndo:SetHeight(22)
@@ -1684,8 +1724,8 @@ local function CreateWindow()
     f.flowCount:Commit()
     local ask = writeOff
     if ask and ns.FlowWriteOff(ask.itemID, ask.count) then
-      Done(string.format(L["Wrote off %d %s: their cost counts as lost. Its details, under Show: everything, can " ..
-        "undo it."], ask.count, ask.name))
+      FlowDone(string.format(L["Wrote off %d %s: their cost counts as lost. Its details, under Show: everything, " ..
+        "can undo it."], ask.count, ask.name))
     end
   end, "danger")
   f.flowConfirm:SetHeight(22)

@@ -172,8 +172,7 @@ if ns.Spanish then
     "El oro por hora cuenta también el tiempo de desencantarlos"
   L["To vendors%s"] = "A vendedores%s"
   L["On the auction house, after the cut%s"] = "En la casa de subastas, tras la comisión%s"
-  L["Master Chef %d: %.1f made per craft on average (set in Settings, Prices)"] =
-    "Master Chef %d: %.1f por fabricación de media (en Ajustes, Precios)"
+  L["Master Chef %d: %.1f made per craft on average"] = "Master Chef %d: %.1f por fabricación de media"
   L["|cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting"] =
     "|cffff4040Precio de %s|r: ninguno en venta en los escaneos de Auctionator desde entonces, así que búscalo " ..
     "antes de fabricar"
@@ -440,9 +439,6 @@ if ns.Spanish then
   L["TiboCraftProfit's settings open beside its own window, so your other windows stay open."] =
     "Los ajustes de TiboCraftProfit se abren junto a su propia ventana, así que tus otras ventanas siguen abiertas."
   L["Open TiboCraftProfit settings"] = "Abrir los ajustes"
-  L["None"] = "Ninguno"
-  L["%d rank"] = "%d rango"
-  L["%d ranks"] = "%d rangos"
   L["In bags"] = "En las bolsas"
   L["In the bank"] = "En el banco"
   L["On other characters"] = "En otros personajes"
@@ -475,15 +471,6 @@ if ns.Spanish then
   L["Forget %d material"] = "Olvidar %d material"
   L["Forget %d materials"] = "Olvidar %d materiales"
   L["None saved"] = "Ninguna guardada"
-  L["Legacy perks"] = "Ventajas de Legacy"
-  L["Cooking crafts get a 10% chance per rank of an extra item, counted in their profit. Set it to see what the " ..
-    "perk would earn before taking it, or to the ranks you have."] =
-    "Las recetas de Cocina tienen un 10% de probabilidad por rango de un objeto extra, contado en su beneficio. " ..
-    "Ajústalo para ver lo que ganaría la ventaja antes de cogerla, o a los rangos que tienes."
-  L["Vendors charge 5% less per rank: counted in vendor materials and patterns. Set it to see what the perk would " ..
-    "save before taking it, or to the ranks you have."] =
-    "Los vendedores cobran un 5% menos por rango: contado en los materiales y recetas de vendedor. Ajústalo para " ..
-    "ver lo que ahorraría la ventaja antes de cogerla, o a los rangos que tienes."
   L["Shopping list: skip what you hold"] = "Lista de compras: sin lo que tienes"
   L["Selling pace (with AHledger)"] = "Ritmo de venta (con AHledger)"
   L["Stock colors, in days"] = "Colores de Stock, días"
@@ -721,17 +708,17 @@ if ns.Spanish then
     "began. When: in its details."] =
     "A cuánto estaba puesto uno la última vez que una subasta suya volvió sin venderse (caducada o cancelada) desde " ..
     "que empezó el registro. Cuándo: en sus detalles."
-  L["What the ones sold in the period made, all of them: what they sold for after the cut, less what they cost, " ..
+  L["What the ones sold in the period made, in all or each: what they sold for after the cut, less what they cost, " ..
     "oldest first. ?: no cost known: sold without being bought or made since recording began. Deposits lost and " ..
     "what was written off, and whether part of the cost is an estimate: in its details."] =
-    "Lo que dejaron los vendidos en el periodo, todos ellos: por cuánto se vendieron tras la comisión, menos lo que " ..
+    "Lo que dejaron los vendidos en el periodo, en total o c/u: por cuánto se vendieron tras la comisión, menos lo que " ..
     "costaron, los más antiguos primero. ?: coste desconocido: vendido sin haberse comprado ni hecho desde que " ..
     "empezó el registro. Depósitos perdidos y lo dado de baja, y si parte del coste es una estimación: en sus " ..
     "detalles."
   L["Bought or sold (as %s logged it) but not in the flow: no recipe or disenchant uses it, or you took it out. " ..
-    "Select one to put it in."] =
+    "Right-click one to put it in."] =
     "Comprado o vendido (según lo registró %s) pero fuera del flujo: ninguna receta ni desencantamiento lo usa, o lo " ..
-    "sacaste tú. Selecciona uno para meterlo."
+    "sacaste tú. Haz clic derecho en uno para meterlo."
   L["Why"] = "Por qué"
   L["Not used: no recipe or disenchant uses it. Taken out: you took it out of the flow."] =
     "Sin uso: ninguna receta ni desencantamiento lo usa. Sacado: lo sacaste tú del flujo."
@@ -787,22 +774,24 @@ if ns.Spanish then
     "first. Your characters on a realm share one stock, so mailing between them changes nothing.\n\n" ..
     "TiboCraftProfit records your crafts and disenchants (on every character it's loaded on); purchases, sales, " ..
     "deposits and returns come from %s, when you open the mail. Nothing from before recording began is counted." ..
-    "\n\nClick an item for its details. There you can take it out of the flow (gear you wear, what you don't " ..
-    "sell), or write off what left without a sale (traded, used, destroyed): it stops counting as stock, and its " ..
-    "cost as lost. Show: Not in the flow lists what you bought or sold that the flow leaves out, to put it in." ..
-    "\n\nEach row is an item, its money for one of it but Profit: what one cost you on average, what one sells for " ..
-    "today, the lowest price not to lose, the last sale and return. The status bar sums up your stock and the " ..
-    "period. Point at a column's title for what it means. Not counted: Cooking's extra items."] =
+    "\n\nRight-click an item to take it out of the flow (gear you wear, what you don't sell). Click it for its " ..
+    "details, where you can also write off what left without a sale (traded, used, destroyed): it stops counting " ..
+    "as stock, and its cost as lost. Show: Not in the flow lists what you bought or sold that the flow leaves out, " ..
+    "and what you took out: right-click one there to put it in.\n\nEach row is an item, its money for one of it " ..
+    "but Profit (right-click its title for each one): what one cost you on average, what one sells for today, the lowest price not to lose, the last " ..
+    "sale and return. The status bar sums up your stock and the period. Point at a column's title for what it " ..
+    "means. Not counted: Cooking's extra items."] =
     "Lo que de verdad ganó cada venta, primero en entrar, primero en salir. Lo que compras entra en tu stock a su " ..
     "precio; una fabricación pasa el coste de sus materiales a lo que crea, un desencantamiento a lo que da, y una " ..
     "venta se lleva primero lo más antiguo. Tus personajes de un reino comparten un mismo stock, así que enviarse " ..
     "correo entre ellos no cambia nada.\n\nTiboCraftProfit registra tus fabricaciones y desencantamientos (en cada " ..
     "personaje en que está cargado); las compras, ventas, depósitos y devoluciones vienen de %s, al abrir el " ..
-    "correo. No cuenta nada de antes de empezar a registrar.\n\nHaz clic en un objeto para ver sus detalles. Allí " ..
-    "puedes sacarlo del flujo (equipo que llevas, lo que no vendes), o dar de baja lo que salió sin venderse " ..
-    "(comerciado, usado, destruido): deja de contar como stock, y su coste cuenta como perdido. Ver: fuera del " ..
-    "flujo lista lo que compraste o vendiste que el flujo deja fuera, para meterlo.\n\nCada fila es un objeto, su " ..
-    "dinero por unidad salvo el beneficio: lo que te costó uno de media, por cuánto se vende hoy, el precio más " ..
+    "correo. No cuenta nada de antes de empezar a registrar.\n\nHaz clic derecho en un objeto para sacarlo del " ..
+    "flujo (equipo que llevas, lo que no vendes). Haz clic en él para ver sus detalles, donde también puedes dar " ..
+    "de baja lo que salió sin venderse (comerciado, usado, destruido): deja de contar como stock, y su coste " ..
+    "cuenta como perdido. Ver: fuera del flujo lista lo que compraste o vendiste que el flujo deja fuera, y lo que " ..
+    "sacaste: haz clic derecho en uno allí para meterlo.\n\nCada fila es un objeto, su " ..
+    "dinero por unidad salvo el beneficio (clic derecho en su título para verlo por unidad): lo que te costó uno de media, por cuánto se vende hoy, el precio más " ..
     "bajo para no perder, la última venta y devolución. La barra de estado resume tu stock y el periodo. Pasa el " ..
     "ratón por el título de una columna para ver qué significa. No se cuentan: los objetos extra de Cocina."
   L["Write off how many, oldest first? You have %d."] = "¿Cuántos dar de baja, los más antiguos primero? Tienes %d."
@@ -823,8 +812,11 @@ if ns.Spanish then
   L["Undo the last write-off (%d)"] = "Deshacer la última baja (%d)"
   L["Taken out"] = "Sacado"
   L["Not used"] = "Sin uso"
-  L["%d items you bought or sold that the flow leaves out, or that you took out. Select one to put it in."] =
-    "%d objetos que compraste o vendiste y el flujo deja fuera, o que sacaste tú. Selecciona uno para meterlo."
+  L["%d items you bought or sold that the flow leaves out, or that you took out. Right-click one to put it in."] =
+    "%d objetos que compraste o vendiste y el flujo deja fuera, o que sacaste tú. Haz clic derecho en uno para " ..
+    "meterlo."
+  L["Right-click: take out of the flow"] = "Clic derecho: sacar del flujo"
+  L["Right-click: put in the flow"] = "Clic derecho: meter en el flujo"
   L["In stock: %s at cost, worth %s today after the cut."] = "En stock: %s a su coste, valen %s hoy tras la comisión."
   L["%s: sold for %s, profit %s, net %s."] = "%s: vendido por %s, beneficio %s, neto %s."
   L["%s went on deposits lost, write-offs and crafts that make no item."] =
@@ -856,6 +848,9 @@ if ns.Spanish then
   L["Click to sort. Right-click to show it for the whole batch."] =
     "Clic para ordenar. Clic derecho para verlo para todo el lote."
   L["Click to sort. Right-click to show it per craft."] = "Clic para ordenar. Clic derecho para verlo por fabricación."
+  L["Click to sort. Right-click to show it for each one."] = "Clic para ordenar. Clic derecho para verlo por unidad."
+  L["Click to sort. Right-click to show it for all sold."] =
+    "Clic para ordenar. Clic derecho para verlo para todos los vendidos."
   L["a material or the crafted item has no price"] = "un material o el objeto fabricado no tiene precio"
   L["one craft costs more than that"] = "una fabricación cuesta más que eso"
   L["it takes more than %s crafts"] = "hacen falta más de %s fabricaciones"

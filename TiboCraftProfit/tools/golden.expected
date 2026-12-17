@@ -3479,6 +3479,12 @@ searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
   |cffffd100Skill|r
   Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
 can scan, auction house closed again: false
+# Legacy perks
+no C_Traits: changed false, Master Chef 0, Bartering 0; 2538 makes 1; 814 costs 100
+Master Chef 3, Bartering 2: changed true, Master Chef 3, Bartering 2; 2538 makes 1.3000; 814 costs 90
+no answer: changed false, Master Chef 3, Bartering 2; 2538 makes 1.3000; 814 costs 90
+Master Chef a 3-rank node, Bartering 0: changed true, Master Chef 3, Bartering 0; 2538 makes 1.3000; 814 costs 100
+Master Chef 0, read on the event: changed false, Master Chef 0, Bartering 0; 2538 makes 1; 814 costs 100
 # Printed after loading
   |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
   |cffffd100TiboCraftProfit:|r The list also searches Brown Linen Vest, to refresh its price.

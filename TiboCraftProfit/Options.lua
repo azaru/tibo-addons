@@ -6,7 +6,7 @@ local addonName, ns = ...
 -- buttons under its header, are the kit's settings cards (Kit.SettingsCard), each row with its help on hover:
 --   Filters   the filters of the window's tab that aren't on its control line (ns.FilterPage, UI.lua), drawn again as
 --             the tab or a filter changes; the window's Filters button opens it
---   Prices    how materials are got, batches and saved auctions, the Legacy perks, what a shopping list leaves out
+--   Prices    how materials are got, batches and saved auctions, what a shopping list leaves out
 --   Selling   the selling pace, with the sales addon
 --   Layout    the columns and the parts of a recipe's details the window shows
 --   General   the window, the other addons it reads, what's new, export and debug, and the kit's Look card (the
@@ -112,16 +112,6 @@ local function Hide(field, key, on)
   ns.Refresh()
 end
 
-local function Ranks(most)
-  return function()
-    local choices = { { 0, L["None"] } }
-    for rank = 1, most do
-      choices[#choices + 1] = { rank, string.format(rank == 1 and L["%d rank"] or L["%d ranks"], rank) }
-    end
-    return choices
-  end
-end
-
 -- The pages ------------------------------------------------------------------------------------------------------
 
 -- Each page but Filters (DrawFilterPage): a list of cards, { title, rows }, or { look = true } for the kit's Look card.
@@ -165,20 +155,6 @@ local function PricesPage()
             or L["None saved"]
         end, function()
           if ns.MarketCount() > 0 then StaticPopup_Show("TIBOCRAFTPROFIT_FORGET_MARKET") end
-        end),
-    } },
-    { L["Legacy perks"], {
-      Choice("Master Chef", L["Cooking crafts get a 10% chance per rank of an extra item, counted in their profit. " ..
-        "Set it to see what the perk would earn before taking it, or to the ranks you have."],
-        Ranks(ns.MASTER_CHEF_RANKS), ns.MasterChefRanks, function(value)
-          TiboCraftProfitDB.masterChef = value > 0 and value or nil
-          ns.Refresh()
-        end),
-      Choice("Bartering", L["Vendors charge 5% less per rank: counted in vendor materials and patterns. Set it to " ..
-        "see what the perk would save before taking it, or to the ranks you have."],
-        Ranks(ns.BARTERING_RANKS), ns.BarteringRanks, function(value)
-          TiboCraftProfitDB.bartering = value > 0 and value or nil
-          ns.Refresh()
         end),
     } },
     { L["Shopping list: skip what you hold"], held },

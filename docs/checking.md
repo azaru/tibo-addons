@@ -257,7 +257,14 @@ used by other Forever addons; what is not known is how they behave here.
     item; point at that column's title: the tip explains the skill, BoP or BoE, and the green. With Journalator,
     the Flow tab lists your sales. Point at a column's title, and at a drop-down list: a tip says what it means. On
     a character whose professions were never opened, the window says which step is missing. Report: a screenshot
-    of a tab that looks wrong; a title with no tip.
+    of a tab that looks wrong; a title with no tip. On Flow, right-click Profit's title: it reads "Profit each" and
+    a row that sold 4 shows a quarter of what it showed (with no sale of unknown cost), its tip saying a right-click
+    shows it for all sold; again, back to "Profit"; `/reload`, `/tcp`: as it was left. Then the Legacy perks, on a
+    character with Master Chef or Bartering and on one without: `/dump
+    C_Traits.GetNodeInfo(C_Traits.GetConfigIDByTreeID(1187), 110289).activeRank` (Master Chef; 110286 Bartering),
+    and `/tcp debug`'s line "Legacy perks read". Pass: both give the ranks the character has (0 without), and a
+    Cooking recipe's details say "Master Chef <n>" with more than one made per craft. Report: the numbers. Settles:
+    the note in `TiboCraftProfit/Core.lua` on the Legacy perks.
 
 ### TiboGearRoute
 

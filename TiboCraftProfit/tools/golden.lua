@@ -342,6 +342,39 @@ Lines(scanned[1] .. " default, 12 crafts", ns.BreakdownLines(scanned[1], "auctio
 S.Fire("AUCTION_HOUSE_CLOSED")
 Line("can scan, auction house closed again: " .. V(ns.CanScanMaterials()))
 
+-- The Legacy perks, read from a stand-in for the character's Legacy professions tree (1187): a reading changes the
+-- yield of a Cooking craft and a vendor's price; no answer keeps the last reading; a node of another size is not read.
+Line("# Legacy perks")
+local cooking, vendorItem
+for spellID, recipe in pairs(ns.Recipes) do
+  if recipe.p == "Cooking" and recipe.m and not recipe.x and (not cooking or spellID < cooking) then cooking = spellID end
+end
+for itemID, item in pairs(ns.Items) do
+  if item.vs and item.b >= 100 and (not vendorItem or itemID < vendorItem) then vendorItem = itemID end
+end
+local nodes = {}
+local function Perks(label)
+  local changed = ns.ReadLegacy()
+  Line(string.format("%s: changed %s, Master Chef %d, Bartering %d; %d makes %s; %d costs %s", label, V(changed),
+    ns.MasterChefRanks(), ns.BarteringRanks(), cooking, V(ns.Yield(ns.Recipes[cooking])), vendorItem,
+    V(ns.BuyPrice(vendorItem))))
+end
+Perks("no C_Traits")
+C_Traits = {
+  GetConfigIDByTreeID = function(tree) return tree == 1187 and 9 or nil end,
+  GetNodeInfo = function(config, node) return config == 9 and nodes[node] or nil end,
+}
+nodes[110289], nodes[110286] = { activeRank = 3, maxRanks = 5 }, { activeRank = 2, maxRanks = 2 }
+Perks("Master Chef 3, Bartering 2")
+nodes[110289], nodes[110286] = nil, nil
+Perks("no answer")
+nodes[110289], nodes[110286] = { activeRank = 1, maxRanks = 3 }, { activeRank = 0, maxRanks = 2 }
+Perks("Master Chef a 3-rank node, Bartering 0")
+nodes[110289] = { activeRank = 0, maxRanks = 5 }
+S.Fire("TRAIT_CONFIG_UPDATED")
+Perks("Master Chef 0, read on the event")
+C_Traits = nil
+
 Line("# Printed after loading")
 for _, line in ipairs(S.printed) do Line("  " .. line) end
 
