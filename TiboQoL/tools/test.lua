@@ -11,12 +11,30 @@
 -- friends and NPCs not, the repeat time, secret identities and filters, its
 -- two filters, instances, the sound chosen and the old switch read, big
 -- messages stacked, placed and sized, the list's most and its time apart
--- from the repeat, turned off); then the settings window: its list (General and
+-- from the repeat, turned off); the disenchant button against stand-ins
+-- for the bags, the cursor, combat, Shift and the spellbook (hidden until
+-- known, a drop choosing the item, the macro each click runs, the next copy,
+-- none while a cast is under way, a spell awaits its target, mounted, on a
+-- taxi, the spell not usable or cooling down (a secret cooldown read as
+-- none) or the copy locked, a stale slot looked for again, nothing changed in combat, a click holding
+-- an item, a right click, Shift-drag, its key taken from the next key
+-- pressed (a modifier alone not, Esc, combat) and bound while it shows,
+-- turned off in combat); fast loot against stand-ins for the loot window,
+-- the auto loot setting and its key (every slot, the last first, once per
+-- window, the key switching it, turned off); then the
+-- settings window: its list (General and
 -- the modules, their summaries and switches), selecting a row and its page,
 -- a module turned off and on from its row and from its page, the
 -- nameplates line, the bar's Move button, the minimap button, the selection
--- kept across a reload, and with 15 made-up modules more the list scrolling
--- in a window of the same size and a page taller than it scrolling. Prints
+-- kept across a reload, and with made-up modules up to 17 in all the list scrolling
+-- and a page taller than the window scrolling; the window's height, the
+-- kit's: 65% of a tall screen, its base on a short one, its grip dragged to
+-- 800 and to 400 (the rows in view, the selected one, the pages, the size
+-- saved) and double-clicked back to automatic; last, XP and gold against
+-- stand-ins for UnitXP, UnitXPMax, UnitLevel and GetMoney (the top level,
+-- a login, XP and a level gained, money looted and not, the pace an hour
+-- and the time to the level, its settings, a reload, a loading screen,
+-- Reset, turned off and on). Prints
 -- one line per failed case and a summary; exits non-zero on a failure or an
 -- error.
 -- Usage (from the addon's folder, needs LuaJIT or Lua 5.1):
@@ -115,6 +133,28 @@ Minimap:SetSize(140, 140)
 GetCursorPosition = function() return 0, 0 end
 local optionsPage
 InterfaceOptions_AddCategory = function(page) optionsPage = page end
+-- For the disenchant button: the bags (bag -> slot -> item ID, four slots
+-- each), the item on the cursor, combat, the Shift key and whether the
+-- character knows Disenchant (13262); its cases set UnitCastingInfo,
+-- SpellIsTargeting, IsMounted, C_Spell's usable and cooldown answers and
+-- C_Container.GetContainerItemInfo themselves.
+local bags = { [0] = {}, [1] = {} }
+NUM_BAG_SLOTS = 4
+C_Container = {
+    GetContainerNumSlots = function(bag) return bags[bag] and 4 or 0 end,
+    GetContainerItemID = function(bag, slot) return bags[bag] and bags[bag][slot] end,
+}
+local cursor
+GetCursorInfo = function() if cursor then return "item", cursor end end
+ClearCursor = function() cursor = nil end
+local inCombat, shift, knowsDisenchant = false, false, false
+InCombatLockdown = function() return inCombat end
+IsShiftKeyDown = function() return shift end
+local FindSlot = C_SpellBook.FindSpellBookSlotForSpell
+C_SpellBook.FindSpellBookSlotForSpell = function(id)
+    if id == 13262 then return knowsDisenchant and 1 or nil end
+    return FindSlot(id)
+end
 
 -- Loading ------------------------------------------------------------------------
 
@@ -174,9 +214,16 @@ local L = ns.L
 local module = ns.modules[1]
 local bar = module.bar
 local data = ns.FlightData
+-- The XP and gold window is always up while its module is on: not a watcher.
+local function MeterWindow()
+    for _, m in ipairs(ns.modules) do
+        if m.key == "xpGold" then return m.window end
+    end
+end
 local function Watching()
+    local meterWindow = MeterWindow()
     for _, f in ipairs(frames) do
-        if f._scripts.OnUpdate and f ~= bar and Visible(f) and f._parent == UIParent and not f._name then
+        if f._scripts.OnUpdate and f ~= bar and f ~= meterWindow and Visible(f) and f._parent == UIParent and not f._name then
             return true
         end
     end
@@ -667,6 +714,223 @@ do
     message:Hide()
 end
 
+-- Disenchant button --------------------------------------------------------------
+do
+    local de
+    for _, m in ipairs(ns.modules) do
+        if m.key == "disenchant" then de = m end
+    end
+    local button = de.button
+    -- The attributes the button is given, recorded (the mock keeps none).
+    local attributes = {}
+    button.SetAttribute = function(_, name, value) attributes[name] = value end
+    local function Macro() return attributes.type1 == "macro" and attributes.macrotext or nil end
+    local function Text(bag, slot)
+        return ("/cast [nocombat] Spell 13262\n/use [nocombat] %d %d"):format(bag, slot)
+    end
+    local function Uses(bag, slot) return Macro() == Text(bag, slot) end
+    -- A click: the macro it runs (nil: none), read between PreClick and
+    -- PostClick, as the game runs it.
+    local function Click(mouse)
+        button._scripts.PreClick(button, mouse)
+        local fired = mouse == "LeftButton" and Macro() or nil
+        button._scripts.PostClick(button, mouse)
+        return fired
+    end
+
+    Send("SPELLS_CHANGED")
+    Check(not button._shown, "disenchant: hidden while Disenchant is not known")
+    knowsDisenchant = true
+    Send("SPELLS_CHANGED")
+    Check(button._shown and Macro() == nil and button.icon._tex == 13262 and button.count:GetText() == ""
+        and button.tipTitle == L["Disenchant button"], "disenchant: shown once known, no item, the spell's icon")
+
+    -- An item dropped on it: chosen for this character, the first copy taken.
+    bags[0][1], bags[0][2], bags[1][3] = 500, 100, 100
+    cursor = 100
+    button._scripts.OnReceiveDrag(button)
+    Check(TiboQoLCharDB.disenchant == 100 and cursor == nil and Uses(0, 2) and button.count:GetText() == "2"
+        and button.tipTitle == "Item 100" and not button.icon._grey, "disenchant: a drop chooses the item, first copy")
+
+    -- A click casts; the copy gone, the next.
+    Check(Click("LeftButton") == Text(0, 2), "disenchant: a left click runs the macro")
+    bags[0][2] = nil
+    Send("BAG_UPDATE_DELAYED")
+    Check(Uses(1, 3) and button.count:GetText() == "1", "disenchant: the copy gone, the next one")
+
+    -- While a cast is under way, a spell awaits its target or the copy is
+    -- locked, a click runs nothing (the /use alone would equip it).
+    UnitCastingInfo = function() return "Disenchant" end
+    Check(Click("LeftButton") == nil and Uses(1, 3), "disenchant: no macro while a cast is under way, kept for after")
+    UnitCastingInfo, SpellIsTargeting = nil, function() return true end
+    Check(Click("LeftButton") == nil, "disenchant: no macro while a spell awaits its target")
+    SpellIsTargeting, C_Container.GetContainerItemInfo = nil, function() return { isLocked = true } end
+    Check(Click("LeftButton") == nil, "disenchant: no macro while the copy is locked")
+    C_Container.GetContainerItemInfo = nil
+    IsMounted = function() return true end
+    Check(Click("LeftButton") == nil, "disenchant: no macro while mounted")
+    IsMounted, onTaxi = nil, true
+    Check(Click("LeftButton") == nil, "disenchant: no macro on a taxi")
+    onTaxi = false
+    local usable, cooldown = C_Spell.IsSpellUsable, C_Spell.GetSpellCooldown
+    C_Spell.IsSpellUsable = function() return false end
+    Check(Click("LeftButton") == nil, "disenchant: no macro while Disenchant is not usable")
+    C_Spell.IsSpellUsable = usable
+    C_Spell.GetSpellCooldown = function() return { startTime = clock, duration = 1.5 } end
+    Check(Click("LeftButton") == nil, "disenchant: no macro while Disenchant cools down")
+    -- (the game's secret is a number: here the 1.5 above, made secret)
+    local isSecret = issecretvalue
+    issecretvalue = function(value) return value == 1.5 or isSecret(value) end
+    Check(Click("LeftButton") == Text(1, 3), "disenchant: a secret cooldown read as none")
+    issecretvalue = isSecret
+    C_Spell.GetSpellCooldown = cooldown
+    Check(Click("LeftButton") == Text(1, 3), "disenchant: free again, the macro runs")
+
+    -- A copy moved with no event yet: the click looks for it again first.
+    bags[1][3], bags[0][4] = nil, 100
+    Check(Click("LeftButton") == Text(0, 4), "disenchant: a stale slot is looked for again before the cast")
+
+    -- In combat nothing changes; at its end, it does.
+    inCombat = true
+    bags[0][4] = nil
+    Send("BAG_UPDATE_DELAYED")
+    Check(Uses(0, 4), "disenchant: in combat the button is not changed")
+    inCombat = false
+    Send("PLAYER_REGEN_ENABLED")
+    Check(Macro() == nil and button.count:GetText() == "0" and button.icon._grey,
+        "disenchant: combat over, no copy left, the button does nothing")
+
+    -- A click holding an item chooses it and casts nothing.
+    bags[1][1] = 500
+    cursor = 500
+    Check(not Click("LeftButton") and TiboQoLCharDB.disenchant == 500 and Uses(0, 1),
+        "disenchant: a click holding an item chooses it, without a cast")
+    cursor = 100
+    Check(not Click("RightButton") and TiboQoLCharDB.disenchant == 100,
+        "disenchant: a right click holding an item chooses it, not forgets it")
+
+    -- A right click forgets it.
+    Click("RightButton")
+    Check(TiboQoLCharDB.disenchant == nil and Macro() == nil, "disenchant: a right click forgets the item")
+
+    -- Shift-drag moves it; a drag alone does not.
+    local moved = false
+    button.StartMoving = function() moved = true end
+    button._scripts.OnDragStart(button)
+    shift = true
+    button._scripts.OnDragStart(button)
+    shift = false
+    button._scripts.OnDragStop(button)
+    local place = TiboQoLDB.modules.disenchant.place
+    Check(moved and place and place[1] == "CENTER", "disenchant: Shift-drag moves it and saves its place")
+
+    -- The key on its page: taken from the next key pressed, bound to click
+    -- the button while it shows.
+    ClearOverrideBindings = function() wipe(CLICKS) end
+    local keyRow, removeRow = unpack(de.Rows())
+    local function Bound() local key = next(CLICKS) return key, key and CLICKS[key] end
+    local deSettings = TiboQoLDB.modules.disenchant
+    Check(keyRow[1] == L["Key"] and keyRow[3]() == L["No key"] and Bound() == nil, "disenchant key: none at first")
+    keyRow[4]()
+    local capture = de.capture
+    local text, armed = keyRow[3]()
+    Check(capture and capture._shown and text == L["Press a key..."] and armed, "disenchant key: a click waits for a key")
+    capture._scripts.OnKeyDown(capture, "LSHIFT")
+    Check(capture._shown and deSettings.key == nil, "disenchant key: a modifier alone is not taken")
+    shift = true
+    capture._scripts.OnKeyDown(capture, "F")
+    shift = false
+    local key, target = Bound()
+    Check(not capture._shown and deSettings.key == "SHIFT-F" and keyRow[3]() == "SHIFT-F" and key == "SHIFT-F"
+        and target == "TiboQoLDisenchantButton", "disenchant key: Shift-F taken, bound to click the button")
+    keyRow[4]()
+    capture._scripts.OnKeyDown(capture, "ESCAPE")
+    Check(not capture._shown and deSettings.key == "SHIFT-F", "disenchant key: Esc cancels, the key kept")
+    keyRow[4]()
+    Send("PLAYER_REGEN_DISABLED")
+    Check(not capture._shown, "disenchant key: combat starting stops waiting for a key")
+    inCombat = true
+    keyRow[4]()
+    Check(not capture._shown, "disenchant key: not taken in combat")
+    deSettings.key = "G"
+    Send("BAG_UPDATE_DELAYED")
+    Check(Bound() == "SHIFT-F", "disenchant key: the binding not changed in combat")
+    inCombat = false
+    Send("PLAYER_REGEN_ENABLED")
+    Check(Bound() == "G", "disenchant key: changed as combat ends")
+    knowsDisenchant = false
+    Send("SPELLS_CHANGED")
+    Check(Bound() == nil, "disenchant key: unbound while the button is hidden")
+    knowsDisenchant = true
+    Send("SPELLS_CHANGED")
+    Check(Bound() == "G", "disenchant key: bound again when it shows")
+    removeRow[4]()
+    Check(deSettings.key == nil and Bound() == nil and keyRow[3]() == L["No key"], "disenchant key: removed")
+    deSettings.key = "G"
+    ns.SetEnabled(de, false)
+    Check(Bound() == nil, "disenchant key: unbound with the module off")
+    ns.SetEnabled(de, true)
+    Check(Bound() == "G", "disenchant key: bound again with the module on")
+    removeRow[4]()
+
+    -- Off in combat: hidden when combat ends, then no longer refreshed.
+    inCombat = true
+    ns.SetEnabled(de, false)
+    Check(button._shown, "disenchant: turned off in combat, still shown until it ends")
+    inCombat = false
+    Send("PLAYER_REGEN_ENABLED")
+    Check(not button._shown, "disenchant: hidden as combat ends")
+    TiboQoLCharDB.disenchant = 500
+    Send("BAG_UPDATE_DELAYED")
+    Send("PLAYER_REGEN_ENABLED")
+    Check(Macro() == nil and not button._shown, "disenchant: off, its events no longer change it")
+    ns.SetEnabled(de, true)
+    Check(button._shown and Uses(0, 1), "disenchant: on again, shown with the item chosen")
+    TiboQoLCharDB.disenchant = nil
+    bags[0][1], bags[1][1] = nil, nil
+    knowsDisenchant = false
+    Send("SPELLS_CHANGED")
+end
+
+-- Fast loot ----------------------------------------------------------------------
+-- The loot window's slots (how many), the slots taken in order, the game's
+-- auto loot setting and whether its key is held.
+do
+    local loot
+    for _, m in ipairs(ns.modules) do
+        if m.key == "fastLoot" then loot = m end
+    end
+    local slots, taken, held = 0, {}, false
+    GetNumLootItems = function() return slots end
+    LootSlot = function(slot) taken[#taken + 1] = slot end
+    IsModifiedClick = function(action) return action == "AUTOLOOTTOGGLE" and held end
+    C_CVar.GetCVarBool = function(name) return cvars[name] == "1" end
+    local function Loot(count)
+        slots, taken = count, {}
+        Send("LOOT_READY")
+        return table.concat(taken, ",")
+    end
+    cvars.autoLootDefault = "1"
+    Check(Loot(3) == "3,2,1", "fast loot: auto loot on, every slot taken, the last first")
+    Check(Loot(3) == "", "fast loot: LOOT_READY again for the same window, nothing more")
+    Send("LOOT_CLOSED")
+    held = true
+    Check(Loot(2) == "", "fast loot: auto loot on, its key held, nothing taken")
+    Send("LOOT_CLOSED")
+    cvars.autoLootDefault, held = "0", false
+    Check(Loot(2) == "", "fast loot: auto loot off, nothing taken")
+    Send("LOOT_CLOSED")
+    held = true
+    Check(Loot(2) == "2,1", "fast loot: auto loot off, its key held, taken")
+    Send("LOOT_CLOSED")
+    ns.SetEnabled(loot, false)
+    Check(Loot(2) == "", "fast loot: turned off, nothing taken")
+    ns.SetEnabled(loot, true)
+    Check(Loot(2) == "2,1", "fast loot: on again, taken")
+    Send("LOOT_CLOSED")
+    held, cvars.autoLootDefault = false, nil
+end
+
 -- The settings window ---------------------------------------------------------------
 -- The button under TiboQoLFrame whose tip is `title` (a settings row's
 -- controls carry their row's label), shown.
@@ -743,12 +1007,13 @@ do
     -- The list: General, then the modules in their order, each with its
     -- summary and its switch; no scroll bar for so few.
     local flight, alert = Row("flightBar"), Row("pvpAlert")
-    Check(Row("general") and flight and alert and #TiboQoLFrame.rows == 2 and TiboQoLFrame.rows[1] == flight,
-        "the list: General, the flight bar, the PvP alert")
+    Check(Row("general") and flight and alert and Row("disenchant") and Row("fastLoot") and Row("xpGold")
+        and #TiboQoLFrame.rows == 5 and TiboQoLFrame.rows[1] == flight,
+        "the list: General, then the five modules in their order")
     Check(flight.title:GetText() == L["Flight bar"] and flight.summary:GetText() == L["Time left on a flight"]
         and alert.summary:GetText() == L["Enemy players nearby"] and flight.switch and alert.switch
         and not Row("general").switch, "the list: titles, summaries and switches, in " .. LOCALE)
-    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for three entries")
+    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for six entries")
     Check(Shows("general") and HasText(L["Minimap button"]) and HasText(kitNs.L["Look"]),
         "General is shown at first, with the minimap button and the Look card")
     if LOCALE == "esES" then
@@ -943,10 +1208,12 @@ do
     pvp.list:Hide()
 end
 
--- Many modules: the window keeps its size, the list scrolls ------------------------
+-- Many modules: the window's size does not follow them, the list scrolls ---------
 do
     Reload()
-    local fakes = 15
+    -- (17 modules in all: as many as fit at 800, the grip's drag below)
+    local real = #ns.modules
+    local fakes = 17 - real
     for index = 1, fakes do
         local key = "fake" .. index
         ns.AddModule({ key = key, title = "Fake " .. index, defaults = { enabled = index % 2 == 0 },
@@ -956,7 +1223,7 @@ do
             Enable = function() end, Disable = function() end })
     end
     -- The first with more settings than its page has room for.
-    ns.modules[3].Rows = function()
+    ns.modules[real + 1].Rows = function()
         local list = {}
         for index = 1, 14 do
             list[index] = { "Setting " .. index, "A made-up setting.", function() return "", false end, function() end }
@@ -968,15 +1235,16 @@ do
     SlashCmdList.TIBO("qol")
     local rows, scrollBar, list = TiboQoLFrame.rows, TiboQoLFrame.listBar, TiboQoLFrame.list
     local shown = #rows
-    Check(TiboQoLFrame:GetWidth() == width and TiboQoLFrame:GetHeight() == height,
-        ("many modules: the window keeps its size, %sx%s, got %sx%s"):format(tostring(width), tostring(height),
+    -- (the mock's screen, 1366 by 768: 65% of its height is under the base 540)
+    Check(width == 720 and height == 540 and TiboQoLFrame:GetWidth() == width and TiboQoLFrame:GetHeight() == height,
+        ("many modules: the window at its base size, %sx%s, got %sx%s"):format(tostring(width), tostring(height),
         tostring(TiboQoLFrame:GetWidth()), tostring(TiboQoLFrame:GetHeight())))
     local _, high = scrollBar:GetMinMaxValues()
     Check(shown > 2 and shown < total and scrollBar._shown and high == total - shown,
         ("many modules: %d rows in view of %d, the bar shown up to %d"):format(shown, total, high))
     Check(Row("fake" .. fakes) and Shows("fake" .. fakes) and rows[shown].key == "fake" .. fakes
         and scrollBar:GetValue() == high, "many modules: the selected one, last, is in view and shown")
-    Check(Row("fake9") and Row("fake9").summary:GetText() == ns.modules[2 + 9].description,
+    Check(Row("fake9") and Row("fake9").summary:GetText() == ns.modules[real + 9].description,
         "many modules: without a summary, the description")
     -- The wheel up to the top, then down to the end.
     for _ = 1, total do list._scripts.OnMouseWheel(list, 1) end
@@ -1011,6 +1279,205 @@ do
     Check(long and long > 0 and longShown and short == 0 and not shortShown,
         ("a page of 14 settings scrolls (%s more), a short one not (%s)"):format(tostring(long), tostring(short)))
     TiboQoLFrame:Hide()
+
+    -- The window's height: the kit's, from the screen or the grip's drag; the
+    -- list's rows and the pages follow it.
+    local frame = TiboQoLFrame
+    local function Tall(height)
+        return frame:GetWidth() == 720 and frame:GetHeight() == height and frame.list._h == height - 80
+            and frame.pages.pvpAlert._h == height - 90 and frame.pages.pvpAlert.scroll._h == height - 90
+    end
+    local pvpAt540 = PageRange("pvpAlert")
+    -- Opens it as the game does: the mock's Show runs no OnShow, which the
+    -- kit sizes the window in.
+    local function Open()
+        SlashCmdList.TIBO("qol")
+        frame._scripts.OnShow(frame)
+    end
+    UIParent._w, UIParent._h = 2838, 1200 -- (this machine's game)
+    Open()
+    Check(Tall(780) and #rows == 16 and scrollBar._h == 16 * 38
+        and select(2, scrollBar:GetMinMaxValues()) == total - 16,
+        ("a tall screen: 65%% of it, 780 high, 16 rows in view (%s, %d rows)"):format(tostring(frame:GetHeight()),
+        #rows))
+    Check(rows[16].key == "fake" .. fakes or Row(TiboQoLDB.selected), "a tall screen: the selected row still in view")
+    -- A drag of the grip to 800: every module in view, the pages taller.
+    frame.GetLeft, frame.GetTop = function() return 100 end, function() return 1000 end -- (the mock places nothing)
+    local grip = frame.grip
+    grip._scripts.OnMouseDown(grip, "LeftButton")
+    frame:SetSize(720, 800) -- (the game sizing it, and its OnSizeChanged)
+    frame._scripts.OnSizeChanged(frame, 720, 800)
+    grip._scripts.OnUpdate(grip, 0.016)
+    Check(Tall(800) and #rows == total and not scrollBar._shown, ("dragged to 800: all %d modules in view, no bar (%d)")
+        :format(total, #rows))
+    grip._scripts.OnMouseUp(grip, "LeftButton")
+    local size = TiboKitDB.sizes and TiboKitDB.sizes.TiboQoLFrame
+    Check(size and size[1] == 720 and size[2] == 800 and Tall(800), "let go at 800: the size is saved")
+    local pvpAt800, pvpShown = PageRange("pvpAlert")
+    Check(pvpAt540 and pvpAt800 and (pvpAt800 < pvpAt540 or pvpAt800 == 0 and not pvpShown),
+        ("taller, the PvP alert's page scrolls less (%s, was %s)"):format(tostring(pvpAt800), tostring(pvpAt540)))
+    -- A drag to 400: fewer rows, the selected one, last, kept in view.
+    Row("fake" .. fakes)._scripts.OnClick(Row("fake" .. fakes))
+    grip._scripts.OnMouseDown(grip, "LeftButton")
+    frame:SetSize(720, 400)
+    frame._scripts.OnSizeChanged(frame, 720, 400)
+    grip._scripts.OnUpdate(grip, 0.016)
+    grip._scripts.OnMouseUp(grip, "LeftButton")
+    size = TiboKitDB.sizes and TiboKitDB.sizes.TiboQoLFrame
+    Check(Tall(400) and size and size[2] == 400 and #rows == 6 and rows[6].key == "fake" .. fakes
+        and Shows("fake" .. fakes) and scrollBar._shown and scrollBar:GetValue() == total - 6,
+        ("dragged to 400: 6 rows, the selected one in view (%d rows)"):format(#rows))
+    local pvpAt400 = PageRange("pvpAlert")
+    Check(pvpAt400 and pvpAt400 > pvpAt540, "shorter, the PvP alert's page scrolls more")
+    -- A double click on the grip: the automatic height again, all of it laid out.
+    grip._scripts.OnDoubleClick(grip, "LeftButton")
+    Check(Tall(780) and #rows == 16 and TiboKitDB.sizes.TiboQoLFrame == nil and Row("fake" .. fakes),
+        "a double click: back to 65% of the screen, the size forgotten")
+    frame:Hide()
+    UIParent._w, UIParent._h = 1366, 768
+    Open()
+    Check(Tall(540) and #rows == 10, "a short screen again: the base height, 10 rows")
+    frame:Hide()
+    frame.GetLeft, frame.GetTop = nil, nil
+end
+
+-- XP and gold ----------------------------------------------------------------------
+-- The player's XP, level and money; the session as a login, a reload and a
+-- loot window make it. Last: its reload would leave the other sections'
+-- frames stale.
+do
+    local level, xp, xpMax, money = 60, 0, 0, 5000
+    UnitLevel = function() return level end
+    UnitXP = function() return xp end
+    UnitXPMax = function() return xpMax end
+    GetMoney = function() return money end
+    local function Meter()
+        for _, m in ipairs(ns.modules) do
+            if m.key == "xpGold" then return m end
+        end
+    end
+    local meter = Meter()
+    local window = meter.window
+    local function Saved() return TiboQoLCharDB.xpGold end
+    local function Rate(line) return window[line].rate:GetText() end
+    local function Hour(text) return L["%s /h"]:format(text) end
+    -- The clock moved on `seconds` at once, the window drawn again.
+    local function Later(seconds)
+        clock = clock + seconds
+        window._scripts.OnUpdate(window, 1)
+    end
+
+    Check(window and Visible(window), "xp and gold: on by default, the window shown")
+    Check(not window.xp.name._shown and window.gold.name._shown and not window.level.name._shown,
+        "xp and gold: at the top level, only the gold line")
+
+    level, xp, xpMax = 20, 100, 1000
+    Send("PLAYER_ENTERING_WORLD", true, false)
+    Check(Saved() and Saved().xp == 0 and Saved().gold == 0 and window.xp.name._shown and window.level.name._shown,
+        "xp and gold: a login starts a session, the XP lines shown below the top level")
+    Check(Rate("xp") == "-" and Rate("gold") == "-", "xp and gold: no pace an hour in the first minute")
+
+    xp = 400
+    Send("PLAYER_XP_UPDATE", "player")
+    Check(Saved().xp == 300, "xp and gold: XP gained counted")
+    -- A level gained, UnitLevel answering the new level only later.
+    xp = 50
+    Send("PLAYER_XP_UPDATE", "player")
+    level, xpMax = 21, 1200
+    Send("PLAYER_XP_UPDATE", "player")
+    xp = 150
+    Send("PLAYER_XP_UPDATE", "player")
+    Check(Saved().xp == 300 + 650 + 100, ("xp and gold: a level gained counted once (%d)"):format(Saved().xp))
+
+    local function Money(to)
+        money = to
+        Send("PLAYER_MONEY")
+    end
+    Money(6000)
+    Check(Saved().gold == 0, "xp and gold: money from no loot (mail, a vendor) not counted")
+    Send("LOOT_READY")
+    Money(6250)
+    Send("LOOT_CLOSED")
+    Pump(1)
+    Money(6300)
+    Check(Saved().gold == 300, "xp and gold: money while looting and just after counted")
+    Pump(3)
+    Money(6400)
+    Pump(1)
+    Send("CHAT_MSG_MONEY")
+    Check(Saved().gold == 400, "xp and gold: a share in a group, its line after the money, counted")
+    Pump(3)
+    Send("CHAT_MSG_MONEY")
+    Money(6420)
+    Check(Saved().gold == 420, "xp and gold: a share, its line before the money, counted")
+    Pump(3)
+    Money(6920)
+    Pump(3)
+    Send("CHAT_MSG_MONEY")
+    Money(5000)
+    Check(Saved().gold == 420, "xp and gold: a rise long before a loot line, and money spent, not counted")
+    Send("LOOT_OPENED")
+    Money(5100)
+    Pump(5)
+    Money(5200)
+    Send("LOOT_CLOSED")
+    Check(Saved().gold == 620, "xp and gold: a loot window open a while, all of it counted")
+    Pump(3)
+    Send("LOOT_READY")
+    Pump(3)
+    Money(5300)
+    Check(Saved().gold == 620, "xp and gold: a LOOT_READY with no window closed after it, a rise later not counted")
+    Money(5000)
+
+    -- An hour in: 1050 XP and 6 silver 20 an hour, 1050 XP to the level.
+    Later(Saved().start + 3600 - time())
+    Check(Rate("xp") == Hour("1050") and Rate("gold"):find("^6.*20") ~= nil
+        and window.level.rate:GetText() == L["%d h %d min"]:format(1, 0) and window.clock:GetText() == "1:00:00",
+        ("xp and gold: the pace an hour and the time to the level (%s, %s, %s)"):format(Rate("xp"), Rate("gold"),
+        window.level.rate:GetText()))
+
+    -- The settings: lines hidden, the size, Reset.
+    local settings = ns.Settings("xpGold")
+    local rows = meter.Rows(settings)
+    local tall = window:GetHeight()
+    rows[2][4]()
+    Check(not settings.gold and not window.gold.name._shown and window:GetHeight() < tall,
+        "xp and gold: the gold line switched off, the window shorter")
+    rows[2][4]()
+    rows[4].slider[6](150)
+    Check(settings.scale == 150 and Near(window:GetScale(), 1.5), "xp and gold: the size set")
+    rows[4].slider[6](100)
+
+    -- A reload keeps the session; money got meanwhile is not counted.
+    local old = window
+    Reload()
+    old:Hide()
+    meter = Meter()
+    window = meter.window
+    money = 9000
+    Send("PLAYER_ENTERING_WORLD", false, true)
+    Check(Saved().xp == 1050 and Saved().gold == 620 and Visible(window), "xp and gold: a reload keeps the session")
+    Send("LOOT_READY")
+    Money(9100)
+    Send("LOOT_CLOSED")
+    Check(Saved().gold == 720, "xp and gold: after a reload, counted from the money held then")
+    Send("PLAYER_ENTERING_WORLD", false, false)
+    Check(Saved().xp == 1050, "xp and gold: a loading screen keeps the session")
+
+    window.reset._scripts.OnClick(window.reset)
+    Check(Saved().xp == 0 and Saved().gold == 0 and window.clock:GetText() == "0:00:00",
+        "xp and gold: Reset starts the session over")
+    xp = 300
+    Send("PLAYER_XP_UPDATE", "player")
+    Send("PLAYER_ENTERING_WORLD", true, false)
+    Check(Saved().xp == 0, "xp and gold: a login starts the session over")
+
+    ns.SetEnabled(meter, false)
+    Check(not Visible(window) and Saved() == nil, "xp and gold: off, the window hidden and the session dropped")
+    xp = 500
+    Send("PLAYER_XP_UPDATE", "player")
+    ns.SetEnabled(meter, true)
+    Check(Visible(window) and Saved() and Saved().xp == 0, "xp and gold: on again, a session from zero")
 end
 
 Check(#errors == 0, ("no error reported by a handler, got %d"):format(#errors))

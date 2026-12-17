@@ -4,23 +4,26 @@
 -- on/off switch; on the right the page of the entry selected in the list:
 -- its title, its description, a module's switch again, then its settings
 -- (a module's `Rows`; General's minimap button and the kit's Look card).
--- The window keeps its size whatever the number of modules: General stays
+-- The window's size does not follow the number of modules: General stays
 -- at the top of the list and the modules' rows scroll under it (only the
--- rows in view exist), and each page is a scrolling column of its own.
--- Built from the list: a new module needs nothing here. The entry selected
--- is saved in TiboQoLDB.selected (Core.lua).
+-- rows in view exist), and each page is a scrolling column of its own. Its
+-- width is fixed; its height is the kit's (Kit.Shell's `resize`), from the
+-- screen or as the player drags its grip, and the list, its rows and the
+-- pages follow it (Layout). Built from the list: a new module needs nothing
+-- here. The entry selected is saved in TiboQoLDB.selected (Core.lua).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local Kit, L = TiboKit, ns.L
-local WIDTH, HEIGHT, PAD, GAP = 720, 540, 14, 10
+local WIDTH, HEIGHT, PAD, GAP = 720, 540, 14, 10 -- HEIGHT: its base height
+local MIN_HEIGHT, MAX_HEIGHT = 400, 900 -- as the player may drag it
 local TOP = Kit.HEADER + PAD
-local LIST_W, LIST_H = 240, HEIGHT - TOP - PAD -- the list's card; each page as tall
+local LIST_W = 240 -- the list's card; it and each page are as tall as the window allows (Layout)
 local INSET, ROW_H = 5, 38 -- the rows' margin inside the card, and a row's height
 local BAR = 10 -- room for a scroll bar: 4 apart, 6 wide
+local GRIP = 10 -- a page ends this much above the list, its scroll bar clear of the kit's resize grip
 local ROW_W = LIST_W - 2 * INSET - BAR
 local RULE = INSET + ROW_H + 5 -- the rule under General
 local FIRST = RULE + 5 -- where the modules' rows start
-local SHOWN = math.floor((LIST_H - INSET - FIRST) / ROW_H) -- modules' rows in view
 local PAGE_X = PAD + LIST_W + PAD
 local COLUMN = WIDTH - PAD - PAGE_X - BAR -- a page's width, clear of its scroll bar
 local TEXT_X = 14 -- a page's title and description, in line with its cards' titles
@@ -29,13 +32,24 @@ local GENERAL_HELP = L["What is not a module: the minimap button, and the size a
 
 local frame
 local offset = 0 -- the modules hidden above the list's first row
+local shown = 0 -- the modules' rows in view (Layout)
+local laidHeight -- the window's height the list and pages were laid out for
 local redraws, rows, pages = {}, {}, {}
+local made = {} -- every module row made; `rows` is those in view, in order
+local DrawList -- (BuildList's)
+
+-- How tall the list's card is in a window `height` tall (each page GRIP
+-- less).
+local function ListHeight(height)
+    return height - TOP - PAD
+end
 
 local function Redraw()
     for _, redraw in ipairs(redraws) do
         redraw()
     end
 end
+ns.Redraw = Redraw
 
 -- The entry shown: the saved one, GENERAL when that module is gone.
 local function Selected()
@@ -117,7 +131,7 @@ local function Fill(row, key, title, summary, help)
 end
 
 local function BuildList()
-    local card = Kit.Card(frame, LIST_W, LIST_H)
+    local card = Kit.Card(frame, LIST_W, ListHeight(frame:GetHeight()))
     card:SetPoint("TOPLEFT", PAD, -TOP)
     local general = Row(card, INSET)
     local rule = card:CreateTexture(nil, "ARTWORK")
@@ -129,10 +143,6 @@ local function BuildList()
         rule:SetPoint("TOPRIGHT", -10, -RULE)
         rule:SetHeight(1)
     end
-    for index = 1, math.min(SHOWN, #ns.modules) do
-        rows[index] = Row(card, FIRST + (index - 1) * ROW_H, true)
-    end
-
     local function Draw()
         Fill(general, GENERAL, L["General"], L["Minimap button and look"], GENERAL_HELP)
         for index, row in ipairs(rows) do
@@ -147,35 +157,26 @@ local function BuildList()
         end
     end
     redraws[#redraws + 1] = Draw
+    DrawList = Draw
 
     -- Scrolling: the mouse wheel over the list, or the bar, shown only when
-    -- the modules are more than the rows.
-    local range = math.max(0, #ns.modules - SHOWN)
-    local bar = Kit.ListScrollBar(card, SHOWN * ROW_H, function(value)
+    -- the modules are more than the rows (its height and range: Layout).
+    local bar = Kit.ListScrollBar(card, ROW_H, function(value)
         if value ~= offset then
             offset = value
             Draw()
         end
     end)
     bar:SetPoint("TOPRIGHT", -INSET, -FIRST)
-    bar:SetMinMaxValues(0, range)
-    bar:SetShown(range > 0)
     card:EnableMouseWheel(true)
     card:SetScript("OnMouseWheel", function(_, delta)
-        local value = math.max(0, math.min(range, offset - delta * 2))
+        local value = math.max(0, math.min(math.max(0, #ns.modules - shown), offset - delta * 2))
         if value ~= offset then
             offset = value
             bar:SetValue(value)
             Draw()
         end
     end)
-    -- The selected module in view as the window opens.
-    for index, module in ipairs(ns.modules) do
-        if module.key == Selected() and index > SHOWN then
-            offset = math.min(range, index - SHOWN)
-        end
-    end
-    bar:SetValue(offset)
     frame.list, frame.listBar, frame.generalRow, frame.rows = card, bar, general, rows
 end
 
@@ -186,12 +187,14 @@ end
 -- its switch; `fill(content, y)` adds the rest from `y` down and returns how
 -- tall that is.
 local function Page(key, title, description, module, fill)
+    local height = ListHeight(frame:GetHeight()) - GRIP
     local page = CreateFrame("Frame", nil, frame)
     page:SetPoint("TOPLEFT", PAGE_X, -TOP)
-    page:SetSize(COLUMN + BAR, LIST_H)
+    page:SetSize(COLUMN + BAR, height)
     local scroll = Kit.Scroll(page, 48)
     scroll:SetPoint("TOPLEFT")
-    scroll:SetSize(COLUMN, LIST_H)
+    scroll:SetSize(COLUMN, height)
+    page.scroll = scroll
     local content = scroll.content
     content:SetWidth(COLUMN)
     local right = -TEXT_X
@@ -219,8 +222,59 @@ local function Page(key, title, description, module, fill)
     pages[key] = page
 end
 
+-- Lays the list and the pages out for a window `height` tall: the list's
+-- card and every page as tall as it allows, as many module rows as fit (a
+-- row is made the first time it is needed, the others hidden), the list's
+-- bar sized to them with its range, and the selected module kept in view.
+-- Cheap enough for every frame of a drag: nothing is built again but a row
+-- not made yet, and only the list is drawn again.
+local function Layout(height)
+    if height == laidHeight then
+        return
+    end
+    laidHeight = height
+    local listHeight = ListHeight(height)
+    frame.list:SetHeight(listHeight)
+    shown = math.max(0, math.floor((listHeight - INSET - FIRST) / ROW_H))
+    local count = math.min(shown, #ns.modules)
+    for index = 1, math.max(count, #made) do
+        if index <= count then
+            made[index] = made[index] or Row(frame.list, FIRST + (index - 1) * ROW_H, true)
+            rows[index] = made[index]
+        else
+            rows[index] = nil
+            made[index]:Hide()
+        end
+    end
+    local range, at = math.max(0, #ns.modules - shown), offset
+    for index, module in ipairs(ns.modules) do
+        if module.key == Selected() then
+            at = math.max(index - shown, math.min(at, index - 1))
+        end
+    end
+    local wanted = math.max(0, math.min(range, at))
+    local bar = frame.listBar
+    bar:SetHeight(math.max(1, shown * ROW_H))
+    bar:SetMinMaxValues(0, range) -- (may move the bar, and its callback the offset: set again below)
+    bar:SetShown(range > 0)
+    offset = wanted
+    bar:SetValue(wanted)
+    for _, page in pairs(pages) do
+        page:SetHeight(listHeight - GRIP)
+        page.scroll:SetHeight(listHeight - GRIP)
+        page.scroll:Fit() -- (the game's OnSizeChanged would too; the offline mock runs none)
+    end
+    DrawList()
+end
+
 local function Build()
-    frame = Kit.Shell("TiboQoLFrame", { width = WIDTH, height = HEIGHT, title = L["Quality of life"], icon = ns.ICON })
+    -- Its height between MIN_HEIGHT and MAX_HEIGHT, from the screen or the
+    -- player's drag (the kit's); its width fixed, so the cards and rows keep
+    -- the widths they are built at.
+    frame = Kit.Shell("TiboQoLFrame", { width = WIDTH, height = HEIGHT, title = L["Quality of life"], icon = ns.ICON,
+        resize = { minHeight = MIN_HEIGHT, maxHeight = MAX_HEIGHT, onResize = function(_, _, height)
+            Layout(height)
+        end } })
     frame.pages = pages
     local options = { redraws = redraws, onChanged = Redraw }
     BuildList()
@@ -245,6 +299,7 @@ local function Build()
             return (Kit.SettingsCard(content, 0, y, COLUMN, L["Settings"], list, options))
         end)
     end
+    Layout(frame:GetHeight())
     frame:SetScript("OnHide", function()
         for _, module in ipairs(ns.modules) do
             if module.WindowHidden then

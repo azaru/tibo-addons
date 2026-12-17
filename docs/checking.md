@@ -53,7 +53,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboHekiliPacks/` | `luajit tools/test.lua "$ADDONS"` | rebuilding the priorities and putting edits back; the character dump (`Dump.lua`) against stand-ins for the game's calls |
 | `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons |
 | `TiboHekiliPacks/` | `luajit tools/pvp_sim.lua <level> [stealth] ...` | prints a dry run of the rogue's PvP lists, to read |
-| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with 15 made-up modules the list scrolling in a window of the same size, and a page too tall for it scrolling; in `esES`, the window in Spanish too |
+| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; the disenchant button: hidden until Disenchant is known, a drop choosing the item, the macro each click runs, the next copy, no macro while a cast is under way, a spell awaits its target or the copy is locked, a stale slot looked for again, nothing changed in combat, a click holding an item, a right click, Shift-drag, its key (taken from the next key pressed, a modifier alone not, Esc cancelling, not in combat, bound while the button shows and not in combat, removed, the module off), turned off in combat; fast loot: every slot taken, the last first, once per loot window, the auto loot key switching it, turned off; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with made-up modules up to 17 in all the list scrolling, and a page too tall for it scrolling; the window's height (`resize`): 65% of a 1200-high screen and the base on 768, a grip drag to 800 (every module in view, taller pages, the size saved, the PvP alert's page scrolling less) and to 400 (6 rows, the selected one in view), a double click back to automatic; XP and gold: only the gold line at the top level, a login starting a session, no pace in the first minute, XP gained and a level gained counted once while `UnitLevel` lags, money counted only while looting, just after, or with a loot line before or after it (not from mail or a vendor, not long before the line, not money spent, not long after a `LOOT_READY` with no window closed after it), the pace an hour and the time to the level after an hour, a line switched off, the size, a reload keeping the session and counting from the money held then, a loading screen keeping it, Reset, a login starting over, turned off and on again from zero; in `esES`, the window in Spanish too |
 | `wow-fight-review/` | `node check.js` | the parser against four known fights; needs the combat logs of 2026-12-03 and 2026-12-04 in the game's `Logs/` |
 | repository root | `tools/render.sh <outDir> [enUS\|esES] [dark\|classic]` | not run by `tools/check.sh`: it writes files and reports, it does not pass or fail. Every window drawn as SVG, with an `index.html` and a list of likely layout problems; not the game's look, fonts or textures |
 
@@ -120,8 +120,10 @@ on a frame itself is not checked against it.
 - `TiboGearRoute/tools/fakes.lua`: a small fixed world (items, quests, vendors, dungeons, recipes, prices, scores).
 - TiboHekiliPacks' tools build their Hekili stand-in from the installed Hekili's own files.
 - `TiboQoL/tools/test.lua`: its own taxi API, `C_TaxiMap`, `C_Map`, `C_Traits`, `UnitOnTaxi` and a clock it moves,
-  and for the PvP alert units by token, `issecretvalue` (a value made secret), `IsInInstance`, `PlaySound` and
-  `C_CVar`, over the mock.
+  for the PvP alert units by token, `issecretvalue` (a value made secret), `IsInInstance`, `PlaySound` and
+  `C_CVar`, and for the disenchant button `C_Container`'s bags, the cursor, `InCombatLockdown`, `IsShiftKeyDown`
+  and whether Disenchant is known, for fast loot the loot window's slots, `LootSlot`, `IsModifiedClick` and
+  the auto loot CVar, and for XP and gold `UnitXP`, `UnitXPMax`, `UnitLevel` and `GetMoney`, over the mock.
 
 ## In game
 
@@ -365,11 +367,11 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
 `ln -s "$PWD/TiboQoL" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboQoL"`, then restart the game.
 
 32. `/tibo qol`. Pass: the window fades in with a list on its left: General ("Minimap button and look"), then Flight
-    bar and PvP alert, each with a line under its name and an on/off switch; General is selected (a gold bar on its
+    bar, PvP alert, Disenchant button, Fast loot and XP and gold, each with a line under its name and an on/off switch; General is selected (a gold bar on its
     left) and its page on the right shows the "Minimap button" switch and the Look card. Click PvP alert: its row
     turns gold and its page shows its description, a switch at the top and its settings. Close and open the window,
     then `/reload` and open it: PvP alert is still the one shown. The mouse wheel over the list does nothing with
-    two modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
+    five modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
     shows `TiboQoL`, `Click: settings` and `Drag: move`; a click opens the window, another closes it; it can be
     dragged around the edge, and stays there after `/reload`. "Minimap button" off hides it, on brings it back. The
     game's options, AddOns, TiboQoL: a line of text and an "Open settings" button that closes the options and opens
@@ -455,3 +457,88 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
     `IsInInstance`.
 44. PvP alert, the switch at the top of its page off (its row's switch turns off with it): near a hostile player,
     nothing sounds or shows, and the list is gone. Report: any alert while off.
+45. TiboQoL's window is the first whose size is the kit's (`resize`, `TiboKit/Window.lua`): its height follows the
+    screen and a grip in its bottom right corner, its width stays 720. At `/tibo scale 100`, `/tibo qol`, then
+    `/run print(UIParent:GetHeight(), TiboQoLFrame:GetSize())`. Pass: the window's width is 720 and its height 65%
+    of the first number, but never under 540 nor over 900 (on this machine's 1200: 780); the list and the page reach
+    down to the window's bottom. In its bottom right corner, a triangle of dots (classic: the game's grabber);
+    pointing at it shows "Drag: resize" and "Double-click: automatic size". Report: the line printed.
+46. The anchor while it is resized. Paste
+
+    ```
+    /run TiboQoLFrame:HookScript("OnSizeChanged", function(f) local p,r,q,x,y=f:GetPoint() print(f:GetNumPoints(),p,r==UIParent,q,x,y,f:GetSize()) end)
+    ```
+
+    then drag the grip down a little and let go. Pass: each line printed reads `1 TOPLEFT true BOTTOMLEFT`, two
+    numbers that stay the same on every line, 720, and a height that changes; the window's top left corner does
+    not move, its width does not change, and as it grows the list and the PvP alert's page grow with it (its scroll
+    bar goes when all of it fits). Report: the first and the last line. `/reload` afterwards takes the hook away.
+    Settles: the notes in `TiboKit/Window.lua` on the anchor `StartSizing` leaves (`StartResize`, `StopResize`).
+47. The size kept. Drag the grip to make the window shorter, `/reload`, `/tibo qol`. Pass: it opens at the height
+    you left, and `/run print(TiboKitDB.sizes.TiboQoLFrame[2])` prints it. A single click on the grip changes
+    nothing. With 2 modules the list never scrolls; at its shortest the page scrolls further. Report: the height
+    printed, and any change a click made.
+48. The bounds at another scale. `/tibo scale 70`, then drag the grip as far down as it goes, let go, and paste
+    `/run print(TiboQoLFrame:GetHeight(), TiboQoLFrame:GetScale(), TiboQoLFrame:GetResizeBounds())`; then as far
+    up as it goes, and paste it again. Then the same at `/tibo scale 150`. Pass: the height stops at 900, or
+    earlier where the screen ends (at 150%: (the UI's height - 40) / 1.5), and at 400; the scale printed is 0.7,
+    then 1.5, both times; the window does not change scale while the grip is held. Report: the four lines.
+    Settles: the note in `Window.lua` on whether `SetResizeBounds` counts in the window's units or the screen's.
+49. A hidden window's `OnSizeChanged`, on a UI taller than 830 (the first number of step 45). `/tibo scale 100`,
+    double-click the grip, then paste
+    `/run TiboQoLFrame:HookScript("OnSizeChanged", function(f) print("sized", f:IsShown(), math.floor(f:GetHeight()+0.5)) end)`,
+    close the window, `/tibo scale 150`, `/tibo scale 100`, and open it. Pass: it opens at the height of step 45,
+    the list and page filling it. Report: the lines printed while it was closed (`sized false ...`), or none.
+    The kit lays the window out itself either way; the answer says whether an addon's own hook may rely on it.
+50. Against the screen's edge: drag the window until its bottom is near the screen's bottom, then drag the grip
+    past the edge. Pass: the window stops at the edge, and after letting go and `/reload` it opens at the height it
+    showed. Then hold the grip and press Esc, let go, `/tibo qol`: no Lua error, and it can be resized again.
+    Report: where it stopped; an error. Settles: the notes in `Window.lua` on sizing against `SetClampedToScreen`
+    and on a resizing left held as the window hides (`Kit.Window`'s `OnShow`).
+51. Double-click the grip. Pass: the window goes back to the height of step 45, and stays there after `/reload`;
+    `/run print(TiboKitDB.sizes.TiboQoLFrame)` prints `nil`. Report: the height it went to. Settles: the note in
+    `Window.lua` on `OnDoubleClick` (`ResetSize`).
+52. In both themes (`/tibo theme`, then `/reload`): point at the grip, then hold it. Pass: in dark its dots turn
+    gold; in classic the game's grabber lights, and looks pressed while held. Report: a screenshot of each.
+53. Disenchant button, on an enchanter, out of combat, with two or more copies of one green item in the bags. Pass: a
+    square button below the middle of the screen with the Disenchant icon; pointing at it shows "Disenchant button",
+    "No item chosen." and the help. Drag a copy from the bags onto it: its icon takes the item's and its corner the
+    number of copies. Left-click: Disenchant is cast on a copy in the bags (the bar fills, the loot window opens);
+    when it ends the number goes down by one and the next click takes the next copy. On the last, the icon greys and
+    the number is 0. Click twice quickly, the second while a copy is still being disenchanted: the second does
+    nothing (above all, no copy is put on). Then pick an item up and click the button with it: it becomes the item,
+    nothing is cast. Report: whether each click cast exactly once (not twice, not on the button's press), whether
+    the right copy was taken, whether a quick second click equipped anything, and any error. Settles: the notes in
+    `TiboQoL/Disenchant.lua` on the macro, `Busy`, `useOnKeyDown` and `RegisterForClicks`.
+54. On a character without Enchanting, the module on: no button. Learn Enchanting on an enchanter (or log one in):
+    the button shows without a `/reload`. Report: whether it showed, hid, or never came. Settles: the note in
+    `Disenchant.lua` on `FindSpellBookSlotForSpell` and `IsPlayerSpell` for a profession's spell.
+55. Shift-drag the button elsewhere, then `/reload`: it comes back there. A drag without Shift moves nothing and
+    casts nothing. Right-click: the item is forgotten (the Disenchant icon, no number). Report: where it came back,
+    and whether a plain drag cast. Settles: the notes in `Disenchant.lua` on `GetPoint` and on a drag sending no
+    click.
+56. In combat, with an item chosen and copies in the bags: a click casts nothing, and no error shows. Turn the
+    module off from its page in combat: the button stays until combat ends, then hides, with no "action blocked"
+    message. Report: any error or blocked-action message. Settles: the combat notes in `Disenchant.lua`.
+57. Disenchant button's key, on an enchanter with an item chosen and copies in the bags: on its page click "Key"
+    (it reads "Press a key..."), press Shift-F. Pass: it reads the key, and Shift-F disenchants the next copy, once
+    per press (not on press and release both). Esc while it waits keeps the key. "Remove the key": Shift-F does what
+    it did before. With a key set, `/reload`: the key still works. Report: whether the key was taken, whether each
+    press cast exactly once, whether removing it gave the key back. Settles: the notes in `TiboQoL/Disenchant.lua` on
+    taking a key and on `SetOverrideBindingClick` with a button registered for `LeftButtonUp`.
+58. Fast loot, with Faster Loot turned off in the addon list and the game's auto loot on: kill something with
+    several items (or open a container). Pass: everything goes to the bags at once, the loot window barely shows.
+    Hold Shift as you loot: the window stays open, item by item, as without auto loot. With auto loot off, holding
+    Shift takes everything at once. A bind-on-pickup item still asks first. Report: whether looting was instant,
+    and anything left in the window. Settles: the notes in `TiboQoL/FastLoot.lua` on `LOOT_READY` and the auto
+    loot key.
+59. XP and gold, on a character below the top level: log in. Pass: a small window at the left of the screen,
+    "Session" and its time counting, Reset, and the lines XP, Gold and "Next level in", each "-" for its pace in the
+    first minute. Kill a few monsters and loot their coins: XP and Gold grow by what the chat says you got. Open the
+    mailbox and take money, sell an item to a vendor, turn in a quest that pays: Gold does not move (XP does for the
+    quest). In a group, a share of a coin looted by another player counts. Level up: XP keeps adding, without a
+    jump. `/reload`: the same totals and time; log out and in: from zero. Reset: from zero. Drag it, set its size to
+    150% on its page: it stays where it was put. Report: a coin not counted or money counted that was not looted,
+    and a wrong total after a level. Settles: the notes in `TiboQoL/XPGold.lua` on the order of `PLAYER_MONEY`,
+    `CHAT_MSG_MONEY` and `LOOT_CLOSED`, on `isInitialLogin`, and whether a quest's money comes with a
+    `CHAT_MSG_MONEY` (it would then count).

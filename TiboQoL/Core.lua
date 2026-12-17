@@ -21,6 +21,8 @@
 --   Rows(settings)    optional: its own rows on its page, under its
 --                switch, as Kit.SettingsCard's; built once, with the window
 --   WindowHidden()    optional: runs when the settings window closes
+-- A module whose rows change outside a click on them redraws the window with
+-- ns.Redraw (UI.lua; nil before it loads).
 --
 -- Account-wide, in TiboQoLDB:
 --   modules[key] = a module's settings: `enabled`, and its own keys (listed
@@ -31,7 +33,8 @@
 --   selected = the entry the settings window shows: "general" or a module's
 --     key (nil, or a module no longer there: "general")
 -- Per character, in TiboQoLCharDB: each module's own keys, listed in its
--- file (FlightBar.lua: `flight`).
+-- file (FlightBar.lua: `flight`; Disenchant.lua: `disenchant`; XPGold.lua:
+-- `xpGold`).
 -- License: GPL-3.0-or-later.
 local addonName, ns = ...
 local Kit, L = TiboKit, ns.L

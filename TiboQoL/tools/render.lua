@@ -1,12 +1,18 @@
 -- Development tool, not part of the addon: draws TiboQoL's settings window,
--- with General, the flight bar and the PvP alert selected, and its flight
+-- with General, the flight bar, the PvP alert, the disenchant button and
+-- XP and gold selected, at its base
+-- height (540, kept as a size the player saved: on the render screen the
+-- kit would make it 702), and with the PvP alert selected at its smallest
+-- and tallest heights (400 and 900); and its flight
 -- bar for the render tool (tools/render.sh at the repository root), with
 -- fixed data: the bar on a flight resumed from the saved
 -- variables (to Stormwind, a minute and a half flown of three and a half),
 -- on a flight whose time is not known, and as the sample shown while placing
 -- it; and the PvP alert's list, after four made-up enemy players, and its
 -- big messages, three stacked after two more, and their samples while
--- placing them. Loads TiboKit and the addon against TiboRoleBind's game mock
+-- placing them; the disenchant button with an item chosen; and the XP and
+-- gold window, with its page in the settings window, on a session of an
+-- hour and 23 minutes. Loads TiboKit and the addon against TiboRoleBind's game mock
 -- (the top of its tools/preview.lua) and its render engine
 -- (TiboRoleBind/tools/draw.lua).
 -- Usage (from the addon's folder, needs LuaJIT or Lua 5.1):
@@ -92,9 +98,12 @@ TiboQoLCharDB.flight = { destination = "Nowhere, Nowhere", start = NOW - 65 }
 Draw.Fire("PLAYER_ENTERING_WORLD")
 Bar("bar-unknown", "A flight of unknown time, drawn twice as big")
 
--- The window, one picture per entry selected in its list.
+-- The window, one picture per entry selected in its list, at its base
+-- height: the size a player would have saved with its grip.
 ns.SetEnabled(ns.modules[1], false)
 ns.SetEnabled(ns.modules[1], true)
+TiboKitDB = TiboKitDB or {}
+TiboKitDB.sizes = { TiboQoLFrame = { 720, 540 } }
 SlashCmdList.TIBO("qol")
 local function Window(file, key, tab)
     local row = TiboQoLFrame.generalRow
@@ -110,6 +119,16 @@ end
 Window("settings-general", "general", L["General"])
 Window("settings-pvp-alert", "pvpAlert", L["PvP alert"])
 Window("settings-flight-bar", "flightBar", L["Flight bar"])
+Window("settings-disenchant", "disenchant", L["Disenchant button"])
+Window("settings-xp-gold", "xpGold", L["XP and gold"])
+-- Its smallest and tallest heights, the PvP alert's page longest of all.
+for _, height in ipairs({ 400, 900 }) do
+    TiboKitDB.sizes.TiboQoLFrame = { 720, height }
+    TiboQoLFrame:Fit()
+    Window("settings-pvp-alert-" .. height, "pvpAlert", L["PvP alert"] .. (", %d high"):format(height))
+end
+TiboKitDB.sizes.TiboQoLFrame = { 720, 540 }
+TiboQoLFrame:Fit()
 -- The bar being placed (its sample, not flying).
 for _, w in ipairs(PREVIEW_MOCK.all) do
     if w._kind == "Button" and w.tipTitle == L["Place the bar"] and w._scripts.OnClick then
@@ -154,5 +173,39 @@ Draw.Pump()
 Draw.Settle()
 Draw.Render("pvp-message-place", { window = L["PvP alert"], tab = "Big messages, being placed", roots = { pvp.message },
     free = true })
+
+-- The disenchant button: an item chosen, three copies of it in the bags.
+local disenchant
+for _, module in ipairs(ns.modules) do
+    if module.key == "disenchant" then disenchant = module end
+end
+local bags = { [0] = { 7, 100, 100 }, [1] = { 100 } }
+C_Container = {
+    GetContainerNumSlots = function(bag) return bags[bag] and 4 or 0 end,
+    GetContainerItemID = function(bag, slot) return bags[bag] and bags[bag][slot] end,
+}
+C_SpellBook.FindSpellBookSlotForSpell = function() return 1 end
+TiboQoLCharDB.disenchant = 100
+Draw.Fire("BAG_UPDATE_DELAYED")
+Draw.Pump()
+Draw.Settle()
+Draw.Render("disenchant", { window = L["Disenchant button"], tab = "Three copies left, drawn twice as big",
+    roots = { disenchant.button }, zoom = 2, free = true })
+
+-- The XP and gold window: a session of an hour and 23 minutes at level 42.
+local meter
+for _, module in ipairs(ns.modules) do
+    if module.key == "xpGold" then meter = module end
+end
+UnitLevel = function() return 42 end
+UnitXP = function() return 61200 end
+UnitXPMax = function() return 98000 end
+ns.SetEnabled(meter, false)
+TiboQoLCharDB.xpGold = { start = time() - 4980, xp = 38250, gold = 127450 }
+ns.SetEnabled(meter, true)
+Draw.Pump()
+Draw.Settle()
+Draw.Render("xp-gold", { window = L["XP and gold"], tab = "A session of 1 h 23 min, drawn twice as big",
+    roots = { meter.window }, zoom = 2, free = true })
 
 Draw.Finish()

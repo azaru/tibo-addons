@@ -92,7 +92,7 @@ notice in `TiboQoL/NOTICE`), copied once into the repository; TiboQoL reads no a
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` (with `ownSettings`: three groups of the account's settings the character may take as its own copy, `Settings.lua`) |
 | TiboHekiliPacks | `TiboHekiliPacksDB` | `TiboHekiliPacksCharDB` (the character dump, `Dump.lua`) |
-| TiboQoL | `TiboQoLDB` (each module's settings, the minimap button, the entry its window shows) | `TiboQoLCharDB` (the flight in progress, `FlightBar.lua`) |
+| TiboQoL | `TiboQoLDB` (each module's settings, the minimap button, the entry its window shows) | `TiboQoLCharDB` (the flight in progress, `FlightBar.lua`; the item to disenchant, `Disenchant.lua`; the XP and gold session, `XPGold.lua`) |
 
 What each key holds is in the header of the file that owns it. Players have these files: a key that changes shape
 needs the old shape read too.

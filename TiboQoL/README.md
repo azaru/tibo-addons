@@ -8,6 +8,12 @@ quality-of-life modules, each turned on and off in one settings window:
 - **PvP alert**: when an enemy player comes near, a sound of your choice, a big
   message with their name, class and level, and a small list of the enemies
   seen lately.
+- **Disenchant button**: give it an item once, and each click disenchants
+  another copy of it from your bags.
+- **Fast loot**: with the game's auto loot on, everything in the loot window
+  is taken at once.
+- **XP and gold**: a small window with the XP and the gold you have gained
+  this session, how much an hour, and the time to your next level.
 
 Open the settings with `/tibo qol`, its minimap button, or the game's options
 (AddOns, TiboQoL).
@@ -27,6 +33,12 @@ turned on or off right there. Click a row to see its page on the right: what
 the module does, its switch again and its settings, which stay while the
 module is off. The list scrolls with the mouse wheel when there are more
 modules than fit, and the window remembers the row you last chose.
+
+The window takes its height from your screen. Drag the grip in its bottom
+right corner to make it taller or shorter (from 400 to 900 pixels at 100%):
+the list shows more or fewer modules and the pages follow, and the window opens
+at that height next time. A double click on the grip goes back to the height
+from the screen.
 
 Every setting is the same for all the characters of the account.
 
@@ -48,6 +60,14 @@ Every setting is the same for all the characters of the account.
 | PvP alert | List of enemies | the small list of the enemies seen lately (on at first); drag it to move it, close it with its X |
 | PvP alert | Enemies listed, at most | 1 to 20 (8 at first) |
 | PvP alert | Listed for, min | how long an enemy stays on the list once unseen (5 at first) |
+| Disenchant button | on/off switch | turns the disenchant button on or off (on at first); it shows only to a character who knows Disenchant |
+| Disenchant button | Key | click it, then press a key (with Shift, Ctrl or Alt if you like; Esc cancels): that key disenchants the next one, as a left click on the button does (none at first) |
+| Disenchant button | Remove the key | the key goes back to what the game binds it to |
+| Fast loot | on/off switch | turns fast loot on or off (on at first) |
+| XP and gold | on/off switch | shows the XP and gold window or hides it (on at first) |
+| XP and gold | XP; Gold; Next level in | each line of the window shown or hidden (all on at first); XP and Next level in hide at the top level anyway |
+| XP and gold | Size of the window, % | how big the window is drawn, 50 to 200 (100 at first); it stays where you placed it |
+| XP and gold | Reset the session | starts the session over, as the window's Reset button does |
 | General | Look: Window size, %; Theme | the size of every Tibo window and their dark or classic look, from TiboKit |
 
 ## The flight bar
@@ -82,6 +102,46 @@ Every setting is the same for all the characters of the account.
   for its own time, apart from the repeat time; it hides when it is empty.
 - It is off in dungeons, raids and battlegrounds. Where the game hides a
   player's identity from addons, each new nameplate of them alerts.
+
+## The disenchant button
+
+- Drop an item on the button (drag it from your bags, or pick it up and click
+  the button): it becomes the item to disenchant, its icon on the button and
+  the copies left in your bags in its corner. Each left click then disenchants
+  the next copy in your bags, one click per item; the game's loot window opens
+  as usual.
+- Right-click it to forget the item; drop another to change it. Each character
+  remembers its own.
+- Shift-drag it to move it; it stays there.
+- A key set on its page does what a left click does. It works only while the
+  button shows, and meanwhile takes the place of whatever the game binds to
+  that key; removing it gives the key back. Keyboard keys only, not mouse
+  buttons.
+- It does nothing in combat, and is not changed there: it catches up when
+  combat ends. Worn copies of the item are never taken, only those in your
+  bags.
+
+## Fast loot
+
+- It works with the game's auto loot (Interface options): with it on, the
+  whole loot is taken as soon as the game has it, instead of item by item as
+  the window draws. Holding the auto loot key (Shift at first) loots by hand,
+  as it does with auto loot; with auto loot off, holding it takes everything
+  at once.
+- Turn off any other fast loot addon (such as Faster Loot): one is enough.
+
+## XP and gold
+
+- A session starts each time you log in; a `/reload` or a loading screen keeps
+  it, and Reset (on the window or on its page) starts it over. Each character
+  has its own.
+- The pace an hour is the session's average: what you gained divided by the
+  session's time. It shows after the first minute. The time to the next level
+  is the XP left at that pace.
+- Gold counts only money you loot, from corpses and chests, and your share of
+  a group's loot: not mail, the auction house, trades, quest rewards or sales
+  to a vendor. Money spent does not lower it.
+- Drag the window to move it; it stays there for every character.
 
 ## Where the data comes from
 

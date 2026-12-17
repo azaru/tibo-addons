@@ -85,4 +85,50 @@ if locale == "esES" or locale == "esMX" then
     L["Listed for, min"] = "En la lista durante, min"
     L["How long an enemy stays on the list once unseen, from 1 to 60 minutes."] =
         "Cuánto tiempo sigue un enemigo en la lista desde que dejó de verse, de 1 a 60 minutos."
+    L["Disenchant button"] = "Botón de desencantar"
+    L["One click per item"] = "Un clic por objeto"
+    L["A button that disenchants the copies of one item in your bags, one click each. Drop an item on it to choose it, right-click it to forget it, Shift-drag it to move it. Shown only to a character who knows Disenchant."] =
+        "Un botón que desencanta las copias de un objeto de tus bolsas, un clic cada una. Suelta un objeto en él para elegirlo, haz clic derecho para olvidarlo y arrástralo con Mayús para moverlo. Solo lo ve un personaje que sabe Desencantar."
+    L["Item %d"] = "Objeto %d"
+    L["%d left in your bags."] = "Quedan %d en tus bolsas."
+    L["No item chosen."] = "Ningún objeto elegido."
+    L["Drop an item on the button to choose it. Left-click: disenchant the next one. Right-click: forget it. Shift-drag: move the button."] =
+        "Suelta un objeto en el botón para elegirlo. Clic izquierdo: desencanta el siguiente. Clic derecho: olvídalo. Arrastrar con Mayús: mueve el botón."
+    L["Key"] = "Tecla"
+    L["The key that disenchants the next one, as a left click on the button does. Click, then press the key, with Shift, Ctrl or Alt if you like; Esc cancels. While the button shows it takes the place of what the game binds to that key."] =
+        "La tecla que desencanta el siguiente, como un clic izquierdo en el botón. Haz clic y pulsa la tecla, con Mayús, Ctrl o Alt si quieres; Esc cancela. Mientras se ve el botón, sustituye a lo que el juego asigna a esa tecla."
+    L["Press a key..."] = "Pulsa una tecla..."
+    L["No key"] = "Sin tecla"
+    L["Remove the key"] = "Quitar la tecla"
+    L["The key goes back to what the game binds it to."] = "La tecla vuelve a hacer lo que el juego le asigna."
+    L["Remove"] = "Quitar"
+    L["Fast loot"] = "Botín rápido"
+    L["Loot taken at once"] = "El botín, de una vez"
+    L["With the game's auto loot on, takes everything as the loot window opens, without waiting for it to draw each item. The auto loot key (Shift at first) switches it as it does auto loot. Turn off any other addon that does the same."] =
+        "Con el despojo automático del juego activado, lo recoge todo en cuanto se abre la ventana de botín, sin esperar a que dibuje cada objeto. La tecla del despojo automático (Mayús al principio) lo cambia como cambia el despojo automático. Desactiva cualquier otro addon que haga lo mismo."
+    L["XP and gold"] = "XP y oro"
+    L["Per hour and this session"] = "Por hora y en esta sesión"
+    L["A small window with the XP and the gold gained this session, how much an hour, and the time to the next level. A session starts when you log in (a reload keeps it); Reset starts it over. Gold counts only money looted, your share in a group too: not mail, auctions, trades, quests or sales. Drag the window to move it."] =
+        "Una ventanita con la XP y el oro ganados en esta sesión, cuánto por hora y el tiempo hasta el siguiente nivel. La sesión empieza al entrar al juego (una recarga la conserva); Reiniciar la empieza de nuevo. El oro cuenta solo el dinero despojado, también tu parte en grupo: ni correo, ni subastas, ni comercio, ni misiones, ni ventas. Arrastra la ventana para moverla."
+    L["Session"] = "Sesión"
+    L["Reset"] = "Reiniciar"
+    L["Starts the session over: XP, gold and time from zero."] =
+        "Empieza la sesión de nuevo: XP, oro y tiempo desde cero."
+    L["XP"] = "XP"
+    L["Gold"] = "Oro"
+    L["Next level in"] = "Siguiente nivel en"
+    L["%s /h"] = "%s /h"
+    L["%d h %d min"] = "%d h %d min"
+    L["The XP gained this session, and how much an hour. Hidden at the top level."] =
+        "La XP ganada en esta sesión y cuánta por hora. Oculta en el nivel máximo."
+    L["The money looted this session, and how much an hour: from corpses and chests, your share in a group too. Not mail, auctions, trades, quests or sales to a vendor."] =
+        "El dinero despojado en esta sesión y cuánto por hora: de cadáveres y cofres, también tu parte en grupo. Ni correo, ni subastas, ni comercio, ni misiones, ni ventas a un vendedor."
+    L["How long to the next level at this session's pace. Hidden at the top level."] =
+        "Cuánto falta para el siguiente nivel al ritmo de esta sesión. Oculto en el nivel máximo."
+    L["Size of the window, %"] = "Tamaño de la ventana, %"
+    L["How big the window is drawn, from 50 to 200; it stays where you placed it."] =
+        "El tamaño con que se dibuja la ventana, de 50 a 200; se queda donde la colocaste."
+    L["Reset the session"] = "Reiniciar la sesión"
+    L["Starts the session over: XP, gold and time from zero. A session also starts each time you log in; a reload keeps it."] =
+        "Empieza la sesión de nuevo: XP, oro y tiempo desde cero. También empieza una sesión cada vez que entras al juego; una recarga la conserva."
 end

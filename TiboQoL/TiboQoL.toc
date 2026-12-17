@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: TiboQoL
-## Notes: Small quality-of-life modules under one settings window: a bar with the time left on a flight-master flight, and an alert when an enemy player comes near.
-## Notes-esES: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, y un aviso cuando se acerca un jugador enemigo.
-## Notes-esMX: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, y un aviso cuando se acerca un jugador enemigo.
+## Notes: Small quality-of-life modules under one settings window: a bar with the time left on a flight-master flight, an alert when an enemy player comes near, a button that disenchants one item's copies, one click each, fast loot, and the XP and gold gained this session and per hour.
+## Notes-esES: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, un aviso cuando se acerca un jugador enemigo, un botón que desencanta las copias de un objeto, un clic cada una, botín rápido, y la XP y el oro ganados en la sesión y por hora.
+## Notes-esMX: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, un aviso cuando se acerca un jugador enemigo, un botón que desencanta las copias de un objeto, un clic cada una, botín rápido, y la XP y el oro ganados en la sesión y por hora.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
 ## Dependencies: TiboKit
@@ -14,4 +14,7 @@ Core.lua
 FlightData.lua
 FlightBar.lua
 PvPAlert.lua
+Disenchant.lua
+FastLoot.lua
+XPGold.lua
 UI.lua
