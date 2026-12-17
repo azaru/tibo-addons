@@ -115,6 +115,7 @@ local function StepText(s)
         s.suffix and (":" .. s.suffix) or "", Show(s.score), tostring(s.prevId), Show(s.prevScore),
         tostring(s.untilLevel), Show(s.source))
     if s.specs then text = text .. " | specs " .. Show(s.specs) .. (s.all and " all" or "") end
+    if s.perSpec then text = text .. " | perSpec " .. Show(s.perSpec) end
     return text
 end
 
@@ -135,7 +136,7 @@ local function Report(ns, title)
     local r = C.result
     if r then
         P("result", Show({ complete = r.complete, loading = r.loading, level = r.level, maxLevel = r.maxLevel,
-            weightsTo = r.weightsTo, specs = r.specs, several = r.several }))
+            weightsTo = r.weightsTo, specs = r.specs, several = r.several, average = r.average }))
         P(RouteText(ns))
         -- (with auctionMissed: what the price caps leave out now)
         for _, m in ipairs(r.missed or {}) do P("missed " .. StepText(m)) end
@@ -326,7 +327,8 @@ end
 -- (a cap per level worn: leggings 1 at 3 gold, replaced by 3 at 22, last 2
 -- levels: over 1 gold per level they are passed over, and 2 at 1.5 gold,
 -- within the tolerance of 1, is taken (it lasts until 22 too). 4, at 1000
--- gold, nothing replaces: never capped. The same for a craft with a price)
+-- gold, nothing replaces: worn until 30, 7 levels, it is passed over under
+-- any cap. The same for a craft with a price)
 local function PerUse(title, kind, perUse, second, noQuest)
     local first = { { level = 20, price = 30000, type = kind } }
     if not noQuest then first[2] = { level = 21, quest = 78 } end
@@ -350,6 +352,31 @@ end
 -- at 21 leggings 1 come from their quest)
 PerUse("a better one passed over doesn't count, ", "auction", 10000, 15, true)
 PerUse("a better one passed over, from its quest a level later, ", "auction", 10000, 15)
+-- (at the last level planned no level is left to wear an item: a copper is over
+-- the cap per level worn)
+do
+    local g = { key = "LEGS", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 20, sources = { { level = 30, price = 1 } } } } }
+    local got = {}
+    for _, perUse in ipairs({ 0, 10000 }) do
+        got[#got + 1] = perUse .. ": " .. #ns.Route.Build({ g }, 30, 30, 0, 0, nil, 0, perUse) .. " steps"
+    end
+    P("== Route.Build, at the last level planned, 1 copper", table.concat(got, ", "))
+end
+-- (an item the cap per level worn leaves out even worn until the last level
+-- planned never replaces another: chest 2 at 1000 gold opens at 29, a level
+-- before the end, so chest 1 at 9.5 gold lasts 10 levels, not 9, and passes
+-- 1 gold per level)
+do
+    local g = { key = "CHEST", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 20, sources = { { level = 20, price = 95000 } } },
+        { id = 2, score = 40, sources = { { level = 29, price = 10000000 } } } }, dear = {} }
+    local steps = ns.Route.Build({ g }, 20, 30, 0, 0, nil, 0, 10000)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id .. " until " .. tostring(s.untilLevel) end
+    for _, m in ipairs(ns.Route.Missed({ g }, steps, 20, 30, 0, 0, 0, 10000)) do got[#got + 1] = "missed " .. m.id end
+    P("== Route.Build, one the cap can never take replaces nothing", table.concat(got, ", "))
+end
 -- (two rings, at 1 gold per level worn, ring 1 (20) going into the worse
 -- slot (10) at 20: rings 2 (30) at 21 and 3 (40) at 25 come from quests.
 -- Worn 12 beside it, ring 2 replaces the 12 and ring 1 lasts until ring 3,
@@ -585,6 +612,9 @@ ns.db.multiSpec = true
 for _, line in ipairs(ns.Core.Lines()) do ns.Core.SelectLine(line.key, true) end
 P("== lines", Show(ns.Core.Lines()))
 Run(ns, "run: both specs")
+ns.db.specMix = "average"
+Run(ns, "run: both specs, one route by their mean")
+ns.db.specMix = "each"
 ns.Core.Veto(1104, true)
 ns.Core.Veto("1402:12722", true)
 P("== vetoed", Show(ns.Core.Vetoed()))
@@ -600,6 +630,22 @@ Fake.level = 20
 ns.db.multiSpec = false
 ns.Core.SelectLine(ns.Core.Lines()[2].key, true)
 Run(ns, "run: Prot alone")
+-- (one route by the mean of both specs, Prot's scores scaled by both specs'
+-- best candidates of each slot (x0.958 here, whatever is worn: Prot's worn
+-- armor scores twice Arms'), Prot can't wear the gauntlets 1005 (they count
+-- 0 for it: 3.75, under the bank's 1503), and the specs' best suffix of the
+-- auction leggings differ: Arms' Bear 11.05, Prot's Owl 15.75; each is scored
+-- for the other spec too, so Bear blends to (11.05 + 14.35 * 0.958) / 2 = 12.4
+-- and Owl to (8.85 + 15.75 * 0.958) / 2 = 11.97)
+ns.db.multiSpec, ns.db.specMix = true, "average"
+for _, line in ipairs(ns.Core.Lines()) do ns.Core.SelectLine(line.key, true) end
+Fake.prot[2001], Fake.prot[2002], Fake.prot[2004] = 10, 8, 4
+Fake.protSuffix[12722], Fake.protSuffix[12691], Fake.protSuffix[12723] = 6.6, 8, 1
+Fake.protNone[1005] = true
+Run(ns, "run: both specs by their mean, on other scales", true)
+Fake.prot[2001], Fake.prot[2002], Fake.prot[2004] = nil, nil, nil
+Fake.protSuffix[12722], Fake.protSuffix[12691], Fake.protSuffix[12723] = nil, nil, nil
+Fake.protNone[1005] = nil
 ns.Core.Defaults()
 Run(ns, "run: defaults again, fresh", true)
 -- (a Forever Leveling BiS setting that changes scores without telling, the
@@ -933,7 +979,7 @@ ns.db.auctionMaxPrice, ns.db.auctionPerPoint = 0, 0.05
 Run(ns, "run: crafts' costs, level 21, at most 5 silver per point, what it leaves out")
 -- (5 silver per level worn: the leggings at 1.5 gold, replaced at 44, are
 -- left out; the crafts and the cloak, which nothing replaces (mail isn't
--- swapped out when plate opens at 40), pass whatever their price)
+-- swapped out when plate opens at 40), count until the last level planned)
 ns.db.auctionPerPoint, ns.db.auctionPerUse = 0, 0.05
 Run(ns, "run: crafts' costs, level 21, at most 5 silver per level worn, what it leaves out")
 ns.db.auctionPerUse, ns.db.auctionPerPoint = 0, 0.05

@@ -290,6 +290,10 @@ local function Row(i)
                     or L["%sAlso at the auction house|r for %s"]
                 TipLine(text:format(W.Hex(W.SOURCE.auction), AuctionText(price, age)), C_WHITE, true)
             end
+            -- (several specs by their mean: what it brings each of them)
+            for _, own in ipairs(step.perSpec or {}) do
+                TipLine(L["%s: %s"]:format(own.label, Gain(own)), C_MUTED, true)
+            end
             -- (several specs at once: what it is for each spec that plans it)
             for _, own in ipairs(step.specs or {}) do
                 TipLine(own.betterLevel and L["%s: %s, a better one at level %d"]:format(own.label, Gain(own), own.betterLevel)
@@ -597,7 +601,7 @@ function OPTIONS.auction(F)
         L["A cap by what an item brings: this much for each score point it adds over what it replaces. A big upgrade may cost more than a small one. Every cap applies."], auction)
     F:Price("auctionPerUse", L["Cap per level it lasts"], L["No cap per level it lasts"],
         SMALL_PRICES,
-        L["A cap by how long an item is worn: this much for each level until a better one would replace it. At 1 gold per level, a helmet replaced 3 levels later counts up to 3 gold. An item nothing replaces before the last level planned isn't limited by it. Every cap applies."], auction)
+        L["A cap by how long an item is worn: this much for each level until a better one would replace it. At 1 gold per level, a helmet replaced 3 levels later counts up to 3 gold. An item nothing replaces counts until the last level planned, so at that level nothing priced passes. Every cap applies."], auction)
     F:Tick("auctionMissed", L["Show what the caps leave out"], L["Under Now, the upgrades you could buy or craft now that a price cap leaves out, with what each score point costs, so you can tell whether one is worth it anyway."],
         { needs = function()
             local db = ns.db
@@ -712,7 +716,11 @@ local function CreateBar()
     bar.multi = W.Chip(bar, L["Several"], nil,
         function() return ns.db.multiSpec end,
         function(on) ns.db.multiSpec = on Rerun() end)
-    W.Tip(bar.multi, L["Several specs at once"], L["Off: the route is for one spec, the one you pick. On: pick several, and each gets its own route in the same list."])
+    W.Tip(bar.multi, L["Several specs at once"], L["Off: the route is for one spec, the one you pick. On: pick several; the choice beside it says whether each gets its own route or they share one."])
+    bar.mix = W.Segmented(bar, { { "each", L["Each its own"] }, { "average", L["Average"] } },
+        function() return ns.db.specMix end,
+        function(value) ns.db.specMix = value Rerun() end)
+    bar.mix:Tip(L["Several specs: how"], L["Each its own: every spec lit gets its own route in the same list. Average: one route for all of them, armor and jewelry by the mean of their scores, so that one set of gear does for every spec; the weapons stay each spec's own. A step's tooltip says what it brings each spec."])
     bar.view = W.Segmented(bar, { { "level", L["Level"] }, { "slot", L["Slot"] }, { "source", L["Source"] },
         { "dungeon", L["Dungeon"] } },
         function() return ns.db.view end,
@@ -800,7 +808,7 @@ function UpdateBar()
                     if l and (on or ns.db.multiSpec) then Core.SelectLine(l.key, on) Rerun() end
                     UpdateBar()
                 end)
-            W.Tip(chip, L["Spec"], L["The spec the route is for, by its own scores. With Several lit, every spec lit gets its own route in the same list: an item they share shows once, the others say which spec they are for."],
+            W.Tip(chip, L["Spec"], L["The spec the route is for, by its own scores. With Several lit, the route is for every spec lit, as the choice beside it says: each its own route in the same list (an item they share shows once, the others say which spec they are for), or one route by their mean."],
                 L["The specs are the lines set up in Forever Leveling BiS."])
             bar.specs[i] = chip
         end
@@ -811,10 +819,13 @@ function UpdateBar()
     for i = #lines + 1, #bar.specs do bar.specs[i]:Hide() end
     bar.multi:Update()
     bar.multi:SetShown(several)
+    bar.mix:Update()
+    bar.mix:SetShown(several and ns.db.multiSpec or false)
     if several then
         local controls = {}
         for i = 1, #lines do controls[i] = bar.specs[i] end
         controls[#controls + 1] = bar.multi
+        if ns.db.multiSpec then controls[#controls + 1] = bar.mix end
         rows = rows + PlaceLine(bar, rows + 1, controls)
     end
 
@@ -1161,7 +1172,9 @@ function UI.Update()
         for _, step in ipairs(steps) do late = late or step.level > result.weightsTo end
         local count = #steps == 1 and L["1 step"] or L["%d steps"]:format(#steps)
         if shown < #steps and mode == "route" then count = L["%s, %d shown"]:format(count, shown) end
-        local parts = { W.Hex(C_BOUND) .. L["Complete"] .. "|r", table.concat(result.specs, " + "), count }
+        local specs = table.concat(result.specs, " + ")
+        if result.average then specs = L["Average: %s"]:format(specs) end
+        local parts = { W.Hex(C_BOUND) .. L["Complete"] .. "|r", specs, count }
         if late then parts[#parts + 1] = L["* stat weights change after level %d"]:format(result.weightsTo) end
         note = table.concat(parts, "  ·  ")
     end

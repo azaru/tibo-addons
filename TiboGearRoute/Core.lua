@@ -67,6 +67,7 @@ Core.DEFAULTS = {
     settingsOpen = "swapping", -- the settings section that is open ("look": the Look card; "": none)
     showScores = false,   -- scores beside the items
     multiSpec = false,    -- several specs at once: a route for each, as one list
+    specMix = "each",     -- ...or, "average", one route for them all by their mean scores (Average)
     owned = true,         -- gear the character already has counts, from...
     ownedBags = true,     -- ...the bags
     ownedBank = true,     -- ...the bank, as it was the last time it was open
@@ -327,7 +328,8 @@ end
 -- set up in its Settings, each a spec with its weapon setup and stat weights.
 -- The route is for the line the player picked (ns.db.chars[name].specs; the
 -- main spec when none is), or with ns.db.multiSpec for several lines: a
--- route for each by its own scores, shown as one list.
+-- route for each by its own scores, shown as one list; with ns.db.specMix
+-- "average", one route by their mean scores (Average).
 -- The scores and spec lines are TiboHub.Scores'.
 -- A level-up starts the scores over: the level is in Scores.Signature, part
 -- of `sig`, since some items' scores grow with it even where the stat
@@ -687,11 +689,10 @@ local function SaveBank()
     Character().bank = kept
 end
 
--- The route for spec line `line`: its own scores, its own weapon setup.
--- `quests`: the quests other lines' routes already planned (Route.Build).
--- Returns its steps, what the price caps leave out (with auctionMissed) and
--- what the levels rule skips now (Route.Build's).
-local function Build(line, level, maxLevel, quests)
+-- What Route.Build plans from for spec line `line`: its slot groups, each
+-- with what is worn, its candidates and (with auctionMissed) those over a
+-- price cap (`dear`), by the line's own scores and weapon setup.
+local function Gather(line, level)
     local player, db = Player(), ns.db
     local setup = line.setup
     local wantDear = db.auction and db.auctionMissed
@@ -864,12 +865,26 @@ local function Build(line, level, maxLevel, quests)
         end
         Breathe()
     end
+    return groups
+end
+
+-- The route through slot groups `groups` (Gather's). `quests`: the quests
+-- routes before it already planned (Route.Build). Returns its steps, what
+-- the price caps leave out (with auctionMissed) and what the levels rule
+-- skips now (Route.Build's).
+local function RouteOf(groups, level, maxLevel, quests)
+    local db = ns.db
     -- (the price caps are the Auction chip's options: off, nothing is capped)
     local perPoint = db.auction and db.auctionPerPoint * 10000 or 0
     local perUse = db.auction and db.auctionPerUse * 10000 or 0
     local steps, skipped = ns.Route.Build(groups, level, maxLevel, db.minGain, db.minLast, quests, perPoint, perUse)
-    return steps, wantDear and ns.Route.Missed(groups, steps, level, maxLevel, db.minGain, perPoint, db.minLast, perUse)
-        or nil, skipped
+    return steps, db.auction and db.auctionMissed
+        and ns.Route.Missed(groups, steps, level, maxLevel, db.minGain, perPoint, db.minLast, perUse) or nil, skipped
+end
+
+-- The route for spec line `line`: its own scores, its own weapon setup.
+local function Build(line, level, maxLevel, quests)
+    return RouteOf(Gather(line, level), level, maxLevel, quests)
 end
 
 -- The routes of several spec lines as one list: `routes[n]` is the steps of
@@ -906,6 +921,136 @@ local function Merge(routes, lines)
         return x.order < y.order
     end)
     return out
+end
+
+-- Steps `a` and `b` as one list in level order (at the same level, `a`'s first).
+local function Join(a, b)
+    local out = {}
+    for _, s in ipairs(a) do out[#out + 1] = s end
+    for _, s in ipairs(b) do out[#out + 1] = s end
+    for i, s in ipairs(out) do s.order = i end
+    table.sort(out, function(x, y)
+        if x.level ~= y.level then return x.level < y.level end
+        return x.order < y.order
+    end)
+    return out
+end
+
+-- One route for several spec lines at once (ns.db.specMix "average"). An armor
+-- or jewelry item scores the mean of the lines' scores, each line's put in
+-- the first line's points first, scaled by its best candidates of each slot
+-- (not by what is worn: that is one spec's gear, and the others would score
+-- it low and count too much), so that a line with bigger numbers doesn't
+-- decide alone; an item a line can't wear counts 0 for it. The scores of the steps
+-- are in the first line's points. The weapons stay each
+-- line's own route, as with several routes: their setups differ (a
+-- two-hander, a shield, dual wield). Returns as Build does; the weapons'
+-- steps carry `specs` (Merge's), the averaged ones don't.
+local function Average(lines, level, maxLevel, quests)
+    local per = {}
+    for n, line in ipairs(lines) do per[n] = Gather(line, level) end
+    -- (a line's points: its best candidate of each slot open by `maxLevel`, together)
+    local function Points(groups)
+        local total = 0
+        for _, g in ipairs(groups) do
+            if not WEAPON_GROUP[g.key] then
+                local top = 0
+                for _, c in ipairs(g.candidates) do
+                    local open = false
+                    for _, src in ipairs(c.sources) do open = open or src.level <= maxLevel end
+                    if open then top = math.max(top, c.score) end
+                end
+                total = total + top * #g.worn
+            end
+        end
+        return total
+    end
+    local points = {}
+    for n, groups in ipairs(per) do points[n] = Points(groups) end
+    local scale = {}
+    for n in ipairs(per) do scale[n] = points[1] > 0 and points[n] > 0 and points[1] / points[n] or 1 end
+    -- (`lists[n]`: line n's candidates of one group, as one list of candidates)
+    local function Blend(lists)
+        local out, byKey = {}, {}
+        for n, list in ipairs(lists) do
+            for _, c in ipairs(list) do
+                local key = c.suffix and (c.id .. ":" .. c.suffix) or c.id
+                local b = byKey[key]
+                if not b then
+                    b = { id = c.id, suffix = c.suffix, twoHand = c.twoHand, lastLevel = c.lastLevel,
+                        sources = c.sources, scores = {}, own = {} }
+                    byKey[key] = b
+                    out[#out + 1] = b
+                end
+                b.scores[n] = math.max(b.scores[n] or 0, c.score * scale[n])
+                b.own[n] = b.scores[n] / scale[n]
+            end
+        end
+        for _, b in ipairs(out) do
+            local sum = 0
+            for n, line in ipairs(lines) do
+                -- (a line lists only its own best random suffix of an item: another
+                -- line's best, which it can wear, is scored for it here; still
+                -- loading, it counts 0 until the game has it)
+                if not b.scores[n] and b.suffix and stores[line.key].items[b.id] then
+                    b.own[n] = VariantScore(b, b.suffix, line) or 0
+                    b.scores[n] = b.own[n] * scale[n]
+                end
+                b.own[n] = b.own[n] or 0
+                sum = sum + (b.scores[n] or 0)
+            end
+            b.score, b.scores = sum / #lines, nil
+        end
+        return out
+    end
+    -- (every line has the same groups, in the same order: the slots' settings are one)
+    local groups, weapons = {}, {}
+    for i, g in ipairs(per[1]) do
+        if WEAPON_GROUP[g.key] then
+            for n, own in ipairs(per) do
+                weapons[n] = weapons[n] or {}
+                table.insert(weapons[n], own[i])
+            end
+        else
+            local worn, cands, dear = {}, {}, {}
+            for k, w in ipairs(g.worn) do
+                local sum = 0
+                for n, own in ipairs(per) do sum = sum + own[i].worn[k].score * scale[n] end
+                local own = {}
+                for n, line in ipairs(per) do own[n] = line[i].worn[k].score end
+                worn[k] = { id = w.id, suffixes = w.suffixes, twoHand = w.twoHand, score = sum / #lines, own = own }
+            end
+            for n, own in ipairs(per) do cands[n], dear[n] = own[i].candidates, own[i].dear end
+            groups[#groups + 1] = { key = g.key, tolerance = g.tolerance, worn = worn,
+                candidates = Blend(cands), dear = Blend(dear) }
+        end
+    end
+    local steps, missed, skipped = RouteOf(groups, level, maxLevel, quests)
+    -- (what each step brings each line, in its own points, over what the slot
+    -- holds then: step.perSpec = { { label, gain, base } })
+    local held, byKey = {}, {}
+    for _, g in ipairs(groups) do
+        held[g.key] = {}
+        for k, w in ipairs(g.worn) do held[g.key][k] = w.own end
+        for _, c in ipairs(g.candidates) do byKey[g.key .. ":" .. (c.suffix and (c.id .. ":" .. c.suffix) or c.id)] = c.own end
+    end
+    for _, s in ipairs(steps) do
+        local own = byKey[s.group .. ":" .. (s.suffix and (s.id .. ":" .. s.suffix) or s.id)]
+        local before = held[s.group][s.slot]
+        if own and before then
+            s.perSpec = {}
+            for n, line in ipairs(lines) do
+                s.perSpec[n] = { label = line.label, gain = own[n] - before[n], base = before[n] }
+            end
+            held[s.group][s.slot] = own
+        end
+    end
+    local routes, missedOwn, skippedOwn = {}, {}, {}
+    for n in ipairs(lines) do
+        routes[n], missedOwn[n], skippedOwn[n] = RouteOf(weapons[n] or {}, level, maxLevel, quests)
+    end
+    return Join(steps, Merge(routes, lines)), missed and Join(missed, Merge(missedOwn, lines)),
+        Join(skipped, Merge(skippedOwn, lines))
 end
 
 ---------------------------------------------------------------- driving it
@@ -985,6 +1130,7 @@ local function Work()
         return
     end
     local lines = Selected(all)
+    local average = #lines > 1 and ns.db.specMix == "average"
     lastSig, lastLines = InputSig(), lines
     local level = UnitLevel("player")
     local cap = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
@@ -1011,11 +1157,16 @@ local function Work()
     while true do
         local building = GetTime()
         -- (a route per spec line, the first line first at the quests; several: as one list)
-        local routes, quests, missed, skipped = {}, {}, {}, {}
-        for n, line in ipairs(lines) do routes[n], missed[n], skipped[n] = Build(line, level, maxLevel, quests) end
-        local steps = #lines > 1 and Merge(routes, lines) or routes[1]
-        if missed[1] and #lines > 1 then missed = { Merge(missed, lines) } end
-        if #lines > 1 then skipped = { Merge(skipped, lines) } end
+        -- (with specMix "average", one route for them all: Average)
+        local routes, quests, missed, skipped, steps = {}, {}, {}, {}, nil
+        if average then
+            steps, missed[1], skipped[1] = Average(lines, level, maxLevel, quests)
+        else
+            for n, line in ipairs(lines) do routes[n], missed[n], skipped[n] = Build(line, level, maxLevel, quests) end
+            steps = #lines > 1 and Merge(routes, lines) or routes[1]
+            if missed[1] and #lines > 1 then missed = { Merge(missed, lines) } end
+            if #lines > 1 then skipped = { Merge(skipped, lines) } end
+        end
         Core.timing.build = GetTime() - building -- (the last one's)
         Core.result = {
             steps = steps,
@@ -1028,6 +1179,7 @@ local function Work()
             complete = not next(pending),
             specs = labels,
             several = #lines > 1,
+            average = average, -- (one route for the specs, by their mean scores)
         }
         Core.status = "done"
         ns.UI.Update()
@@ -1289,6 +1441,7 @@ function Core.Dump()
     ns.db.debug = {
         vetoed = vetoed,
         multiSpec = ns.db.multiSpec,
+        specMix = ns.db.specMix,
         auction = Core.auction,
         owned = Core.owned, -- (gear in the bags and kept from the bank, and how many candidates it made for the last spec)
         addons = addons,

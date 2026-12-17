@@ -98,6 +98,16 @@ end
 ns.db.view = "level"
 ns.UI.Update()
 
+-- Both specs at once, in one route by their mean: the specs' line of the bar.
+ns.db.multiSpec, ns.db.specMix = true, "average"
+for _, line in ipairs(ns.Core.Lines()) do ns.Core.SelectLine(line.key, true) end
+ns.Core.Refresh()
+Shot("window-average", "Window (/tgr)", "Both specs, one route by their mean", { frame })
+ns.db.multiSpec, ns.db.specMix = false, "each"
+ns.Core.SelectLine(ns.Core.Lines()[1].key, true)
+ns.Core.Refresh()
+Pump()
+
 -- The bar: a chip's pop-up open, over the window once, then each of the
 -- longer ones alone; More's line with its slots' pop-up; the bar folded away.
 local function Click(f)

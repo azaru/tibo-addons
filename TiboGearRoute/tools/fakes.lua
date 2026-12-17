@@ -592,6 +592,9 @@ local SCORE = {
 }
 local PROT = { [1102] = 12.5, [1107] = 9.9, [1401] = 8.1, [1003] = 21, [1105] = 33 }
 local SUFFIX_SCORE = { [12722] = 3.3, [12691] = 1.1, [12723] = 2.2 }
+-- (what a test may change of the off spec's scores: its item scores, its own
+-- suffix scores, and items it can't wear)
+Fake.prot, Fake.protSuffix, Fake.protNone = PROT, {}, {}
 local PLATE_LATER = { [1003] = true, [1105] = true, [1106] = true }
 -- (items whose scores are still loading: they load once the game is asked)
 local scoreLoading = { [1009] = true }
@@ -633,8 +636,9 @@ function Fake.BiS(version)
             end
             return nil, true
         end
+        if line == 2 and Fake.protNone[id] then return nil end
         local s = line == 2 and PROT[id] or SCORE[id]
-        s = s + (bonus and SUFFIX_SCORE[bonus] or 0)
+        s = s + (bonus and (line == 2 and Fake.protSuffix[bonus] or SUFFIX_SCORE[bonus]) or 0)
         if offHand then s = s * 0.6 end
         return s
     end
@@ -651,6 +655,7 @@ function Fake.BiS(version)
         local id = Parse(item)
         if not (id and SCORE[id]) then return nil end
         if never[id] or scoreLoading[id] then return nil, true end
+        if line == 2 and Fake.protNone[id] then return nil end
         if LIGHTER[id] and ClassArmorOnly() then return nil end
         if PLATE_LATER[id] and Fake.level < 40 then
             if type(opts) == "table" and opts.later then return 1 end

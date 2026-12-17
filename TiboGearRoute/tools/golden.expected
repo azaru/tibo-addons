@@ -99,7 +99,7 @@ chains {[1]={from=58,level="58+",name="Tier 0.5"}} {[1117]={[1]={dungeon="Tier 0
 1207 {} true
 == run: defaults (Arms)
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -409,13 +409,15 @@ variants 1001 nil
 == Route.Build, 0 copper per point 20:1
 == Route.Build, 1000 copper per point 20:2 25:3
 == Route.Build, auction, 0 copper per level worn 20:1:auction 22:3:nil 23:4:auction
-== Route.Build, auction, 10000 copper per level worn 20:2:auction 22:3:nil 23:4:auction
-== Route.Build, auction, 20000 copper per level worn 20:1:auction 22:3:nil 23:4:auction
+== Route.Build, auction, 10000 copper per level worn 20:2:auction 22:3:nil
+== Route.Build, auction, 20000 copper per level worn 20:1:auction 22:3:nil
 == Route.Build, craft, 0 copper per level worn 20:1:craft 22:3:nil 23:4:craft
-== Route.Build, craft, 10000 copper per level worn 20:2:craft 22:3:nil 23:4:craft
-== Route.Build, craft, 20000 copper per level worn 20:1:craft 22:3:nil 23:4:craft
-== Route.Build, a better one passed over doesn't count, auction, 10000 copper per level worn 20:2:auction 22:3:nil 23:4:auction
-== Route.Build, a better one passed over, from its quest a level later, auction, 10000 copper per level worn 21:1:nil 22:3:nil 23:4:auction
+== Route.Build, craft, 10000 copper per level worn 20:2:craft 22:3:nil
+== Route.Build, craft, 20000 copper per level worn 20:1:craft 22:3:nil
+== Route.Build, a better one passed over doesn't count, auction, 10000 copper per level worn 20:2:auction 22:3:nil
+== Route.Build, a better one passed over, from its quest a level later, auction, 10000 copper per level worn 21:1:nil 22:3:nil
+== Route.Build, at the last level planned, 1 copper 0: 1 steps, 10000: 0 steps
+== Route.Build, one the cap can never take replaces nothing 20:1 until nil
 == Route.Build, two rings, worn 12 beside, ring 1 at 15000 copper, 10000 copper per level worn 20:1:1, 21:2:2, 25:1:3
 == Route.Build, two rings, worn 25 beside, ring 1 at 15000 copper, 10000 copper per level worn 21:1:2, 25:2:3, missed 1 over 9 at 1500 until 21
 == Route.Build, two rings, worn 12 beside, ring 1 at 60000 copper, 10000 copper per level worn 21:1:2, 25:2:3, missed 1 over 9 at 6000 until 25
@@ -588,7 +590,7 @@ variants 1001 nil
 1118 {[1]={boss="Trash Drops",dungeon="Old Mine",level=11,type="dungeon"}} false
 == run: auction house on
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -655,7 +657,7 @@ dump.route
 dump.skipped
 == run: level 21, auction under 1 gold, what it leaves out
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L21 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -723,7 +725,7 @@ dump.route
 dump.skipped
 == run: level 21, auction under 10 silver per point, what it leaves out
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L21 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -791,7 +793,7 @@ dump.route
 dump.skipped
 == run: vendors too
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -861,7 +863,7 @@ dump.skipped
 == lines {[1]={key="Arms:twohand:Arms default",label="Arms",on=true,setup="twohand",spec="Arms"},[2]={key="Protection:shield:Protection default",label="Prot",number=2,on=true,setup="shield",spec="Protection"}}
 == run: both specs
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
 L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={base=0,gain=6.5,label="Arms",level=20,prevScore=0,score=6.5},[2]={base=0,gain=6.5,label="Prot",level=20,prevScore=0,score=6.5}} all
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={base=0,gain=10.5,label="Arms",level=20,prevScore=0,score=10.5},[2]={base=0,gain=10.5,label="Prot",level=20,prevScore=0,score=10.5}} all
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | specs {[1]={base=0,gain=4.4,label="Arms",level=20,prevScore=0,score=4.4,untilLevel=24},[2]={base=0,gain=4.4,label="Prot",level=20,prevScore=0,score=4.4,untilLevel=24}} all
@@ -933,10 +935,84 @@ dump.route
   L44 LEGS Ogre Legguards (1003) 18.5 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil | Arms L44 | Prot L44
   L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil | Arms L52 | Prot L52
 dump.skipped
+== run: both specs, one route by their mean
+status done 
+result {average=true,complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 BACK/1 1304 6.3467 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | perSpec {[1]={base=0,gain=6.5,label="Arms"},[2]={base=0,gain=6.5,label="Prot"}}
+L20 CHEST/1 1104 10.2524 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | perSpec {[1]={base=0,gain=10.5,label="Arms"},[2]={base=0,gain=10.5,label="Prot"}}
+L20 WRIST/1 1502 4.2962 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | perSpec {[1]={base=0,gain=4.4,label="Arms"},[2]={base=0,gain=4.4,label="Prot"}}
+L20 HANDS/1 1005 7.3231 <- nil 0 until nil | {level=20,name="Smithing Trial",quest=505,type="quest"} | perSpec {[1]={base=0,gain=7.5,label="Arms"},[2]={base=0,gain=7.5,label="Prot"}}
+L20 WAIST/1 1113 8.7877 <- nil 0 until nil | {dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}}
+L20 FEET/1 1301 4.1498 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | perSpec {[1]={base=0,gain=4.25,label="Arms"},[2]={base=0,gain=4.25,label="Prot"}}
+L20 FINGER/2 1305 7.079 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"} | perSpec {[1]={base=0,gain=7.25,label="Arms"},[2]={base=0,gain=7.25,label="Prot"}}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"} | specs {[1]={base=10,gain=6.5,label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}}
+L20 MAINHAND/1 1107 9.9 <- 2003 10 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"} | specs {[1]={base=10,gain=-0.1,label="Prot",level=20,prevId=2003,prevScore=10,score=9.9}}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={base=9.9,gain=12.5,label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12722 10.7894 <- 2002 3.9057 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"} | perSpec {[1]={base=4,gain=7.05,label="Arms"},[2]={base=4,gain=7.05,label="Prot"}}
+L22 HEAD/1 1001 9.2759 <- 2001 4.8821 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | perSpec {[1]={base=5,gain=4.5,label="Arms"},[2]={base=5,gain=4.5,label="Prot"}}
+L24 WRIST/1 1009 6.4443 <- 1502 4.2962 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | perSpec {[1]={base=4.4,gain=2.2,label="Arms"},[2]={base=4.4,gain=2.2,label="Prot"}}
+L44 LEGS/1 1003 19.2547 <- 1402 10.7894 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"} | perSpec {[1]={base=11.05,gain=7.45,label="Arms"},[2]={base=11.05,gain=9.95,label="Prot"}}
+L52 HEAD/1 1105 30.7217 <- 1001 9.2759 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"} | perSpec {[1]={base=9.5,gain=20.5,label="Arms"},[2]={base=9.5,gain=23.5,label="Prot"}}
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
+dump.status "done"
+dump.complete true
+dump.bisApi 6
+dump.questieItems 61
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 48
+dump.judged 47
+dump.wearable 28
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.13.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.3 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil
+  L20 CHEST Bandana Chest (1104) 10.3 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.3 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Skill Gauntlets (1005) 7.3 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
+  L20 WAIST Choice Belt (1113) 8.8 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
+  L20 FEET Footman Boots (1301) 4.1 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
+  L20 FINGER Supply Ring (1305) 7.1 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
+  L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 10.8 <- Worn Leggings (2002) 3.9 | auction L21 15000 | until 44
+  L22 HEAD Ridge Helm (1001) 9.3 <- Worn Cap (2001) 4.9 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.4 <- Bag Bracers (1502) 4.3 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 19.3 <- Auction Leggings (1402) 10.8 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.7 <- Ridge Helm (1001) 9.3 | dungeon L52 Emperor | until nil
+dump.skipped
 == vetoed {[1104]=true,1402:12722=true}
 == run: two vetoes
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
 L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={base=0,gain=6.5,label="Arms",level=20,prevScore=0,score=6.5},[2]={base=0,gain=6.5,label="Prot",level=20,prevScore=0,score=6.5}} all
 L20 CHEST/1 1202 3.75 <- nil 0 until nil | {by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"} | specs {[1]={base=0,gain=3.75,label="Arms",level=20,prevScore=0,score=3.75},[2]={base=0,gain=3.75,label="Prot",level=20,prevScore=0,score=3.75}} all
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | specs {[1]={base=0,gain=4.4,label="Arms",level=20,prevScore=0,score=4.4,untilLevel=24},[2]={base=0,gain=4.4,label="Prot",level=20,prevScore=0,score=4.4,untilLevel=24}} all
@@ -1012,7 +1088,7 @@ dump.route
 dump.skipped
 == run: bank seen
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
 L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={base=0,gain=6.5,label="Arms",level=20,prevScore=0,score=6.5},[2]={base=0,gain=6.5,label="Prot",level=20,prevScore=0,score=6.5}} all
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={base=0,gain=10.5,label="Arms",level=20,prevScore=0,score=10.5},[2]={base=0,gain=10.5,label="Prot",level=20,prevScore=0,score=10.5}} all
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | specs {[1]={base=0,gain=4.4,label="Arms",level=20,prevScore=0,score=4.4,untilLevel=24},[2]={base=0,gain=4.4,label="Prot",level=20,prevScore=0,score=4.4,untilLevel=24}} all
@@ -1086,7 +1162,7 @@ dump.route
 dump.skipped
 == run: level 42
 status done 
-result {complete=true,level=42,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+result {average=false,complete=true,level=42,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
 L42 HEAD/1 1001 9.5 <- 2001 5 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | specs {[1]={base=5,gain=4.5,label="Arms",level=42,prevId=2001,prevScore=5,score=9.5,untilLevel=52},[2]={base=5,gain=4.5,label="Prot",level=42,prevId=2001,prevScore=5,score=9.5,untilLevel=52}} all
 L42 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | specs {[1]={base=0,gain=6.5,label="Arms",level=42,prevScore=0,score=6.5},[2]={base=0,gain=6.5,label="Prot",level=42,prevScore=0,score=6.5}} all
 L42 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={base=0,gain=10.5,label="Arms",level=42,prevScore=0,score=10.5},[2]={base=0,gain=10.5,label="Prot",level=42,prevScore=0,score=10.5}} all
@@ -1158,7 +1234,7 @@ dump.skipped
   L42 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | better L44 Ogre Legguards (1003) | Arms L42 | Prot L42
 == run: Prot alone
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Prot"},weightsTo=60}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Prot"},weightsTo=60}
 L20 BACK/1 1304 6.5 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -1227,9 +1303,83 @@ dump.route
   L44 LEGS Ogre Legguards (1003) 21.0 <- Auction Leggings (1402) 11.1 | quest L44 Ogre Bashing | until nil
   L52 HEAD Depths Helm (1105) 33.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
 dump.skipped
+== run: both specs by their mean, on other scales
+status done 
+result {average=true,complete=true,level=20,loading=0,maxLevel=60,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 BACK/1 1304 6.3627 <- nil 0 until nil | {kind="pvp",level=20,name="Sergeant Major Clate",title="Officer Accessories Quartermaster",type="vendor",zone="Elwynn Forest"} | perSpec {[1]={base=0,gain=6.5,label="Arms"},[2]={base=0,gain=6.5,label="Prot"}}
+L20 CHEST/1 1104 10.2782 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | perSpec {[1]={base=0,gain=10.5,label="Arms"},[2]={base=0,gain=10.5,label="Prot"}}
+L20 WRIST/1 1502 4.3071 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"} | perSpec {[1]={base=0,gain=4.4,label="Arms"},[2]={base=0,gain=4.4,label="Prot"}}
+L20 HANDS/1 1503 6.7543 <- nil 0 until nil | {level=20,owned=true,type="owned",where="bank"} | perSpec {[1]={base=0,gain=6.9,label="Arms"},[2]={base=0,gain=6.9,label="Prot"}}
+L20 WAIST/1 1113 8.8099 <- nil 0 until nil | {dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}}
+L20 FEET/1 1301 4.1602 <- nil 0 until nil | {kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"} | perSpec {[1]={base=0,gain=4.25,label="Arms"},[2]={base=0,gain=4.25,label="Prot"}}
+L20 FINGER/2 1305 7.0969 <- nil 0 until nil | {kind="battleground",level=20,name="Thanthaldis",title="Stormpike Supply Officer",type="vendor",zone="Westfall"} | perSpec {[1]={base=0,gain=7.25,label="Arms"},[2]={base=0,gain=7.25,label="Prot"}}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=17,type="dungeon"} | specs {[1]={base=10,gain=6.5,label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}}
+L20 MAINHAND/1 1107 9.9 <- 2003 10 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"} | specs {[1]={base=10,gain=-0.1,label="Prot",level=20,prevId=2003,prevScore=10,score=9.9}}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={base=9.9,gain=12.5,label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12722 12.3969 <- 2002 5.831 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"} | perSpec {[1]={base=4,gain=7.05,label="Arms"},[2]={base=8,gain=6.35,label="Prot"}}
+L22 HEAD/1 1001 9.2994 <- 2001 7.2888 until 52 | {level=22,name="Ridge Trouble",quest=501,type="quest"} | perSpec {[1]={base=5,gain=4.5,label="Arms"},[2]={base=10,gain=-0.5,label="Prot"}}
+L24 WRIST/1 1009 6.4606 <- 1502 4.3071 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | perSpec {[1]={base=4.4,gain=2.2,label="Arms"},[2]={base=4.4,gain=2.2,label="Prot"}}
+L44 LEGS/1 1003 19.3065 <- 1402 12.3969 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"} | perSpec {[1]={base=11.05,gain=7.45,label="Arms"},[2]={base=14.35,gain=6.65,label="Prot"}}
+L52 HEAD/1 1105 30.803 <- 1001 9.2994 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"} | perSpec {[1]={base=9.5,gain=20.5,label="Arms"},[2]={base=9.5,gain=23.5,label="Prot"}}
+cache Arms:twohand:Arms default none; Protection:shield:Protection default none
+dump.status "done"
+dump.complete true
+dump.bisApi 6
+dump.questieItems 61
+dump.dungeonJournal true
+dump.skillUp true
+dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 48
+dump.judged 47
+dump.wearable 28
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom 40
+dump.auction {added=0,lastScanDaysAgo=0,passing=4,priced=5,sample={},suffixes={items=1,variants=2}}
+dump.owned {bags=2,bank=1,planned=3}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.13.0
+  Auctionator: ok 11.0.5
+dump.vendorKinds {battleground=1,limited=1,notLoaded=1,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  notLoaded: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 BACK Sergeant's Cape (1304) 6.4 <- - (nil) 0.0 | vendor L20 Sergeant Major Clate | until nil
+  L20 CHEST Bandana Chest (1104) 10.3 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
+  L20 WRIST Bag Bracers (1502) 4.3 <- - (nil) 0.0 | owned L19 bags | until 24
+  L20 HANDS Bank Gauntlets (1503) 6.8 <- - (nil) 0.0 | owned L20 bank | until nil
+  L20 WAIST Choice Belt (1113) 8.8 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
+  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
+  L20 FINGER Supply Ring (1305) 7.1 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
+  L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 12.4 <- Worn Leggings (2002) 5.8 | auction L21 15000 | until 44
+  L22 HEAD Ridge Helm (1001) 9.3 <- Worn Cap (2001) 7.3 | quest L22 Ridge Trouble | until 52
+  L24 WRIST Slow Bracers (1009) 6.5 <- Bag Bracers (1502) 4.3 | quest L24 Late Quest | until nil
+  L44 LEGS Ogre Legguards (1003) 19.3 <- Auction Leggings (1402) 12.4 | quest L44 Ogre Bashing | until nil
+  L52 HEAD Depths Helm (1105) 30.8 <- Ridge Helm (1001) 9.3 | dungeon L52 Emperor | until nil
+dump.skipped
 == run: defaults again, fresh
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -1302,7 +1452,7 @@ errors 0 status done same route as an undisturbed run: true
 errors 0 status done same route as an undisturbed run: true
 == session 2: saved scores
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -1417,7 +1567,7 @@ dungeons {} counts {chainQuests=0,crafted=0,dungeonQuests=0,loot=0}
 == SkillUp loading ready false counts {chainQuests=1,crafted=0,dungeonQuests=5,loot=10}
 == run: SkillUp loading
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -1485,7 +1635,7 @@ dump.skipped
 scan kept false
 == run: SkillUp loaded
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -1563,7 +1713,7 @@ skillup disabled 1.13.0 true has=false
 auctionator absent nil true has=false
 == run: BiS and Dungeon Journal only, auction house on
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L20 WRIST/1 1502 4.4 <- nil 0 until nil | {level=19,owned=true,type="owned",where="bags"}
@@ -1788,7 +1938,7 @@ items nil rewarding nil
 1215 {[1]={by="Tester-Realm",level=18,recipe=3017,skill=50,type="craft"}} false nil
 == run: crafts' costs, auction house on
 status done 
-result {complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L20 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,minLast=0,price=50000,recipe=3012,skill=50,type="craft"}
 L20 BACK/1 1210 7 <- nil 0 until nil | {age=1,level=19,minLast=0,price=8000,type="auction"}
 L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
@@ -1859,7 +2009,7 @@ dump.route
 dump.skipped
 == run: crafts' costs, level 21, at most 1 gold, what it leaves out
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 BACK/1 1210 7 <- nil 0 until nil | {age=1,level=19,minLast=0,price=8000,type="auction"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L21 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -1930,7 +2080,7 @@ dump.route
 dump.skipped
 == run: crafts' costs, level 21, at most 5 silver per point, what it leaves out
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 BACK/1 1103 3.5 <- nil 0 until nil | {boss="Trash Drops",dungeon="The Deadmines",level=17,type="dungeon"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L21 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -2002,8 +2152,7 @@ dump.route
 dump.skipped
 == run: crafts' costs, level 21, at most 5 silver per level worn, what it leaves out
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
-L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,minLast=0,price=50000,recipe=3012,skill=50,type="craft"}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 BACK/1 1210 7 <- nil 0 until nil | {age=1,level=19,minLast=0,price=8000,type="auction"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
 L21 WRIST/1 1502 4.4 <- nil 0 until 24 | {level=19,owned=true,type="owned",where="bags"}
@@ -2018,6 +2167,7 @@ L24 WRIST/1 1009 6.6 <- 1502 4.4 until nil | {level=24,name="Late Quest",quest=5
 L44 LEGS/1 1003 18.5 <- 1402 9.95 until nil | {level=44,name="Ogre Bashing",quest=503,type="quest"}
 L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock Depths",level=52,type="dungeon"}
 missed L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=0,price=15000,suffix=12722,type="auction"}
+missed L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,minLast=0,price=50000,recipe=3012,skill=50,type="craft"}
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
@@ -2057,7 +2207,6 @@ dump.setAsideSample
 dump.vetoed
 dump.multiSpec false
 dump.route
-  L21 SHOULDER Heavy Iron Pauldrons (1211) 12.5 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000
   L21 BACK Woolen Cape (1210) 7.0 <- - (nil) 0.0 | auction L19 8000 | until nil
   L21 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil
   L21 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
@@ -2074,7 +2223,7 @@ dump.route
 dump.skipped
 == run: crafts' costs, level 21, auction house off, 5 silver per point kept
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"}
 L21 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
@@ -2161,7 +2310,7 @@ dump.skipped
 1215 {[1]={by="Tester-Realm",level=18,recipe=3017,skill=50,type="craft"}} false nil
 == run: levels not known yet, the first route
 status done 
-result {complete=false,level=21,loading=5,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=false,level=21,loading=5,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,recipe=3012,skill=50,type="craft"}
 L21 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,recipe=3011,skill=50,type="craft"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}
@@ -2204,7 +2353,7 @@ dump.route nil
 dump.skipped nil
 == run: levels not known yet, once loaded
 status done 
-result {complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
+result {average=false,complete=true,level=21,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
 L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,recipe=3012,skill=50,type="craft"}
 L21 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,recipe=3011,skill=50,type="craft"}
 L21 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}

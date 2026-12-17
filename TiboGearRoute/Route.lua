@@ -20,7 +20,8 @@ local _, ns = ...
 -- the group's worst slot, replace that item itself (GoneAt), those judged by
 -- the other caps only, so that the cap doesn't ask itself, and not counting
 -- a priced source already open: the route has just passed it over; an item
--- nothing replaces by `maxLevel` isn't capped.
+-- nothing replaces by `maxLevel` is worn until then (at `maxLevel` itself,
+-- no level: nothing priced passes).
 -- License: GPL-3.0-or-later.
 
 local Route = {}
@@ -39,21 +40,23 @@ local function Dear(s, gain, perPoint)
 end
 
 -- Whether priced source `s` costs more than `perUse` (copper; 0: no cap)
--- for each of the `levels` levels the item would be worn (nil or false: to
--- the end, no cap).
+-- for each of the `levels` levels the item would be worn (nil: not asked).
 local function ShortLived(s, levels, perUse)
     return perUse > 0 and levels and s.price ~= nil and s.price > perUse * levels
 end
 
 -- The lowest level candidate `c` can be had at, by a quest not planned yet
 -- for another item and not too dear for `gain` points; nil when there is no
--- such way. The cap per level worn isn't asked: it would need ReplacedAt,
--- which asks this. With `after`, a priced source open by that level doesn't
--- count either.
-local function FirstLevel(c, usedQuests, gain, perPoint, after)
+-- such way. With `after`, a priced source open by that level doesn't count
+-- either. The cap per level worn (`perUse`, optional) is asked only of what
+-- it leaves out even worn from when it opens (not before `level`) until
+-- `maxLevel`: the route can never take that. Asked in full it would need
+-- GoneAt, which asks this.
+local function FirstLevel(c, usedQuests, gain, perPoint, after, perUse, level, maxLevel)
     for _, s in ipairs(c.sources) do
         if not Spent(s, c.id, usedQuests) and not Dear(s, gain, perPoint)
-            and not (after and s.price and s.level <= after) then
+            and not (after and s.price and s.level <= after)
+            and not ShortLived(s, perUse and maxLevel - math.max(s.level, level), perUse or 0) then
             return s.level
         end
     end
@@ -68,16 +71,16 @@ end
 -- not in `taken` would replace an item of score `score` (`other`: the other
 -- hand's, for a hand), of lighter armor after `lastLevel` (optional); nil
 -- when none would. A candidate counts from its first source not planned in
--- `usedQuests` (optional) nor over `perPoint` (FirstLevel: not the cap per
--- level worn). Every candidate is held to the one-hand threshold, from its
+-- `usedQuests` (optional) nor over `perPoint`, nor one `perUse` (optional)
+-- leaves out even worn until `maxLevel` (FirstLevel). Every candidate is held to the one-hand threshold, from its
 -- own group only, and replaces the item itself, not a worse one in another
 -- slot of the group (the until level Missed shows; the cap per level worn
 -- asks GoneAt).
-local function ReplacedAt(g, score, other, lastLevel, level, maxLevel, minGain, perPoint, taken, usedQuests)
+local function ReplacedAt(g, score, other, lastLevel, level, maxLevel, minGain, perPoint, taken, usedQuests, perUse)
     local need, at = math.max(score + (score + other) * g.tolerance, score + minGain), nil
     for _, c in ipairs(g.candidates) do
         if c.score > need and not taken[Key(c)] then
-            local from = FirstLevel(c, usedQuests or {}, c.score - score, perPoint)
+            local from = FirstLevel(c, usedQuests or {}, c.score - score, perPoint, nil, perUse, level, maxLevel)
             if from and not (c.lastLevel and from > c.lastLevel) then
                 from = math.max(from, level + 1)
                 if from <= maxLevel and (not at or from < at) then at = from end
@@ -97,12 +100,13 @@ end
 -- as a swap must; so with several slots a better one may replace another
 -- slot. A candidate counts from its first source not planned in `usedQuests`
 -- (optional) nor over `perPoint` for what it adds over the worst slot now,
+-- nor one `perUse` (optional) leaves out even worn until `maxLevel`,
 -- and not from a priced source already open at `level`: candidates are
 -- scanned best first, so the route has just passed that over (a cap), and as
 -- the levels it would last only shrink it stays passed over. Lighter armor
 -- isn't replaced by heavier armor opening: the route keeps it. With one
 -- slot, ReplacedAt's level without `lastLevel`, priced sources open aside.
-local function GoneAt(g, slots, slot, pick, other, level, maxLevel, minGain, perPoint, taken, usedQuests)
+local function GoneAt(g, slots, slot, pick, other, level, maxLevel, minGain, perPoint, taken, usedQuests, perUse)
     local held = {}
     for i, s in ipairs(slots) do held[i] = s.score or 0 end
     held[slot] = pick.score
@@ -111,7 +115,7 @@ local function GoneAt(g, slots, slot, pick, other, level, maxLevel, minGain, per
     for _, c in ipairs(g.candidates) do
         local key = Key(c)
         if c.score > least and key ~= own and not taken[key] then
-            local from = FirstLevel(c, usedQuests or {}, c.score - least, perPoint, level)
+            local from = FirstLevel(c, usedQuests or {}, c.score - least, perPoint, level, perUse, level, maxLevel)
             if from and not (c.lastLevel and from > c.lastLevel) then
                 from = math.max(from, level + 1)
                 if from <= maxLevel then coming[#coming + 1] = { c = c, from = from } end
@@ -142,18 +146,20 @@ end
 -- open after `l` and before `l + minLast` (and by ctx.maxLevel), at a source
 -- not too dear for what it adds over `wScore` (what the slot holds; `lost`:
 -- the other hand's score a two-hander gives up; `other`: the other hand's).
--- ctx: { taken, usedQuests, perPoint, minGain, maxLevel }.
+-- ctx: { taken, usedQuests, perPoint, perUse, minGain, maxLevel }.
 -- Returns the level the best such candidate comes at, and that candidate
 -- (the best, not the first to come: one sooner may be skipped in turn); nil
--- when none does. The cap per level worn isn't asked (FirstLevel): `pick`
--- may wait for one that cap then passes over, and be taken late.
+-- when none does. The cap per level worn is asked only of what it leaves out
+-- even worn until ctx.maxLevel (FirstLevel): `pick` may wait for one that
+-- cap then passes over, and be taken late.
 local function Waits(cands, pick, l, wScore, lost, other, tolerance, minLast, ctx)
     -- (waited for, a better one replaces what the slot holds now)
     local held = pick.score + (pick.twoHand and 0 or other)
     local beats = math.max(pick.score + held * tolerance, pick.score + ctx.minGain)
     for _, c in ipairs(cands) do
         if c.score <= beats then return nil end
-        local from = not ctx.taken[Key(c)] and FirstLevel(c, ctx.usedQuests, c.score - wScore - lost, ctx.perPoint)
+        local from = not ctx.taken[Key(c)] and FirstLevel(c, ctx.usedQuests, c.score - wScore - lost, ctx.perPoint,
+            nil, ctx.perUse, l, ctx.maxLevel)
         if from and from > l and from < l + minLast and from <= ctx.maxLevel
             and not (c.lastLevel and from > c.lastLevel) then
             return from, c
@@ -166,20 +172,19 @@ end
 -- sources are sorted by level; a quest gives one reward, so a quest already
 -- planned for another item is skipped, and so is a source too dear. With
 -- group state `st` (else that cap isn't asked), also a source over
--- ctx.perUse for the levels `c` would last in its slot `slot` (GoneAt;
--- `other`: the other hand's score).
+-- ctx.perUse for the levels `c` would last in its slot `slot` (GoneAt, or
+-- until ctx.maxLevel; `other`: the other hand's score).
 -- ctx: { usedQuests, perPoint, perUse, taken, minGain, maxLevel }.
 local function SourceAt(c, level, ctx, gain, st, slot, other)
-    -- (how long `c` lasts, false: to the end; worked out once, at its first
-    -- priced source, as it costs a scan)
+    -- (how long `c` lasts; worked out once, at its first priced source, as
+    -- it costs a scan)
     local levels
     for _, s in ipairs(c.sources) do
         if s.level > level then return nil end
         if not Spent(s, c.id, ctx.usedQuests) and not Dear(s, gain, ctx.perPoint) then
             if st and ctx.perUse > 0 and s.price and levels == nil then
-                levels = GoneAt(st.g, st.slots, slot, c, other, level, ctx.maxLevel, ctx.minGain, ctx.perPoint,
-                    ctx.taken, ctx.usedQuests)
-                levels = levels and levels - level or false
+                levels = (GoneAt(st.g, st.slots, slot, c, other, level, ctx.maxLevel, ctx.minGain, ctx.perPoint,
+                    ctx.taken, ctx.usedQuests, ctx.perUse) or ctx.maxLevel) - level
             end
             if not ShortLived(s, levels, ctx.perUse) then return s end
         end
@@ -219,7 +224,8 @@ end
 --   point the item adds (copper; 0 or nil: no cap).
 -- `perUse` (optional): the most a source's price may be for each level the
 --   item would be worn there (copper; 0 or nil: no cap): until GoneAt, a
---   better candidate's priced source open already not counted (passed over).
+--   better candidate's priced source open already not counted (passed over),
+--   or until `maxLevel` when none replaces it.
 
 -- A group made ready for Build: its slots as worn (worn items taken), its
 -- candidates best first, each one's sources sorted.
@@ -384,7 +390,7 @@ end
 -- dear one, or one over `perPoint` (copper per point; 0: none) for what it
 -- adds over what is worn, or over `perUse` (copper per level worn, optional;
 -- 0: none) for the levels it would be worn in the worst slot of what the
--- route has the group hold (GoneAt; none: not capped); and that the levels
+-- route has the group hold (GoneAt; none: until `maxLevel`); and that the levels
 -- rule (`minLast`, optional:
 -- Build's, or the source's own if higher) wouldn't skip anyway, a better
 -- candidate coming within that many levels. Up to MISSED_PER_GROUP per
@@ -398,13 +404,14 @@ end
 -- `missed = true` and `untilLevel`: the first level up to `maxLevel` an
 -- affordable candidate the route hasn't taken by `level` would replace it
 -- (nil: none would); for one left out by `perUse` alone, the level that cap
--- judged by (GoneAt), so that the row says why.
+-- judged by (GoneAt; nil: worn until `maxLevel`), so that the row says why.
 local MISSED_PER_GROUP = 3
 
 function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast, perUse)
     perUse = perUse or 0
     local taken, takenNow = {}, {}
-    local wait = { taken = takenNow, usedQuests = {}, perPoint = perPoint, minGain = minGain, maxLevel = maxLevel }
+    local wait = { taken = takenNow, usedQuests = {}, perPoint = perPoint, perUse = perUse, minGain = minGain,
+        maxLevel = maxLevel }
     for _, s in ipairs(steps) do
         taken[Key(s)] = true
         if s.level <= level then takenNow[Key(s)] = true end
@@ -471,9 +478,9 @@ function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast
                     local function WornFor()
                         if not known then
                             gone, known = GoneAt(g, slots, worst, c, c.twoHand and 0 or otherWorn, level, maxLevel,
-                                minGain, perPoint, takenNow), true
+                                minGain, perPoint, takenNow, nil, perUse), true
                         end
-                        return gone and gone - level
+                        return (gone or maxLevel) - level
                     end
                     -- (byUse: the cheapest is left out by the cap per level worn alone)
                     local byUse = false
@@ -495,11 +502,15 @@ function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast
                     end
                     if cheapest then
                         seen[key] = true
+                        local untilLevel = gone
+                        if not byUse then
+                            untilLevel = ReplacedAt(g, c.score, c.twoHand and 0 or otherWorn, c.lastLevel, level,
+                                maxLevel, minGain, perPoint, takenNow, nil, perUse)
+                        end
                         found[#found + 1] = { level = level, group = g.key, slot = wornSlot, id = c.id, suffix = c.suffix,
                             score = c.score, source = cheapest, prevId = worn.id, prevScore = wornScore, missed = true,
                             gain = gain, base = base, perPoint = cheapest.price / gain,
-                            untilLevel = byUse and gone or ReplacedAt(g, c.score, c.twoHand and 0 or otherWorn,
-                                c.lastLevel, level, maxLevel, minGain, perPoint, takenNow) }
+                            untilLevel = untilLevel }
                     end
                 end
             end

@@ -197,7 +197,7 @@ end
 -- (Settings.KEYS) or where things were left, the specs' or the panel's own:
 -- one of them, and never two.
 local LEFT = { view = true, folded = true, settingsOpen = true, panelOpen = true, minimapAngle = true,
-    filtersFolded = true, advancedOpen = true, multiSpec = true }
+    filtersFolded = true, advancedOpen = true, multiSpec = true, specMix = true }
 local owner = {}
 for _, key in ipairs(ns.UI.FILTERS) do
     assert(not owner[key] and not LEFT[key] and DEFAULTS[key] ~= nil, "bar filter " .. key)
