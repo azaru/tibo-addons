@@ -29,7 +29,8 @@ neither depends on the other. The two links that are not in any `.toc`:
   game's own ring and background textures). Widgets keep no state:
   what they report goes to the callbacks their creator gives.
 - **Windows** (`Window.lua`): `Kit.Shell` builds every Tibo window, and the kit alone decides its scale and its
-  place: fitted to the screen, kept on it, reopened where the player left it. See [style-ui.md](style-ui.md).
+  place: fitted to the screen, kept on it, reopened where the player left it; with `resize`, its size too, taken
+  from the screen and changed by the player with a grip. See [style-ui.md](style-ui.md).
 - **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Rested.lua` adds
   `rested`, `Window.lua` adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
   [checking.md](checking.md)), TiboHekiliPacks adds `hekili`, TiboQoL adds `qol`.
@@ -85,7 +86,7 @@ notice in `TiboQoL/NOTICE`), copied once into the repository; TiboQoL reads no a
 
 | Addon | Account | Character |
 |---|---|---|
-| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places; the theme, `theme`; the last `/tibo check`) | |
+| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places, and `sizes`, the size the player gave a resizable window, `Window.lua`; the theme, `theme`; the last `/tibo check`) | |
 | TiboHub | none | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |

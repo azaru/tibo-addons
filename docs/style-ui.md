@@ -88,6 +88,7 @@ their meaning, in classic's values, on an addon's own surfaces.
 | Card, drop-down list, tall edit box | the tooltip border tinted `C_EDGE_STRONG`, over `C_PANEL` (`C_HEADER`, `C_WINDOW`) |
 | Button | the red panel button: pressed while held and when "active" (gold text); "primary" lit, gold text; "danger" darkened under the mouse, red text |
 | Close button | the game's X |
+| Resize grip | the game's chat grabber, pressed while held (dark: six `C_MUTED` dots, `C_GOLD` under the mouse and while held) |
 | Tab | the options window's tabs on the header's rule; the open one is the open tab, gold text |
 | Switch, `Kit.Check`, `Kit.Radio` | the game's check box and radio button; grey when disabled |
 | Drop-down | the character creation label frame and the chat's down arrow |
@@ -106,6 +107,7 @@ gold, red, green and blue above; TiboRoleBind's avoid red, blue and gold on purp
 | For | Use |
 |---|---|
 | A window | `Kit.Shell(name, options)`: the window with its header, close button and status bar. `Kit.Tab` for header tabs, put in a row after the title by `Kit.PlaceTabs(frame, tabs)` (again after the title or a tab's label changes). `Kit.Window`, `Kit.Header`, `Kit.CloseButton` and `Kit.StatusBar` are its parts, for a frame that needs only some |
+| A window the player resizes (TiboQoL's, in height) | `options.resize = { minWidth, minHeight, maxWidth, maxHeight, onResize }` on `Kit.Shell` (`Kit.Window`'s fifth argument): `width` and `height` stay its base size, each bound defaults to it (an axis left out is fixed), and the kit adds the grip (`frame.grip`) and owns the size from then on: never `SetSize` it. The window already has its automatic or saved size when `Kit.Shell` returns: build the content from `frame:GetWidth()` and `GetHeight()`, not from `options.width` and `height`. `onResize(frame, width, height)`, in the window's own units, lays the content out again (anchor what can follow the edges, resize lists, re-place what is placed by width); it is called once as the window first shows (a bare `Kit.Window` is made shown: when it next shows), at most once a frame while the grip is held, as it is let go, and whenever the kit gives the window another size. The kit keeps the status line's width and the side panel's height itself. Keep the window's bottom right 22 by 22 clear of the grip (TiboQoL ends its pages' scroll bars above it) |
 | Text to read or copy | `Kit.TextWindow(name, options)`, then `window:ShowText(text, title, help)`: a scrolling, selected box that puts the text back when typed into |
 | A page in the game's options | `Kit.OptionsPage(name, text, buttonText, open)`: a line of text and a button that closes the options and calls `open` |
 | Settings beside a window | `Kit.SidePanel`: a panel docked at the window's right (its left with no room; with room on neither side the window moves over for it), filled with settings cards |
@@ -144,9 +146,15 @@ on Filters, means something behind it is not its default.
 - **Windows fit the screen, in one place.** The kit draws every window at the player's scale (`/tibo scale`, 70 to
   150%, one for all Tibo windows), smaller when it would not fit the screen with `Kit.MARGIN` free on every side, a
   docked side panel counted while it shows. It keeps the window on the screen, and its side panel too: it docks the
-  panel again whenever it fits the window and after a drag. It reopens the window where the player left it. A window
-  is laid out once, at the size its addon gives it, for scale 1: never size or place a window from
-  the screen's size, and never call `SetScale` on one. What the kit remembers for this is in `TiboKitDB`.
+  panel again whenever it fits the window and after a drag. It reopens the window where the player left it. An addon
+  lays its window out at the size it gives it, for scale 1: it never sizes or places a window from the screen's
+  size, and never calls `SetScale` on one. Only the kit sizes a window from the screen, one that opts in with
+  `resize` ("Which piece"): until the player resizes it with its grip, it takes 65% of the room on the
+  screen at the player's scale (less a docked side panel), never under its base size, within the addon's minimum and
+  maximum. When that size, or the one the player saved, does not fit the screen with the margin, the size shrinks
+  first, down to the minimum, and only then the scale. It sizes the window again as it shows and when the screen,
+  the scale or the side panel changes, never while the grip is held; the scale holds while the player resizes. What
+  the kit remembers for this is in `TiboKitDB`.
 - **The kit owns four scripts of a window**: `OnShow`, `OnSizeChanged`, `OnDragStart` and `OnDragStop`. Add to
   them with `HookScript`; `SetScript` on one of them takes the fitting or the remembered place away. `OnHide` is
   the addon's.

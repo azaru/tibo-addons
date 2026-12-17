@@ -11,13 +11,16 @@
 -- pieces every window shares, in both themes: the header's title and tabs
 -- (Kit.PlaceTabs), the status bar's two lines and dot, a settings label
 -- kept clear of its controls,
--- the text window (Kit.TextWindow), a folding filter card's two toggles
+-- the text window (Kit.TextWindow), the grip of a resizable window (the
+-- game's grabber in classic, dots of colour in dark), a folding filter
+-- card's two toggles
 -- (Kit.FiltersButton's dot and Kit.MoreButton's count, shown and hidden),
 -- the minimap button's tip, the page in
 -- the game's options (Kit.OptionsPage) and the look card (Kit.LookCard)
 -- setting the window size and the theme. Last, the kit's French and German
 -- (Locale.lua): the Spanish keys, each with its key's placeholders, and the
--- look card and minimap tip on a frFR and a deDE client. Loads the kit
+-- look card, minimap tip and a resizable window's grip on a frFR and a
+-- deDE client. Loads the kit
 -- against TiboRoleBind's game mock (the top of TiboRoleBind/tools/preview.lua,
 -- up to where it loads the addons). Shows nothing of the look: that needs the
 -- game.
@@ -341,6 +344,49 @@ local function Shared(theme)
     local right = label and Point(label, 2)
     Check(label and label._nowrap == true and right.point == "RIGHT" and right.rel and right.rel._kind == "FontString"
         and right.relPoint == "LEFT" and right.x == -8, "a switch's label ends 8 before the switch's state" .. is)
+
+    -- The grip of a resizable window: the game's grabber in classic, pressed
+    -- while held; six dots in dark, gold under the mouse.
+    local sized = Kit.Shell("TiboKitSharedSized" .. theme, { width = 400, height = 300, title = "Sized", icon = ICON,
+        status = true, resize = { maxWidth = 800, maxHeight = 600 } })
+    local grip = sized.grip
+    Check(grip and grip.tipTitle == "Drag: resize" and grip.tipText == "Double-click: automatic size"
+        and Point(grip).point == "BOTTOMRIGHT" and grip._level and grip._level > 1,
+        "a resizable window has its grip in the corner, over the content, with its tip" .. is)
+    local art = {}
+    for _, widget in ipairs(PREVIEW_MOCK.all) do
+        if widget._kind == "Texture" and widget._parent == grip then
+            art[#art + 1] = widget
+        end
+    end
+    local GRABBER = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+    if theme == "classic" then
+        local light = false
+        for _, texture in ipairs(art) do
+            light = light or texture._tex == GRABBER .. "Highlight" and texture._highlight == true
+        end
+        Check(grip.look == "grip" and grip.art._tex == GRABBER .. "Up" and light and #art == 2,
+            "the grip is the game's grabber, lit under the mouse" .. is)
+        sized.GetLeft, sized.GetTop = function() return 100 end, function() return 500 end
+        grip._scripts.OnMouseDown(grip, "LeftButton")
+        Check(grip.art._tex == GRABBER .. "Down", "held, the grabber is pressed" .. is)
+        grip._scripts.OnMouseUp(grip, "LeftButton")
+        Check(grip.art._tex == GRABBER .. "Up", "let go, it is up again" .. is)
+    else
+        local function Painted(color)
+            local all = #art == 6 and #grip.dots == 6
+            for _, dot in ipairs(art) do
+                all = all and dot._tex == nil and dot._c and dot._c[1] == color[1] and dot._c[2] == color[2]
+                    and dot._c[3] == color[3]
+            end
+            return all
+        end
+        Check(grip.look == nil and Painted(Kit.C_MUTED), "the grip is six grey dots of colour" .. is)
+        grip._scripts.OnEnter(grip)
+        Check(Painted(Kit.C_GOLD), "gold under the mouse" .. is)
+        grip._scripts.OnLeave(grip)
+        Check(Painted(Kit.C_MUTED), "grey again when the mouse leaves" .. is)
+    end
 
     -- The header: its title one line, from the left; tabs laid out after it.
     Check(window.title._justify == "LEFT" and window.title._nowrap == true, "the title: one line, from the left" .. is)
@@ -753,9 +799,11 @@ for _, locale in ipairs({ "frFR", "deDE" }) do
     Check(#wrong == 0, locale .. " keeps each key's placeholders: " .. table.concat(wrong, " | "))
 end
 
--- A kit window on a French and a German client: the look card's title and
--- the minimap tip's line for dragging.
-local SHOWN = { frFR = { "Apparence", "Glisser : déplacer" }, deDE = { "Aussehen", "Ziehen: bewegen" } }
+-- A kit window on a French and a German client: the look card's title, the
+-- minimap tip's line for dragging and a resizable window's grip's tip.
+local SHOWN = { frFR = { "Apparence", "Glisser : déplacer", "Glisser : redimensionner",
+    "Double-clic : taille automatique" }, deDE = { "Aussehen", "Ziehen: bewegen", "Ziehen: Größe ändern",
+    "Doppelklick: automatische Größe" } }
 for _, locale in ipairs({ "frFR", "deDE" }) do
     GetLocale = function() return locale end
     Kit = LoadKit(nil, true)
@@ -770,6 +818,10 @@ for _, locale in ipairs({ "frFR", "deDE" }) do
     GameTooltip.AddLine = nil
     Check(#TextsSince(from, SHOWN[locale][1]) == 1 and tip[#tip] == SHOWN[locale][2],
         locale .. ": the look card and the minimap tip in its language")
+    local sized = Kit.Shell("TiboKitLocaleSized" .. locale, { width = 400, height = 300, title = "Sized", icon = ICON,
+        resize = { maxWidth = 800 } })
+    Check(sized.grip.tipTitle == SHOWN[locale][3] and sized.grip.tipText == SHOWN[locale][4],
+        locale .. ": the grip's tip in its language")
 end
 GetLocale = MockGetLocale
 

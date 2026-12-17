@@ -36,6 +36,9 @@ if locale == "esES" or locale == "esMX" then
     L["Tibo windows show the new theme after the interface reloads."] = "Las ventanas Tibo muestran el tema nuevo al recargar la interfaz."
     L["Reload now"] = "Recargar ahora"
     L["Later"] = "Más tarde"
+    -- the grip of a resizable window
+    L["Drag: resize"] = "Arrastrar: cambiar el tamaño"
+    L["Double-click: automatic size"] = "Doble clic: tamaño automático"
 
     -- Widgets.lua: the look card, at the end of every addon's settings
     L["Look"] = "Aspecto"
@@ -89,6 +92,9 @@ elseif locale == "frFR" then
     L["Tibo windows show the new theme after the interface reloads."] = "Les fenêtres Tibo affichent le nouveau thème après le rechargement de l'interface."
     L["Reload now"] = "Recharger maintenant"
     L["Later"] = "Plus tard"
+    -- the grip of a resizable window
+    L["Drag: resize"] = "Glisser : redimensionner"
+    L["Double-click: automatic size"] = "Double-clic : taille automatique"
 
     -- Widgets.lua: the look card, at the end of every addon's settings
     L["Look"] = "Apparence"
@@ -142,6 +148,9 @@ elseif locale == "deDE" then
     L["Tibo windows show the new theme after the interface reloads."] = "Tibo-Fenster zeigen das neue Design, sobald die Oberfläche neu geladen ist."
     L["Reload now"] = "Jetzt neu laden"
     L["Later"] = "Später"
+    -- the grip of a resizable window
+    L["Drag: resize"] = "Ziehen: Größe ändern"
+    L["Double-click: automatic size"] = "Doppelklick: automatische Größe"
 
     -- Widgets.lua: the look card, at the end of every addon's settings
     L["Look"] = "Aussehen"

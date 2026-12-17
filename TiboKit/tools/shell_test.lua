@@ -5,7 +5,13 @@
 -- scale, and all of it before TiboKitDB exists; and what Escape, Enter, a
 -- click elsewhere and a fight starting do to a typed value (Kit.ValueBox).
 -- The header's title cut before the header's controls (Kit.TitleBefore), and
--- the text window's scroll and focus (Kit.TextWindow).
+-- the text window's scroll and focus (Kit.TextWindow). A resizable window
+-- (`resize`): its automatic size on three screens and at other scales, its
+-- size shrinking before its scale, its side panel counted, a saved size
+-- restored and kept within its bounds without being overwritten, and its
+-- grip: a click that saves nothing, a drag laid out once a frame with the
+-- scale held, its size and place saved, a double click forgetting the size;
+-- and a window without `resize` as it was.
 -- Loads the kit against TiboRoleBind's game mock (the top of
 -- TiboRoleBind/tools/preview.lua, up to where it loads the addons).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -160,6 +166,11 @@ function CreateFrame(kind, name, parent, template)
         end
     end
     function frame:GetNumPoints() return #self._points end
+    -- (resizing: what was asked of the game; the test sizes the frame itself)
+    function frame:SetResizable(on) self._resizable = on end
+    function frame:SetResizeBounds(...) self._bounds = { ... } end
+    function frame:StartSizing(corner) self._sizingFrom = corner end
+    function frame:StopMovingOrSizing() self._sizingFrom = nil end
     function frame:SetClampedToScreen(on) self._clamped = on end
     function frame:SetFrameStrata(strata) self._strata = strata end
     -- (its textures, to find the status bar's)
@@ -758,6 +769,221 @@ built = pcall(function()
     copy:Hide()
 end)
 Check(built, "Kit.TextWindow is built and shown")
+
+-- A resizable window -----------------------------------------------------------
+
+-- A shell with `resize` (`bounds`), its onResize calls kept: { width, height }.
+local function Resizable(name, width, height, bounds, more)
+    local calls = {}
+    bounds.onResize = function(frame, w, h)
+        calls[#calls + 1] = { w, h, frame = frame }
+    end
+    local options = { resize = bounds }
+    for key, value in pairs(more or {}) do
+        options[key] = value
+    end
+    return Shell(name, width, height, options), calls
+end
+local function Size(frame, width, height)
+    return frame._w == width and frame._h == height
+end
+local function Told(calls, count, width, height)
+    local last = calls[#calls]
+    return #calls == count and (count == 0 or last[1] == width and last[2] == height)
+end
+local function Screen(width, height)
+    UIParent._w, UIParent._h = width, height
+    Fire("DISPLAY_SIZE_CHANGED")
+end
+local WIDE = function() return { minWidth = 500, minHeight = 300, maxWidth = 3000, maxHeight = 2000 } end
+
+-- The automatic size: 65% of the room, never under the base size.
+Screen(1365, 768) -- (a 1920 by 1080 screen at UI scale 1)
+local auto, autoCalls = Resizable("TiboKitTestAuto", 600, 400, WIDE(), { status = true })
+Check(auto._resizable == true and auto.grip ~= nil and auto._bounds[1] == 500 and auto._bounds[4] == 2000,
+    "a resizable window: resizable, with its bounds and a grip")
+Check(Size(auto, 887, 499) and #autoCalls == 0, "sized as it is made, its addon not told while building it")
+auto:Show()
+Check(Size(auto, 887, 499) and Told(autoCalls, 1, 887, 499) and autoCalls[1].frame == auto and Near(auto:GetScale(), 1),
+    "1365 x 768: 65% of the screen, told once as it first shows")
+Check(auto.statusLine._w == 887 - 64 and auto.statusNotice._points[1].x == -28,
+    "its status line as wide as it, its notice clear of the grip")
+auto:Hide()
+auto:Show()
+Check(#autoCalls == 1, "shown again at the same size: not told again")
+Screen(2838, 1200) -- (this machine's game)
+Check(Size(auto, 1845, 780) and Told(autoCalls, 2, 1845, 780), "2838 x 1200: 1845 x 780, told")
+Screen(1920, 1080) -- (the render tool's screen)
+Check(Size(auto, 1248, 702) and Told(autoCalls, 3, 1248, 702), "1920 x 1080: 1248 x 702")
+auto:Hide()
+Screen(1365, 768)
+local baseBig = Resizable("TiboKitTestAutoBig", 960, 680, WIDE())
+baseBig:Show()
+Check(Size(baseBig, 960, 680) and Near(baseBig:GetScale(), 1), "a base size over 65% of the screen stays")
+baseBig:Hide()
+local fixed = Resizable("TiboKitTestAutoFixed", 600, 400, { minWidth = 500, maxWidth = 3000 })
+fixed:Show()
+Check(Size(fixed, 887, 400) and fixed._bounds[2] == 400 and fixed._bounds[4] == 400,
+    "an axis without bounds keeps its base size")
+fixed:Hide()
+Kit.SetWindowScale(70)
+local scaled70 = Resizable("TiboKitTestAuto70", 400, 300, WIDE())
+scaled70:Show()
+Check(Size(scaled70, 1268, 713) and Near(scaled70:GetScale(), 0.7), "at 70%: 65% of the room at that scale")
+scaled70:Hide()
+Kit.SetWindowScale(150)
+scaled70:Show()
+Check(Size(scaled70, 592, 333) and Near(scaled70:GetScale(), 1.5), "/tibo scale 150 sizes it again")
+scaled70:Hide()
+Kit.SetWindowScale(100)
+
+-- Too big for the screen: the size gives way first, down to its minimum,
+-- and only then the scale.
+TiboKitDB.sizes = { TiboKitTestFitting = { 1000, 700 } }
+Screen(800, 600)
+local fitted, fittedCalls = Resizable("TiboKitTestFitting", 600, 400, WIDE())
+fitted:Show()
+Check(Size(fitted, 760, 560) and Near(fitted:GetScale(), 1) and Told(fittedCalls, 1, 760, 560),
+    "a saved size too big for the screen: smaller, at the player's scale")
+Screen(450, 330)
+Check(Size(fitted, 500, 300) and Near(fitted:GetScale(), (450 - 40) / 500) and Told(fittedCalls, 2, 500, 300),
+    "at its minimum, the scale shrinks")
+Check(TiboKitDB.sizes.TiboKitTestFitting[1] == 1000 and TiboKitDB.sizes.TiboKitTestFitting[2] == 700,
+    "fitting the screen keeps the saved size")
+Screen(1365, 768)
+Check(Size(fitted, 1000, 700) and Near(fitted:GetScale(), 1), "room again: the saved size")
+fitted:Hide()
+Kit.SetWindowScale(70)
+TiboKitDB.sizes.TiboKitTestFitting = { 1900, 1000 }
+fitted:Show()
+Check(Size(fitted, 1892, 1000) and Near(fitted:GetScale(), 0.7),
+    "at 70%: the margin is the screen's, so a size that fits keeps the player's scale")
+fitted:Hide()
+Kit.SetWindowScale(100)
+
+-- The side panel's width is taken off the room while it shows.
+local docked, dockedCalls = Resizable("TiboKitTestDocked", 600, 400, WIDE())
+local dockedPanel = Kit.SidePanel(docked, 300, "Settings", ICON, Kit.HEADER)
+docked:Show()
+Check(Size(docked, 887, 499), "the panel hidden: the whole room")
+dockedPanel:Dock()
+dockedPanel:Show()
+Check(Size(docked, 690, 499) and Told(dockedCalls, 2, 690, 499) and Inside(docked) and Inside(dockedPanel),
+    "the panel shown: its width and gap taken off, both on the screen")
+dockedPanel:Hide()
+Check(Size(docked, 887, 499) and Told(dockedCalls, 3, 887, 499), "the panel hidden again: the whole room")
+docked:Hide()
+
+-- A saved size: restored as it first shows, kept within the bounds.
+TiboKitDB.sizes.TiboKitTestSaved = { 700, 450 }
+TiboKitDB.sizes.TiboKitTestClamped = { 5000, 100 }
+local saved, savedCalls = Resizable("TiboKitTestSaved", 600, 400, WIDE())
+saved:Show()
+Check(Size(saved, 700, 450) and Told(savedCalls, 1, 700, 450), "a saved size is restored and laid out")
+saved:Hide()
+local clamped = Resizable("TiboKitTestClamped", 600, 400, WIDE())
+clamped:Show()
+Check(Size(clamped, 1325, 300) and TiboKitDB.sizes.TiboKitTestClamped[1] == 5000,
+    "a saved size out of the bounds and the screen: kept within, not overwritten")
+clamped:Hide()
+TiboKitDB.sizes.TiboKitTestBadSize = { "wide", 400 }
+local badSize = Resizable("TiboKitTestBadSize", 600, 400, WIDE())
+badSize:Show()
+Check(Size(badSize, 887, 499), "a malformed saved size is ignored")
+badSize:Hide()
+
+-- The grip: a click that changes nothing saves nothing.
+local grip, gripCalls = Resizable("TiboKitTestGrip", 600, 400, WIDE())
+grip:Show()
+local handle = grip.grip
+handle._scripts.OnMouseDown(handle, "LeftButton")
+Check(grip._sizingFrom == "BOTTOMRIGHT" and grip._points[1].point == "TOPLEFT" and grip._points[1].rel == UIParent
+    and grip._bounds[3] == 1325 and grip._bounds[4] == 728, "pressed: held by its top left, sized within the room")
+handle._scripts.OnMouseUp(handle, "LeftButton")
+Check(grip._sizingFrom == nil and TiboKitDB.sizes.TiboKitTestGrip == nil and TiboKitDB.windows.TiboKitTestGrip == nil
+    and grip._points[1].point == "CENTER" and Size(grip, 887, 499) and #gripCalls == 1,
+    "a click without a change: nothing saved, the anchor put back, its addon not told")
+handle._scripts.OnMouseDown(handle, "RightButton")
+Check(grip._sizingFrom == nil, "the right button resizes nothing")
+
+-- A drag: laid out once a frame, the scale held, the size and place saved.
+local left, top = Left(grip), Top(grip)
+local scale = grip:GetScale()
+handle._scripts.OnMouseDown(handle, "LeftButton")
+grip:SetSize(900, 520) -- (the game resizing it, a frame at a time)
+grip:SetSize(920, 530)
+Check(#gripCalls == 1, "sizing: not laid out at each change")
+handle._scripts.OnUpdate(handle, 0.016)
+Check(Told(gripCalls, 2, 920, 530), "laid out once, on the next frame")
+handle._scripts.OnUpdate(handle, 0.016)
+Check(#gripCalls == 2, "not again without a change")
+UIParent._w, UIParent._h = 800, 600
+Fire("DISPLAY_SIZE_CHANGED")
+Kit.SetWindowScale(120)
+Check(Near(grip:GetScale(), scale) and Size(grip, 920, 530), "while sizing, neither the screen nor the scale refits it")
+Kit.SetWindowScale(100)
+UIParent._w, UIParent._h = 1365, 768
+grip:SetSize(940.4, 540.6)
+handle._scripts.OnMouseUp(handle, "LeftButton")
+at = TiboKitDB.sizes.TiboKitTestGrip
+Check(Size(grip, 940, 541) and at and at[1] == 940 and at[2] == 541 and Told(gripCalls, 3, 940, 541),
+    "let go: rounded, saved, laid out")
+Check(handle._scripts.OnUpdate == nil and grip._sizingFrom == nil, "let go: no more sizing")
+at = TiboKitDB.windows.TiboKitTestGrip
+Check(at and at[1] == "TOPLEFT" and at[2] == "BOTTOMLEFT" and Near(at[3], left) and Near(at[4], top)
+    and Near(Left(grip), left) and Near(Top(grip), top), "its top left corner stayed, and the place is saved")
+Fire("DISPLAY_SIZE_CHANGED")
+Check(Size(grip, 940, 541) and #gripCalls == 3, "afterwards the saved size holds")
+handle._scripts.OnMouseDown(handle, "LeftButton")
+grip:SetSize(960, 560)
+handle._scripts.OnUpdate(handle, 0.016)
+handle._scripts.OnMouseUp(handle, "LeftButton")
+Check(Told(gripCalls, 5, 960, 560), "let go after the last frame's layout: told once more, at the end")
+
+-- Kept within the bounds and the room by the kit too.
+handle._scripts.OnMouseDown(handle, "LeftButton")
+grip:SetSize(5000, 100)
+handle._scripts.OnMouseUp(handle, "LeftButton")
+at = TiboKitDB.sizes.TiboKitTestGrip
+Check(Size(grip, 1325, 300) and at[1] == 1325 and at[2] == 300, "a size past the bounds is kept within them")
+
+-- A double click forgets the size, whichever way its clicks come.
+handle._scripts.OnDoubleClick(handle, "LeftButton")
+Check(TiboKitDB.sizes.TiboKitTestGrip == nil and Size(grip, 887, 499) and Told(gripCalls, 7, 887, 499),
+    "a double click: back to the automatic size")
+handle._scripts.OnMouseDown(handle, "LeftButton")
+grip:SetSize(1000, 600)
+handle._scripts.OnDoubleClick(handle, "LeftButton")
+handle._scripts.OnMouseUp(handle, "LeftButton")
+Check(TiboKitDB.sizes.TiboKitTestGrip == nil and grip._sizingFrom == nil and Size(grip, 887, 499),
+    "a double click while still held: the resizing dropped, the size forgotten")
+
+-- Hidden while it is being resized: done as it shows again.
+handle._scripts.OnMouseDown(handle, "LeftButton")
+grip:SetSize(1000, 600)
+grip:Hide()
+grip:Show()
+Check(grip._sizingFrom == nil and handle._scripts.OnUpdate == nil and TiboKitDB.sizes.TiboKitTestGrip[1] == 1000,
+    "hidden while resized: the resizing ends as it shows again")
+grip:Hide()
+
+-- A double click with nothing saved writes nothing.
+local sizesBefore = TiboKitDB.sizes
+TiboKitDB.sizes = nil
+grip.grip._scripts.OnDoubleClick(grip.grip, "LeftButton")
+Check(TiboKitDB.sizes == nil, "a double click with no size saved: no sizes made")
+TiboKitDB.sizes = sizesBefore
+
+-- A window without `resize` is as it was.
+local still = Shell("TiboKitTestStill", 600, 400)
+still:Show()
+Check(Size(still, 600, 400) and still.grip == nil and still._resizable == nil and still._bounds == nil,
+    "without resize: its own size, no grip, not resizable")
+still._scripts.OnDragStart(still)
+still._scripts.OnDragStop(still)
+Check(TiboKitDB.sizes.TiboKitTestStill == nil and TiboKitDB.windows.TiboKitTestStill ~= nil,
+    "without resize: a drag saves its place, no size")
+still:Hide()
 
 -- The kit's own window ---------------------------------------------------------
 

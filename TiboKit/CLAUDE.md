@@ -14,8 +14,13 @@ widget is a change to that page too.
   German lacks a Spanish key).
 - The kit never names an addon that uses it, and keeps no state between uses of a widget: whatever a widget
   reports goes to the callbacks its creator gives. Its own saved data (`TiboKitDB`) is rested XP (`Rested.lua`),
-  how every window is drawn: the theme (`Theme.lua`), the player's scale and where each window was left
-  (`Window.lua`), and the last `/tibo check` (`Check.lua`); each file's header lists its keys.
+  how every window is drawn: the theme (`Theme.lua`), the player's scale, where each window was left and the size
+  the player gave a resizable one (`Window.lua`), and the last `/tibo check` (`Check.lua`); each file's header lists
+  its keys.
+- A window's scale and place are the kit's (`Window.lua`), and so is the size of one made with `resize`: its addon
+  lays it out again in `onResize` and never sizes it itself ([../docs/style-ui.md](../docs/style-ui.md)).
+  TiboQoL's settings window is the first to use `resize` (its height); what the game answers about it is tried
+  there, steps 45 to 52 of [../docs/checking.md](../docs/checking.md).
 - Two themes (`Theme.lua`): dark draws with colour textures (`SetColorTexture`), classic with the game's own
   textures by path, each path with the installed addon that shows it on this client. No image files of its own,
   no game templates, in either. A widget made in classic carries `look` and is painted by it, not by the theme:
@@ -27,10 +32,10 @@ widget is a change to that page too.
 - What a player would notice goes into `CHANGELOG.md`.
 
 Checks, from `TiboKit/`: `luajit tools/rested_test.lua`, `luajit tools/shell_test.lua` (a window fitting the
-screen, `/tibo scale`, saved places, the side panel kept on the screen, a value box's Enter and Escape, a title
-cut before the header's controls, the text window) and
+screen, `/tibo scale`, saved places, the side panel kept on the screen, a resizable window's automatic and saved
+size and its grip, a value box's Enter and Escape, a title cut before the header's controls, the text window) and
 `luajit tools/check_test.lua` (`/tibo check`, and the comparison `tools/methods_check.lua` makes of its dump with the
 mock's widget methods) and `luajit tools/theme_test.lua` (the themes, `/tibo theme`, and every widget built and
-drawn in classic, and in both themes the status bar, settings labels, tabs, a folding filter card's toggles and their dot and count, minimap tip, options page and look card, and the kit's French and German). These load the kit alone, without TiboHub. `tools/themed.lua` runs another addon's tool with
+drawn in classic, and in both themes the status bar, settings labels, tabs, a resizable window's grip, a folding filter card's toggles and their dot and count, minimap tip, options page and look card, and the kit's French and German). These load the kit alone, without TiboHub. `tools/themed.lua` runs another addon's tool with
 every window in a theme, from that addon's folder: `luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua`. The other widgets have no test of their own
 here: they are checked through the other addons, as listed in [../docs/checking.md](../docs/checking.md).

@@ -3,10 +3,11 @@
 -- its header, its title kept clear of the header's controls
 -- (Kit.TitleBefore), close button, header tabs and their places
 -- (Kit.PlaceTabs), the panel docked beside it and the status bar along its
--- bottom; a window of text to copy (Kit.TextWindow); /tibo scale, how big
--- every window is, and /tibo theme, how every window is drawn (Theme.lua),
--- which the player sets through Kit.ChooseTheme, with the game's dialog
--- offering to reload the interface.
+-- bottom; the size of a window that opts in to it, taken from the screen and
+-- changed by the player with a grip in its corner; a window of text to copy
+-- (Kit.TextWindow); /tibo scale, how big every window is, and /tibo theme,
+-- how every window is drawn (Theme.lua), which the player sets through
+-- Kit.ChooseTheme, with the game's dialog offering to reload the interface.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
 -- Theme.lua's, Rested.lua's and Check.lua's):
@@ -16,11 +17,15 @@
 --     the window of global name `name`, anchored to UIParent; x and y are in
 --     the screen's units (UIParent's), GetPoint()'s offsets times the
 --     window's scale, so the place holds whatever the scale is
+--   sizes[name] = { width, height }: the size the player gave the resizable
+--     window of global name `name` with its grip, in the window's own units
+--     (before its scale); nil while it takes its size from the screen
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local L = select(2, ...).L
 local Color, Text, Skin, Shadow, Fade = Kit.Color, Kit.Text, Kit.Skin, Kit.Shadow, Kit.Fade
 local Art, Glow, Framed, Divider, Slice = Kit.Art, Kit.Glow, Kit.Framed, Kit.Divider, Kit.Slice
+local ShowTip, HideTip = Kit.ShowTip, Kit.HideTip
 local C_WINDOW, C_HEADER, C_EDGE, C_EDGE_STRONG = Kit.C_WINDOW, Kit.C_HEADER, Kit.C_EDGE, Kit.C_EDGE_STRONG
 local C_GOLD, C_EMPTY, C_TEXT, C_MUTED, C_WHITE = Kit.C_GOLD, Kit.C_EMPTY, Kit.C_TEXT, Kit.C_MUTED, Kit.C_WHITE
 
@@ -33,12 +38,15 @@ local MIN_SCALE, MAX_SCALE = 70, 150 -- the scale a player may want, in percent
 local MIN_FIT = 0.5 -- smaller is unreadable: the window sticks out instead
 local PANEL_GAP = 4 -- between a window and its side panel
 local ROUNDING = 0.5 -- of the screen's units, short of room: no reason to move a panel
+local AUTO_SHARE = 0.65 -- of the room on the screen: a resizable window's own size
 
 -- Every kit window, its docked side panel, and the ones being fitted.
 local windows = setmetatable({}, { __mode = "k" })
 local panels = setmetatable({}, { __mode = "k" })
 local fitting = setmetatable({}, { __mode = "k" })
 local unplaced = setmetatable({}, { __mode = "k" }) -- made before TiboKitDB
+local resizes = setmetatable({}, { __mode = "k" }) -- a resizable window's bounds and state
+local sizing = setmetatable({}, { __mode = "k" }) -- the ones the player is resizing (their state)
 local loaded = false -- the game has read TiboKitDB (ADDON_LOADED or PLAYER_LOGIN came)
 
 local function SetShown(region, shown)
@@ -112,6 +120,30 @@ local function SavePlace(frame)
     end
 end
 
+-- The size the player gave resizable window `frame`, as saved: { width,
+-- height }, or nil.
+local function SavedSize(frame)
+    local saved = Saved()
+    local size = saved and type(saved.sizes) == "table" and saved.sizes[frame:GetName()]
+    if type(size) == "table" and type(size[1]) == "number" and type(size[2]) == "number" and size[1] > 0
+        and size[2] > 0 then
+        return size
+    end
+end
+
+-- Keeps `width` by `height` as the size of `frame`, a resizable window;
+-- without them, forgets it.
+local function SaveSize(frame, width, height)
+    local saved, name = Store(), frame:GetName()
+    if not (saved and name) or not width and type(saved.sizes) ~= "table" then
+        return
+    end
+    if type(saved.sizes) ~= "table" then
+        saved.sizes = {}
+    end
+    saved.sizes[name] = width and { width, height } or nil
+end
+
 -- Fitting the screen -------------------------------------------------------
 
 -- How big the player wants every Tibo window drawn (/tibo scale), as a
@@ -183,18 +215,105 @@ local function PlacePanel(frame, panel)
     end
 end
 
+-- The size of a resizable window --------------------------------------------
+
+local function Clamp(value, low, high)
+    return math.max(low, math.min(high, value))
+end
+
+-- The widest and tallest `frame` may be, in its own units, to fit the screen
+-- at `scale` with Kit.MARGIN free on every side (the room Kit.FitScale
+-- leaves), its docked side panel and gap taken off while `docked`. Nil
+-- without the screen's size.
+local function Room(frame, scale, docked)
+    local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
+    if not (screenWidth and screenHeight) then
+        return nil
+    end
+    local extra = docked and (panels[frame]:GetWidth() or 0) + PANEL_GAP or 0
+    return math.floor((screenWidth - 2 * MARGIN) / scale - extra), math.floor((screenHeight - 2 * MARGIN) / scale)
+end
+
+-- The size resizable window `frame` takes, in its own units: the one the
+-- player saved, or else AUTO_SHARE of the screen at the player's scale (its
+-- docked side panel and gap taken off while `docked`), rounded, never under
+-- its base size; kept within its bounds, then made smaller, toward its
+-- minimum, where the screen has no room for it (Room). Only at its minimum
+-- does Refit shrink its scale. What is saved is left as it is. Nil without
+-- the screen's size.
+local function SizeFor(frame, docked)
+    local state, scale = resizes[frame], Kit.WindowScale()
+    local roomWidth, roomHeight = Room(frame, scale, docked)
+    if not roomWidth then
+        return nil
+    end
+    local width, height
+    local saved = SavedSize(frame)
+    if saved then
+        width, height = saved[1], saved[2]
+    else
+        local extra = docked and (panels[frame]:GetWidth() or 0) + PANEL_GAP or 0
+        width = math.max(state.width, math.floor(AUTO_SHARE * (UIParent:GetWidth() / scale - extra) + 0.5))
+        height = math.max(state.height, math.floor(AUTO_SHARE * UIParent:GetHeight() / scale + 0.5))
+    end
+    width = math.max(state.minWidth, math.min(Clamp(width, state.minWidth, state.maxWidth), roomWidth))
+    height = math.max(state.minHeight, math.min(Clamp(height, state.minHeight, state.maxHeight), roomHeight))
+    return width, height
+end
+
+-- Lays resizable window `frame` out at the size it has: the status bar's
+-- line as wide as the window, then its addon's onResize(frame, width,
+-- height). The addon is not told before the window first shows (it is still
+-- building it then), nor of a size it was told last, unless `always`.
+local function Relayout(frame, always)
+    local state = resizes[frame]
+    local width, height = frame:GetWidth(), frame:GetHeight()
+    state.pending = nil
+    if frame.statusLine then
+        frame.statusLine:SetWidth(width - 64)
+    end
+    if not state.shown or (not always and width == state.toldWidth and height == state.toldHeight) then
+        return
+    end
+    state.toldWidth, state.toldHeight = width, height
+    if state.onResize then
+        state.onResize(frame, width, height)
+    end
+end
+
+-- Gives resizable window `frame` the size SizeFor says, and lays it out.
+local function AutoSize(frame, docked)
+    local width, height = SizeFor(frame, docked)
+    if width and (width ~= frame:GetWidth() or height ~= frame:GetHeight()) then
+        fitting[frame] = true -- (its OnSizeChanged leaves the fitting to the caller, Refit)
+        frame:SetSize(width, height)
+        fitting[frame] = nil
+    end
+    Relayout(frame)
+end
+
+-- Fitting the window ----------------------------------------------------------
+
 -- Sets `frame`'s scale to fit the screen at the player's scale, counting
 -- its docked side panel while that is shown, or with `panelShown` while it
 -- is about to be, and then docks that panel again (PlacePanel). The window
--- stays where it is on the screen, unless the panel needs it to move.
+-- stays where it is on the screen, unless the panel needs it to move. A
+-- resizable window first takes its size (AutoSize); nothing of it changes
+-- while the player resizes it.
 local function Refit(frame, panelShown)
+    if sizing[frame] then
+        return
+    end
+    local panel = panels[frame]
+    local docked = panel and (panelShown or panel:IsShown())
+    if resizes[frame] and not fitting[frame] then
+        AutoSize(frame, docked)
+    end
     local width, height = frame:GetWidth(), frame:GetHeight()
     local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
     if fitting[frame] or not (width and height and screenWidth and screenHeight and width > 0 and height > 0) then
         return
     end
-    local panel = panels[frame]
-    local docked = panel and (panelShown or panel:IsShown())
     if docked then
         width = width + (panel:GetWidth() or 0) + PANEL_GAP
     end
@@ -368,6 +487,195 @@ events:SetScript("OnEvent", function(_, event)
     end
 end)
 
+-- The resize grip -------------------------------------------------------------
+
+-- Draws resize grip `grip`: in classic the game's grabber, pressed while the
+-- player resizes (its light is the game's, under the mouse); in dark its
+-- dots, gold under the mouse and while the player resizes, grey otherwise.
+local function PaintGrip(grip)
+    local held = sizing[grip.window] ~= nil
+    if grip.look then
+        Art(grip.art, held and "gripDown" or "grip")
+    else
+        for _, dot in ipairs(grip.dots) do
+            Color(dot, (held or grip.hover) and C_GOLD or C_MUTED)
+        end
+    end
+end
+
+-- The grip's OnUpdate while the player resizes its window: lays the window
+-- out, once a frame at most (its OnSizeChanged only marks it).
+local function FlushSizing(grip)
+    local state = sizing[grip.window]
+    if state and state.pending then
+        Relayout(grip.window)
+    end
+end
+
+-- The player presses the grip of `frame`: the window is held by its top
+-- left corner, one point to UIParent, so the corner under the mouse is the
+-- one that moves, and sized from its bottom right corner within its bounds
+-- and the room on the screen at the player's scale (Room, as SizeFor); its
+-- scale holds until the grip is let go. Not tested in game, where
+-- LFGForever/core/window.lua:551-566 holds its window the same way before
+-- StartSizing and ForeverDungeonRoutes/Window.lua:1427 sizes from that
+-- corner: the anchor StartSizing leaves, whether SetResizeBounds counts in
+-- the window's own units or the screen's, and sizing against
+-- SetClampedToScreen.
+local function StartResize(frame)
+    local state = resizes[frame]
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if sizing[frame] or not (left and top) then
+        return
+    end
+    local panel = panels[frame]
+    local roomWidth, roomHeight = Room(frame, Kit.WindowScale(), panel and panel:IsShown())
+    if not roomWidth then
+        return
+    end
+    state.boundWidth = math.max(state.minWidth, math.min(state.maxWidth, roomWidth))
+    state.boundHeight = math.max(state.minHeight, math.min(state.maxHeight, roomHeight))
+    state.startWidth, state.startHeight = frame:GetWidth(), frame:GetHeight()
+    state.anchor = frame:GetNumPoints() == 1 and { frame:GetPoint() } or nil
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    frame:SetResizeBounds(state.minWidth, state.minHeight, state.boundWidth, state.boundHeight)
+    sizing[frame] = state
+    HideTip(state.grip)
+    PaintGrip(state.grip)
+    state.grip:SetScript("OnUpdate", FlushSizing)
+    frame:StartSizing("BOTTOMRIGHT")
+end
+
+-- The player lets go of the grip of `frame` (or, with `discard`, the size is
+-- about to be forgotten). A size that changed is kept within the bounds,
+-- rounded and saved; the window held by one point to UIParent, laid out,
+-- fitted with its side panel docked again, and its place saved. When the
+-- size did not change, or with `discard`, nothing is saved and the window
+-- goes back to the size and anchor it had.
+local function StopResize(frame, discard)
+    local state = sizing[frame]
+    if not state then
+        return
+    end
+    state.stop(frame)
+    sizing[frame] = nil
+    state.grip:SetScript("OnUpdate", nil)
+    local width = math.floor(Clamp(frame:GetWidth() or 0, state.minWidth, state.boundWidth) + 0.5)
+    local height = math.floor(Clamp(frame:GetHeight() or 0, state.minHeight, state.boundHeight) + 0.5)
+    local changed = not discard and (math.abs(width - state.startWidth) >= 0.5
+        or math.abs(height - state.startHeight) >= 0.5)
+    if not changed then
+        width, height = state.startWidth, state.startHeight
+    end
+    if width ~= frame:GetWidth() or height ~= frame:GetHeight() then
+        fitting[frame] = true
+        frame:SetSize(width, height)
+        fitting[frame] = nil
+    end
+    PaintGrip(state.grip)
+    if not changed then
+        local at = state.anchor
+        if at then
+            frame:ClearAllPoints()
+            frame:SetPoint(at[1], at[2] or UIParent, at[3], at[4], at[5])
+        end
+        Relayout(frame)
+        return
+    end
+    -- (not GetPoint after sizing: the anchor is taken from the edges)
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if left and top then
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    end
+    SaveSize(frame, width, height)
+    Relayout(frame, true)
+    Refit(frame)
+    SavePlace(frame)
+end
+
+-- A double click on the grip of `frame` forgets the size the player gave it:
+-- it takes its size from the screen again. A resizing still held when it
+-- comes is dropped. Not tested in game: OnDoubleClick on a grip, as
+-- OpenMap/Map/Panel.lua:1788 resets its size, and its order with the
+-- OnMouseDown and OnMouseUp of the two clicks.
+local function ResetSize(frame)
+    StopResize(frame, true)
+    SaveSize(frame, nil)
+    Refit(frame)
+end
+
+-- The grip in the bottom right corner of resizable window `frame`, over
+-- what the addon puts there: in classic the game's chat grabber, 16 square
+-- and 6 in (inside the dialog border), in dark a triangle of six dots, 14
+-- square and 2 in. Its tip says it drags and that a double click goes back
+-- to the automatic size.
+local function Grip(frame)
+    local grip = CreateFrame("Button", nil, frame)
+    grip.window = frame
+    grip:SetFrameLevel(frame:GetFrameLevel() + 10)
+    grip.tipTitle, grip.tipText = L["Drag: resize"], L["Double-click: automatic size"]
+    if Kit.Theme() == "classic" then
+        grip.look = "grip"
+        grip:SetSize(16, 16)
+        grip:SetPoint("BOTTOMRIGHT", -6, 6)
+        grip.art = grip:CreateTexture(nil, "ARTWORK")
+        grip.art:SetAllPoints()
+        local light = grip:CreateTexture(nil, "HIGHLIGHT")
+        light:SetAllPoints()
+        Art(light, "gripLight")
+        Glow(light)
+    else
+        grip:SetSize(14, 14)
+        grip:SetPoint("BOTTOMRIGHT", -2, 2)
+        grip.dots = {}
+        for row = 0, 2 do
+            for column = 0, 2 - row do
+                local dot = grip:CreateTexture(nil, "OVERLAY")
+                dot:SetSize(2, 2)
+                dot:SetPoint("BOTTOMRIGHT", -(2 + 4 * column), 2 + 4 * row)
+                grip.dots[#grip.dots + 1] = dot
+            end
+        end
+    end
+    PaintGrip(grip)
+    grip:SetScript("OnEnter", function(self)
+        self.hover = true
+        PaintGrip(self)
+        ShowTip(self)
+    end)
+    grip:SetScript("OnLeave", function(self)
+        self.hover = nil
+        PaintGrip(self)
+        HideTip(self)
+    end)
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then
+            StartResize(frame)
+        end
+    end)
+    grip:SetScript("OnMouseUp", function() StopResize(frame) end)
+    grip:SetScript("OnDoubleClick", function(_, button)
+        if button == "LeftButton" then
+            ResetSize(frame)
+        end
+    end)
+    return grip
+end
+
+-- OnSizeChanged of a resizable window: while the player resizes it, only
+-- marked for the grip's next OnUpdate (FlushSizing); else fitted, as any
+-- window.
+local function SizeChanged(frame)
+    local state = sizing[frame]
+    if state then
+        state.pending = true
+    else
+        Fit(frame)
+    end
+end
+
 -- The window --------------------------------------------------------------
 
 -- A window where the player last left it; until it is dragged, at `place`
@@ -384,7 +692,29 @@ end)
 -- again, which may move the window. The kit sets the window's OnShow,
 -- OnSizeChanged, OnDragStart and OnDragStop: add to them with HookScript,
 -- and a caller's own OnDragStop calls self:StopMovingOrSizing().
-function Kit.Window(name, width, height, place)
+--
+-- With `resize` ({ minWidth, minHeight, maxWidth, maxHeight, onResize }) the
+-- window's size is the kit's: `width` and `height` are its base size, each
+-- bound defaults to it (an axis left out is fixed), and the addon never sets
+-- the size itself. Until the player resizes it, it takes AUTO_SHARE (65%) of
+-- the room on the screen at the player's scale, a docked side panel's width
+-- and gap taken off, never under its base size, within its bounds; a size
+-- that does not fit the screen with Kit.MARGIN free on every side shrinks
+-- toward its minimum first, and only there does the scale shrink. Taken as
+-- it is made, as it shows, when the screen, the scale or its side panel
+-- changes, never while the player resizes it. A grip in its bottom right
+-- corner (frame.grip) resizes it from that corner, its top left corner
+-- held; the size is saved when it changed (TiboKitDB.sizes), and still kept
+-- within the bounds and the screen without overwriting it; a double click
+-- on the grip forgets it. The window has its size as it is made, so the
+-- addon builds its content from frame:GetWidth() and GetHeight(), not from
+-- `width` and `height`, or lays it out only in onResize(frame, width,
+-- height), in the window's own units: called once as the window first shows
+-- (not while the addon builds it: a window made shown, as Kit.Window's are,
+-- is told when it next shows), at most once a frame while the player
+-- resizes it, as the player lets go, and whenever the kit gives it another
+-- size.
+function Kit.Window(name, width, height, place, resize)
     local frame = CreateFrame("Frame", name, UIParent)
     frame:SetSize(width, height)
     if ValidPlace(place) then
@@ -405,6 +735,21 @@ function Kit.Window(name, width, height, place)
     -- hook reads it there). Not tested in game: shadowing the game's method
     -- on the frame, and GetPoint answering the dragged place right after it.
     local stop = frame.StopMovingOrSizing
+    local state
+    if resize then
+        local minWidth, minHeight = tonumber(resize.minWidth) or width, tonumber(resize.minHeight) or height
+        local maxWidth, maxHeight = tonumber(resize.maxWidth) or width, tonumber(resize.maxHeight) or height
+        state = { width = width, height = height, stop = stop, onResize = resize.onResize,
+            minWidth = math.min(minWidth, width), minHeight = math.min(minHeight, height),
+            maxWidth = math.max(maxWidth, width), maxHeight = math.max(maxHeight, height) }
+        resizes[frame] = state
+        -- (both called on this client by LFGForever/core/window.lua:1010-1011,
+        -- the bounds with their maximums as by
+        -- Sparkles_Forever/UI/Options.lua:912 behind a guard; how they hold:
+        -- not tested in game, see StartResize, and the kit clamps too)
+        frame:SetResizable(true)
+        frame:SetResizeBounds(state.minWidth, state.minHeight, state.maxWidth, state.maxHeight)
+    end
     function frame:StopMovingOrSizing()
         stop(self)
         local panel = panels[self]
@@ -421,17 +766,28 @@ function Kit.Window(name, width, height, place)
             unplaced[self] = nil
             Place(self)
         end
+        if state then
+            StopResize(self) -- (hidden while held, its grip may miss the mouse let go: not tested in game)
+            state.shown = true
+        end
         Fit(self)
+        if state then
+            Relayout(self)
+        end
         self.fade = 0
         self:SetAlpha(0)
         self:SetScript("OnUpdate", FadeIn)
     end)
-    frame:SetScript("OnSizeChanged", Fit)
+    frame:SetScript("OnSizeChanged", state and SizeChanged or Fit)
     tinsert(UISpecialFrames, name) -- Esc closes it
     if Kit.Theme() == "classic" then
         Framed(frame, "dialog", C_WINDOW)
     else
         Skin(frame, C_WINDOW, C_EDGE_STRONG)
+    end
+    if state then
+        state.grip = Grip(frame)
+        frame.grip = state.grip
     end
     windows[frame] = true
     if Saved() then
@@ -723,15 +1079,18 @@ end
 -- header (Kit.HEADER tall, `icon` and `title`), its close button and its
 -- status bar: with `status` true one line, Kit.FOOTER tall; with "tall"
 -- two, wrapping, Kit.FOOTER_TALL tall; none otherwise. `options`: { width,
--- height, title, icon, strata, status, onClose, place }; `strata` replaces
--- the window's MEDIUM, `onClose` the close button's hiding the window,
--- `place` is where it opens until the player drags it (as Kit.Window's).
+-- height, title, icon, strata, status, onClose, place, resize }; `strata`
+-- replaces the window's MEDIUM, `onClose` the close button's hiding the
+-- window, `place` is where it opens until the player drags it and `resize`
+-- makes it resizable (both as Kit.Window's). On a resizable shell the kit
+-- keeps the status bar's line as wide as the window, and its notice clear
+-- of the grip.
 -- It starts hidden. Returns the window with `title` (the header's text,
 -- ended before the close button: an addon with more header controls calls
 -- Kit.TitleBefore with the leftmost), `close` and, with a status bar,
 -- `statusDot`, `statusLine` and `statusNotice`.
 function Kit.Shell(name, options)
-    local frame = Kit.Window(name, options.width, options.height, options.place)
+    local frame = Kit.Window(name, options.width, options.height, options.place, options.resize)
     if options.strata then
         frame:SetFrameStrata(options.strata)
     end
@@ -744,6 +1103,10 @@ function Kit.Shell(name, options)
         frame.statusDot, frame.statusLine, frame.statusNotice = Kit.StatusBar(frame, FOOTER)
     elseif options.status == "tall" then
         frame.statusDot, frame.statusLine, frame.statusNotice = Kit.StatusBar(frame, FOOTER_TALL, true)
+    end
+    if frame.grip and frame.statusNotice then
+        frame.statusNotice:ClearAllPoints()
+        frame.statusNotice:SetPoint("BOTTOMRIGHT", -28, 9)
     end
     return frame
 end

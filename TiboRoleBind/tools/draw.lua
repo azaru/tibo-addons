@@ -791,6 +791,18 @@ File([[Interface\Buttons\UI-Panel-MinimizeButton-Up]], 32, 32, {
     { "poly", { 19.4, 11, 21, 12.6, 12.6, 21, 11, 19.4 }, "f6d04a" },
 })
 File([[Interface\Buttons\UI-Panel-MinimizeButton-Highlight]], 32, 32, { { "rect", 6, 6, 20, 20, "5a3c18", 4 } })
+-- A resize grip: three pale strokes across its bottom right corner, darker
+-- pressed, white added under the mouse.
+local function Grabber(fill)
+    local shapes = {}
+    for index, at in ipairs({ 4, 8, 12 }) do
+        shapes[index] = { "poly", { at, 16, 16, at, 16, at + 1.6, at + 1.6, 16 }, fill }
+    end
+    return 16, 16, shapes
+end
+File([[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Up]], Grabber("c8c4b4"))
+File([[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Down]], Grabber("7a7668"))
+File([[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Highlight]], Grabber("ffffff70"))
 -- The check box: dark, a bronze rim; its yellow check reaches out of it.
 File([[Interface\Buttons\UI-CheckBox-Up]], 32, 32, {
     { "rect", 5, 5, 22, 22, "0a0806", 2.5 },

@@ -303,6 +303,11 @@ local ART = {
     tab = [[Interface\OptionsFrame\UI-OptionsFrame-InActiveTab]],
     tabOn = [[Interface\OptionsFrame\UI-OptionsFrame-ActiveTab]],
     tabLight = [[Interface\PaperDollInfoFrame\UI-Character-Tab-Highlight]],
+    -- ForeverDungeonRoutes/Window.lua:1419, :1423 (up, lit) and
+    -- Sparkles_Forever/UI/Options.lua:1076-1078 (up, down, lit): a resize grip
+    grip = [[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Up]],
+    gripDown = [[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Down]],
+    gripLight = [[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Highlight]],
 }
 
 -- Draws art `key` on `texture`: the part from `left` to `right` and `top`
