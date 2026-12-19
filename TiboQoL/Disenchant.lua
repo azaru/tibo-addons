@@ -45,6 +45,7 @@ module.description = L["A button that disenchants the copies of one item in your
 
 local settings, active, button, events
 local capture -- the frame that takes the next key while one is being set
+local boundKey -- the key last bound to click the button (nil: none)
 -- Keys never bound alone: the modifiers (a key name takes them as prefixes).
 local MODIFIERS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true,
     LMETA = true, RMETA = true, UNKNOWN = true }
@@ -265,8 +266,8 @@ local function Build()
     Place()
 end
 
--- Shows or hides the button and gives its macro the first copy left; in
--- combat, waits for it to end.
+-- Shows or hides the button and gives its macro the first copy left (a
+-- hidden button no macro); in combat, waits for it to end.
 function Refresh()
     if InCombat() then
         if button or active then
@@ -280,34 +281,47 @@ function Refresh()
         end
         Build()
     end
-    local id = ns.Character().disenchant
-    local bag, slot, count = Find(id)
-    local spell = SpellName()
-    if bag and spell then
-        button:SetAttribute("type1", "macro")
-        button:SetAttribute("macrotext", ("/cast [nocombat] %s\n/use [nocombat] %d %d"):format(spell, bag, slot))
+    local shown = active and Knows() or false
+    if shown then
+        local id = ns.Character().disenchant
+        local bag, slot, count = Find(id)
+        local spell = SpellName()
+        if bag and spell then
+            button:SetAttribute("type1", "macro")
+            button:SetAttribute("macrotext", ("/cast [nocombat] %s\n/use [nocombat] %d %d"):format(spell, bag, slot))
+        else
+            button:SetAttribute("type1", nil)
+            button:SetAttribute("macrotext", nil)
+        end
+        button.bag, button.slot = bag, slot
+        button.icon:SetTexture(id and ItemIcon(id) or SpellIcon())
+        button.icon:SetDesaturated(not bag)
+        button.count:SetText(id and tostring(count) or "")
+        button.tipTitle = id and (ItemName(id) or L["Item %d"]:format(id)) or module.title
+        button.tipText = (id and L["%d left in your bags."]:format(count) or L["No item chosen."]) .. "\n"
+            .. L["Drop an item on the button to choose it. Left-click: disenchant the next one. Right-click: forget "
+            .. "it. Shift-drag: move the button."]
     else
+        -- No bag scan for a button nobody sees (every bag update comes
+        -- here); no macro left on a slot that may go stale meanwhile.
         button:SetAttribute("type1", nil)
         button:SetAttribute("macrotext", nil)
+        button.bag, button.slot = nil, nil
     end
-    button.bag, button.slot = bag, slot
-    button.icon:SetTexture(id and ItemIcon(id) or SpellIcon())
-    button.icon:SetDesaturated(not bag)
-    button.count:SetText(id and tostring(count) or "")
-    button.tipTitle = id and (ItemName(id) or L["Item %d"]:format(id)) or module.title
-    button.tipText = (id and L["%d left in your bags."]:format(count) or L["No item chosen."]) .. "\n"
-        .. L["Drop an item on the button to choose it. Left-click: disenchant the next one. Right-click: forget "
-        .. "it. Shift-drag: move the button."]
-    local shown = active and Knows() or false
     button:SetShown(shown)
-    -- The key: cleared, then made again while the button shows. A key name
-    -- the game refuses must not stop the rest (pcall).
-    if ClearOverrideBindings then
-        ClearOverrideBindings(events)
-    end
+    -- The key, bound while the button shows: changed only when it differs
+    -- from the one bound, not on every bag update. A key name the game
+    -- refuses must not stop the rest (pcall).
     local key = settings and settings.key
-    if shown and type(key) == "string" and SetOverrideBindingClick then
-        pcall(SetOverrideBindingClick, events, false, key, button:GetName(), "LeftButton")
+    key = shown and type(key) == "string" and key or nil
+    if key ~= boundKey then
+        if ClearOverrideBindings then
+            ClearOverrideBindings(events)
+        end
+        -- (only a key the game took counts as bound: a refused one is tried again)
+        local ok = key and SetOverrideBindingClick
+            and pcall(SetOverrideBindingClick, events, false, key, button:GetName(), "LeftButton")
+        boundKey = ok and key or nil
     end
 end
 

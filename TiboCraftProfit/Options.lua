@@ -6,11 +6,11 @@ local addonName, ns = ...
 -- buttons under its header, are the kit's settings cards (Kit.SettingsCard), each row with its help on hover:
 --   Filters   the filters of the window's tab that aren't on its control line (ns.FilterPage, UI.lua), drawn again as
 --             the tab or a filter changes; the window's Filters button opens it
---   Prices    how materials are got, batches and saved auctions, what a shopping list leaves out
+--   Prices    how materials are got, batches and saved auctions, what a shopping list leaves out, deleting the lists
 --   Selling   the selling pace, with the sales addon
 --   Layout    the columns and the parts of a recipe's details the window shows
---   General   the window, the other addons it reads, what's new, export and debug, and the kit's Look card (the
---             size and theme of every Tibo window)
+--   General   the window, Recipes to resell (what it lists, its alert and marks, its Listed column), the other addons
+--             it reads, what's new, export and debug, and the kit's Look card (the size and theme of every Tibo window)
 -- Settings live in TiboCraftProfitDB, but for the window's size and theme, TiboKit's: `panelOpen` (the panel shows
 -- when the window does) and `settingsPage` (the page it opens on: the last one shown) are the panel's own. The
 -- filters are the window's, kept for each character (UI.lua's state): this panel only sets them (ns.ControlSet).
@@ -42,6 +42,27 @@ StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET = {
   end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
+
+StaticPopupDialogs.TIBOCRAFTPROFIT_DELETE_LISTS = {
+  text = L["Delete every shopping list TiboCraftProfit made (%d)? Those named \"TiboCraftProfit\" and the old ones of each " ..
+    "recipe, \"Profit: <recipe>\" too. Your own lists and other addons' stay. This can't be undone."],
+  button1 = YES, button2 = NO,
+  OnAccept = function()
+    ns.DeleteOwnLists()
+    Redraw()
+  end,
+  timeout = 0, whileDead = true, hideOnEscape = true,
+}
+
+-- Asks whether to delete this addon's shopping lists (ns.OwnLists); says so when there are none.
+function ns.AskDeleteLists()
+  local count = #ns.OwnLists()
+  if count > 0 then
+    StaticPopup_Show("TIBOCRAFTPROFIT_DELETE_LISTS", count)
+  else
+    print(L["|cffffd100TiboCraftProfit:|r there are no shopping lists of its own to delete."])
+  end
+end
 
 -- A page in the game's options that opens the panel (the kit's, which closes the game's options first).
 local function RegisterLink()
@@ -158,6 +179,16 @@ local function PricesPage()
         end),
     } },
     { L["Shopping list: skip what you hold"], held },
+    { L["Shopping lists made"], {
+      Action(L["TiboCraftProfit's lists"], L["Deletes every shopping list TiboCraftProfit made, the old ones " ..
+        "of each recipe too, after asking. Your own lists and other addons' stay. Also /tcp lists."], function()
+          local count = #ns.OwnLists()
+          return count > 0 and string.format(count == 1 and L["Delete %d list"] or L["Delete %d lists"], count)
+            or L["None saved"]
+        end, function()
+          if #ns.OwnLists() > 0 then ns.AskDeleteLists() end
+        end),
+    } },
   }
 end
 
@@ -270,6 +301,35 @@ local function GeneralPage()
         "hold Shift for each disenchant material with its chance and price. On all your characters."],
         function() return TiboCraftProfitDB.tooltip ~= false end, function(on)
           if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
+        end),
+    } },
+    { L["Recipes to resell"], {
+      Number(L["Least profit, in gold"], L["The recipes to list, alert of and mark: the ones that make at least " ..
+        "this much each, after the auction house's cut."], Whole(1, 1000, function() return ns.MinResale() / 10000 end,
+          function(value) TiboCraftProfitDB.minResale = value end)),
+      Number(L["Oldest auction price, in days"], L["The recipes to list, alert of and mark: the ones whose lowest " ..
+        "auction was seen at most this many days ago. An older price says little of today's."],
+        Whole(0, 30, ns.MaxResaleAge, function(value) TiboCraftProfitDB.maxResaleAge = value end)),
+      Switch(L["Listed column"], L["How many are listed of each, and with AHledger about how many days those and one " ..
+        "of yours take to sell. Off at first: the vendor's name and place get less room."],
+        function() return TiboCraftProfitDB.resellListed == true end, function(on)
+          TiboCraftProfitDB.resellListed = on or nil
+          ns.Refresh()
+        end),
+      Switch(L["Alert at a vendor that has one"], L["When you open a vendor's window and it sells one of those " ..
+        "recipes: across the screen, with its price, its profit and how many are left."],
+        function() return TiboCraftProfitDB.vendorAlert ~= false end,
+        function(on) TiboCraftProfitDB.vendorAlert = not on and false or nil end),
+      Switch(L["Sound with the alert"], L["The raid warning's sound."],
+        function() return TiboCraftProfitDB.vendorAlertSound ~= false end,
+        function(on) TiboCraftProfitDB.vendorAlertSound = not on and false or nil end,
+        function() return TiboCraftProfitDB.vendorAlert == false end),
+      Switch(L["Mark recipes in the vendor's window"],
+        L["A green border on each of those recipes, with the gold it makes, and a yellow one on the others it has " ..
+        "few of, with a ? when there's no auction price for it yet. Not on recipes that bind on pickup."],
+        function() return TiboCraftProfitDB.vendorMark ~= false end, function(on)
+          TiboCraftProfitDB.vendorMark = not on and false or nil
+          if MerchantFrame and MerchantFrame:IsShown() and MerchantFrame_Update then MerchantFrame_Update() end
         end),
     } },
     { L["Other addons"], addons },

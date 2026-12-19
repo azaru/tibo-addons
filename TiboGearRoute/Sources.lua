@@ -13,7 +13,8 @@ local addonName, ns = ...
 --   * what the auction house scans saw: TiboHub.Prices, and the auctions
 --     of the last full scan: TiboHub.AuctionHouse (ns.Market); a craft's
 --     cost is its materials' (TiboHub.Crafting) at those prices.
--- Each is used if it is there (Sources.Addons says which are).
+-- Each is used if it is there (Sources.Addons says which are). A few of
+-- their calls, and Sources.Of, are timed for the dump (Measure.lua).
 -- Nothing is copied into this addon. Which kinds count, and from what level,
 -- is the player's choice (Core.lua: ns.db).
 -- License: GPL-3.0-or-later.
@@ -21,9 +22,14 @@ local addonName, ns = ...
 local Sources = {}
 ns.Sources = Sources
 
+-- Called often while something long is read: Core.lua's spreads it over frames.
+function Sources.Breathe() end
+
 local L = ns.L
 local Data = TiboHub
-local Crafting, Prices = Data.Crafting, Data.Prices
+-- (the calls the dump times: Measure.lua)
+local Crafting = ns.Measure.Proxy("Crafting", Data.Crafting, { "Professions", "RequiredMaterials" })
+local Prices = ns.Measure.Proxy("Prices", Data.Prices, { "Variants", "ItemIds" })
 local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSource, ns.VendorSource, ns.DungeonSource
 
 ---------------------------------------------------------------- the addons it reads
@@ -96,18 +102,79 @@ end
 
 local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
+-- Item `id`'s quality, the level it asks for and how it binds (1: when picked
+-- up), each nil until the game has told it once this session. Remembered: the
+-- game drops items it has loaded, and an answer of nothing the second time
+-- would take back from the route what the first had put in it.
+local qualities, levels, binds = {}, {}, {}
+function Sources.Facts(id)
+    if binds[id] == nil then
+        local _, _, quality, _, level, _, _, _, _, _, _, _, _, bind = Info(id)
+        qualities[id], levels[id], binds[id] = quality or qualities[id], level or levels[id], bind
+    end
+    return qualities[id], levels[id], binds[id]
+end
+
+---------------------------------------------------------------- what is kept
+
+-- What is asked again for one item after another, kept so that it is read once:
+--   for one run of the route (StartRun), in `run`:
+--     characters  the crafting addon's characters: { all = { key, ... }, me = { key, ... } }
+--     all, me     recipe -> who knows it of those (KnownBy), false for nobody
+--     professions MyProfessions'
+--     fullScan    the kept full scan while it counts (FullScan), false while not
+--   until the prices may have changed (ForgetPrices): at the auction house, for one run
+--     prices      item ID -> { price, age }, or false (Auction)
+--     costs       recipe -> its materials' cost, or false (CraftCost)
+--     scanned     AuctionIds' reading: { ids, seen, newest, counts }, nil while not read
+local run = {}
+local prices, costs, scanned = {}, {}, nil
+local atAuctionHouse = true -- (until UI.lua says otherwise: AtAuctionHouse)
+local pricesRead = 0        -- (raised when what is being read is out of date already)
+local pricesHour            -- the hour they were read in: an age is in days
+
+function Sources.ForgetPrices()
+    prices, costs, scanned, pricesRead = {}, {}, nil, pricesRead + 1
+    run.fullScan = nil
+end
+
+-- Says whether the player is at the auction house: single prices change there
+-- without the price addon telling.
+function Sources.AtAuctionHouse(open)
+    atAuctionHouse = open
+    Sources.ForgetPrices()
+end
+
+-- A new run of the route starts (Core.lua).
+function Sources.StartRun()
+    run = {}
+    local hour = math.floor(time() / 3600)
+    if atAuctionHouse or hour ~= pricesHour then Sources.ForgetPrices() end
+    pricesHour = hour
+end
+
 ---------------------------------------------------------------- dungeons
 
-local Journal = DungeonSource.Journal
+local Journal = ns.Measure.Timed("Dungeons.Journal", DungeonSource.Journal)
 -- (quest chains that are no dungeon's: Tier 0.5, a battleground's, an
 -- attunement. Their quests are open-world quests, which the quest database
 -- lists too; read for when it isn't there. Raids() isn't read: Dungeon
 -- Journal notes their loot is incomplete)
 local Chains = DungeonSource.Chains
 
--- The dungeons, lowest first: { { name, from, level } }.
+-- Whether faction `faction` ("A" or "H") goes to dungeon or loot entry `d` of
+-- the journal's: not one inside the other faction's city.
+local function Reaches(d, faction)
+    return not d.faction or d.faction == faction
+end
+
+-- The dungeons the player's faction goes to, lowest first: { { name, from, level } }.
 function Sources.DungeonList()
-    return Journal().list
+    local out, faction = {}, UnitFactionGroup("player") == "Horde" and "H" or "A"
+    for _, d in ipairs(Journal().list) do
+        if Reaches(d, faction) then out[#out + 1] = d end
+    end
+    return out
 end
 
 ---------------------------------------------------------------- crafting
@@ -118,6 +185,7 @@ end
 -- source: where the recipe is learned ("trainer" or "item"); recipeItem: the
 -- item ID of its pattern, with "item".
 local crafted
+local craftedRead = 0 -- (raised when what is being read is out of date already)
 local recipesWaiting = false -- the crafting addon was still loading its recipes at the last ask
 local function Crafted()
     if crafted then return crafted end
@@ -131,18 +199,20 @@ local function Crafted()
         if why == "none" then crafted = {} end
         return crafted
     end
-    crafted = {}
+    local read, out = craftedRead, {}
     for _, recipe in ipairs(recipes) do
+        Sources.Breathe()
         local details = Crafting.Recipe(recipe)
         local id = details and details.output and details.output.itemID
         if id then
             local need = Crafting.RecipeRequirement(recipe)
-            crafted[id] = crafted[id] or {}
-            table.insert(crafted[id], { recipe = recipe, skillLine = details.skillLineID, skill = need and need.skill,
+            out[id] = out[id] or {}
+            table.insert(out[id], { recipe = recipe, skillLine = details.skillLineID, skill = need and need.skill,
                 source = need and need.source, recipeItem = need and need.recipeItem })
         end
     end
-    return crafted
+    if read == craftedRead then crafted = out end
+    return out
 end
 
 -- Whether every source kind's data is in (false: ask again later).
@@ -152,7 +222,9 @@ end
 
 -- The player's own professions: skill line ID -> name. Empty when unknown.
 local function MyProfessions()
+    if run.professions then return run.professions end
     local mine = {}
+    run.professions = mine
     for _, p in ipairs(Crafting.Professions({ steps = 1, recipes = 1 }) or {}) do
         if p.skillLineID then mine[p.skillLineID] = p.name or true end
     end
@@ -166,7 +238,7 @@ end
 -- character's saved data holds both shapes, so the surname isn't asked of
 -- UnitName. A character of the same name on another realm or server, or
 -- with another surname, matches too. Not tested in game.
-local function IsMe(key)
+function Sources.IsMe(key)
     local name = UnitName("player")
     local who = key:match("^[^-]+")
     if not (name and who) then return false end
@@ -177,31 +249,65 @@ end
 -- key as the crafting addon records it, when that character opens its
 -- profession), or nil. `onlyMe`: this character or nil.
 local function KnownBy(recipe, onlyMe)
-    for _, key in ipairs(Crafting.Characters() or {}) do
-        if (not onlyMe or IsMe(key)) and Crafting.Knows(key, recipe) then return key end
+    local who = onlyMe and "me" or "all"
+    if not run.characters then
+        run.characters, run.all, run.me = { all = Crafting.Characters() or {}, me = {} }, {}, {}
+        for _, key in ipairs(run.characters.all) do
+            if Sources.IsMe(key) then table.insert(run.characters.me, key) end
+        end
     end
+    if run[who][recipe] == nil then
+        run[who][recipe] = false
+        for _, key in ipairs(run.characters[who]) do
+            if Crafting.Knows(key, recipe) then run[who][recipe] = key break end
+        end
+    end
+    return run[who][recipe] or nil
+end
+
+-- Whether this character knows recipe `recipe`, as of the last time it
+-- opened its profession. (Read now, not what the last run kept.)
+function Sources.Knows(recipe)
+    for _, key in ipairs(Crafting.Characters() or {}) do
+        if Sources.IsMe(key) and Crafting.Knows(key, recipe) then return true end
+    end
+    return false
+end
+
+-- What one craft of recipe `recipe` takes to buy or gather, after its
+-- sub-crafts: { { itemID, count }, ... }, as read in SkillUp Forever 1.22.3
+-- (Core/Plan.lua, ns.RecipeMaterials); nil when the crafting addon lacks
+-- RequiredMaterials (an older version) or has no answer. Not tested in game.
+function Sources.Materials(recipe)
+    if not Crafting.Supports("RequiredMaterials") then return nil end
+    local ok, materials = pcall(Crafting.RequiredMaterials, recipe, 1)
+    if not ok or type(materials) ~= "table" or not materials[1] then return nil end
+    for _, m in ipairs(materials) do
+        if not (type(m) == "table" and tonumber(m.itemID) and tonumber(m.count)) then return nil end
+    end
+    return materials
 end
 
 -- What one craft of recipe `recipe` costs in materials (copper): each
 -- material the crafting addon lists, after its sub-crafts, at its lowest price
 -- seen at the auction house in the last three weeks (Sources.Auction, however
 -- recent within them). No pattern or trainer fee. Nil when that can't be told
--- whole: the crafting addon lacks RequiredMaterials (an older version) or has
--- no answer, or a material has no such price. Read anew on each ask: prices
--- change with every scan. RequiredMaterials' answer, { { itemID, count } },
--- as read in SkillUp Forever 1.22.3 (Core/Plan.lua, ns.RecipeMaterials);
--- not tested in game.
+-- whole: no answer (Sources.Materials), or a material has no such price.
 local function CraftCost(recipe)
-    if not (Sources.Has("auctionator") and Crafting.Supports("RequiredMaterials")) then return nil end
-    local ok, materials = pcall(Crafting.RequiredMaterials, recipe, 1)
-    if not ok or type(materials) ~= "table" or not materials[1] then return nil end
+    if costs[recipe] ~= nil then return costs[recipe] or nil end
+    local materials = Sources.Has("auctionator") and Sources.Materials(recipe)
+    if not materials then return nil end
     local cost = 0
     for _, m in ipairs(materials) do
-        local price = type(m) == "table" and tonumber(m.itemID) and Sources.Auction(m.itemID)
-        if not (price and tonumber(m.count)) then return nil end
+        local price = Sources.Auction(m.itemID)
+        if not price then
+            costs[recipe] = false
+            return nil
+        end
         cost = cost + price * m.count
     end
-    return math.floor(cost + 0.5)
+    costs[recipe] = math.floor(cost + 0.5)
+    return costs[recipe]
 end
 
 -- The gathering professions the crafting addon leaves out of its list, by
@@ -363,7 +469,7 @@ function Sources.VendorKind(id, faction)
     end
     first = first or unflagged
     if not first then return nil end
-    local _, _, quality, _, _, _, _, _, _, _, _, _, _, bind = Info(id)
+    local quality, _, bind = Sources.Facts(id)
     if bind and bind ~= 1 then return (quality or 0) <= 1 and "ordinary" or "limited", first end
     if kind then return kind, at end
     return "reputation", first, bind == nil
@@ -377,10 +483,15 @@ end
 -- it is as fresh as the player's last scan. Under a plain item ID the addon
 -- keeps the cheapest of the item's "of the ..." variants.
 function Sources.Auction(id)
-    if not Sources.Has("auctionator") then return end
-    local price = Prices.Price(addonName, id)
-    local age = price and Prices.Age(addonName, id)
-    if age then return price, age end
+    local kept = prices[id]
+    if kept == nil then
+        if not Sources.Has("auctionator") then return end
+        local price = Prices.Price(addonName, id)
+        local age = price and Prices.Age(addonName, id)
+        kept = age and { price, age } or false
+        prices[id] = kept
+    end
+    if kept then return kept[1], kept[2] end
 end
 
 -- How many days ago the newest sighting in the prices is: the day
@@ -418,9 +529,13 @@ local function LinkBonuses(link)
     return list
 end
 
-local function KeepFullScan(entries)
-    local scan = { realm = RealmKey(), time = time(), ids = {}, bonuses = {}, unsure = {} }
+local KEEP_MS = 4 -- of each frame: a full scan is tens of thousands of auctions
+local keeper = CreateFrame("Frame")
+
+local function ReadFullScan(entries, at, tick)
+    local scan = { realm = RealmKey(), time = at, ids = {}, bonuses = {}, unsure = {} }
     for _, entry in ipairs(type(entries) == "table" and entries or {}) do
+        tick()
         local info = type(entry) == "table" and (entry.replicateInfo or entry.auctionInfo)
         local id = type(info) == "table" and info[17]
         local class = id and select(6, Instant(id))
@@ -434,11 +549,28 @@ local function KeepFullScan(entries)
     ns.db.fullScan = scan
 end
 
--- Follows the price addon's full scans (call at PLAYER_LOGIN). (W.Safe: an
--- error here is kept and shown, and never stops the price addon telling
--- the other addons that listen after this one)
-function Sources.WatchFullScans()
-    ns.Market.OnFullScan(ns.W.Safe(KeepFullScan))
+-- Follows the price addon's full scans (call at PLAYER_LOGIN), each read over
+-- as many frames as it takes; a newer one takes its place. `onKept` is called
+-- once it is kept. (W.Safe: an error here is kept and shown, and never stops
+-- the price addon telling the other addons that listen after this one)
+function Sources.WatchFullScans(onKept)
+    ns.Market.OnFullScan(ns.W.Safe(function(entries)
+        local deadline
+        local at = time()
+        local reading = coroutine.create(function()
+            ReadFullScan(entries, at, function()
+                if debugprofilestop() > deadline then coroutine.yield() end
+            end)
+        end)
+        keeper:SetScript("OnUpdate", ns.W.Safe(function()
+            deadline = debugprofilestop() + KEEP_MS
+            local ok, err = coroutine.resume(reading)
+            if ok and coroutine.status(reading) ~= "dead" then return end
+            keeper:SetScript("OnUpdate", nil)
+            if not ok then error(err, 0) end
+            onKept()
+        end))
+    end))
 end
 
 -- The kept full scan, for /tgr debug (English): when, how much, and whether
@@ -463,11 +595,13 @@ end
 -- one), or an auction of it without a link. A suffix counts under any bonus
 -- ID of the same words (Prices.SuffixBonuses).
 local function Listed(id, suffix)
-    local scan = ns.db.fullScan
-    if type(scan) ~= "table" or type(scan.bonuses) ~= "table" or scan.realm ~= RealmKey()
-        or (scan.time or 0) < Prices.LastScan() then
-        return nil
+    if run.fullScan == nil then
+        local kept = ns.db.fullScan
+        run.fullScan = type(kept) == "table" and type(kept.bonuses) == "table" and kept.realm == RealmKey()
+            and (kept.time or 0) >= Prices.LastScan() and kept
     end
+    local scan = run.fullScan
+    if not scan then return nil end
     if not suffix then return scan.ids[id] == true end
     if scan.unsure[id] then return nil end
     for _, bonus in ipairs(Prices.SuffixBonuses(suffix)) do
@@ -533,26 +667,36 @@ end
 -- (a list), how many of `ids` had a price at all, how many days ago the last
 -- scan was (the newest sighting among `ids`: pass every ID known), and what
 -- was read of random suffixes ({ items, variants, unreadable }).
--- Never cached: the prices change with every scan. `tick` is called after
--- each ID.
-function Sources.AuctionIds(ids, db, tick)
-    local counts = ReadVariants(tick)
-    local seen, newest = {}, nil
-    for _, id in ipairs(ids) do
-        tick()
-        local _, age = Sources.Auction(id)
-        if age then
-            seen[#seen + 1] = id
-            newest = math.min(newest or age, age)
+-- The prices are read again only when they may have changed (ForgetPrices).
+function Sources.AuctionIds(ids, db)
+    local tick = Sources.Breathe
+    local s = scanned
+    if not (s and s.ids == ids) then
+        local read = pricesRead
+        s = { ids = ids, seen = {}, counts = ReadVariants(tick) }
+        -- (only those the price addon has, when it can say: most have no price)
+        local list, priced = Prices.ItemIds(tick), {}
+        for _, id in ipairs(list or {}) do priced[id] = true end
+        for _, id in ipairs(ids) do
+            if not list or priced[id] then
+                tick()
+                local _, age = Sources.Auction(id)
+                if age then
+                    s.seen[#s.seen + 1] = id
+                    s.newest = math.min(s.newest or age, age)
+                end
+            end
         end
+        if read == pricesRead then scanned = s end
     end
-    lastScan = newest
+    lastScan = s.newest
     local out = {}
     -- (an item with suffixes: its plain price is its cheapest suffix's, so this never leaves one out)
-    for _, id in ipairs(seen) do
+    for _, id in ipairs(s.seen) do
+        tick()
         if Auctioned(id, db) then out[#out + 1] = id end
     end
-    return out, #seen, newest, counts
+    return out, #s.seen, s.newest, s.counts
 end
 
 ---------------------------------------------------------------- recipes to learn
@@ -681,21 +825,25 @@ local function Raw(id, player)
     list = {}
     local j = Journal()
     for _, s in ipairs(j.loot[id] or {}) do
-        list[#list + 1] = { type = "dungeon", dungeon = s.dungeon, boss = s.boss, from = s.from, bossLevel = s.bossLevel,
-            trash = s.trash }
+        if Reaches(s, player.faction) then
+            list[#list + 1] = { type = "dungeon", dungeon = s.dungeon, boss = s.boss, from = s.from,
+                bossLevel = s.bossLevel, trash = s.trash }
+        end
     end
     for _, c in ipairs((Crafted() or {})[id] or {}) do
         list[#list + 1] = { type = "craft", recipe = c.recipe, skillLine = c.skillLine, skill = c.skill,
             source = c.source, recipeItem = c.recipeItem }
     end
+    local cities = {} -- dungeon name -> the faction whose city it is in, for those in one
+    for _, d in ipairs(j.list) do cities[d.name] = d.faction end
     local seen = {}
-    for _, quest in ipairs(QuestSource.Rewarding(id) or {}) do
-        seen[quest] = true
-        local q = QuestSource.Get(quest)
+    -- Adds quest `quest`, which the quest source knows as `q`, if it is the player's to do.
+    local function Add(quest, q)
+        local dungeon = j.questDungeon[quest]
         -- (MaskAllows: the Skyborne races' bits are past what bit.band keeps)
-        if q and QuestSource.MaskAllows(q.races, player.raceMask)
-            and QuestSource.MaskAllows(q.classes, player.classMask) and QuestSource.OpenTo(quest, player.faction) then
-            list[#list + 1] = { type = "quest", quest = quest, name = q.name, dungeon = j.questDungeon[quest],
+        if QuestSource.MaskAllows(q.races, player.raceMask) and QuestSource.MaskAllows(q.classes, player.classMask)
+            and QuestSource.OpenTo(quest, player.faction) and Reaches({ faction = cities[dungeon] }, player.faction) then
+            list[#list + 1] = { type = "quest", quest = quest, name = q.name, dungeon = dungeon,
                 requires = q.requires, questLevel = q.questLevel, skill = q.skill, rep = q.rep,
                 class = q.classes and q.classes ~= 0 or nil,
                 repeatable = q.repeatable or nil,
@@ -704,14 +852,25 @@ local function Raw(id, player)
                 ranks = q.requiredRanks }
         end
     end
-    -- (dungeon quests, and chain quests, the quest source doesn't list; a
-    -- chain's are open-world quests, without a dungeon)
+    for _, quest in ipairs(QuestSource.Rewarding(id) or {}) do
+        seen[quest] = true
+        local q = QuestSource.Get(quest)
+        if q then Add(quest, q) end
+    end
+    -- (dungeon quests, and chain quests, the quest source doesn't list for the
+    -- item; a chain's are open-world quests, without a dungeon. Where the quest
+    -- source knows the quest, its rules count: the journal has no class or race)
     for _, from in ipairs({ j, Chains() }) do
         for _, q in ipairs(from.quests[id] or {}) do
             if not seen[q.quest] and (not q.faction or q.faction == player.faction) then
                 seen[q.quest] = true
-                list[#list + 1] = { type = "quest", quest = q.quest, name = q.name,
-                    dungeon = from == j and q.dungeon or nil, requires = q.requires, questLevel = q.level }
+                local known = QuestSource.Get(q.quest)
+                if known then
+                    Add(q.quest, known)
+                elseif Reaches({ faction = from == j and cities[q.dungeon] or nil }, player.faction) then
+                    list[#list + 1] = { type = "quest", quest = q.quest, name = q.name,
+                        dungeon = from == j and q.dungeon or nil, requires = q.requires, questLevel = q.level }
+                end
             end
         end
     end
@@ -721,7 +880,8 @@ end
 
 -- Forgets what was read (for /tgr reset).
 function Sources.Forget()
-    raw, vendorOf, patterns = {}, {}, {}
+    raw, vendorOf, patterns, run = {}, {}, {}, {}
+    Sources.ForgetPrices()
 end
 
 -- Follows the crafting addon's changes where it tells them (its Subscribe: a
@@ -738,7 +898,7 @@ function Sources.WatchCrafting(onChange)
         local waiting = patternsWaiting or recipesWaiting
         patternsWaiting, recipesWaiting = false, false
         for id in pairs(crafted or {}) do raw[id] = nil end
-        crafted, patterns = nil, {}
+        crafted, patterns, costs, craftedRead = nil, {}, {}, craftedRead + 1
         if waiting then onChange() end
     end)
     return true
@@ -787,7 +947,7 @@ function Sources.Of(id, reqLevel, player, db, dear)
                 -- (an item that binds when picked up is only worn by its crafter and
                 -- is never at the auction house: only this character's craft counts.
                 -- Also while the game hasn't loaded it (bind nil). Not tested in game)
-                local bind = db.craftBy ~= "mine" and select(14, Info(id))
+                local bind = db.craftBy ~= "mine" and select(3, Sources.Facts(id))
                 local onlyMe = bind == 1 or bind == nil
                 local by, learn
                 if db.craftBy == "known" then
@@ -798,7 +958,7 @@ function Sources.Of(id, reqLevel, player, db, dear)
                         learn = by ~= nil
                     end
                 elseif db.craftBy == "mine" or onlyMe then
-                    mine = mine or MyProfessions()
+                    mine = MyProfessions()
                 end
                 if not firstCraft and bind == nil
                     and not ((db.craftBy == "known" and by) or (mine and mine[r.skillLine]))
@@ -890,6 +1050,7 @@ function Sources.Of(id, reqLevel, player, db, dear)
     end
     return out, loading, cut
 end
+Sources.Of = ns.Measure.Timed("Sources.Of", Sources.Of)
 
 -- How many items each optional addon gave a source for (the debug dump's).
 function Sources.Counts()

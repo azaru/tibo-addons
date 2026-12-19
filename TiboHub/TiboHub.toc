@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: TiboHub
-## Notes: One place for addons to read other addons' data: auction prices, item scores, professions, items, quests, vendors, dungeons, rotation recommendations, button skins, auction house services, sales, your trades and highlight marks, from whichever addon that has them is installed.
-## Notes-esES: Un solo lugar donde los addons leen los datos de otros addons: precios de subasta, puntuaciones de objetos, profesiones, objetos, misiones, vendedores, mazmorras, recomendaciones de rotación, apariencias de botones, servicios de la casa de subastas, ventas, tus compraventas y marcas de resaltado, de cualquier addon instalado que los tenga.
-## Notes-esMX: Un solo lugar donde los addons leen los datos de otros addons: precios de subasta, puntuaciones de objetos, profesiones, objetos, misiones, vendedores, mazmorras, recomendaciones de rotación, apariencias de botones, servicios de la casa de subastas, ventas, tus compraventas y marcas de resaltado, de cualquier addon instalado que los tenga.
+## Notes: One place for addons to read other addons' data: auction prices, item scores, professions, items, quests, vendors, dungeons, rotation recommendations, button skins, auction house services, sales, your trades, highlight marks and travel times, from whichever addon that has them is installed.
+## Notes-esES: Un solo lugar donde los addons leen los datos de otros addons: precios de subasta, puntuaciones de objetos, profesiones, objetos, misiones, vendedores, mazmorras, recomendaciones de rotación, apariencias de botones, servicios de la casa de subastas, ventas, tus compraventas, marcas de resaltado y tiempos de viaje, de cualquier addon instalado que los tenga.
+## Notes-esMX: Un solo lugar donde los addons leen los datos de otros addons: precios de subasta, puntuaciones de objetos, profesiones, objetos, misiones, vendedores, mazmorras, recomendaciones de rotación, apariencias de botones, servicios de la casa de subastas, ventas, tus compraventas, marcas de resaltado y tiempos de viaje, de cualquier addon instalado que los tenga.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
 
@@ -20,6 +20,7 @@ AuctionHouse.lua
 Sales.lua
 Ledger.lua
 Glow.lua
+Travel.lua
 Providers/Auctionator.lua
 Providers/ForeverLevelingBiS.lua
 Providers/SkillUpForever.lua
@@ -30,3 +31,4 @@ Providers/Masque.lua
 Providers/AHledger.lua
 Providers/Journalator.lua
 Providers/LibCustomGlow.lua
+Providers/ShortestPathForever.lua

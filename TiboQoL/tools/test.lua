@@ -21,7 +21,12 @@
 -- pressed (a modifier alone not, Esc, combat) and bound while it shows,
 -- turned off in combat); fast loot against stand-ins for the loot window,
 -- the auto loot setting and its key (every slot, the last first, once per
--- window, the key switching it, turned off); then the
+-- window, the key switching it, turned off); the undercut panel against
+-- stand-ins for the game's two sell frames and its search results (loaded
+-- late, the three prices, the boxes typed in, a cut bigger than the price,
+-- the player's own auction, a bait price skipped, another suffix or only a
+-- bid left out, the vendor's warning, posting with
+-- the click, hidden, turned off); then the
 -- settings window: its list (General and
 -- the modules, their summaries and switches), selecting a row and its page,
 -- a module turned off and on from its row and from its page, the
@@ -88,7 +93,17 @@ time = function() return EPOCH + math.floor(clock) end
 -- The game's stand-ins ---------------------------------------------------------
 
 local hooks = {}
-hooksecurefunc = function(name, hook) hooks[name] = hook end
+hooksecurefunc = function(name, hook, method)
+    if type(name) == "table" then -- (an object, its method's name, the hook)
+        local original = name[hook]
+        name[hook] = function(...)
+            original(...)
+            method(...)
+        end
+        return
+    end
+    hooks[name] = hook
+end
 TakeTaxiNode = function() end
 
 -- The flight master's map the player stands at: its slots (slot -> node id
@@ -931,6 +946,191 @@ do
     held, cvars.autoLootDefault = false, nil
 end
 
+-- Undercut -------------------------------------------------------------------------
+-- The game's auction house window, loaded late: two sell frames whose item,
+-- price box and post state run as the game's do. An item's location is {
+-- id, level, suffix }; `results` is what a search of it found.
+do
+    local undercut
+    for _, m in ipairs(ns.modules) do
+        if m.key == "undercut" then undercut = m end
+    end
+    local results, vendor, copperToo = {}, 0, true
+    local posted = {} -- the price of each post
+    C_Item = C_Item or {}
+    local oldItem = { C_Item.GetItemID, C_Item.GetItemLink, C_Item.GetItemInfo }
+    C_Item.GetItemID = function(item) return item.id end
+    C_Item.GetItemLink = function(item) return "item:" .. item.id end
+    C_Item.GetItemInfo = function() return "Thing", nil, 1, 1, 1, "", "", 1, "", 1, vendor end
+    C_AuctionHouse = {
+        SupportsCopperValues = function() return copperToo end,
+        GetNumCommoditySearchResults = function() return #results end,
+        GetCommoditySearchResultInfo = function(_, index) return results[index] end,
+        GetItemKeyFromItem = function(item) return { itemID = item.id, itemLevel = item.level, itemSuffix = item.suffix } end,
+        GetNumItemSearchResults = function() return #results end,
+        GetItemSearchResultInfo = function(_, index) return results[index] end,
+    }
+    local function Location(id, level, suffix)
+        return { id = id, level = level, suffix = suffix, IsValid = function() return true end }
+    end
+    local function SellFrame()
+        local frame, amount = CreateFrame("Frame", nil, AuctionHouseFrame), 0
+        frame:Hide()
+        frame.IsVisible = Visible
+        frame.HookScript = frame.SetScript -- (the mock's does nothing)
+        function frame:GetItem() return self.item end
+        function frame:PostItem() posted[#posted + 1] = amount end
+        function frame:UpdatePostState() end
+        function frame:SetItem(item)
+            self.item, self.listDisplayedItemKey = item, item and { itemID = item.id } or nil
+            self.PriceInput:SetAmount(0)
+        end
+        frame.PriceInput = {
+            GetAmount = function() return amount end,
+            SetAmount = function(_, value)
+                amount = value
+                frame:UpdatePostState()
+            end,
+        }
+        return frame
+    end
+    local function Toggle(frame, shown)
+        frame:SetShown(shown)
+        local script = frame._scripts[shown and "OnShow" or "OnHide"]
+        if script then script(frame) end
+    end
+    Check(undercut and not undercut.panel, "undercut: no panel before the game loads its auction house")
+    AuctionHouseFrame = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
+    local items, commodities = SellFrame(), SellFrame()
+    AuctionHouseFrame.ItemSellFrame, AuctionHouseFrame.CommoditiesSellFrame = items, commodities
+    Send("ADDON_LOADED", "Blizzard_Other")
+    Check(not undercut.panel, "undercut: another addon loaded, still none")
+    Send("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+    local panel = undercut.panel
+    Check(panel and not Visible(panel), "undercut: the auction house loaded, the panel made and hidden")
+    local function Prices()
+        return ("%s %s %s"):format(tostring(panel.match.price), tostring(panel.percent.price),
+            tostring(panel.amount.price))
+    end
+    local function Found(list, event)
+        results = list
+        Send(event or "COMMODITY_SEARCH_RESULTS_UPDATED")
+    end
+    local function Type(box, text)
+        box:SetText(text)
+        box:Commit()
+    end
+    local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+
+    Toggle(commodities, true)
+    Check(not Visible(panel), "undercut: the Sell tab empty, no panel")
+    commodities:SetItem(Location(1, 0, 0))
+    Check(Visible(panel) and Prices() == "nil nil nil" and panel.match.state == "disabled"
+        and panel.note:GetText() == L["No auctions to go by."], "undercut: an item, nobody selling it")
+    Found({ { unitPrice = 1000 }, { unitPrice = 1000 }, { unitPrice = 1100 }, { unitPrice = 5000 } })
+    Check(Prices() == "1000 950 999" and not panel.skip._shown and panel.note:GetText() == "",
+        "undercut: the same, less 5%, less 1 copper: " .. Prices())
+    Click(panel.percent)
+    Check(commodities.PriceInput:GetAmount() == 950, "undercut: a click writes the price in the game's box")
+    Check(panel.percent.state == "active" and panel.match.state == "normal" and panel.amount.state == "normal",
+        "undercut: the price in the game's box is the button lit")
+
+    Type(panel.boxes[1], "12,5%")
+    Type(panel.boxes[2], LOCALE == "esES" and "1p 20c" or "1s 20c")
+    local settings = TiboQoLDB.modules.undercut
+    Check(settings.percent == 12.5 and settings.amount == 120 and Prices() == "1000 875 880",
+        "undercut: both cuts typed in the panel and saved")
+    Check(panel.boxes[2]:GetText() == (LOCALE == "esES" and "1p 20c" or "1s 20c"), "undercut: the amount as typed")
+    Type(panel.boxes[1], "abc")
+    Type(panel.boxes[2], "1.5s")
+    Type(panel.boxes[2], "0")
+    Check(settings.percent == 12.5 and settings.amount == 120, "undercut: what cannot be read changes nothing")
+    Type(panel.boxes[1], "150")
+    Check(settings.percent == 99, "undercut: 99% at most")
+    Type(panel.boxes[1], "10")
+    Type(panel.boxes[2], "1g")
+    Check(Prices() == "1000 900 nil", "undercut: an amount bigger than the price sets none")
+    Click(panel.amount)
+    Check(commodities.PriceInput:GetAmount() == 950, "undercut: its button does nothing")
+    Type(panel.boxes[2], "5c")
+    panel.boxes[1].HasFocus = function() return true end
+    panel.boxes[1]:SetText("20")
+    Click(panel.percent)
+    panel.boxes[1].HasFocus = nil
+    Check(commodities.PriceInput:GetAmount() == 800, "undercut: a click takes what is being typed first")
+    Type(panel.boxes[1], "10")
+    copperToo = false
+    Found({ { unitPrice = 1000 } })
+    Check(Prices() == "1000 900 900", "undercut: whole silver where copper is not taken")
+    copperToo = true
+
+    Found({ { unitPrice = 1000, containsOwnerItem = true }, { unitPrice = 1100 } })
+    Check(Prices() == "1000 nil nil" and panel.note:GetText() == L["It is yours: match it."],
+        "undercut: the player's own auction is only matched")
+
+    Found({ { unitPrice = 100 }, { unitPrice = 1000 } })
+    Check(panel.skip._shown and Prices() == "100 90 95", "undercut: a price far under the next can be skipped")
+    Click(panel.skip)
+    Check(Prices() == "1000 900 995", "undercut: skipped, the prices go by the next one")
+    commodities:SetItem(Location(2, 0, 0))
+    Check(Prices() == "100 90 95", "undercut: skipped for that item only")
+    Found({ { unitPrice = 100, containsOwnerItem = true }, { unitPrice = 1000 } })
+    Check(not panel.skip._shown and Prices() == "100 nil nil", "undercut: the player's own is no bait")
+
+    vendor = 96
+    commodities.PriceInput:SetAmount(101)
+    Check(panel.better and panel.vendorLabel:GetText() == L["A vendor pays more"], "undercut: a vendor pays more than is left after the cut")
+    commodities.PriceInput:SetAmount(102)
+    Check(not panel.better and panel.vendorLabel:GetText() == L["A vendor pays"],
+        "undercut: a better price typed by hand, no warning")
+    vendor = 0
+
+    Found({ { unitPrice = 1000 } })
+    Check(#posted == 0 and not panel.post.on, "undercut: at first a click never posts")
+    Click(panel.post)
+    Check(settings.post and panel.post.on and #posted == 0, "undercut: posting with the click, turned on and saved")
+    Click(panel.percent)
+    Check(#posted == 1 and posted[1] == 900, "undercut: a click sets the price, then posts at it")
+    vendor = 900
+    Click(panel.match)
+    Click(panel.percent)
+    Check(#posted == 2 and commodities.PriceInput:GetAmount() == 900,
+        "undercut: a vendor paying more, the price set and nothing posted")
+    vendor = 0
+    Found({ { unitPrice = 1000, containsOwnerItem = true } })
+    Click(panel.percent)
+    Check(#posted == 2, "undercut: a greyed out button posts nothing")
+    Click(panel.post)
+    Click(panel.match)
+    Check(not settings.post and #posted == 2, "undercut: turned off again, only the price")
+
+    Toggle(commodities, false)
+    Check(not Visible(panel), "undercut: another tab, no panel")
+    commodities:SetItem(nil)
+    Toggle(items, true)
+    items:SetItem(Location(3, 20, 7))
+    Found({ { bidAmount = 10, itemKey = { itemLevel = 20, itemSuffix = 7 } },
+        { buyoutAmount = 300, itemKey = { itemLevel = 20, itemSuffix = 8 } },
+        { buyoutAmount = 900, itemKey = { itemLevel = 20, itemSuffix = 7 } },
+        { buyoutAmount = 800, itemKey = { itemLevel = 20, itemSuffix = 7 } } }, "ITEM_SEARCH_RESULTS_UPDATED")
+    Check(Visible(panel) and Prices() == "800 720 795",
+        "undercut: an item, by its own suffix and with a buyout, whatever the order")
+    Click(panel.match)
+    Check(items.PriceInput:GetAmount() == 800, "undercut: the item's box written")
+
+    ns.SetEnabled(undercut, false)
+    Check(not Visible(panel), "undercut: turned off, hidden")
+    items:SetItem(Location(4, 20, 7))
+    Check(not Visible(panel), "undercut: off, another item shows nothing")
+    ns.SetEnabled(undercut, true)
+    Check(Visible(panel) and undercut.panel == panel, "undercut: on again, the same panel")
+    items:SetItem(nil)
+    Check(not Visible(panel), "undercut: posted, hidden")
+    Toggle(items, false)
+    C_Item.GetItemID, C_Item.GetItemLink, C_Item.GetItemInfo = oldItem[1], oldItem[2], oldItem[3]
+    AuctionHouseFrame, C_AuctionHouse = nil, nil
+end
+
 -- The settings window ---------------------------------------------------------------
 -- The button under TiboQoLFrame whose tip is `title` (a settings row's
 -- controls carry their row's label), shown.
@@ -1008,12 +1208,12 @@ do
     -- summary and its switch; no scroll bar for so few.
     local flight, alert = Row("flightBar"), Row("pvpAlert")
     Check(Row("general") and flight and alert and Row("disenchant") and Row("fastLoot") and Row("xpGold")
-        and #TiboQoLFrame.rows == 5 and TiboQoLFrame.rows[1] == flight,
-        "the list: General, then the five modules in their order")
+        and Row("undercut") and #TiboQoLFrame.rows == 6 and TiboQoLFrame.rows[1] == flight,
+        "the list: General, then the six modules in their order")
     Check(flight.title:GetText() == L["Flight bar"] and flight.summary:GetText() == L["Time left on a flight"]
         and alert.summary:GetText() == L["Enemy players nearby"] and flight.switch and alert.switch
         and not Row("general").switch, "the list: titles, summaries and switches, in " .. LOCALE)
-    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for six entries")
+    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for seven entries")
     Check(Shows("general") and HasText(L["Minimap button"]) and HasText(kitNs.L["Look"]),
         "General is shown at first, with the minimap button and the Look card")
     if LOCALE == "esES" then

@@ -34,11 +34,17 @@ function W.Hex(c)
     return ("|cff%02x%02x%02x"):format(c[1] * 255, c[2] * 255, c[3] * 255)
 end
 
+-- Error `e` with the stack where it was raised. (One function for every
+-- call: W.Safe wraps OnUpdate and event handlers.)
+local function WithStack(e)
+    return tostring(e) .. "\n" .. (debugstack and debugstack(2) or "")
+end
+
 -- A script handler that keeps its error (with the stack) in the saved dump
 -- before passing it on: errors can't be copied out of the game.
 function W.Safe(run)
     return function(...)
-        local ok, err = xpcall(run, function(e) return tostring(e) .. "\n" .. (debugstack and debugstack(2) or "") end, ...)
+        local ok, err = xpcall(run, WithStack, ...)
         if not ok then
             if ns.db then ns.db.uiError = err end
             geterrorhandler()(err)

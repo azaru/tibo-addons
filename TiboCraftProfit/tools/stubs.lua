@@ -263,6 +263,21 @@ Auctionator = {
     MultiSearch = function() end,
     MultiSearchExact = function() end,
   } },
+  -- Its lists by name (Source/Shopping/Mixins/ListManager.lua), from S.lists.
+  Shopping = { ListManager = {
+    Names = function()
+      local names = {}
+      for name in pairs(S.lists) do table.insert(names, name) end
+      table.sort(names)
+      return names
+    end,
+    GetCount = function(self) return #self.Names() end,
+    GetByIndex = function(self, i) return { GetName = function() return self.Names()[i] end } end,
+    GetIndexForName = function(self, name)
+      for i, other in ipairs(self.Names()) do if other == name then return i end end
+    end,
+    Delete = function(_, name) S.lists[name] = nil end,
+  } },
   Config = { Options = { AUCTION_DURATION = "duration" }, Get = function() return 24 end },
   SavedState = { TimeOfLastGetAllScan = NOW - 86400 },
   -- As Auctionator's (Source/Database/Mixin.lua): an entry's lowest price is `m`, its age the days since the last
@@ -367,6 +382,74 @@ SkillUpForever = { API = {
   end,
 } }
 
+-- QuestieDB: who sells the recipe items vendors sell for gold, by their ID. A vendor of one's own side, one of the
+-- other's, a neutral one, one in a dungeon (no place on a map), one friendly to neither side, and one of the other's
+-- that the recipes' own data names too, more often than this one does.
+C_Map = { GetAreaInfo = function(area)
+  return ({ [12] = "Arathi Highlands", [17] = "The Barrens", [1977] = "Zul'Gurub", [361] = "Felwood" })[area]
+end }
+-- Those zones' maps, but for one that takes no waypoint; S.pins: the waypoints set and the maps opened.
+Enum = Enum or {}
+Enum.UIMapType = { Zone = 3 }
+C_Map.GetMapChildrenInfo = function(map, kind, all)
+  if map ~= 947 or kind ~= 3 or not all then return {} end
+  return { { mapID = 1417, name = "Arathi Highlands" }, { mapID = 1413, name = "The Barrens" },
+    { mapID = 1448, name = "Felwood" } }
+end
+C_Map.CanSetUserWaypointOnMap = function(map) return map ~= 1448 end
+S.pins = {}
+UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { map, x, y } end }
+C_Map.SetUserWaypoint = function(p) table.insert(S.pins, string.format("pin %d %.3f %.3f", p[1], p[2], p[3])) end
+C_Map.OpenWorldMap = function(map) table.insert(S.pins, "open " .. map) end
+local SELLERS = { [0] = { 101 }, { 102 }, { 102, 101 }, { 103, 104 }, { 105 }, { 102, 106 } }
+local NPCS = { [101] = { "Lorelae Wintersong", "A", 12, { [12] = { { 43.3, 7.7 }, { 50, 50 } } } },
+  [102] = { "Horg Bee", "H", 17, { [17] = { { 62.6, 36.3 } } } },
+  [103] = { "Jangdor Swiftstrider", "AH", 17, { [12] = { { 20, 30 } } } }, -- not in the zone it's said to be most in
+  [104] = { "Old Dun", "AH", 1977, { [1977] = { { -1, -1 } } } },
+  [105] = { "Mel Osh", nil, 361, { [361] = { { 65.7, 2.8 } } } },
+  [106] = { "Lokhtos Darkbargainer", "H", 17, { [17] = { { 10, 20 } } } } }
+local function Npc(i) return function(npc) return NPCS[npc] and NPCS[npc][i] end end
+GetLibQuestieDB = function()
+  return { Quest = {}, Object = {}, Enum = {},
+    Item = { Exists = function() return true end, vendors = function(itemID)
+      local spellID = S.ns.PatternItems()[itemID]
+      return spellID and S.ns.VendorSupply(itemID) and SELLERS[itemID % 6] or nil
+    end },
+    Npc = { name = Npc(1), friendlyToFaction = Npc(2), zoneID = Npc(3), spawns = Npc(4) } }
+end
+-- Shortest Path Forever: a second per thousandth of a map, 600 more to another map; S.travel: why it can't say, or no
+-- journeys taken; S.routes: the ones it was given.
+S.travel, S.routes = {}, {}
+ShortestPathForever = { API = { version = 2, minor = 18,
+  Estimate = function(fromMap, fromX, fromY, toMap, toX, toY)
+    if S.travel.why then return nil, S.travel.why end
+    if fromMap == "player" then fromMap, fromX, fromY = 1413, 0.5, 0.5 end
+    assert(toX <= 1 and toY <= 1 and fromX <= 1 and fromY <= 1, "places are 0 to 1")
+    return math.floor(1000 * (math.abs(fromX - toX) + math.abs(fromY - toY))) + (fromMap ~= toMap and 600 or 0)
+  end,
+  NavigateRoute = function(owner, stops)
+    if S.travel.off then return false end
+    local names = {}
+    for i, s in ipairs(stops) do
+      names[i] = string.format("%s %d %.3f %.3f (%s)", s.title, s.map, s.x, s.y, s.tooltip:gsub("\n", ", "))
+    end
+    table.insert(S.routes, owner .. ": " .. table.concat(names, " > "))
+    return true
+  end } }
+-- A vendor's window: npc's ID, then { itemID, price, how many are left (-1: no limit) } for each item.
+local merchant = {}
+UnitGUID = function(unit)
+  return unit == "npc" and merchant.npc and "Creature-0-1-1-1-" .. merchant.npc .. "-00AB" or nil
+end
+GetMerchantNumItems = function() return #merchant end
+GetMerchantItemID = function(i) return merchant[i][1] end
+GetMerchantItemInfo = function(i) return "", nil, merchant[i][2], 1, merchant[i][3] end
+function S.Visit(npc, ...)
+  merchant = { npc = npc, ... }
+  S.Fire("MERCHANT_SHOW")
+  merchant = {}
+end
+
 -- Loading -------------------------------------------------------------------------------------------------------
 
 -- Runs the .lua files of a .toc (`only`: just these), as the game does: each gets the addon's name and table.
@@ -436,6 +519,15 @@ function S.Setup(ns)
     for _, spellID in ipairs(list) do
       local r = ns.Recipes[spellID].r
       for i = 1, #r, 2 do db[tostring(r[i])] = { a = { ["299"] = 5, ["300"] = 10 + r[i] % 50 } } end
+    end
+  end
+  -- And the recipe items, with their lowest price on each of five days, one of them dear (day 298 under a number key,
+  -- as older saved data has it).
+  for itemID in pairs(ns.PatternItems()) do
+    local price = Price(itemID)
+    if price then
+      db[tostring(itemID)] = { m = price, a = { ["300"] = itemID % 9 + 1 }, l = { ["299"] = math.floor(price * 0.8) },
+        h = { ["300"] = price, ["299"] = price * 3, [298] = price + 100, ["297"] = price * 9, ["296"] = price - 1 } }
     end
   end
   -- The flow ledger: crafts of the first known Tailoring recipes, bought materials, sales and a disenchant.

@@ -28,6 +28,11 @@ local RANK = {}
 for i, key in ipairs(View.SLOT_ORDER) do RANK[key] = i end
 for i, key in ipairs(View.SOURCE_ORDER) do RANK[key] = i end
 
+-- Whether `level` is in level range `range` (below) of a character of level `now`.
+function View.InRange(level, range, now)
+    return range == "all" or level <= now + (range == "soon" and 5 or 0)
+end
+
 -- steps: the route's (Route.Build), in level order.
 -- o: { view = "level"|"slot"|"source"|"dungeon", range = "all"|"now"|"soon"
 --   (the next five levels), level (the character's), folded = { [header key]
@@ -47,7 +52,7 @@ for i, key in ipairs(View.SOURCE_ORDER) do RANK[key] = i end
 function View.Lines(steps, o)
     local groups, order, shown = {}, {}, 0
     for _, s in ipairs(steps) do
-        if o.range == "all" or s.level <= o.level + (o.range == "soon" and 5 or 0) then
+        if View.InRange(s.level, o.range, o.level) then
             shown = shown + 1
             local key, title, rank, source, note
             if o.view == "dungeon" then

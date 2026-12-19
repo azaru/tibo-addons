@@ -75,7 +75,9 @@ A new file is listed in the `.toc`, after the files it reads from.
   French and German too, are in `Locales/`, and its own `tools/test.lua` checks them. TiboKit translates its own
   texts (`/tibo`, its chat lines, the rested XP window), in French and German too since TiboRoleBind's windows
   show them (its `tools/theme_test.lua` checks those against the Spanish), and shows an addon's as it is given.
-- A chat line starts with the addon's name. Only answers to a command, refusals and errors always go to chat.
+- Chat is only for the answer to a typed command, its line starting with the addon's name. What a click did, why it
+  could not, and what the player should know go into the window; an error, to the game's error handler (but a
+  redraw's, above).
 - TiboCraftProfit: money is copper, shown with `ns.FormatMoney`.
 - Release notes are written for players, newest first, in the addon's `CHANGELOG.md`, under the `.toc`'s version.
   TiboCraftProfit's are in `Changelog.lua` instead, which the game also shows as "what's new": one place, not both.

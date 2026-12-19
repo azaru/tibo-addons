@@ -14,6 +14,8 @@ quality-of-life modules, each turned on and off in one settings window:
   is taken at once.
 - **XP and gold**: a small window with the XP and the gold you have gained
   this session, how much an hour, and the time to your next level.
+- **Undercut**: with an item in the auction house's Sell tab, a small panel at
+  its right sets your price from the cheapest auction in one click.
 
 Open the settings with `/tibo qol`, its minimap button, or the game's options
 (AddOns, TiboQoL).
@@ -68,6 +70,7 @@ Every setting is the same for all the characters of the account.
 | XP and gold | XP; Gold; Next level in | each line of the window shown or hidden (all on at first); XP and Next level in hide at the top level anyway |
 | XP and gold | Size of the window, % | how big the window is drawn, 50 to 200 (100 at first); it stays where you placed it |
 | XP and gold | Reset the session | starts the session over, as the window's Reset button does |
+| Undercut | on/off switch | turns the undercut panel on or off (on at first); its settings are in the panel itself |
 | General | Look: Window size, %; Theme | the size of every Tibo window and their dark or classic look, from TiboKit |
 
 ## The flight bar
@@ -142,6 +145,29 @@ Every setting is the same for all the characters of the account.
   a group's loot: not mail, the auction house, trades, quest rewards or sales
   to a vendor. Money spent does not lower it.
 - Drag the window to move it; it stays there for every character.
+
+## Undercut
+
+- It shows at the right of the auction house while an item is in the game's own
+  Sell tab. Auctionator's Selling tab is another window: there, use the undercut
+  in Auctionator's own options.
+- At its top are the cheapest price and the next one. Each button under them
+  shows the price it sets: the same as the cheapest, a percentage less (5 at
+  first) or a fixed amount less (1 copper at first). Type the percentage and the
+  amount in their boxes, the amount as `1g 20s`, `50s` or `5c`; a number alone is
+  copper. A cut bigger than the price sets nothing.
+- The button whose price is the one in the game's box is lit in gold.
+- A click writes the price, and you post the item with the game's button. With
+  "Post it with the same click" checked (off at first), the click posts it too,
+  with the quantity and the duration in the game's window, unless a vendor pays
+  more: then it only writes the price.
+- When the cheapest auction is yours you can only match it.
+- When the cheapest is at 70% of the next price or less, "Skip it" makes the
+  buttons go by the next one, for that item only.
+- At its bottom are what the price in the box leaves you after the auction
+  house's 5% cut and what a vendor pays, in red when the vendor pays more.
+- Gear is compared only with auctions of the same item level and the same random
+  suffix (the suffix not tested in game yet), and only those with a buyout.
 
 ## Where the data comes from
 

@@ -36,6 +36,13 @@ function Vendors.Title(npc) return Call("Title", npc) end
 -- NPC `npc`'s zone (an area ID), if the data has zones.
 function Vendors.Zone(npc) return Call("Zone", npc) end
 
+-- Where NPC `npc` stands: the area ID of its zone, then x and y on that
+-- zone's map (0 to 100), nil for both inside a dungeon, which has no map
+-- point. Nil when the data has no place for it. Of an NPC that stands in
+-- several places, one of them, in the zone it is most in.
+-- Not tested in game.
+function Vendors.Position(npc) return Call("Position", npc) end
+
 -- Whether NPC `npc` has the game's NPC flag `flag`, by its name: "VENDOR",
 -- "REPAIR", "TRAINER", "INNKEEPER", "AUCTIONEER"... (QuestieDB's
 -- Enum.npcFlags names them). Nil when the data has no flags for the NPC or

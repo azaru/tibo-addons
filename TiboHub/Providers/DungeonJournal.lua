@@ -41,6 +41,10 @@ local function Prereqs(fdj, id)
     return out
 end
 
+-- The dungeons inside one faction's city, by the journal's name for them: the
+-- journal doesn't say it of a dungeon, only of its quests.
+local SIDE = { ["The Stockade"] = "A", ["Hall of Thanes"] = "A", ["Ragefire Chasm"] = "H" }
+
 local function Empty() return { loot = {}, quests = {}, questDungeon = {}, list = {} } end
 
 local journal, raids, chains
@@ -53,7 +57,8 @@ local function Read()
     for name, d in pairs(Table(fdj.DB) or {}) do
         local from = type(d) == "table" and tonumber(tostring(d.level or ""):match("^(%d+)")) or nil
         local into = from and (d.questChainPage and chains or d.raidPage and raids or journal) or nil
-        if into then into.list[#into.list + 1] = { name = name, from = from, level = tostring(d.level) } end
+        if into then into.list[#into.list + 1] = { name = name, from = from, level = tostring(d.level),
+            faction = SIDE[name] } end
         local once = into and seen[into]
         for _, boss in ipairs(into and Table(d.bosses) or {}) do
             -- (the pseudo-boss that gathers a dungeon's recipes, and each of the
@@ -77,7 +82,7 @@ local function Read()
                             once[key] = true
                             into.loot[id] = into.loot[id] or {}
                             table.insert(into.loot[id], { dungeon = name, boss = boss.name, from = from,
-                                bossLevel = bossLevel, trash = trash,
+                                bossLevel = bossLevel, trash = trash, faction = SIDE[name],
                                 randomSuffix = loot[6] == "RANDOM_ENCHANT" or nil })
                         end
                     end

@@ -97,8 +97,11 @@ local function SpellName(id)
     end
     return GetSpellInfo and (GetSpellInfo(id)) or nil
 end
+-- Hekili's action name -> the spell's name, kept once the client has it (it may answer nil before its spell data).
+local names = {}
 function Immune.SpellName(spell)
-    return SpellName(SPELLS[spell]) or spell
+    names[spell] = names[spell] or SpellName(SPELLS[spell])
+    return names[spell] or spell
 end
 
 -- What the conditions answer: Hekili runs them in its own environment, so they read nothing but this.
@@ -167,6 +170,10 @@ frame:SetScript("OnEvent", function(_, event, _, action, spellID)
             end
         end
     elseif event == "UNIT_COMBAT" then
+        -- Every hit on the target comes here: with no cast awaiting its feedback, nothing else to read.
+        if not pending then
+            return
+        end
         if type(action) == "string" and not (issecretvalue and issecretvalue(action)) and Immune.Feedback(Store(), action, Target(), GetTime()) then
             Flag()
         end

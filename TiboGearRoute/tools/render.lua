@@ -156,4 +156,65 @@ for _, key in ipairs({ "addons", "swapping", "display" }) do
     Shot("settings-" .. key, "Window with its route settings", "Section open: " .. key, { frame, panel })
 end
 
+panel:Hide()
+
+-- The account's other characters: one's route looked at, with Buy's pop-up,
+-- and what this one is to craft for them. Last, as the
+-- fake SkillUp's recipes it adds stay.
+do
+    local held, db, Materials = Fake.held, ns.db, ns.Sources.Materials
+    -- (the fake SkillUp knows no materials for these recipes)
+    ns.Sources.Materials = function() return { { itemID = 9003, count = 4 }, { itemID = 9006, count = 1 } } end
+    Fake.SkillUp(true, true)
+    Fake.CraftCosts()
+    Fake.CraftingChanged()
+    Fake.level = 21
+    db.quests, db.dungeons, db.vendors, db.owned, db.auction = false, false, false, false, false
+    ns.Core.Reset()
+    Pump()
+    db.chars.Khamul = { route = ns.Others.Route(UnitName("player")) }
+    db.quests, db.dungeons, db.vendors, db.owned, db.auction = true, true, true, true, true
+    Fake.level, Fake.held = 20, { [9003] = 5 }
+    ns.Core.Refresh()
+    Pump()
+    ns.UI.Update()
+    -- (a row of the list of what shows, open)
+    local function Row(text)
+        for _, w in ipairs(PREVIEW_MOCK.all) do
+            if w.value and w.mark and w.text and (w.text._text == text or w.text._text:find(text .. " (", 1, true)) then return w end
+        end
+    end
+    Click(frame.what)
+    Shot("what", "Window (/tgr)", "The list of what shows, open", { frame, Row(ns.L["Crafts"]):GetParent() })
+    -- (with crafts of its own in the route too)
+    db.quests, db.dungeons, db.vendors, db.owned, db.auction = false, false, false, false, false
+    ns.Core.Refresh()
+    Pump()
+    Click(Row(ns.L["Crafts"]))
+    Shot("crafts", "Window (/tgr)", "Crafts, for this character and the others", { frame })
+    Click(frame.shop)
+    Shot("crafts-buy", "Window (/tgr)", "Crafts, Buy open", { frame, frame.shop.popup })
+    Click(frame.shop)
+    ns.Core.Veto(1104, true)
+    Click(frame.what)
+    Click(Row(ns.L["Vetoed"]))
+    Shot("vetoed", "Window (/tgr)", "The vetoed items", { frame })
+    ns.Core.Veto(1104, false)
+    Click(frame.what)
+    Click(Row(ns.L["Route"]))
+    db.quests, db.dungeons, db.vendors, db.owned, db.auction = true, true, true, true, true
+    ns.Core.Refresh()
+    Pump()
+    ns.UI.View("Khamul")
+    frame.shop._scripts.OnClick(frame.shop, "LeftButton")
+    Shot("others-route", "Window (/tgr)", "Another character's route, Buy open", { frame, frame.shop.popup })
+    Click(frame.shop.popup.make)
+    Shot("others-made", "Window (/tgr)", "Another character's route, its list made", { frame, frame.shop.popup })
+    frame.shop._scripts.OnClick(frame.shop, "LeftButton")
+    ns.UI.View(nil)
+    db.chars.Khamul, Fake.held, ns.Sources.Materials = nil, held, Materials
+    ns.Core.Refresh()
+    Pump()
+end
+
 Draw.Finish()

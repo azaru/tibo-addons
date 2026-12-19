@@ -31,6 +31,28 @@ folder (its look and widgets) and the `TiboHub` folder (how it reads the addons
 above), both required dependencies that its zip holds too, and the addons above,
 and enable them in the game's addon list.
 
+## Buying and crafting
+
+**Buy**, on the status bar, lists what the route buys at the auction house or crafts at your level. Untick what you
+don't want, then **Make list**: it fills Auctionator's one list for this character, "TiboGearRoute: \<character\>",
+with the items to buy and the materials of every craft, added up. What vendors sell is named under the button instead. What you already
+hold isn't taken off.
+
+### Your other characters
+
+Each character's route is kept as it was last worked out, once you have opened `/tgr` on it. From any other one, pick
+the character in the list at the top to see what it needs, what it buys and who crafts what; **Buy** then makes
+its list.
+
+The list that says **Route**, at the top of `/tgr`, has **Crafts**: what your route has crafted, whoever makes it, and under "For your other characters"
+what this one makes for them, with its materials and how many are there. Once crafted it says to send it, and it leaves
+the list when the character it is for has it, or with **Done**. The same list has **Vetoed**, the items you vetoed.
+
+With Crafts showing, **Buy** is for that list: pick what you want to make, for this character or the others, and
+**Make list** fills the same Auctionator list with the materials, less what you hold. Crafts for a later level start
+unticked. Vetoed has no Buy. The bar keeps only the filters that change what shows: none over Vetoed; Professions, the
+specs and the levels over Crafts; and over another character's route, how it is grouped and the levels.
+
 ## Commands
 
 | Command | Does |

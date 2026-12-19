@@ -13,7 +13,7 @@ the data pipeline and the recording workflow.
   (Auctionator and SkillUp Forever today); the rest under the names the code knows
   them by, `ns.Adapters`, made at the top of `Core.lua`: `Market` (`TiboHub.AuctionHouse`: what TiboCraftProfit does
   with the auction addon beyond its prices: its auction duration, its scans' auctions, item searches through its
-  queue, shopping lists and its search; each capability asked with `Market.Has`/`CanSearchItem`/`CanMakeLists`;
+  queue, shopping lists (made, and its own deleted: `ns.OwnLists`, `ns.DeleteOwnLists`, `/tcp lists`) and its search; each capability asked with `Market.Has`/`CanSearchItem`/`CanMakeLists`;
   this addon's name passed on as the caller), `Pace` (`TiboHub.Sales`: AHledger's sales rows, and the credit line,
   TiboCraftProfit's own text when the addon has none) and `Ledger` (`TiboHub.Ledger`: Journalator's logs as one
   normalized log, `Ledger.Log`). Each has a `provider`, the surface's first in TiboHub.Registry (key, name),
@@ -23,7 +23,7 @@ the data pipeline and the recording workflow.
   character's Legacy perks Master Chef and Bartering read from its Legacy professions tree (`ns.ReadLegacy`, kept in
   `TiboCraftProfitCharDB.legacy`), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`,
   `ns.UsualPrice`), your last sale and return from the ledger addon's log (`ns.YourAuctions`, dropped with the Flow tab's cache and the window redrawn on the ledger's `OnChange`: `ns.FollowLedger`), trainer levels and fees and pattern sources from the crafting addon (`ns.PatternWhere`; `ns.FollowCrafting` drops them on its `Subscribe`), skill colors, `ns.Rank` (filters and search), batch sizes from the market depth (`ns.BatchSteps`, the Best batch mode),
-  a recipe's details (`ns.RecipeDetails`: the figures and the text under them; `ns.BreakdownLines`: both as lines, for chat), `ns.FormatMoney`, and the `/tcp` slash commands (long form `/tibocraftprofit`), including `/tcp debug` (`API_FEATURES`: game
+  a recipe's details (`ns.RecipeDetails`: the figures and the text under them; `ns.BreakdownLines`: both as lines, for `/tcp <recipe>`'s answer in chat), `ns.FormatMoney`, and the `/tcp` slash commands (long form `/tibocraftprofit`), including `/tcp debug` (`API_FEATURES`: game
   functions by name, other addons through their seams with `Via`).
 - `Path.lua`: `/tcp path`, which crosses SkillUp Forever's Enchanting route with another profession's
   (`TiboHub.Crafting.Professions`, told apart by skill line: `ns.ProfessionLines`) into one list, disenchanting the
@@ -35,7 +35,8 @@ the data pipeline and the recording workflow.
   modern `C_TradeSkillUI` and Classic trade skill / craft APIs. Vendor sell prices go through `ns.SellValue`
   (Core.lua), which prefers the game's.
 - `Record.lua`: records trainer skill levels, merchant items and disenchant results into `TiboCraftProfitDB`,
-  plus the export string. Disenchant results the data didn't predict trigger a popup asking for an export. It also
+  plus the export string; and, not exported, the recipes each vendor had on the last visit (`vendorVisits`,
+  `ns.VendorStock`). Disenchant results the data didn't predict trigger a popup asking for an export. It also
   logs each craft and disenchant for the flow ledger (`TiboCraftProfitDB.flow`, by realm and faction, not exported;
   `ns.FlowLog`): a craft's `f` (its first cast), a disenchant's `v` (its outputs' prices then), and the write-offs
   the window records (`w`).
@@ -58,7 +59,15 @@ the data pipeline and the recording workflow.
   panel's Filters page (`page`), which the Filters button opens and whose changed filters it counts; Reset sets back
   those marked `reset`, on both. The list, `LIST_WIDTH` wide, has sortable columns, the name first (`ORDER`), of which
   the fitted ones take what they need and the name the rest, and some start hidden (`DETAIL_COLUMNS`); the details' card; the kit's status bar. The "Disenchant from AH"
-  filter lists items from `ns.DisenchantDeals` instead of recipes.
+  filter lists items from `ns.DisenchantDeals` instead of recipes, and "Recipes to resell" recipe items from
+  `ns.VendorRecipes` (who sells each, and where: `ns.RecipeVendors`, the row naming the one it goes to, `e.vendor`;
+  left out and counted, those only the other faction sells and those wanting a reputation the character's
+  reputation list says it lacks; the usual price from the sales addon's median when used, else Auctionator's daily
+  lows, `UsualLow`, kept until `Prices.OnChanged`; `ns.PinVendor` marks one on the map; `ns.ReadTrips`
+  and `ns.StartVendorRoute` ask `TiboHub.Travel` for the trips and the route; `ns.AlertRecipes` is the alert at a vendor and
+  `ns.MarkVendorRecipes` the marks in its window),
+  under columns of its own (`RESELL_COLUMNS`; Listed only when Options turns it on, `TiboCraftProfitDB.resellListed`:
+  there's no room for it beside the others).
   The Flow tab has its Period and Show on the line (`flowDays`, `flowShow`), its own columns (`FLOW_COLUMNS`, whose
   Profit a right-click on its title switches between all sold and each, `flowEach`; and
   `FLOW_OUT_COLUMNS` for Show: Not in the flow; money to the silver from a gold on and to the gold from a

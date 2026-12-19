@@ -3396,25 +3396,32 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
   Known. Skill points: yellow from 45, grey from 70 (|cff808080grey|r at your 125)
 flow source: -
 # Shopping lists
-## TiboCraftProfit: Brown Linen Vest, 3 crafts
+## Brown Linen Vest, 3 crafts
   Bolt of Linen Cloth;3
   Brown Linen Vest;
-  printed: |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
-  printed: |cffffd100TiboCraftProfit:|r The list also searches Brown Linen Vest, to refresh its price.
-  printed: |cffffd100TiboCraftProfit:|r You already have: 3x Coarse Thread (Tester 3)
-## TiboCraftProfit: Linen Boots, 2 crafts, disenchant
+  said: Auctionator list "TiboCraftProfit" for 3 crafts of Brown Linen Vest: 3x Bolt of Linen Cloth
+  said: The list also searches Brown Linen Vest, to refresh its price.
+  said: You already have: 3x Coarse Thread (Tester 3)
+## Linen Boots, 2 crafts, disenchant
   Bolt of Linen Cloth;6
   Light Leather;2
   Linen Boots;
   Strange Dust;
   Lesser Magic Essence;
-  printed: |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
-  printed: |cffffd100TiboCraftProfit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
-  printed: |cffffd100TiboCraftProfit:|r You already have: 2x Coarse Thread (Tester 3)
-## TiboCraftProfit: Enchant Chest - Inferior Stamina, 4 crafts
+  said: Auctionator list "TiboCraftProfit" for 2 crafts of Linen Boots: 6x Bolt of Linen Cloth, 2x Light Leather
+  said: The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
+  said: You already have: 2x Coarse Thread (Tester 3)
+## Enchant Chest - Inferior Stamina, 4 crafts
   Strange Dust;1
-  printed: |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
-  printed: |cffffd100TiboCraftProfit:|r You already have: 3x Strange Dust (Tester 3)
+  said: Auctionator list "TiboCraftProfit" for 4 crafts of Enchant Chest - Inferior Stamina: 1x Strange Dust
+  said: You already have: 3x Strange Dust (Tester 3)
+## its own, to delete
+  Profit: Old
+  TiboCraftProfit
+  TiboCraftProfit: Old
+## left
+  My herbs
+  SkillUp: Tester: Tailoring
 # Item searches (material scan)
 can scan, auction house closed: false
 can scan, auction house open: true
@@ -3485,12 +3492,426 @@ Master Chef 3, Bartering 2: changed true, Master Chef 3, Bartering 2; 2538 makes
 no answer: changed false, Master Chef 3, Bartering 2; 2538 makes 1.3000; 814 costs 90
 Master Chef a 3-rank node, Bartering 0: changed true, Master Chef 3, Bartering 0; 2538 makes 1.3000; 814 costs 100
 Master Chef 0, read on the event: changed false, Master Chef 0, Bartering 0; 2538 makes 1; 814 costs 100
+# ns.VendorRecipes
+## never visited: 41 rows, 7 only the other faction's, 0 lacking the reputation
+  item:12703 "Pattern: Storm Gauntlets" cost=40000 today=60000 age=2 usual=60000 days=5 profit=17000: Magnus Frostwake (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:12819 "Plans: Ornate Thorium Handaxe" cost=16000 today=28000 age=0 usual=28000 days=5 profit=10600: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Magnus Frostwake (-, usable -, stock -)
+  item:12958 "Recipe: Transmute Arcanite" cost=50000 today=75000 age=2 usual=75000 days=5 profit=21250: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Alchemist Pestlezugg (-, usable -, stock -)
+  item:13939 "Recipe: Spotted Yellowtail" cost=16000 today=28000 age=2 usual=28000 days=5 profit=10600: Gikkix (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:13949 "Recipe: Baked Salmon" cost=20000 today=35000 age=0 usual=35000 days=5 profit=13250: Sheendra Tallgrass (-, usable -, stock -); Vivianna (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17018 "Pattern: Flarecore Gloves" cost=80000 today=120000 age=0 usual=120000 days=5 profit=34000: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17022 "Pattern: Corehound Boots" cost=150000 today=187500 age=0 usual=187500 days=5 profit=28125: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17049 "Plans: Fiery Chain Girdle" cost=90000 today=157500 age=0 usual=157500 days=5 profit=59625: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19209 "Plans: Blackfury" cost=70000 today=122500 age=0 usual=122500 days=5 profit=46375: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19218 "Pattern: Mantle of the Timbermaw" cost=40000 today=60000 age=0 usual=60000 days=5 profit=17000: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Meilosh (-, usable -, stock -)
+  item:19442 "Formula: Powerful Anti-Venom" cost=100000 today=125000 age=0 usual=125000 days=5 profit=18750: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Argent Quartermaster Hasana (-, usable -, stock -); Argent Quartermaster Lightspark (-, usable -, stock -); Quartermaster Miranda Breechlock (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:19447 "Formula: Enchant Bracer - Healing" cost=60000 today=75000 age=2 usual=75000 days=5 profit=11250: Argent Quartermaster Hasana (-, usable -, stock -); Argent Quartermaster Lightspark (-, usable -, stock -); Quartermaster Miranda Breechlock (-, usable -, stock -)
+## lines item:12819, few and not visited
+  |cffffd100Plans: Ornate Thorium Handaxe|r (Blacksmithing)
+  |cffffd100Who sells it|r
+  Jangdor Swiftstrider
+    Arathi Highlands 20.0, 30.0
+    No visit recorded yet: vendors have few of it, how many is unknown.
+  Old Dun
+    Zul'Gurub
+    No visit recorded yet: vendors have few of it, how many is unknown.
+  Magnus Frostwake
+    place unknown
+   
+  Vendor's price: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 4
+  Profit each: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+## search by zone: 6 rows, 7 only the other faction's, 0 lacking the reputation
+  item:12958 "Recipe: Transmute Arcanite" cost=50000 today=75000 age=2 usual=75000 days=5 profit=21250: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Alchemist Pestlezugg (-, usable -, stock -)
+  item:20014 "Recipe: Major Troll's Blood Elixir" cost=50000 today=87500 age=2 usual=87500 days=5 profit=33125: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Rin'wosho the Trader (-, usable -, stock -)
+  item:20254 "Pattern: Warbear Woolies" cost=20000 today=35000 age=2 usual=35000 days=5 profit=13250: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Meilosh (-, usable -, stock -)
+  item:22774 "Pattern: Sylvan Vest" cost=50000 today=87500 age=2 usual=87500 days=5 profit=33125: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Mishta (-, usable -, stock -)
+  item:275602 "Plans: Clutchlord's Support" cost=75000 today=93750 age=2 usual=93750 days=5 profit=14062: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Vargus (-, usable -, stock -)
+  item:276982 "Pattern: Cloudy Stormsewn Cowl" cost=100000 today=125000 age=2 usual=125000 days=5 profit=18750: Mel Osh (Felwood 65.7, 2.8, usable -, stock -); Sutara Plainstalker (-, usable -, stock -)
+## search by a vendor that isn't the first: 12 rows, 7 only the other faction's, 0 lacking the reputation
+  item:12819 "Plans: Ornate Thorium Handaxe" cost=16000 today=28000 age=0 usual=28000 days=5 profit=10600: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Magnus Frostwake (-, usable -, stock -)
+  item:17049 "Plans: Fiery Chain Girdle" cost=90000 today=157500 age=0 usual=157500 days=5 profit=59625: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19209 "Plans: Blackfury" cost=70000 today=122500 age=0 usual=122500 days=5 profit=46375: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19773 "Pattern: Blood Tiger Shoulders" cost=50000 today=75000 age=0 usual=75000 days=5 profit=21250: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -)
+  item:19779 "Plans: Darksoul Breastplate" cost=50000 today=87500 age=0 usual=87500 days=5 profit=33125: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -)
+  item:20013 "Recipe: Living Action Potion" cost=50000 today=75000 age=0 usual=75000 days=5 profit=21250: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -)
+  item:22683 "Pattern: Gaea's Embrace" cost=90000 today=135000 age=0 usual=135000 days=5 profit=38250: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Mishta (-, usable -, stock -)
+  item:22773 "Pattern: Sylvan Crown" cost=50000 today=75000 age=0 usual=75000 days=5 profit=21250: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Mishta (-, usable -, stock -)
+  item:252933 "Pattern: Supple Scorpid Vest" cost=100000 today=150000 age=0 usual=150000 days=5 profit=42500: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Pexmit (-, usable -, stock -)
+  item:255729 "Manual: Major Healing Potion" cost=80000 today=140000 age=0 usual=140000 days=5 profit=53000: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Pexmit (-, usable -, stock -)
+  item:275583 "Pattern: Swarmtender's Gloves" cost=75000 today=112500 age=0 usual=112500 days=5 profit=31875: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Mishta (-, usable -, stock -)
+  item:276987 "Pattern: Azure Gustwoven Spaulders" cost=100000 today=125000 age=0 usual=125000 days=5 profit=18750: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Archmage Alvareaux (-, usable -, stock -)
+## search by a vendor of the other faction only: 0 rows, 7 only the other faction's, 0 lacking the reputation
+## auction prices seen at most a day ago: 28 rows, 1 only the other faction's, 0 lacking the reputation
+  item:12819 "Plans: Ornate Thorium Handaxe" cost=16000 today=28000 age=0 usual=28000 days=5 profit=10600: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Magnus Frostwake (-, usable -, stock -)
+  item:13949 "Recipe: Baked Salmon" cost=20000 today=35000 age=0 usual=35000 days=5 profit=13250: Sheendra Tallgrass (-, usable -, stock -); Vivianna (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17018 "Pattern: Flarecore Gloves" cost=80000 today=120000 age=0 usual=120000 days=5 profit=34000: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17022 "Pattern: Corehound Boots" cost=150000 today=187500 age=0 usual=187500 days=5 profit=28125: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17049 "Plans: Fiery Chain Girdle" cost=90000 today=157500 age=0 usual=157500 days=5 profit=59625: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19209 "Plans: Blackfury" cost=70000 today=122500 age=0 usual=122500 days=5 profit=46375: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19218 "Pattern: Mantle of the Timbermaw" cost=40000 today=60000 age=0 usual=60000 days=5 profit=17000: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Meilosh (-, usable -, stock -)
+  item:19442 "Formula: Powerful Anti-Venom" cost=100000 today=125000 age=0 usual=125000 days=5 profit=18750: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Argent Quartermaster Hasana (-, usable -, stock -); Argent Quartermaster Lightspark (-, usable -, stock -); Quartermaster Miranda Breechlock (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:19769 "Pattern: Primal Batskin Jerkin" cost=50000 today=87500 age=0 usual=87500 days=5 profit=33125: Rin'wosho the Trader (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19773 "Pattern: Blood Tiger Shoulders" cost=50000 today=75000 age=0 usual=75000 days=5 profit=21250: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -)
+  item:19778 "Plans: Bloodsoul Gauntlets" cost=50000 today=75000 age=0 usual=75000 days=5 profit=21250: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:19779 "Plans: Darksoul Breastplate" cost=50000 today=87500 age=0 usual=87500 days=5 profit=33125: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock -); Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -)
+reputation Friendly: not listed, 2 lacking
+## lines item:20733
+  |cffffd100Formula: Enchant Cloak - Greater Nature Resistance|r (Enchanting)
+  |cffffd100Who sells it|r
+  Kania
+    place unknown
+  Needs reputation: Thorium Brotherhood (Honored). Yours: |cffff4040Friendly|r
+   
+  Vendor's price: 10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 7
+  Profit each: 4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+reputation Honored: listed, 0 lacking
+## lines item:20733
+  |cffffd100Formula: Enchant Cloak - Greater Nature Resistance|r (Enchanting)
+  |cffffd100Who sells it|r
+  Kania
+    place unknown
+  Needs reputation: Thorium Brotherhood (Honored). Yours: |cff40c040Honored|r
+   
+  Vendor's price: 10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 7
+  Profit each: 4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+reputation not known: listed, 0 lacking
+## after a visit to each: 41 rows, 7 only the other faction's, 0 lacking the reputation
+  item:12703 "Pattern: Storm Gauntlets" cost=40000 today=60000 age=2 usual=60000 days=5 profit=17000: Magnus Frostwake (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:12819 "Plans: Ornate Thorium Handaxe" cost=16000 today=28000 age=0 usual=28000 days=5 profit=10600: Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock true); Old Dun (Zul'Gurub, usable true, stock -); Magnus Frostwake (-, usable -, stock -)
+  item:12958 "Recipe: Transmute Arcanite" cost=50000 today=75000 age=2 usual=75000 days=5 profit=21250: Mel Osh (Felwood 65.7, 2.8, usable -, stock true); Alchemist Pestlezugg (-, usable -, stock -)
+  item:13939 "Recipe: Spotted Yellowtail" cost=16000 today=28000 age=2 usual=28000 days=5 profit=10600: Gikkix (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:13949 "Recipe: Baked Salmon" cost=20000 today=35000 age=0 usual=35000 days=5 profit=13250: Sheendra Tallgrass (-, usable -, stock -); Vivianna (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17018 "Pattern: Flarecore Gloves" cost=80000 today=120000 age=0 usual=120000 days=5 profit=34000: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 2); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17022 "Pattern: Corehound Boots" cost=150000 today=187500 age=0 usual=187500 days=5 profit=28125: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 0); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17049 "Plans: Fiery Chain Girdle" cost=90000 today=157500 age=0 usual=157500 days=5 profit=59625 row=Jangdor Swiftstrider: Old Dun (Zul'Gurub, usable true, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19209 "Plans: Blackfury" cost=70000 today=122500 age=0 usual=122500 days=5 profit=46375 row=Jangdor Swiftstrider: Old Dun (Zul'Gurub, usable true, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19218 "Pattern: Mantle of the Timbermaw" cost=40000 today=60000 age=0 usual=60000 days=5 profit=17000 row=Lorelae Wintersong: Meilosh (-, usable -, stock -); Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 0)
+  item:19442 "Formula: Powerful Anti-Venom" cost=100000 today=125000 age=0 usual=125000 days=5 profit=18750 row=Lorelae Wintersong: Argent Quartermaster Hasana (-, usable -, stock -); Argent Quartermaster Lightspark (-, usable -, stock -); Quartermaster Miranda Breechlock (-, usable -, stock -); Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 0); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:19447 "Formula: Enchant Bracer - Healing" cost=60000 today=75000 age=2 usual=75000 days=5 profit=11250: Argent Quartermaster Hasana (-, usable -, stock -); Argent Quartermaster Lightspark (-, usable -, stock -); Quartermaster Miranda Breechlock (-, usable -, stock -)
+## lines item:12703
+  |cffffd100Pattern: Storm Gauntlets|r (Leatherworking)
+  |cffffd100Who sells it|r
+  Magnus Frostwake
+    place unknown
+  Horg Bee|cffff4040 (other faction)|r
+    The Barrens 62.6, 36.3
+   
+  Vendor's price: 4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen 2 days ago)
+  Usual price: 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 5
+  Profit each: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 20|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+## lines item:12819
+  |cffffd100Plans: Ornate Thorium Handaxe|r (Blacksmithing)
+  |cffffd100Who sells it|r
+  Jangdor Swiftstrider
+    Arathi Highlands 20.0, 30.0
+    No limit on your visit of Nov 24.
+  Old Dun
+    Zul'Gurub
+    No visit recorded yet: its stock is unknown.
+  Magnus Frostwake
+    place unknown
+   
+  Vendor's price: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 80|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 4
+  Profit each: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+## lines item:17018
+  |cffffd100Pattern: Flarecore Gloves|r (Tailoring)
+  |cffffd100Who sells it|r
+  Lorelae Wintersong
+    Arathi Highlands 43.3, 7.7
+    Limited: 2 left on your visit of Nov 24.
+  Horg Bee|cffff4040 (other faction)|r
+    The Barrens 62.6, 36.3
+  Lokhtos Darkbargainer|cffff4040 (other faction)|r
+    The Barrens 10.0, 20.0
+   
+  Vendor's price: 8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 12|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 12|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 9
+  Profit each: 3|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 40|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+## lines item:17022
+  |cffffd100Pattern: Corehound Boots|r (Leatherworking)
+  |cffffd100Who sells it|r
+  Lorelae Wintersong
+    Arathi Highlands 43.3, 7.7
+    Not on sale on your visit of Nov 24: sold out, most likely. It comes back after a while.
+  Lokhtos Darkbargainer|cffff4040 (other faction)|r
+    The Barrens 10.0, 20.0
+   
+  Vendor's price: 15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 18|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 18|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 75|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 4
+  Profit each: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 81|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 75|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+pin item:12703: no place to mark, map -:  | -
+  in combat: 0 | -
+pin item:12819: Jangdor Swiftstrider, map 1417: pin 1417 0.200 0.300, open 1417 | "Marked Jangdor Swiftstrider on the map: Arathi Highlands 20.0, 30.0."
+  in combat: 0 | "The map can't be marked in combat."
+pin item:17018: Lorelae Wintersong, map 1417: pin 1417 0.433 0.077, open 1417 | "Marked Lorelae Wintersong on the map: Arathi Highlands 43.3, 7.7."
+  in combat: 0 | "The map can't be marked in combat."
+trips ("combat"): -, -, -
+trips (false): 1090, -, 1100
+trips ("loading"): 1090, -, 1100
+## route
+  A route can't be planned in combat.
+## route
+  A route can't be planned now: you're on a flight or in a dungeon, or the maps are still loading.
+## route
+  Shortest Path Forever didn't take the route: look whether its journeys are on.
+## route
+  |cffffd100Route|r
+  |cffffd1001.|r Lorelae Wintersong, Arathi Highlands 43, 8
+      Pattern: Flarecore Gloves  8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Corehound Boots  15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Mantle of the Timbermaw  4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Formula: Powerful Anti-Venom  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Bloodsoul Gauntlets  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Venomspew Footpads  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Goregasher Grips  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Cloudy Gustwoven Hood  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1002.|r Jangdor Swiftstrider, Arathi Highlands 20, 30
+      Plans: Ornate Thorium Handaxe  1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Fiery Chain Girdle  9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Blackfury  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Blood Tiger Shoulders  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Darksoul Breastplate  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Recipe: Living Action Potion  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Gaea's Embrace  9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Sylvan Crown  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Supple Scorpid Vest  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Manual: Major Healing Potion  8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Swarmtender's Gloves  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Azure Gustwoven Spaulders  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  To buy them all: 149|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Profit if they sell: 60|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 54|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 12|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  TiboCraftProfit: Lorelae Wintersong 1417 0.433 0.077 (Pattern: Flarecore Gloves, Pattern: Corehound Boots, Pattern: Mantle of the Timbermaw, Formula: Powerful Anti-Venom, Plans: Bloodsoul Gauntlets, Pattern: Venomspew Footpads, Plans: Goregasher Grips, Pattern: Cloudy Gustwoven Hood) > Jangdor Swiftstrider 1417 0.200 0.300 (Plans: Ornate Thorium Handaxe, Plans: Fiery Chain Girdle, Plans: Blackfury, Pattern: Blood Tiger Shoulders, Plans: Darksoul Breastplate, Recipe: Living Action Potion, Pattern: Gaea's Embrace, Pattern: Sylvan Crown, Pattern: Supple Scorpid Vest, Manual: Major Healing Potion, Pattern: Swarmtender's Gloves, Pattern: Azure Gustwoven Spaulders)
+## route
+  |cffffd100Route|r
+  |cffffd1001.|r Lorelae Wintersong, Arathi Highlands 43, 8
+      Pattern: Flarecore Gloves  8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Corehound Boots  15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Mantle of the Timbermaw  4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Formula: Powerful Anti-Venom  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Bloodsoul Gauntlets  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Venomspew Footpads  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Goregasher Grips  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Cloudy Gustwoven Hood  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1002.|r Jangdor Swiftstrider, Arathi Highlands 20, 30
+      Plans: Ornate Thorium Handaxe  1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Fiery Chain Girdle  9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Blackfury  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Blood Tiger Shoulders  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Darksoul Breastplate  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Recipe: Living Action Potion  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Gaea's Embrace  9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Sylvan Crown  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Supple Scorpid Vest  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Manual: Major Healing Potion  8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Swarmtender's Gloves  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Azure Gustwoven Spaulders  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  To buy them all: 149|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Profit if they sell: 60|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 54|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 12|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  TiboCraftProfit: Lorelae Wintersong 1417 0.433 0.077 (Pattern: Flarecore Gloves, Pattern: Corehound Boots, Pattern: Mantle of the Timbermaw, Formula: Powerful Anti-Venom, Plans: Bloodsoul Gauntlets, Pattern: Venomspew Footpads, Plans: Goregasher Grips, Pattern: Cloudy Gustwoven Hood) > Jangdor Swiftstrider 1417 0.200 0.300 (Plans: Ornate Thorium Handaxe, Plans: Fiery Chain Girdle, Plans: Blackfury, Pattern: Blood Tiger Shoulders, Plans: Darksoul Breastplate, Recipe: Living Action Potion, Pattern: Gaea's Embrace, Pattern: Sylvan Crown, Pattern: Supple Scorpid Vest, Manual: Major Healing Potion, Pattern: Swarmtender's Gloves, Pattern: Azure Gustwoven Spaulders)
+## route
+  |cffffd100Route: ~26m|r
+  |cffffd1001.|r Lorelae Wintersong, Arathi Highlands 43, 8
+      Pattern: Flarecore Gloves  8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Corehound Boots  15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Mantle of the Timbermaw  4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Formula: Powerful Anti-Venom  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Bloodsoul Gauntlets  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Venomspew Footpads  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Goregasher Grips  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Cloudy Gustwoven Hood  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1002.|r Jangdor Swiftstrider, Arathi Highlands 20, 30
+      Plans: Ornate Thorium Handaxe  1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Fiery Chain Girdle  9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Blackfury  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Blood Tiger Shoulders  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Plans: Darksoul Breastplate  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Recipe: Living Action Potion  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Gaea's Embrace  9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Sylvan Crown  5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Supple Scorpid Vest  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Manual: Major Healing Potion  8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Swarmtender's Gloves  7|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Pattern: Azure Gustwoven Spaulders  10|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  To buy them all: 149|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Profit if they sell: 60|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 54|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 12|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  TiboCraftProfit: Lorelae Wintersong 1417 0.433 0.077 (Pattern: Flarecore Gloves, Pattern: Corehound Boots, Pattern: Mantle of the Timbermaw, Formula: Powerful Anti-Venom, Plans: Bloodsoul Gauntlets, Pattern: Venomspew Footpads, Plans: Goregasher Grips, Pattern: Cloudy Gustwoven Hood) > Jangdor Swiftstrider 1417 0.200 0.300 (Plans: Ornate Thorium Handaxe, Plans: Fiery Chain Girdle, Plans: Blackfury, Pattern: Blood Tiger Shoulders, Plans: Darksoul Breastplate, Recipe: Living Action Potion, Pattern: Gaea's Embrace, Pattern: Sylvan Crown, Pattern: Supple Scorpid Vest, Manual: Major Healing Potion, Pattern: Swarmtender's Gloves, Pattern: Azure Gustwoven Spaulders)
+## ten stops
+  |cffffd100Route: ~2m|r
+  |cffffd1001.|r n1, The Barrens
+      r1  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1002.|r n2, The Barrens
+      r2  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1003.|r n3, The Barrens
+      r3  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1004.|r n4, The Barrens
+      r4  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1005.|r n5, The Barrens
+      r5  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1006.|r n6, The Barrens
+      r6  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1007.|r n7, The Barrens
+      r7  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1008.|r n8, The Barrens
+      r8  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd1009.|r n9, The Barrens
+      r9  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  |cffffd10010.|r n10, The Barrens
+      r10  1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  To buy them all: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Profit if they sell: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Recipes left out: 1. A route takes 10 vendors.
+alert, limited and no limit: Pattern: Storm Gauntlets is on sale here for 4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: about 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit. 2 left. / Plans: Ornate Thorium Handaxe is on sale here for 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: about 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit.
+alert, sold out: 
+alert, under the least profit: 
+alert, off: 
+  before: Usual price: 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  after it says so: Usual price: 1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 1 days)
+no vendor's price in the data, none recorded: not priced
+## lines item:238316, after a vendor showed it for 5s
+  |cffffd100Pattern: Scarlet Huntsman's Chain|r (Leatherworking)
+  |cffffd100Who sells it|r
+  Lorelae Wintersong
+    Arathi Highlands 43.3, 7.7
+    Not on sale on your visit of Nov 24: sold out, most likely. It comes back after a while.
+  Horg Bee|cffff4040 (other faction)|r
+    The Barrens 62.6, 36.3
+   
+  Vendor's price: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 6
+  Profit each: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 81|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+## with the sales addon: 29 rows, 6 only the other faction's, 0 lacking the reputation
+  item:12703 "Pattern: Storm Gauntlets" cost=40000 today=60000 age=2 usual=54000 days=7 profit=11300 from=sales: Magnus Frostwake (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:12958 "Recipe: Transmute Arcanite" cost=50000 today=75000 age=2 usual=67500 days=7 profit=14125 from=sales: Mel Osh (Felwood 65.7, 2.8, usable -, stock true); Alchemist Pestlezugg (-, usable -, stock -)
+  item:17018 "Pattern: Flarecore Gloves" cost=80000 today=120000 age=0 usual=108000 days=7 profit=22600 from=sales: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 2); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17022 "Pattern: Corehound Boots" cost=150000 today=187500 age=0 usual=168750 days=7 profit=10312 from=sales: Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 0); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:17049 "Plans: Fiery Chain Girdle" cost=90000 today=157500 age=0 usual=141750 days=7 profit=44662 row=Jangdor Swiftstrider from=sales: Old Dun (Zul'Gurub, usable true, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19209 "Plans: Blackfury" cost=70000 today=122500 age=0 usual=110250 days=7 profit=34737 row=Jangdor Swiftstrider from=sales: Old Dun (Zul'Gurub, usable true, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19218 "Pattern: Mantle of the Timbermaw" cost=40000 today=60000 age=0 usual=54000 days=7 profit=11300 row=Lorelae Wintersong from=sales: Meilosh (-, usable -, stock -); Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 0)
+  item:19769 "Pattern: Primal Batskin Jerkin" cost=50000 today=87500 age=0 usual=78750 days=7 profit=24812 from=sales: Rin'wosho the Trader (-, usable -, stock -); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -); Lokhtos Darkbargainer (The Barrens 10.0, 20.0, usable false, stock -)
+  item:19773 "Pattern: Blood Tiger Shoulders" cost=50000 today=75000 age=0 usual=67500 days=7 profit=14125 row=Jangdor Swiftstrider from=sales: Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0)
+  item:19778 "Plans: Bloodsoul Gauntlets" cost=50000 today=75000 age=0 usual=67500 days=7 profit=14125 row=Lorelae Wintersong from=sales: Rin'wosho the Trader (-, usable -, stock -); Lorelae Wintersong (Arathi Highlands 43.3, 7.7, usable true, stock 0); Horg Bee (The Barrens 62.6, 36.3, usable false, stock -)
+  item:19779 "Plans: Darksoul Breastplate" cost=50000 today=87500 age=0 usual=78750 days=7 profit=24812 row=Jangdor Swiftstrider from=sales: Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0)
+  item:20013 "Recipe: Living Action Potion" cost=50000 today=75000 age=0 usual=67500 days=7 profit=14125 row=Jangdor Swiftstrider from=sales: Old Dun (Zul'Gurub, usable true, stock -); Rin'wosho the Trader (-, usable -, stock -); Jangdor Swiftstrider (Arathi Highlands 20.0, 30.0, usable true, stock 0)
+## lines item:12703
+  |cffffd100Pattern: Storm Gauntlets|r (Leatherworking)
+  |cffffd100Who sells it|r
+  Magnus Frostwake
+    place unknown
+  Horg Bee|cffff4040 (other faction)|r
+    The Barrens 62.6, 36.3
+   
+  Vendor's price: 4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen 2 days ago)
+  Usual price: 5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the median of its sales over 7 days, by AHledger)
+  Listed when last seen: 5
+  Stock: |cffffd10012.0 days|r with your 1, sells slowly (23 listed, ~2.0 sold a day)
+  Profit each: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 13|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 20|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  The lowest auction is an asking price, the usual one is from sales: few buyers look for a recipe, so list one at a time.
+  Click the item with the auction house open to search for it.
+## lines item:728, no sales
+  |cffffd100Recipe: Westfall Stew|r (Cooking)
+  |cffffd100Who sells it|r
+  Kendor Kabonka
+    place unknown
+  Lorelae Wintersong
+    Arathi Highlands 43.3, 7.7
+    Not on sale on your visit of Nov 24: sold out, most likely. It comes back after a while.
+  Horg Bee|cffff4040 (other faction)|r
+    The Barrens 62.6, 36.3
+   
+  Vendor's price: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen today)
+  Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 9
+  Profit each: 85|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
+## without the NPC database: 48 rows, 0 only the other faction's, 0 lacking the reputation
+  item:12703 "Pattern: Storm Gauntlets" cost=40000 today=60000 age=2 usual=60000 days=5 profit=17000: Magnus Frostwake (-, usable -, stock -)
+  item:12819 "Plans: Ornate Thorium Handaxe" cost=16000 today=28000 age=0 usual=28000 days=5 profit=10600: Magnus Frostwake (-, usable -, stock -)
+  item:12958 "Recipe: Transmute Arcanite" cost=50000 today=75000 age=2 usual=75000 days=5 profit=21250: Alchemist Pestlezugg (-, usable -, stock -)
+  item:13939 "Recipe: Spotted Yellowtail" cost=16000 today=28000 age=2 usual=28000 days=5 profit=10600: Gikkix (-, usable -, stock -)
+  item:13949 "Recipe: Baked Salmon" cost=20000 today=35000 age=0 usual=35000 days=5 profit=13250: Sheendra Tallgrass (-, usable -, stock -); Vivianna (-, usable -, stock -)
+  item:17018 "Pattern: Flarecore Gloves" cost=80000 today=120000 age=0 usual=120000 days=5 profit=34000: Lokhtos Darkbargainer (-, usable -, stock -)
+  item:17022 "Pattern: Corehound Boots" cost=150000 today=187500 age=0 usual=187500 days=5 profit=28125: Lokhtos Darkbargainer (-, usable -, stock -)
+  item:17023 "Pattern: Molten Helm" cost=160000 today=240000 age=2 usual=240000 days=5 profit=68000: Lokhtos Darkbargainer (-, usable -, stock -)
+  item:17049 "Plans: Fiery Chain Girdle" cost=90000 today=157500 age=0 usual=157500 days=5 profit=59625: Lokhtos Darkbargainer (-, usable -, stock -)
+  item:17053 "Plans: Fiery Chain Shoulders" cost=200000 today=300000 age=2 usual=300000 days=5 profit=85000: Lokhtos Darkbargainer (-, usable -, stock -)
+  item:17059 "Plans: Dark Iron Reaver" cost=220000 today=385000 age=2 usual=385000 days=5 profit=145750: Lokhtos Darkbargainer (-, usable -, stock -)
+  item:19207 "Plans: Dark Iron Gauntlets" cost=80000 today=100000 age=2 usual=100000 days=5 profit=15000: Lokhtos Darkbargainer (-, usable -, stock -)
+## lines item:12703
+  |cffffd100Pattern: Storm Gauntlets|r (Leatherworking)
+  |cffffd100Who sells it|r
+  Magnus Frostwake
+    place unknown
+  Install QuestieDB for where each vendor stands.
+   
+  Vendor's price: 4|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Lowest auction: 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (seen 2 days ago)
+  Usual price: 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (the middle of 5 days)
+  Listed when last seen: 5
+  Profit each: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, after the cut, at the lower of the two prices
+  Deposit, lost if it doesn't sell: 20|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (8 h)
+   
+  These are asking prices, not sales: few buyers look for one, so list one at a time.
+  Click the item with the auction house open to search for it.
 # Printed after loading
-  |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Brown Linen Vest" for 3 crafts: 3x Bolt of Linen Cloth
-  |cffffd100TiboCraftProfit:|r The list also searches Brown Linen Vest, to refresh its price.
-  |cffffd100TiboCraftProfit:|r You already have: 3x Coarse Thread (Tester 3)
-  |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Linen Boots" for 2 crafts: 6x Bolt of Linen Cloth, 2x Light Leather
-  |cffffd100TiboCraftProfit:|r The list also searches Linen Boots and what it disenchants into (Strange Dust, Lesser Magic Essence), to refresh their prices.
-  |cffffd100TiboCraftProfit:|r You already have: 2x Coarse Thread (Tester 3)
-  |cffffd100TiboCraftProfit:|r Auctionator list "TiboCraftProfit: Enchant Chest - Inferior Stamina" for 4 crafts: 1x Strange Dust
-  |cffffd100TiboCraftProfit:|r You already have: 3x Strange Dust (Tester 3)

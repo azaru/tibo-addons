@@ -7,7 +7,8 @@
 -- the account's, kept when off, defaulted when lacking a key, read only
 -- once the name is known), the shopping list (Buy's pop-up, empty and with items, the list
 -- Make list makes, the route worked out again after new prices, and "only my
--- last scan" after a full scan), what the price caps leave out (its group,
+-- last scan" after a full scan), crafts' materials in it, another
+-- character's route and what this one crafts for it (Others.lua), what the price caps leave out (its group,
 -- its rows' gold per point and tooltip; a craft's, by its materials, not in
 -- Buy's pop-up), the route worked out again when SkillUp says it has
 -- loaded, what the levels rule skips (its switch, its group, not in Buy's
@@ -139,6 +140,16 @@ local function Check(what)
     end
 end
 
+-- Picks `text` in the window's list of what shows.
+local function Pick(text)
+    local what = ns.UI.Frame().what
+    what._scripts.OnClick(what, "LeftButton")
+    for _, f in ipairs(frames) do
+        if f._shown and f.value and f.mark and f.text and (f.text._text == text or f.text._text:find(text .. " (", 1, true)) then return f._scripts.OnClick(f, "LeftButton") end
+    end
+    error("not in the list of what shows: " .. text)
+end
+
 -- The window and its settings panel open, whatever the last script closed.
 local function Open()
     if not ns.UI.IsShown() then ns.UI.Toggle() end
@@ -161,6 +172,32 @@ Open()
 Pump()
 Check("opening")
 assert(ns.Core.result and #ns.Core.result.steps > 0, "no route was drawn")
+
+-- Reopened with nothing changed, the window shows the last route; a price
+-- scan or a quest turned in while it was closed works it out again.
+do
+    local runs, refresh = 0, ns.Core.Refresh
+    ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+    local function Reopen()
+        runs = 0
+        ns.UI.Toggle()
+        assert(not ns.UI.IsShown(), "the window doesn't close")
+        return function() ns.UI.Toggle() Pump() return runs end
+    end
+    assert(Reopen()() == 0, "reopening with nothing changed works the route out again")
+    if Fake.dbUpdates and Fake.dbUpdates[1] then
+        local open = Reopen()
+        for _, fn in ipairs(Fake.dbUpdates) do fn() end
+        Pump()
+        assert(open() == 1, "reopening after a price scan doesn't work the route out again")
+    end
+    local open = Reopen()
+    Send("QUEST_TURNED_IN")
+    assert(open() == 1, "reopening after a quest turned in doesn't work the route out again")
+    assert(Reopen()() == 0, "reopening after that run works the route out again")
+    ns.Core.Refresh = refresh
+end
+Check("reopening")
 
 ---------------------------------------------------------------- every view and section
 
@@ -418,7 +455,8 @@ else
     Click(shop.make)
     local name = "TiboGearRoute: " .. UnitName("player")
     assert(Fake.lists[name] and #Fake.lists[name] == left, "Make list doesn't make the list of the ticked items")
-    assert(not shop:IsShown(), "the pop-up stays open after Make list")
+    assert(shop:IsShown() and shop.result._text:find(name, 1, true), "the pop-up doesn't say the list is made")
+    Click(frame.shop)
     -- A scan that no longer sees an item, told several times: once quiet, the
     -- route is worked out again and the open pop-up follows.
     Click(frame.shop)
@@ -441,6 +479,7 @@ else
         assert(item.id ~= gone, "an item the last scan didn't see stays in the shopping list")
     end
     Auctionator.Database.db[tostring(gone)] = entry
+    for _, fn in ipairs(Fake.dbUpdates) do fn() end
     -- "Only my last scan" after a full scan: only what it listed, whatever
     -- was seen earlier the same day; after a newer quick scan, that day's.
     ns.db.auctionLastScan = true
@@ -481,6 +520,7 @@ else
         local entries = {}
         for i, link in ipairs(links) do entries[i] = { replicateInfo = { [17] = 1402 }, itemLink = link } end
         Fake.FullScan(entries)
+        Pump() -- (read over frames)
     end
     ScanLinks({ "|cff1eff00|Hitem:1402::::::::40:1488::1:1:12722:1:28:4522:::::|h[Auction Leggings of the Bear]|h|r" })
     assert(Suffixes() == "12722", "a suffix the last full scan listed doesn't count, or one it didn't does: " .. Suffixes())
@@ -512,6 +552,37 @@ else
     Pump()
 end
 Check("the shopping list")
+
+-- A right-click on a step, while the auction house is open, puts its name
+-- in the game's search bar and searches; closed, or a left click, doesn't.
+if not few then
+    local row
+    for _, f in ipairs(frames) do
+        if f._shown and f.step and not f.suffix and f.id then row = f break end
+    end
+    assert(row, "no step in the list to click")
+    local function RightClick() row._scripts.OnClick(row, "RightButton") end
+    local box = { SetText = function(self, text) self.text = text end, GetText = function(self) return self.text end }
+    AuctionHouseFrame = { SearchBar = { SearchBox = box, IsVisible = function() return true end,
+        StartSearch = function() Fake.searched = { box.text } end } }
+    Fake.searched = nil
+    RightClick()
+    assert(Fake.searched == nil, "a right-click searches with the auction house closed")
+    Send("AUCTION_HOUSE_SHOW")
+    row._scripts.OnEnter(row)
+    RightClick()
+    local name = (C_Item and C_Item.GetItemInfo or GetItemInfo)(row.id) or ns.Catalog.Name(row.id)
+    assert(Fake.searched and Fake.searched[1] == name and #Fake.searched == 1,
+        "a right-click with the auction house open doesn't search the item by its name")
+    Fake.searched = nil
+    Click(row)
+    assert(Fake.searched == nil, "a left click searches")
+    Send("AUCTION_HOUSE_CLOSED")
+    RightClick()
+    assert(Fake.searched == nil, "a right-click searches after the auction house closed")
+    AuctionHouseFrame = nil
+end
+Check("a right-click searches the auction house")
 
 ---------------------------------------------------------------- what the price caps leave out
 
@@ -551,10 +622,10 @@ if not few then
     Fake.lists[name] = nil
     Click(shop.make)
     assert(#(Fake.lists[name] or {}) == #shop.items - 1, "Make list takes an item left out by price that isn't ticked")
-    Click(frame.shop)
     Click(shop.ticks[at])
     Click(shop.make)
     assert(#Fake.lists[name] == #shop.items, "Make list leaves out an item left out by price once ticked")
+    Click(frame.shop)
     Fake.level = 20
     ns.Core.Defaults(ns.UI.FILTERS)
     ns.db.auction, ns.db.vendors, ns.db.showPerPoint = true, true, false
@@ -618,6 +689,197 @@ if not few then
     Pump()
 end
 Check("crafts priced by their materials")
+
+-- Crafts in Buy's pop-up: Make list takes their materials, added up. The
+-- route is kept for the account's other characters: another one can look at
+-- it and make its list, and sees on top of its own what it is to craft,
+-- made once the recipe is cast and done once the one it is for has it.
+if not few then
+    local L, wearer, Name = ns.L, UnitName("player"), UnitName
+    local printed, Print = {}, print
+    print = function(text) printed[#printed + 1] = text end
+    Fake.level = 21
+    ns.db.owned, ns.db.quests, ns.db.dungeons, ns.db.vendors, ns.db.auction = false, false, false, false, false
+    ns.Core.Refresh()
+    Pump()
+    local shop = frame.shop.popup
+    -- (makes the list and checks it holds the materials of every craft listed; returns their number)
+    local function MakeAndCheck()
+        Click(frame.shop)
+        local needs, crafts = {}, 0
+        for _, item in ipairs(shop.items) do
+            assert(item.craft, "something to buy with the auction house off")
+            crafts = crafts + 1
+            for _, m in ipairs(ns.Sources.Materials(item.craft.recipe)) do needs[m.itemID] = (needs[m.itemID] or 0) + m.count end
+        end
+        assert(crafts == #shop.items and shop.note._text ~= L["The route has nothing to buy or craft at the character's level."],
+            "Buy says there is nothing to craft")
+        assert(crafts > 1 and (needs[9003] or 0) > 4, "Buy doesn't list the route's crafts")
+        Fake.lists = {}
+        Click(shop.make)
+        local terms = {}
+        for _, term in ipairs(Fake.lists["TiboGearRoute: " .. wearer] or {}) do terms[term] = true end
+        for id, count in pairs(needs) do
+            assert(terms[('"%s";%d'):format((C_Item.GetItemInfo(id)), count)], "a craft's material isn't in the list, added up: " .. id)
+        end
+        assert(shop:IsShown() and shop.result._text:find("TiboGearRoute: " .. wearer, 1, true) and #printed == 0,
+            "the pop-up doesn't say the list is made, or the chat does")
+        Click(frame.shop)
+        return crafts
+    end
+    local crafts = MakeAndCheck()
+    assert(not frame.who:IsShown() and #ns.Others.Orders() == 0, "another character's route with only one character")
+    local kept = ns.Others.Route(wearer)
+    assert(kept and #kept.steps == #ns.Core.result.steps and kept.steps ~= ns.Core.result.steps, "the route isn't kept")
+
+    -- (now as the other character, who crafts them)
+    for _, step in ipairs(kept.steps) do
+        if step.source.type == "craft" then step.source.by = "Alt-Realm" end
+    end
+    UnitName = function(unit) if unit == "player" then return "Alt" end return Name(unit) end
+    printed, Fake.held = {}, { [9003] = 4 }
+    Send("PLAYER_LOGIN")
+    Fake.Advance(10, function() end)
+    Pump()
+    assert(#printed == 0, "something in chat at login")
+    ns.UI.Update()
+    -- (those whose materials aren't known too, which Buy leaves out)
+    local orders, planned = ns.Others.Orders(), 0
+    for _, step in ipairs(kept.steps) do
+        if step.source.type == "craft" and step.level <= kept.level then planned = planned + 1 end
+    end
+    assert(#orders == planned and planned >= crafts, "the crafter isn't told of every craft")
+    local function Shown(id)
+        for _, f in ipairs(frames) do
+            if f._shown and f.order and f.order.id == id and f.done then return f end
+        end
+    end
+    assert(not Shown(orders[1].id), "what to craft for others is in the route")
+    Pick(L["Crafts"])
+    Check("what to craft for others")
+    local ready, waiting
+    for _, order in ipairs(orders) do
+        local state = ns.Others.State(order)
+        if state == L["materials ready"] then ready = order
+        elseif state ~= L["materials not known"] then waiting = order end
+        local row = Shown(order.id)
+        assert(row and row.done:IsShown() and not row.veto:IsShown(), "an order isn't in the crafter's list")
+        assert(row.sub._text:find(state, 1, true), "an order doesn't say what is left to do")
+        row._scripts.OnEnter(row)
+    end
+    assert(ready and waiting, "no order with its materials here, or none without")
+    -- (the bar: only what changes this list)
+    do
+        local bar = frame.bar
+        for _, chip in ipairs(bar.sources) do
+            assert(chip:IsShown() == (chip.kind == "craft"), "in Crafts, the bar's " .. chip.kind .. " chip")
+        end
+        assert(bar:IsShown() and bar.range:IsShown() and not bar.view:IsShown() and not bar.more:IsShown(),
+            "in Crafts, the bar has filters the list doesn't use, or lacks the levels")
+    end
+    -- (Buy is for this list: its materials, less what is here, of what is ticked)
+    do
+        Click(frame.shop)
+        local shop, known = frame.shop.popup, {}
+        for _, order in ipairs(orders) do
+            if ns.Sources.Materials(order.recipe) then known[#known + 1] = order end
+        end
+        local listed = 0
+        for _, item in ipairs(shop.items) do
+            assert(item.craft, "Buy lists something to buy whole in Crafts")
+            if item.craft.to then listed = listed + 1 end
+        end
+        assert(listed == #known and listed > 1, "Buy doesn't list what to craft for the others")
+        local function Made(picked)
+            local needs = {}
+            for i, item in ipairs(shop.items) do
+                -- (all start ticked but those for a later level; picked: the others unticked, one by one)
+                if not picked and item.later or picked and item.craft ~= picked then Click(shop.ticks[i]) end
+                for _, m in ipairs((item.craft == picked or not picked) and ns.Sources.Materials(item.craft.recipe) or {}) do
+                    needs[m.itemID] = (needs[m.itemID] or 0) + m.count
+                end
+            end
+            Fake.lists = {}
+            Click(shop.make)
+            local terms, wanted = {}, 0
+            for _, term in ipairs(Fake.lists["TiboGearRoute: Alt"] or {}) do terms[term] = true end
+            for id, count in pairs(needs) do
+                count = count - ns.Others.Held(id)
+                if count > 0 and not ns.Sources.VendorKind(id, "A") then
+                    wanted = wanted + 1
+                    assert(terms[('"%s";%d'):format((C_Item.GetItemInfo(id)), count)], "a material isn't in Crafts' list: " .. id)
+                end
+            end
+            assert(wanted == #(Fake.lists["TiboGearRoute: Alt"] or {}), "Crafts' list has more than what is ticked needs")
+            assert(shop.result._text ~= "", "Crafts' pop-up doesn't say what it did")
+        end
+        Made()
+        Made(shop.items[1].craft)
+        Click(frame.shop)
+    end
+    Send("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", ready.recipe)
+    assert(Shown(ready.id).sub._text:find(L["made: send it"], 1, true), "casting the recipe doesn't mark its order made")
+    Click(Shown(waiting.id).done)
+    assert(not Shown(waiting.id) and #ns.Others.Orders() == planned - 1, "Done doesn't cross the order out")
+
+    -- (the other's route looked at from here, and its list made)
+    assert(frame.who:IsShown(), "no list of characters with another's route kept")
+    Pick(L["Route"])
+    ns.UI.View(wearer)
+    Check("another character's route")
+    assert(frame.who.text._text == wearer and frame.note._text:find(wearer, 1, true), "it doesn't say whose route shows")
+    assert(not Shown(ready.id), "orders show over another character's route")
+    local steps = 0
+    for _, f in ipairs(frames) do
+        if f._shown and f.step and f.done then
+            steps = steps + 1
+            assert(not f.veto:IsShown(), "another character's item can be vetoed")
+            f._scripts.OnEnter(f)
+        end
+    end
+    assert(steps > 0, "another character's route lists nothing")
+    Pick(L["Crafts"])
+    local made = 0
+    for _, f in ipairs(frames) do
+        if f._shown and f.step and f.done then
+            made = made + 1
+            assert(f.step.source.type == "craft", "something not crafted in the crafts' list")
+        end
+    end
+    assert(made >= crafts and not Shown(ready.id), "another character's crafts aren't those of its route")
+    local function OwnFilters()
+        for _, chip in ipairs(frame.bar.sources) do if chip:IsShown() then return true end end
+        return frame.bar.more:IsShown() or frame.bar.multi:IsShown()
+    end
+    assert(not OwnFilters() and frame.bar.range:IsShown() and not frame.bar.view:IsShown(), "filters another's crafts don't use show")
+    Pick(L["Route"])
+    assert(not OwnFilters() and frame.bar.range:IsShown() and frame.bar.view:IsShown(), "filters another's route doesn't use show")
+    -- (one whose route was never worked out is listed too, and says what to do)
+    ns.db.chars.Newcomer = {}
+    ns.UI.View("Newcomer")
+    Check("a character without a route")
+    assert(frame.who:IsShown() and frame.message._text:find("Newcomer", 1, true) and not frame.shop:IsShown(),
+        "a character without a route doesn't say how to get it")
+    ns.db.chars.Newcomer = nil
+    ns.UI.View(wearer)
+    assert(MakeAndCheck() == crafts, "Buy doesn't list another character's crafts")
+    ns.UI.View(nil)
+
+    -- (back on the one it is for: what was made stays so on a new run, and is done once it has it)
+    UnitName = Name
+    ns.Core.Refresh()
+    Pump()
+    assert(ns.Others.Route(wearer).marks[ready.id] == "made", "a new run forgets what was made")
+    Fake.held = { [ready.id] = 1 }
+    Send("BAG_UPDATE_DELAYED")
+    assert(ns.Others.Route(wearer).marks[ready.id] == "done", "a craft isn't done once the one it is for has it")
+    Fake.held, print, Fake.level = {}, Print, 20
+    ns.Core.Defaults(ns.UI.FILTERS)
+    ns.db.auction, ns.db.vendors = true, true
+    ns.Core.Refresh()
+    Pump()
+end
+Check("what is crafted for another character")
 
 ---------------------------------------------------------------- what the levels rule skips
 
@@ -683,9 +945,64 @@ if not few then
     assert(ns.db.showSkipped == false and not header and not row, "the skipped group stays with its switch off")
     Fake.level = 20
     ns.Core.Refresh()
+    assert(frame.note._text == L["Working out the route again..."], "the window says the route is complete while it is worked out again")
     Pump()
+    assert(frame.note._text ~= L["Working out the route again..."], "the window still says it works once done")
 end
 Check("what the levels rule skips")
+
+-- A setting changed halfway through a run: the new run takes its place at
+-- once, and the route is the one a whole run gives.
+if not few then
+    local frame = ns.UI.Frame()
+    local function Text()
+        local out = {}
+        for _, s in ipairs(ns.Core.result.steps) do
+            out[#out + 1] = table.concat({ s.level, s.id, tostring(s.suffix), s.source.type }, ":")
+        end
+        return table.concat(out, " ")
+    end
+    local function Run(auction)
+        ns.db.auction = auction
+        ns.Core.Refresh()
+        Pump()
+        return Text()
+    end
+    local kept = ns.db.auction
+    local with, without = Run(true), Run(false)
+    assert(with ~= without, "the auction house gives nothing to this character: the check says nothing")
+    for _, count in ipairs({ 1, 3, 10, 30, 100 }) do
+        ns.db.auction = true
+        ns.Core.Refresh()
+        Pump(count)
+        ns.db.auction = false
+        ns.Core.Refresh()
+        assert(ns.Core.status == "working" and frame.note._text ~= "", "a run in place of another doesn't say it works")
+        Pump()
+        assert(ns.Core.status == "done" and Text() == without,
+            ("a setting changed %d frames into a run gives another route"):format(count))
+    end
+    assert(Run(true) == with, "the auction house's prices are lost after runs cut short")
+    Run(kept)
+end
+Check("a setting changed halfway through a run")
+
+-- A full scan is read over several frames, and one that comes meanwhile takes its place.
+if not few then
+    local entries = {}
+    for i = 1, 500 do entries[i] = { replicateInfo = { [17] = 1301 } } end
+    local before = ns.db.fullScan
+    Fake.FullScan(entries)
+    Pump(1)
+    assert(ns.db.fullScan == before, "a full scan is read in one frame")
+    Fake.FullScan({ { replicateInfo = { [17] = 1402 } } })
+    Pump()
+    assert(ns.db.fullScan ~= before and ns.db.fullScan.ids[1402] and not ns.db.fullScan.ids[1301],
+        "of two full scans, the last isn't the one kept")
+    ns.db.fullScan = before
+    ns.Sources.ForgetPrices()
+end
+Check("a full scan over frames")
 
 ---------------------------------------------------------------- every script
 
@@ -724,8 +1041,11 @@ end
 -- (the vetoed list: its rows' Accept buttons)
 ns.Core.Veto(1104, true)
 ns.Core.Veto("1402:12722", true)
-ns.UI.Frame().vetoed._scripts.OnClick(ns.UI.Frame().vetoed, "LeftButton")
+Pick(ns.L["Vetoed (%d)"]:format(2))
+assert(not ns.UI.Frame().shop:IsShown() and not ns.UI.Frame().bar:IsShown(), "Buy or the filters show over the vetoed list")
 FireAll("vetoed list")
+Pick(ns.L["Route"])
+assert(ns.UI.Frame().bar:IsShown() and ns.UI.Frame().bar.view:IsShown() and ns.UI.Frame().bar.more:IsShown(), "the filters don't come back with the route")
 Pump()
 Check("the end")
 

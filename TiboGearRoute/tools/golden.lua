@@ -48,7 +48,7 @@ end
 ---------------------------------------------------------------- loading the addon
 
 -- The window's files aren't loaded: the logic only asks it to redraw.
-local SKIP = { ["Widgets.lua"] = true, ["UI.lua"] = true, ["Settings.lua"] = true, ["Minimap.lua"] = true }
+local SKIP = { ["Widgets.lua"] = true, ["Others.lua"] = true, ["UI.lua"] = true, ["Settings.lua"] = true, ["Minimap.lua"] = true }
 local function Noop() end
 
 -- A session: TiboHub's files, then the addon's, as the game loads them,
@@ -59,7 +59,8 @@ local function Load(db)
     for line in io.lines("../TiboHub/TiboHub.toc") do
         if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
     end
-    local ns = { UI = { Update = Noop, Progress = Noop, IsShown = function() return false end } }
+    local ns = { UI = { Update = Noop, Progress = Noop, IsShown = function() return false end },
+        Others = { Save = Noop, Route = Noop } }
     for line in io.lines("TiboGearRoute.toc") do
         if line:match("%.lua$") and not SKIP[line] then
             assert(loadfile(line))("TiboGearRoute", ns)
@@ -147,6 +148,7 @@ local function Report(ns, title)
         end
     end
     P("cache", C.timing and C.timing.cache)
+    if ns.db.debug then ns.Core.Dump(true) end -- (with the vendor gear)
     local d = ns.db.debug or {}
     for _, k in ipairs(DEBUG_KEYS) do
         if type(d[k]) == "table" and k ~= "sources" and k ~= "auction" and k ~= "owned" and k ~= "vendorKinds" then
@@ -194,6 +196,7 @@ end
 
 local function Of(ns, title, db, ids)
     P("== Sources.Of: " .. title)
+    ns.Sources.StartRun() -- (what it keeps is for one run)
     for _, id in ipairs(ids or IDS) do
         local sources, loading = ns.Sources.Of(id, Fake.ITEMS[id][3], PLAYER, db)
         P(id, Show(BySuffix(sources)), loading)
@@ -281,7 +284,7 @@ local everything = Copy(TiboGearRouteDB)
 for k, v in pairs({ vendors = true, vendorReputation = true, vendorBattleground = true, vendorPvP = true,
     questRep = "always", questRaid = true, craftBy = "anyone", auction = true }) do everything[k] = v end
 P("== Sources.AuctionIds")
-local ids, priced, last, counts = ns.Sources.AuctionIds(IDS, everything, Noop)
+local ids, priced, last, counts = ns.Sources.AuctionIds(IDS, everything)
 P(Show(ids), priced, last, Show(counts))
 for _, id in ipairs({ 1401, 1402, 1404, 1001 }) do P("variants", id, Show(BySuffix(ns.Sources.AuctionVariants(id)))) end
 Of(ns, "everything", everything)
@@ -557,6 +560,42 @@ Skipped("an empty slot waits past an item to buy",
     { { key = "NECK", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
         { id = 1, score = 10, sources = { { level = 20, type = "auction", price = 100 } } },
         { id = 2, score = 20, sources = { { level = 21, type = "quest", quest = 2 } } } } } }, 20, 3)
+-- (something a little better at each level: what a pick waits for has to be
+-- taken when it comes, not waited past in its turn, so each lasts 2 levels)
+local function Ladder(from)
+    local cands = {}
+    for n = from, 5 do
+        cands[#cands + 1] = { id = n, score = 10 * 1.5 ^ n, sources = { { level = 20 + n, price = 100, type = "auction" } } }
+    end
+    return cands
+end
+Skipped("a better one at each level, from 20", { { key = "WAIST", tolerance = 0.1, worn = { { score = 0 } },
+    candidates = Ladder(0) } }, 20, 2)
+Skipped("a better one at each level, from 21", { { key = "WAIST", tolerance = 0.1, worn = { { score = 0 } },
+    candidates = Ladder(1) } }, 21, 2)
+-- (nor is one the cap per level worn passes over, 1 gold for the 9 levels left, waited for)
+do
+    local steps, skipped = ns.Route.Build({ { key = "WAIST", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 1, score = 10, sources = { { level = 20, price = 100, type = "craft" } } },
+        { id = 2, score = 20, sources = { { level = 21, price = 10000, type = "auction" } } },
+        { id = 3, score = 40, sources = { { level = 24, quest = 1, type = "quest" } } } } } }, 20, 30, 0, 2, nil, 0, 2000)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    P("== Route.Build, nothing waited for that the cap per level worn passes over", table.concat(got, ", "), #skipped)
+end
+-- (how long an item lasts: what a looser cap lets in shortens it only when
+-- the route takes that: 2, for 3 levels at most, never is; of the two of the
+-- same score the cheaper goes)
+for _, perUse in ipairs({ 1000, 1500, 3500 }) do
+    local steps = ns.Route.Build({ { key = "WRIST", tolerance = 0.1, worn = { { score = 0 } }, candidates = {
+        { id = 1, score = 10, sources = { { level = 20, price = 6000, type = "auction" } } },
+        { id = 4, score = 10, sources = { { level = 20, price = 5900, type = "auction" } } },
+        { id = 2, score = 15, sources = { { level = 23, price = 10000, type = "auction" } } },
+        { id = 3, score = 20, sources = { { level = 26, quest = 1, type = "quest" } } } } } }, 20, 30, 0, 0, nil, 0, perUse)
+    local got = {}
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    P("== Route.Build, " .. perUse .. " copper per level worn, a dear one to come", table.concat(got, ", "))
+end
 Skipped("a craft over a worn item, and one into an empty slot",
     { { key = "WRIST", tolerance = 0.1, worn = { { id = 9, score = 10 } }, candidates = {
         { id = 1, score = 15, sources = { { level = 20, price = 1000, type = "craft" } } },
@@ -579,6 +618,7 @@ do
     local db = Copy(everything)
     db.auctionMaxPrice, db.auctionPerLevel = 1, 0.05
     P("== Sources.Of: over a price cap, apart")
+    ns.Sources.StartRun()
     for _, id in ipairs(AUCTIONED) do
         local sources, _, cut = ns.Sources.Of(id, Fake.ITEMS[id][3], PLAYER, db, true)
         P(id, Show(BySuffix(sources)), Show(BySuffix(cut)))
@@ -838,10 +878,14 @@ local function JobDone()
     end
     return true
 end
+-- (the profiler stopped: the runs never use up a frame, and the three end before the timer is due)
+local profiler = debugprofilestop
+debugprofilestop = function() return 0 end
 for _ = 1, 3 do
     refresh()
     Pump(JobDone)
 end
+debugprofilestop = profiler
 P("three runs before the later one: later runs so far", runs)
 Pump()
 P("three runs before the later one: later runs", runs)
@@ -958,6 +1002,7 @@ local function Costs(title, changes, dear)
     db.auction = true
     for k, v in pairs(changes) do db[k] = v end
     P("== Sources.Of: crafts' costs, " .. title)
+    ns.Sources.StartRun()
     for _, id in ipairs(COSTED) do
         local sources, loading, cut = ns.Sources.Of(id, Fake.ITEMS[id][3], PLAYER, db, dear)
         P(id, Show(sources), loading, Show(cut))
@@ -1012,5 +1057,52 @@ Report(ns, "run: levels not known yet, the first route")
 Pump()
 Report(ns, "run: levels not known yet, once loaded")
 Fake.level = 20
+
+---------------------------------------------------------------- armor the class wears only from 40
+
+-- (the plate bracers 1106 ask for level 10 and beat every other: a warrior
+-- takes them at 40, not now, dropped by a boss or already in the bags)
+Fake.All()
+Fake.score[1106] = 20
+ns = Load(nil)
+Run(ns, "run: plate that asks for level 10")
+table.insert(Fake.bags[0], "item:1106")
+Run(ns, "run: plate that asks for level 10, in the bags")
+table.remove(Fake.bags[0])
+Fake.score[1106] = 3.25
+
+---------------------------------------------------------------- gear out of the character's reach
+
+-- (Fake.OutOfReach: at 15 the route takes the polearm at 20, and never the
+-- other faction's dungeon's hood, the Skyborne's gloves nor the paladin's pauldrons)
+Fake.All()
+Fake.OutOfReach()
+ns = Load(nil)
+Fake.level = 15
+Run(ns, "run: level 15, gear out of reach")
+P("== dungeons", Show(ns.Sources.DungeonList()))
+Fake.level = 20
+
+---------------------------------------------------------------- items the game drops again
+
+-- (the game drops 1207, which another character makes, as soon as it has said
+-- it loaded it: what it told then stands, in this run and the next)
+Fake.All()
+Fake.Unload()
+ns = Load(nil)
+do
+    local plain = Send
+    Send = function(event, id, ...)
+        plain(event, id, ...)
+        if id == 1207 then Fake.Drop(id) end
+    end
+    for _, title in ipairs({ "as it arrives", "before the next run" }) do
+        ns.Core.Refresh()
+        Pump()
+        Of(ns, "crafted, 1207 dropped " .. title, ns.db, { 1207 })
+        P("complete", ns.Core.result.complete, "untold", ns.Core.untold)
+    end
+    Send = plain
+end
 
 io.write(table.concat(out, "\n"), "\n")

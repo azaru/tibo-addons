@@ -6,6 +6,10 @@ local addonName, ns = ...
 --   disenchant[itemID] = { q quality, il item level, c item class, n times disenchanted, seen, build,
 --     r = { [matID] = { n times it dropped, total count, min, max, flagged } } } disenchant results
 -- tools/import_recorded.py merges these into the shipped data.
+-- And, not exported, what each vendor had on your last visit:
+--   vendorVisits[npcID] = { seen, has = { [itemID] = how many left, or true for no limit } }: only the recipe items it
+--     sold for gold (has is nil for none). A vendor sold out of one doesn't list it, it seems (Jangdor Swiftstrider
+--     had no Living Shoulders to show: seen in game, 2026-12-18).
 -- And the player's own flow ledger, which isn't exported:
 --   flow["realm-faction"] = { since = when recording began, then one entry per craft, disenchant or write-off,
 --     oldest first }
@@ -113,18 +117,47 @@ local function MerchantItem(i)
   return price, qty, numAvailable, extendedCost
 end
 
+-- The NPC whose window is open; nil when the game doesn't say. Not tested in game.
+local function OpenNpc()
+  local guid = UnitGUID and UnitGUID("npc")
+  if not guid or issecretvalue and issecretvalue(guid) then return nil end
+  return tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+end
+-- Whether the open vendor's item `i` is one it has few of, with some left.
+function ns.VendorLimited(i)
+  local _, _, left = MerchantItem(i)
+  return (left or -1) > 0
+end
+-- How many of recipe item `itemID` vendor `npc` had on your last visit (true: no limit; 0: it didn't list it), and
+-- when that was; nil when never visited.
+function ns.VendorStock(npc, itemID)
+  local visit = TiboCraftProfitDB and TiboCraftProfitDB.vendorVisits and TiboCraftProfitDB.vendorVisits[npc]
+  if not visit then return nil end
+  return visit.has and visit.has[itemID] or 0, visit.seen
+end
+
 local function ScanMerchant()
   local now, build = time(), Build()
+  local npc, has, whole = OpenNpc(), {}, GetMerchantNumItems() > 0
+  -- A filtered window leaves items out, which isn't being sold out.
+  if GetMerchantFilter and LE_LOOT_FILTER_ALL and GetMerchantFilter() ~= LE_LOOT_FILTER_ALL then whole = false end
   for i = 1, GetMerchantNumItems() do
     local itemID = GetMerchantItemID(i)
     local price, qty, numAvailable, extendedCost = MerchantItem(i)
+    if not (itemID and price) then whole = false end
     -- Skip items bought with currency or other items, and ones not loaded yet.
     if itemID and price and price > 0 and not extendedCost then
       TiboCraftProfitDB.merchant[itemID] = {
         price = price / math.max(qty or 1, 1), qty = qty,
         limited = (numAvailable or -1) >= 0 or nil, seen = now, build = build,
       }
+      if ns.PatternItems()[itemID] then has[itemID] = (numAvailable or -1) < 0 or numAvailable end
     end
+  end
+  ns.AlertRecipes(has)
+  if npc and whole then
+    TiboCraftProfitDB.vendorVisits = TiboCraftProfitDB.vendorVisits or {}
+    TiboCraftProfitDB.vendorVisits[npc] = { seen = now, has = next(has) and has or nil }
   end
   ns.Refresh()
 end
@@ -282,7 +315,12 @@ frame:RegisterEvent("TRAINER_UPDATE")
 frame:RegisterEvent("MERCHANT_SHOW")
 frame:RegisterEvent("MERCHANT_UPDATE")
 frame:RegisterEvent("PLAYER_LOGIN")
-frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+-- Only the player's casts reach the handler, not every unit's nearby. Not tested in game.
+if frame.RegisterUnitEvent then
+  frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+else
+  frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+end
 frame:RegisterEvent("LOOT_READY")
 frame:RegisterEvent("LOOT_OPENED")
 frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
@@ -313,6 +351,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
   elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
     ScanTrainer()
   else
+    if event == "MERCHANT_SHOW" then ns.NewVendorVisit() end
     ScanMerchant()
   end
 end)

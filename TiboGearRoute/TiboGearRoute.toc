@@ -12,12 +12,14 @@
 ## AddonCompartmentFunc: TiboGearRoute_OnAddonCompartmentClick
 
 Locale.lua
+Measure.lua
 Route.lua
 Data.lua
 Sources.lua
 Core.lua
 Widgets.lua
 View.lua
+Others.lua
 UI.lua
 Settings.lua
 Minimap.lua

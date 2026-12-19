@@ -1,6 +1,6 @@
 -- Development tool, not part of the addon: a small, fixed world for the
 -- offline tools (golden.lua, ui_smoke.lua). It sets the game API the addon's
--- logic reads (items, the player, quests, containers, a clock) and the other
+-- logic reads (items, the player, quests, containers, a clock, a stack) and the other
 -- addons' globals (QuestieDB, Dungeon Journal, SkillUp Forever, Auctionator,
 -- Forever Leveling BiS), filled with a few made-up items, quests, vendors,
 -- dungeons, recipes, prices and scores; Auctionator's shopping lists are
@@ -19,11 +19,13 @@ local Fake = { errors = {}, callers = {} }
 ---------------------------------------------------------------- the clock
 
 -- Virtual time: GetTime moves only when a tool pumps the frames; the profiler
--- moves one millisecond a call, so the addon's 12 ms frame budget yields on a
+-- moves one millisecond a call, so the addon's frame budget (Core.lua) yields on a
 -- fixed rhythm.
 local now, profiler = 1000, 0
 GetTime = function() return now end
 debugprofilestop = function() profiler = profiler + 1 return profiler end
+-- (any stack text will do: Measure.lua only trims it)
+debugstack = function() return debug.traceback() end
 time = function() return 1700000000 + math.floor(now) end
 date = function(format) return os.date(format, 1700000000) end
 GetBuildInfo = function() return "1.16.1", "60001", "Dec 1 2026", 16001 end
@@ -174,6 +176,9 @@ GetItemInfo, GetItemInfoInstant = GetItemInfo, GetItemInfoInstant
 C_Item = C_Item or {}
 C_Item.GetItemInfo, C_Item.GetItemInfoInstant = GetItemInfo, GetItemInfoInstant
 C_Item.GetItemIconByID = function(id) return id end
+-- (item -> how many the player holds)
+Fake.held = {}
+C_Item.GetItemCount = function(id) return Fake.held[id] or 0 end
 C_Item.IsItemDataCachedByID = function(id) return Fake.loaded(id) end
 C_Item.RequestLoadItemDataByID = function(id)
     if unloaded[id] then loads[#loads + 1] = { at = now + 1, id = id } end
@@ -199,6 +204,7 @@ GetInventoryItemID = function(_, slot) return WORN[slot] and (Parse(WORN[slot]))
 
 -- bag -> { links }; -1 is the bank.
 local BAGS = { [0] = { ItemString(1402, 12723), ItemString(1502), ItemString(9001) }, [-1] = { ItemString(1503) } }
+Fake.bags = BAGS
 NUM_BAG_SLOTS, NUM_BANKBAGSLOTS, BANK_CONTAINER = 4, 0, -1
 C_Container = {
     GetContainerNumSlots = function(bag) return BAGS[bag] and #BAGS[bag] or 0 end,
@@ -242,7 +248,7 @@ C_AddOns = {
 
 ---------------------------------------------------------------- QuestieDB
 
--- quest -> { name, requiredLevel, questLevel, races, classes, giver npc, skill, rep, specialFlags, questFlags }
+-- quest -> { name, requiredLevel, questLevel, races, classes, giver npc, skill, rep, specialFlags, questFlags, zone }
 -- (races 2^32 and 2^33: the Skyborne races, past what a 32-bit band keeps)
 local QUESTS = {
     [501] = { "Ridge Trouble", 20, 24, 0, 0, 701 },
@@ -339,6 +345,7 @@ function Fake.Questie(contract)
         requiredRaces = function(q) return QUESTS[q][4] end,
         requiredClasses = function(q) return QUESTS[q][5] end,
         startedBy = function(q) return { { QUESTS[q][6] } } end,
+        zoneOrSort = function(q) return QUESTS[q][11] or 0 end,
         requiredSkill = function(q) return QUESTS[q][7] end,
         requiredMinRep = function(q) return QUESTS[q][8] end,
         specialFlags = function(q) return QUESTS[q][9] or 0 end,
@@ -547,7 +554,7 @@ function Fake.Auctionator()
     Fake.lists = {}
     function v1.ConvertToSearchString(caller, term)
         Fake.callers[caller] = true
-        return '"' .. term.searchString .. '"'
+        return '"' .. term.searchString .. '"' .. (term.quantity and (";" .. term.quantity) or "")
     end
     function v1.CreateShoppingList(caller, name, terms)
         Fake.callers[caller] = true
@@ -595,6 +602,8 @@ local SUFFIX_SCORE = { [12722] = 3.3, [12691] = 1.1, [12723] = 2.2 }
 -- (what a test may change of the off spec's scores: its item scores, its own
 -- suffix scores, and items it can't wear)
 Fake.prot, Fake.protSuffix, Fake.protNone = PROT, {}, {}
+Fake.score = SCORE -- (the main spec's)
+Fake.polearm = {} -- (item -> true: wielded only from 20; Fake.OutOfReach)
 local PLATE_LATER = { [1003] = true, [1105] = true, [1106] = true }
 -- (items whose scores are still loading: they load once the game is asked)
 local scoreLoading = { [1009] = true }
@@ -657,7 +666,7 @@ function Fake.BiS(version)
         if never[id] or scoreLoading[id] then return nil, true end
         if line == 2 and Fake.protNone[id] then return nil end
         if LIGHTER[id] and ClassArmorOnly() then return nil end
-        if PLATE_LATER[id] and Fake.level < 40 then
+        if PLATE_LATER[id] and Fake.level < 40 or Fake.polearm[id] and Fake.level < 20 then
             if type(opts) == "table" and opts.later then return 1 end
             return nil
         end
@@ -769,6 +778,32 @@ function Fake.UnknownLevels()
     SCORE[1701], SCORE[1702] = 30, 15
 end
 
+-- Adds gear better than any other that the player (a human warrior) can't have
+-- when its own level says, or ever: 1901 a polearm that asks for 15 (a weapon
+-- master teaches it at 20), 1902 from Ragefire Chasm, inside the Horde's
+-- city, 1903 from a Zephras Isle quest QuestieDB leaves open to any race, and
+-- 1904 from a dungeon quest only the journal lists for it and QuestieDB knows
+-- as a paladin's. Call it after Fake.All. Not undone.
+function Fake.OutOfReach()
+    ITEMS[1901] = { "Deadmines Harpoon", 3, 15, "INVTYPE_2HWEAPON", 2, 6, 1 }
+    ITEMS[1902] = { "Ragefire Hood", 3, 15, "INVTYPE_HEAD", 4, 3, 1 }
+    ITEMS[1903] = { "Zephras Gloves", 3, 15, "INVTYPE_HAND", 4, 3, 1 }
+    ITEMS[1904] = { "Paladin's Pauldrons", 3, 15, "INVTYPE_SHOULDER", 4, 3, 1 }
+    for id = 1901, 1904 do
+        table.insert(ALL_IDS, #ALL_IDS, id)
+        SCORE[id] = 60
+    end
+    Fake.polearm[1901] = true
+    QUESTS[520] = { "Zephras Trouble", 10, 13, 0, 0, 703, nil, nil, 0, 0, 16593 }
+    QUESTS[608] = { "The Vindicated", 14, 17, 0, 2, 703 }
+    REWARDS[1903] = { 520 }
+    local db = ForeverDungeonJournal_NS.DB
+    table.insert(db["The Deadmines"].bosses, { name = "Captain Greenskin", loot = { { 1901 } } })
+    table.insert(db["The Deadmines"].quests, { id = 608, name = "The Vindicated", level = 17, requires = 14,
+        rewardItems = { { 1904 } } })
+    db["Ragefire Chasm"] = { level = "13-18", bosses = { { name = "Taragaman", loot = { { 1902 } } } } }
+end
+
 -- Moves the clock `dt` seconds: items asked for arrive (the `send(event,
 -- id, success)` the tool gives), due timers run.
 function Fake.Advance(dt, send)
@@ -793,6 +828,12 @@ end
 -- Whether anything is still due (an item load or a timer).
 function Fake.Busy()
     return loads[1] ~= nil or timers[1] ~= nil
+end
+
+-- Drops item `id` from what the game has loaded, as the client does with
+-- those it hasn't shown for a while.
+function Fake.Drop(id)
+    unloaded[id] = true
 end
 
 -- Puts the items that load back as they were before the first run, and

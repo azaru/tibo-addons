@@ -330,6 +330,21 @@ local function Panel()
 end
 local function Click(button) button._scripts.OnClick(button, "LeftButton") end
 local function Saved(key) return TiboCraftProfitCharDB.window[key] end
+-- The Shopping list button says what it did at the top of the recipe's details, until another row is picked; nothing in
+-- chat.
+if not BARE then Run("shopping list", function()
+  local list = {}
+  for _, w in ipairs(S.all) do
+    if w._frame and w._parent == main and w.cells and w.e and w._shown then list[#list + 1] = w end
+  end
+  Click(list[1])
+  Click(main.shopping)
+  local said = ns.CreateShoppingList(list[1].e.spellID, 1)[1]:match("^%S+")
+  assert(main.detail._text:find("^|cff%x+" .. said), "the details don't say the list is made: " .. main.detail._text)
+  Click(list[2])
+  assert(not main.detail._text:find("^|cff%x+" .. said), "another recipe's details still say the list is made")
+  assert(#S.printed == 0, "written in chat: " .. tostring(S.printed[1]))
+end) end
 -- The control line's right end. Filters opens the settings on their Filters page, gold while that shows, and closes them
 -- there; it counts and names the page's filters that aren't as they start, the panel open or not; Reset, shown while a
 -- filter isn't, sets back the page's too.
@@ -593,6 +608,14 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
   Click(main.flowUndo)
   assert(#log == entries and Stock() == 5 and not Visible(main.flowUndo), "the write-off isn't undone")
   main.search:SetText("")
+  -- Typed, the list waits for the pause; text set by code (Find) is drawn at once.
+  local before = #Rows()
+  main.search._text = earthroot
+  Script(main.search, "OnTextChanged", true)
+  assert(#Rows() == before, "the search redrew before typing paused")
+  S.Drain()
+  assert(Row(earthroot) and #Rows() < before, "the search didn't redraw once typing paused")
+  main.search:SetText("")
   -- Not in the flow and a write-off asked, every handler.
   Click(Find(earthroot) or Rows()[1])
   ns.ControlSet("flowShow", "out")
@@ -693,6 +716,161 @@ end
 Run("filter Disenchant from AH", ns.ControlSet, "filter", 6)
 Run("the list's top on Disenchant from AH", SameTop, "Disenchant from AH")
 Exercise("main window, Disenchant from AH", { main })
+-- Recipes to resell: no row is wider than the list, its details are the selected one's, and turning to another filter
+-- lets go of it; with the NPC database and without.
+for _, off in ipairs({ false, true }) do
+  local what = "Recipes to resell" .. (off and ", no NPC database" or "")
+  Run("filter " .. what, function()
+    TiboCraftProfitDB.off = off and { QuestieDB = true } or nil
+    ns.IntegrationChanged()
+    Click(main.tabs[1]) -- the last round clicked every tab
+    main.search:SetText("")
+    ns.ControlSet("filter", 7)
+    local width, rows = 0, 0
+    for _, header in pairs(main.headers) do if header._shown then width = width + header._w end end
+    assert(width + 20 <= 810, "the row is " .. width + 20 .. " wide")
+    assert(main.headers.name._w >= 170, "the name is cut to " .. main.headers.name._w)
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and w._shown then
+        rows = rows + 1
+        if rows == 1 then Click(w) end
+      end
+    end
+    assert((rows == 0) == BARE, rows .. " recipes to resell")
+    -- Sorted by a stock each kind of: limited, none, no limit, unknown.
+    local first = not off and ns.VendorRecipes()[1]
+    if first then
+      S.Visit(101, { first.itemID, 5, 2 }, { 159, 5, -1 })
+      S.Visit(105, { 159, 5, -1 })
+      for _ = 1, 2 do Click(main.headers.stock) end
+      -- The Listed column, shown from Options, sorted both ways; still within the list.
+      TiboCraftProfitDB.resellListed = true
+      ns.Refresh()
+      S.Drain()
+      for _ = 1, 2 do Click(main.headers.crafts) end
+      width = 0
+      for _, header in pairs(main.headers) do if header._shown then width = width + header._w end end
+      assert(main.headers.crafts._shown and main.headers.crafts.text._text == ns.L["Listed"], "no Listed column")
+      assert(width + 20 <= 810 and main.headers.name._w >= 170, "the row doesn't fit with Listed")
+      TiboCraftProfitDB.resellListed = nil
+      ns.Refresh()
+      S.Drain()
+      -- Show on the map: for a recipe with a vendor on one, off for the rest, gone on other lists.
+      for _, e in ipairs((ns.VendorRecipes())) do
+        for _, w in ipairs(S.all) do
+          if w._frame and w._parent == main and w.cells and w._shown and w.e and w.e.key == e.key then Click(w) break end
+        end
+        if ns.VendorStop(e.vendors) and main.pin.state ~= "disabled" then break end
+      end
+      -- The icons' tooltips: a row's, whose click is the row's, and the details'.
+      local shown
+      local hyperlink = GameTooltip.SetHyperlink
+      GameTooltip.SetHyperlink = function(_, link) shown = link end
+      for _, w in ipairs(S.all) do
+        if w.iconButton and w._shown and w.e then
+          w.iconButton._scripts.OnEnter(w.iconButton)
+          assert(shown == "item:" .. w.e.itemID, "a row's icon shows " .. tostring(shown))
+          break
+        end
+      end
+      shown = nil
+      main.detailIconButton._scripts.OnEnter(main.detailIconButton)
+      assert(shown, "the details' icon shows nothing")
+      GameTooltip.SetHyperlink = hyperlink
+      S.pins = {}
+      local printed = #S.printed
+      Click(main.pin)
+      assert(main.pin._shown and #S.pins == 2, "the vendor isn't marked on the map")
+      assert(#S.printed == printed and main.detail._text:find(ns.L["Marked %s on the map: %s."]:match("^[^%%]+"), 1, true),
+        "the details don't say the vendor is marked")
+      -- The vendor's window: the mark on the one that pays, on the second page's first slot; none on the buyback tab.
+      do
+        local slot = CreateFrame("Button", "MerchantItem1ItemButton", UIParent)
+        _G.MerchantItem1ItemButton = slot
+        MerchantFrame = { page = 2 }
+        local ids = GetMerchantItemID
+        GetMerchantItemID = function(i) return i == 11 and first.itemID or nil end
+        local function Mark()
+          local shown
+          for _, w in ipairs(S.all) do
+            if w._parent == slot and w._kind == "FontString" then shown = w:GetText() end
+          end
+          return shown or ""
+        end
+        ns.MarkVendorRecipes()
+        assert(Mark():find("^%+%d"), "no mark on a recipe that pays: " .. Mark())
+        ns.MarkVendorRecipes(true)
+        assert(Mark() == "", "a mark on the buyback tab")
+        ns.MarkVendorRecipes()
+        MerchantFrame.page = 1
+        ns.MarkVendorRecipes()
+        assert(Mark() == "", "a mark left on another page's item")
+        -- One that doesn't pay: marked when the vendor has few, with a "?" without an auction price.
+        local info, plain, left = GetMerchantItemInfo, nil, 2
+        for itemID in pairs(ns.PatternItems()) do if not S.Price(itemID) then plain = itemID break end end
+        GetMerchantItemID = function() return plain end
+        GetMerchantItemInfo = function() return "", nil, 5, 1, left end
+        ns.MarkVendorRecipes()
+        assert(Mark() == "?", "no mark on one of a few: " .. Mark())
+        left = -1
+        ns.MarkVendorRecipes()
+        assert(Mark() == "", "a mark on one with no limit that doesn't pay")
+        GetMerchantItemInfo = info
+        GetMerchantItemID, MerchantFrame, MerchantItem1ItemButton = ids, nil, nil
+      end
+      -- The trips, sorted by; a route to the selected one, then through two ticked by a right-click and by the tick.
+      S.Drain()
+      Click(main.headers.seconds)
+      local listed = {}
+      for _, w in ipairs(S.all) do
+        if w._frame and w._parent == main and w.cells and w._shown and w.e and w.e.stop then table.insert(listed, w) end
+      end
+      assert(listed[1].e.seconds, "no trip")
+      S.routes = {}
+      Click(main.route)
+      S.Drain()
+      listed[1]._scripts.OnClick(listed[1], "RightButton")
+      Click(listed[#listed].star)
+      Click(main.tickAll) -- the rest, then none, then the same two
+      assert(main.route.text:GetText():find("%d%d") and main.tickAll._alpha == 1,
+        "not all ticked")
+      Click(main.tickAll)
+      assert(main.route.text:GetText() == ns.L["Take me there"], "some still ticked")
+      for _, i in ipairs({ 1, #listed }) do Click(listed[i].star) end
+      Click(main.route)
+      S.Drain()
+      assert(#S.routes == 2, "no route: " .. #S.routes)
+      assert(main.detail:GetText():find("1.", 1, true) and not main.detailTitle._shown, "the details don't have the route")
+      Click(listed[1])
+      assert(main.detailTitle._shown, "the route stays over the recipe picked")
+      assert(main.route.text:GetText():find("2"), "the button says " .. main.route.text:GetText())
+      TiboCraftProfitDB.off = { ShortestPathForever = true }
+      ns.IntegrationChanged()
+      ns.ControlSet("filter", 7)
+      assert(not main.route._shown and not main.headers.seconds._shown and main.headers.cost._shown,
+        "a trip without the travel addon")
+      TiboCraftProfitDB.off = nil
+      ns.IntegrationChanged()
+      ns.ControlSet("filter", 2)
+      assert(not main.route._shown and not main.tickAll._shown, "the route buttons are on another list")
+      assert(not main.pin._shown, "the map button is on another list")
+      ns.ControlSet("filter", 7)
+    end
+    if main.tabs[2]._shown then -- the Crafts tab's only
+      Click(main.tabs[2])
+      assert(Saved("filter") ~= "resell", "the Disenchant tab lists recipes to resell")
+      Click(main.tabs[1])
+      ns.ControlSet("filter", 7)
+    end
+  end)
+  Run("the list's top on " .. what, SameTop, what)
+  Exercise("main window, " .. what, { main })
+end
+Run("another filter after Recipes to resell", function()
+  TiboCraftProfitDB.off = nil
+  ns.IntegrationChanged()
+  ns.ControlSet("filter", 6)
+end)
 -- Another size for every Tibo window; a drag's place is kept by the kit.
 Run("scale and place", function()
   assert(TiboKit.SetWindowScale(80) and TiboKit.WindowScale() == 0.8, "the size wasn't set")
@@ -727,6 +905,18 @@ for _, page in ipairs(panel.pages) do
   Exercise("settings, " .. page.key, { page })
 end
 Exercise("main window with its settings", { main, panel })
+Run("delete its shopping lists", function()
+  if BARE then
+    ns.AskDeleteLists() -- (no auction addon: says there are none)
+    return
+  end
+  S.lists["Profit: Old Recipe"] = {}
+  ns.AskDeleteLists()
+  assert(S.popups[#S.popups] == "TIBOCRAFTPROFIT_DELETE_LISTS", "deleting the lists doesn't ask first")
+  StaticPopupDialogs.TIBOCRAFTPROFIT_DELETE_LISTS.OnAccept()
+  assert(#ns.OwnLists() == 0, "its shopping lists aren't deleted")
+  ns.AskDeleteLists()
+end)
 Run("forget saved auctions", function() StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET.OnAccept() end)
 
 -- /tcp path, the debug and export text window, the changelog again, and /tcp rested (TiboKit's window).

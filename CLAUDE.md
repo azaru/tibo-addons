@@ -8,12 +8,12 @@ repository, plus a local viewer of combat logs. Lua 5.1 as the game runs it; the
 | Folder | What it is | Slash | Its own notes |
 |---|---|---|---|
 | `TiboKit/` | The shared look: theme, widgets, windows. Every other addon depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
-| `TiboHub/` | One place for any addon to read other addons' data (prices, scores, crafting, items, quests, vendors, dungeons, rotation helper, button skins, auction house, sales, ledger, highlight marks); published for addons outside this repository too | | [TiboHub/CLAUDE.md](TiboHub/CLAUDE.md) |
+| `TiboHub/` | One place for any addon to read other addons' data (prices, scores, crafting, items, quests, vendors, dungeons, rotation helper, button skins, auction house, sales, ledger, highlight marks, travel); published for addons outside this repository too | | [TiboHub/CLAUDE.md](TiboHub/CLAUDE.md) |
 | `TiboCraftProfit/` | Ranks profession crafts by profit from Auctionator prices | `/tcp` | [TiboCraftProfit/CLAUDE.md](TiboCraftProfit/CLAUDE.md) |
 | `TiboGearRoute/` | Plans a character's gear with as few swaps as possible | `/tgr` | [TiboGearRoute/CLAUDE.md](TiboGearRoute/CLAUDE.md) |
 | `TiboRoleBind/` | Role-based keybinds for every class, and an on-screen overlay | `/trb` | [TiboRoleBind/CLAUDE.md](TiboRoleBind/CLAUDE.md) |
 | `TiboHekiliPacks/` | Keeps personal Hekili priorities rebuilt on Hekili's built-in ones | `/tibo hekili` | [TiboHekiliPacks/CLAUDE.md](TiboHekiliPacks/CLAUDE.md) |
-| `TiboQoL/` | Small quality-of-life modules under one settings window: the flight bar (time left on a flight-master flight), the PvP alert (an enemy player nearby), the disenchant button (one click per copy of an item), fast loot and XP and gold (gained this session and per hour) | `/tibo qol` | [TiboQoL/CLAUDE.md](TiboQoL/CLAUDE.md) |
+| `TiboQoL/` | Small quality-of-life modules under one settings window: the flight bar (time left on a flight-master flight), the PvP alert (an enemy player nearby), the disenchant button (one click per copy of an item), fast loot, XP and gold (gained this session and per hour) and the undercut panel (beside the auction house's Sell tab) | `/tibo qol` | [TiboQoL/CLAUDE.md](TiboQoL/CLAUDE.md) |
 | `wow-fight-review/` | Node web viewer of PvP fights from the game's combat logs (not an addon) | | its `README.md` |
 | `tools/` | `check.sh`: every offline check in one command. `package.sh`: the addons' zips in `dist/`, `--check` of the files their `.toc`s list, `install` into another machine's AddOns folder. `migrate-saved-variables.sh`: saved variables from the addons' old names to the new ones. `render.sh`: every window drawn offline as SVG, with an index page and the likely layout problems. `locale_check.lua`: each addon's Spanish against the texts its code reads | | each script's header |
 | `.git-old/` | The histories of the two repositories merged into this one (ignored) | | |

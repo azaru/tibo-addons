@@ -127,6 +127,12 @@ ns.ControlSet("filter", 3) -- Known by my characters
 ns.ControlSet("batch", "spend")
 Select()
 Shot("main-crafts-spend", crafts, "A recipe selected, gold to spend, my characters' recipes", { main })
+ns.ControlSet("filter", 7)
+Select()
+Shot("main-resell", crafts, "Recipes to resell, one selected", { main })
+SpanishClient(true)
+Shot("main-resell-es", crafts, "Recipes to resell, in Spanish", { main })
+SpanishClient(false)
 ns.ControlSet("filter", 2)
 ns.ControlSet("batch", "crafts")
 

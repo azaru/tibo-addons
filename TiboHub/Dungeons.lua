@@ -27,13 +27,14 @@ local function Empty() return { loot = {}, quests = {}, questDungeon = {}, list 
 -- Boss loot and dungeon quest rewards by item ID, read once a session by
 -- the provider. Empty without its addon.
 --   loot[id] = { { dungeon, boss, from (the dungeon's lowest level), bossLevel,
+--     faction ("A", "H": the dungeon is inside that faction's city; nil: either's),
 --     trash (true: its ordinary enemies' drop, not a boss's), randomSuffix
 --     (true: the item comes with a random suffix, "of the Bear") } }
 --   quests[id] = { { quest, name, level, requires, faction ("A", "H" or nil), dungeon,
 --     choice (true: the quest gives one of its rewards, the player's pick),
 --     prereqs ({ { quest, name, oneOf } }: the quests before it, in order, those next
 --       to each other with the same oneOf alternatives, one is enough; nil: none known) } }
---   questDungeon[quest ID] = its dungeon; list = { { name, from, level ("24-32") } }, lowest first
+--   questDungeon[quest ID] = its dungeon; list = { { name, from, level ("24-32"), faction } }, lowest first
 -- Raids and quest chains are not in it (see Raids and Chains).
 function Dungeons.Journal()
     local p = Hub.Registry.Pick("dungeons")

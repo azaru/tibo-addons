@@ -1,7 +1,7 @@
 # TiboQoL
 
 Small quality-of-life modules under one settings window (`/tibo qol`, the minimap button, the game's options): the
-flight bar, the PvP alert, the disenchant button, fast loot and XP and gold. The repository's rules and map are in
+flight bar, the PvP alert, the disenchant button, fast loot, XP and gold and the undercut panel. The repository's rules and map are in
 [../CLAUDE.md](../CLAUDE.md); the look in [../docs/style-ui.md](../docs/style-ui.md). Depends on TiboKit only: it
 reads no other addon, so no TiboHub.
 
@@ -48,6 +48,16 @@ reads no other addon, so no TiboHub.
   after a `CHAT_MSG_MONEY` (whose text is never read: it may be secret), a rise before that line kept as
   `pending`; every reading moves the baseline, so what was not counted never is later. The pace an hour is the
   session's average, shown after `STEADY` seconds.
+- `Undercut.lua`: the undercut module, a panel at the right of the game's auction house while an item is in its Sell
+  tab (not Auctionator's Selling tab, which has its own undercut in Auctionator's options). `Blizzard_AuctionHouseUI`
+  loads on demand, so `Attach` waits for its `ADDON_LOADED`, then builds the panel and hooks the two sell frames
+  once (inert with the module off). A click on a price writes it in the game's window
+  (`PriceInput:SetAmount`) and, with `post` on (off at first), runs that window's own `PostItem`, unless a vendor
+  pays more: posting needs a click of the player's behind it, so never post from an event or a timer. What is read of those frames is from Blizzard's
+  source for this client (its header says where). An item is compared by item level and random suffix, as
+  Auctionator does, not as the game's own frame does (which lumps a green's suffixes together);
+  that the item key carries the suffix on this client is not tested in game. Its two cuts are
+  typed in the panel, so its page has no `Rows`.
 - `UI.lua`: the settings window, list and page, built from `ns.modules`, whose size does not follow the number of
   modules: 720 wide, and as tall as the kit makes it (`resize`: 65% of the screen's height, never under 540 unless
   the screen is short; the player drags its grip between 400 and 900, kept in `TiboKitDB.sizes`). `Layout` lays the
@@ -89,10 +99,11 @@ button; the disenchant button against stand-ins for the bags, the cursor, combat
 Disenchant is known, a drop choosing the item, the macro each click runs, the next copy, a stale slot looked for again,
 no macro while busy, nothing changed in combat, a click holding an item, a right click, Shift-drag, its key taken from
 the next key pressed and bound while it shows, turned off in combat); fast loot against stand-ins for the loot window,
-the auto loot CVar and its key (every slot, once per window, the key, off); XP and gold, last, against stand-ins for
+the auto loot CVar and its key (every slot, once per window, the key, off); the undercut panel against stand-ins for the
+game's two sell frames and its search results; XP and gold, last, against stand-ins for
 the XP, the level and the money (a login, a level gained while `UnitLevel` lags, money looted and not, the pace and
 the time to the level, its settings, a reload keeping the session, Reset, off). `tools/render.lua` draws the window
 with General, the flight bar, the PvP alert, the disenchant button and XP and gold selected at its base height, and
-the PvP alert at 400 and 900 high, the bar, the PvP alert's message and list, the disenchant button and the XP and
-gold window for the repository's
+the PvP alert at 400 and 900 high, the bar, the PvP alert's message and list, the disenchant button, the XP and
+gold window and the undercut panel for the repository's
 `tools/render.sh`. Player-facing changes go into `CHANGELOG.md`.

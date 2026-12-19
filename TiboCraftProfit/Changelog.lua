@@ -12,8 +12,8 @@ local L = ns.L
 ns.Changelog = {
   { "0.3.5", {
     "TiboCraftProfit is based on Profit, by seth, and is now an addon of its own. Its commands are /tcp and " ..
-      "/tibocraftprofit, not /prof or /profit. The Auctionator shopping lists it makes are named " ..
-      "\"TiboCraftProfit: <recipe>\". It doesn't read Profit's saved data (favorites, settings, recordings): open " ..
+      "/tibocraftprofit, not /prof or /profit. The Auctionator shopping list it makes is named " ..
+      "\"TiboCraftProfit\". It doesn't read Profit's saved data (favorites, settings, recordings): open " ..
       "each profession window once again.",
     "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
       "TiboCraftProfit window has its look (not tested in game).",
@@ -51,7 +51,7 @@ ns.Changelog = {
       "more per hour, Fastest buys everything.",
     "Shopping list, in a recipe's details: fills Auctionator's list with the batch's auction materials, less " ..
       "what you and your other characters hold, with what you can make broken down when that's cheaper. " ..
-      "Vendor materials go to chat, and the crafted item is searched too, to refresh its price.",
+      "The details then name the vendor materials, and the crafted item is searched too, to refresh its price.",
     "Recipe details open with the batch's figures (profit, materials, sale, gold per hour, what you'd make if it " ..
       "doesn't sell) and a Confidence score from 0 to 10 (also a Conf column), then the materials and whether it " ..
       "will sell: a suggested price, how long to post for, what you get back if it doesn't sell, " ..
@@ -111,6 +111,26 @@ ns.Changelog = {
       "in game.",
     "Your Master Chef and Bartering ranks (Legacy perks) are read from the character you play, not set in " ..
       "Settings: Master Chef's extra items count in Cooking's profit, and Bartering's discount in vendor prices. " ..
+      "Not tested in game.",
+    "Recipes to resell, a new filter on the Crafts tab: recipes a vendor sells for gold that the auction house " ..
+      "asks at least 1 gold more for, after the cut, seen there in the last 7 days, with today's price beside the " ..
+      "usual one: the middle of AHledger's sales when it has them, else of each day's lowest price Auctionator saw. " ..
+      "Recipes whose vendors want a reputation your character doesn't have are left out and counted. Select one for " ..
+      "every vendor that sells it, with its zone and coordinates (from QuestieDB, if installed) and what it had when " ..
+      "you last opened its window (a recipe it was sold out of says so), the reputation it needs and yours, how fast " ..
+      "it sells (with AHledger) and the deposit a listing loses if it doesn't sell. Show on the map marks the vendor " ..
+      "with the game's waypoint. A Listed column can be turned on in Settings, General. Not tested in game.",
+    "Recipes to resell, with Shortest Path Forever (optional): how long each vendor takes to reach from where you " ..
+      "are, to sort by, and a route in the quickest order through the vendors of the recipes you tick with a " ..
+      "right-click, or all at once with the tick over them. Not tested in game.",
+    "An alert when the vendor you open sells a recipe worth reselling, across the screen and with a sound, " ..
+      "and a green border on it in the vendor's window, with the gold it makes. The others the vendor has few of get " ..
+      "a yellow one, with a ? when there's no auction price yet. Settings, General turns each off and " ..
+      "has the least profit and the oldest auction price to list, alert of or mark. Not tested in game.",
+    "Point at an item's icon, in the list or in the details, for its tooltip: on Crafts and Disenchant, the item a " ..
+      "recipe makes. Not tested in game.",
+    "One Auctionator shopping list, \"TiboCraftProfit\", replaced each time, instead of one for each recipe. Settings, " ..
+      "Prices, Shopping lists made (or /tcp lists) deletes every one it made, the old ones too, after asking. Your own and other addons' stay. " ..
       "Not tested in game.",
   } },
   { "0.3.4", {
@@ -186,8 +206,8 @@ ns.Changelog = {
 ns.ChangelogSpanish = {
   ["0.3.5"] = {
     "TiboCraftProfit se basa en Profit, de seth, y ahora es un addon propio. Sus comandos son /tcp y " ..
-      "/tibocraftprofit, no /prof ni /profit. Las listas de compras de Auctionator que crea se llaman " ..
-      "\"TiboCraftProfit: <receta>\". No lee los datos guardados de Profit (favoritas, ajustes, registros): vuelve a " ..
+      "/tibocraftprofit, no /prof ni /profit. La lista de compras de Auctionator que crea se llama " ..
+      "\"TiboCraftProfit\". No lee los datos guardados de Profit (favoritas, ajustes, registros): vuelve a " ..
       "abrir cada ventana de profesión.",
     "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
       "las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
@@ -228,7 +248,7 @@ ns.ChangelogSpanish = {
       "rinde más por hora, Más rápido lo compra todo.",
     "Lista de compras, en los detalles de una receta: llena la lista de Auctionator con los materiales de subasta " ..
       "del lote, menos lo que tienes tú y tus otros personajes, con lo que puedes fabricar desglosado cuando sale " ..
-      "más barato. Los materiales de vendedor van al chat, y también se busca el objeto fabricado, para actualizar " ..
+      "más barato. Los detalles dicen entonces los materiales de vendedor, y también se busca el objeto fabricado, para actualizar " ..
       "su precio.",
     "Los detalles de la receta empiezan por las cifras del lote (beneficio, materiales, venta, oro por hora, lo que " ..
       "ganarías si no se vende) y una puntuación de Confianza de 0 a 10 (también una columna Conf.), y siguen con los " ..
@@ -293,6 +313,29 @@ ns.ChangelogSpanish = {
     "Tus rangos de Master Chef y Bartering (ventajas de Legacy) se leen del personaje que juegas, ya no se fijan " ..
       "en Ajustes: los objetos extra de Master Chef cuentan en el beneficio de Cocina, y el descuento de Bartering " ..
       "en los precios de vendedor. Sin probar en el juego.",
+    "Para revender, un filtro nuevo en la pestaña de fabricación: recetas que un vendedor vende por oro y por las " ..
+      "que en la casa de subastas piden al menos 1 de oro más, tras la comisión, vistas allí en los últimos 7 días, " ..
+      "con el precio de hoy junto al habitual: la mediana de las ventas de AHledger si las tiene, si no la del precio " ..
+      "más bajo de cada día que Auctionator vio. Las recetas cuyos vendedores piden una reputación que tu personaje " ..
+      "no tiene se quedan fuera y se cuentan. Selecciona una para ver todos los vendedores que la tienen, con su " ..
+      "zona y coordenadas (de QuestieDB, si lo tienes) y lo que tenían cuando abriste su ventana por última vez (si " ..
+      "una estaba agotada, lo dice), la reputación que pide y la tuya, lo rápido que se vende (con AHledger) y el " ..
+      "depósito que pierde una subasta si no se vende. Ver en el mapa marca al vendedor con la marca de ruta del " ..
+      "juego. Una columna En venta se puede activar en Ajustes, General. Sin probar en el juego.",
+    "Para revender, con Shortest Path Forever (opcional): cuánto se tarda en llegar a cada vendedor desde donde " ..
+      "estás, para ordenar por ello, y una ruta en el orden más rápido por los vendedores de las recetas que marques " ..
+      "con clic derecho, o todas a la vez con la marca de encima. Sin probar en el juego.",
+    "Un aviso cuando el vendedor que abres vende una receta que merece la pena revender, en mitad de la " ..
+      "pantalla y con un sonido, y un borde verde en ella en la ventana del vendedor, con el oro que da. Las demás " ..
+      "de las que tiene pocas llevan uno amarillo, con un ? si aún no hay precio de subasta. En Ajustes, " ..
+      "General se quita cada cosa y se eligen el beneficio mínimo y el precio de subasta más antiguo para mostrar, " ..
+      "avisar o marcar. Sin probar en el juego.",
+    "Pasa el ratón por el icono de un objeto, en la lista o en los detalles, para ver su descripción: en " ..
+      "Fabricaciones y Desencantar, el objeto que hace la receta. Sin probar en el juego.",
+    "Una sola lista de compras en Auctionator, \"TiboCraftProfit\", que se sustituye cada vez, en lugar de una por " ..
+      "receta. Ajustes, Precios, Listas de compras creadas (o /tcp lists) borra todas las que creó, también las " ..
+      "antiguas, tras preguntar. Las tuyas y las " ..
+      "de otros addons se quedan. Sin probar en el juego.",
   },
   ["0.3.4"] = {
     "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..
@@ -418,9 +461,6 @@ frame:SetScript("OnEvent", function()
   local seen = TiboCraftProfitDB.changelogSeen
   if ns.FreshInstall then
     TiboCraftProfitDB.changelogSeen = ns.Changelog[1][1]
-    C_Timer.After(3, function()
-      print(L["TiboCraftProfit: type /tcp or click the coin on the minimap. The window says how to start."])
-    end)
     return
   end
   -- Entries newer than the last one shown; players from before the popup existed get the newest.

@@ -316,12 +316,18 @@ ns.IntegrationChanged()
 
 Line("# Shopping lists")
 for _, list in ipairs({ { S.tailoring[1], 3 }, { S.tailoring[2], 2, true }, { S.enchanting[2], 4 } }) do
-  local from = #S.printed + 1
-  ns.CreateShoppingList(list[1], list[2], list[3])
-  local name = "TiboCraftProfit: " .. ns.Recipes[list[1]].n
-  Lines(string.format("%s, %d crafts%s", name, list[2], list[3] and ", disenchant" or ""), S.lists[name])
-  for i = from, #S.printed do Line("  printed: " .. S.printed[i]) end
+  local said = ns.CreateShoppingList(list[1], list[2], list[3])
+  Lines(string.format("%s, %d crafts%s", ns.Recipes[list[1]].n, list[2], list[3] and ", disenchant" or ""),
+    S.lists.TiboCraftProfit)
+  for _, line in ipairs(said) do Line("  said: " .. line) end
 end
+
+for _, name in ipairs({ "Profit: Old", "TiboCraftProfit: Old", "My herbs", "SkillUp: Tester: Tailoring" }) do
+  S.lists[name] = {}
+end
+Lines("its own, to delete", ns.OwnLists())
+ns.DeleteOwnLists()
+Lines("left", Auctionator.Shopping.ListManager.Names())
 
 Line("# Item searches (material scan)")
 Line("can scan, auction house closed: " .. V(ns.CanScanMaterials()))
@@ -374,6 +380,190 @@ nodes[110289] = { activeRank = 0, maxRanks = 5 }
 S.Fire("TRAIT_CONFIG_UPDATED")
 Perks("Master Chef 0, read on the event")
 C_Traits = nil
+
+Line("# ns.VendorRecipes")
+-- The rows (the first 12), each with the vendor it names when that isn't the first (row=) and where its usual price
+-- is from when that's the sales addon (from=).
+local function Resell(title, search)
+  local rows, otherFaction, lacking = ns.VendorRecipes(search)
+  Line("## " .. title .. ": " .. #rows .. " rows, " .. otherFaction .. " only the other faction's, " .. lacking
+    .. " lacking the reputation")
+  for k = 1, math.min(12, #rows) do
+    local e, sellers = ByKey(rows)[k], {}
+    for i, v in ipairs(e.vendors) do
+      sellers[i] = string.format("%s (%s, usable %s, stock %s)", v.name, ns.VendorPlace(v) or "-", V(v.usable),
+        V(v.stock))
+    end
+    Line(string.format("  %s %s cost=%s today=%s age=%s usual=%s days=%s profit=%s%s%s: %s", e.key, V(e.name),
+      V(e.cost), V(e.today), V(e.age), V(e.usual), V(e.days), V(e.profit),
+      e.vendor ~= e.vendors[1] and " row=" .. e.vendor.name or "", e.usualFrom == "sales" and " from=sales" or "",
+      table.concat(sellers, "; ")))
+  end
+  return ByKey(rows)
+end
+-- Whether recipe item `itemID` is listed.
+local function Listed(rows, itemID)
+  for _, e in ipairs(rows) do if e.itemID == itemID then return "listed" end end
+  return "not listed"
+end
+-- SkillUp's stand-in names one vendor for every recipe; the sales addon's usual price is shown further down.
+TiboCraftProfitDB.off = { SkillUpForever = true, AHledger = true }
+ns.IntegrationChanged()
+local resell = Resell("never visited")
+for _, e in ipairs(resell) do -- the details of the first vendors have few of, by a vendor not visited yet
+  if e.vendor.npc and e.vendor.stock == nil and ns.VendorSupply(e.itemID) == "limited" then
+    Lines("lines " .. e.key .. ", few and not visited", ns.VendorRecipeLines(e.itemID))
+    break
+  end
+end
+Resell("search by zone", "felwood")
+Resell("search by a vendor that isn't the first", "old dun")
+Resell("search by a vendor of the other faction only", "horg bee")
+TiboCraftProfitDB.maxResaleAge = 1
+Resell("auction prices seen at most a day ago", nil)
+TiboCraftProfitDB.maxResaleAge = nil
+-- Reputation: Thorium Brotherhood (Honored) for one formula; the character's standing read by the older calls, then by
+-- C_Reputation's, then not known (not in the list).
+local THORIUM = 20733
+GetNumFactions = function() return 2 end
+GetFactionInfo = function(i) return ({ "Argent Dawn", "Thorium Brotherhood" })[i], "", ({ 8, 5 })[i] end
+local rows, _, lacking = ns.VendorRecipes()
+Line(string.format("reputation Friendly: %s, %d lacking", Listed(rows, THORIUM), lacking))
+Lines("lines item:" .. THORIUM, ns.VendorRecipeLines(THORIUM))
+GetNumFactions, GetFactionInfo = nil, nil
+C_Reputation = { GetNumFactions = function() return 1 end,
+  GetFactionDataByIndex = function() return { name = "Thorium Brotherhood", reaction = 6 } end }
+rows, _, lacking = ns.VendorRecipes()
+Line(string.format("reputation Honored: %s, %d lacking", Listed(rows, THORIUM), lacking))
+Lines("lines item:" .. THORIUM, ns.VendorRecipeLines(THORIUM))
+C_Reputation.GetFactionDataByIndex = function() return { name = "Argent Dawn", reaction = 4 } end
+rows, _, lacking = ns.VendorRecipes()
+Line(string.format("reputation not known: %s, %d lacking", Listed(rows, THORIUM), lacking))
+C_Reputation = nil
+-- A visit to the vendor of each kind: one of the items with no limit, one limited, the rest not listed; then the same
+-- with an item the game hasn't loaded, which says nothing of what's missing.
+local at = {}
+for _, e in ipairs(resell) do
+  local npc = e.vendors[1].npc
+  if npc then at[npc] = at[npc] or {} table.insert(at[npc], e) end
+end
+for _, npc in ipairs(S.Keys(at)) do
+  local e = at[npc]
+  S.Visit(npc, { e[1].itemID, e[1].cost, npc == 101 and 2 or -1 }, { 159, 5, -1 })
+end
+S.Visit(105, { nil, nil, nil })
+resell = Resell("after a visit to each")
+local shown = {}
+for _, e in ipairs(resell) do -- the details of the first with each kind of stock, limited, none, no limit, unknown
+  local stock = V(e.vendors[1].stock)
+  if not shown[stock] then Lines("lines " .. e.key, ns.VendorRecipeLines(e.itemID)) end
+  shown[stock] = true
+end
+-- Marked on the map: a place on one, a zone that takes no mark, and in combat.
+local marks = {}
+for _, e in ipairs(resell) do
+  local v = ns.VendorStop(e.vendors)
+  local map = v and v.map
+  local kind = v and v.name or "no place to mark"
+  if not marks[kind] then
+    marks[kind] = true
+    S.pins = {}
+    local pinned = ns.PinVendor(e.itemID)
+    Line(string.format("pin %s: %s, map %s: %s | %s", e.key, kind, V(map), table.concat(S.pins, ", "), V(pinned)))
+    local fighting = InCombatLockdown
+    InCombatLockdown = function() return true end
+    S.pins = {}
+    pinned = ns.PinVendor(e.itemID)
+    InCombatLockdown = fighting
+    Line("  in combat: " .. #S.pins .. " | " .. V(pinned))
+  end
+end
+-- Trips and the route through every vendor with a place: the quickest order (below, of a line of stops out of order).
+local said
+local stops = {}
+for _, e in ipairs(resell) do table.insert(stops, e.stop) end
+for _, why in ipairs({ "combat", false, "loading" }) do -- the last: what was asked stays
+  S.travel.why = why or nil
+  ns.ReadTrips(stops, function() end)
+  S.Drain()
+  local trips = {}
+  for i, npc in ipairs({ 101, 102, 103 }) do trips[i] = V(ns.Trip({ npc = npc })) end
+  Line("trips (" .. V(why) .. "): " .. table.concat(trips, ", "))
+end
+for _, travel in ipairs({ { why = "combat" }, { why = "unavailable" }, { off = true }, { why = "unreachable" }, { why = "invalid" },
+  {} }) do
+  S.travel, said, S.routes = travel, {}, {}
+  local done = 0
+  ns.StartVendorRoute(resell, function(lines) done, said = done + 1, lines end)
+  S.Drain()
+  assert(done == 1 and not ns.PlanningRoute(), "the route didn't end")
+  Lines("route", said)
+  for _, route in ipairs(S.routes) do Line("  " .. route) end
+end
+do -- eleven vendors, in a line but out of order: the tenth last, the eleventh left out
+  local far, order = {}, { 5, 1, 9, 3, 7, 2, 10, 4, 8, 6, 11 }
+  for i, at10 in ipairs(order) do
+    far[i] = { name = "r" .. at10, cost = 1, profit = 1,
+      stop = { npc = 1000 + at10, name = "n" .. at10, map = 1413, x = 50 + at10, y = 50,
+        vendor = { zone = "The Barrens" } } }
+  end
+  ns.StartVendorRoute(far, function(lines) said = lines end)
+  S.Drain()
+  Lines("ten stops", said)
+end
+-- The alert at a vendor: one line a recipe and visit, nothing of what's sold out, worth little or of no recipe.
+RaidWarningFrame, ChatTypeInfo = {}, {}
+RaidNotice_AddMessage = function(_, text) said[#said + 1] = text end
+local function Alert(title, has)
+  said = {}
+  ns.NewVendorVisit()
+  ns.AlertRecipes(has)
+  ns.AlertRecipes(has)
+  Line("alert, " .. title .. ": " .. table.concat(said, " / "))
+end
+local one, two = resell[1].itemID, resell[2].itemID
+Alert("limited and no limit", { [one] = 2, [two] = true })
+Alert("sold out", { [one] = 0 })
+TiboCraftProfitDB.minResale = 1000
+Alert("under the least profit", { [one] = 2 })
+TiboCraftProfitDB.minResale, TiboCraftProfitDB.vendorAlert = nil, false
+Alert("off", { [one] = 2 })
+TiboCraftProfitDB.vendorAlert = nil
+RaidWarningFrame, ChatTypeInfo, RaidNotice_AddMessage = nil, nil, nil
+-- The usual price is kept until the price addon says its prices changed.
+local history = Auctionator.Database.db[tostring(one)].h
+Auctionator.Database.db[tostring(one)].h = { ["300"] = 1 }
+for _, line in ipairs(ns.VendorRecipeLines(one)) do
+  if line:find("^Usual") then Line("  before: " .. line) end
+end
+S.dbUpdate()
+for _, line in ipairs(ns.VendorRecipeLines(one)) do
+  if line:find("^Usual") then Line("  after it says so: " .. line) end
+end
+Auctionator.Database.db[tostring(one)].h = history
+S.dbUpdate()
+-- A recipe item the data has no vendor's price for, at the price a vendor's window showed (Record.lua).
+local SCARLET = 238316
+local function Priced(lines)
+  for _, line in ipairs(lines) do if line:find("^Vendor's price") then return "priced" end end
+  return "not priced"
+end
+Line("no vendor's price in the data, none recorded: " .. Priced(ns.VendorRecipeLines(SCARLET)))
+S.Visit(999, { SCARLET, 500, -1 })
+Lines("lines item:" .. SCARLET .. ", after a vendor showed it for 5s", ns.VendorRecipeLines(SCARLET))
+-- With the sales addon: its median as the usual price, and how fast it sells.
+TiboCraftProfitDB.off = { SkillUpForever = true }
+ns.IntegrationChanged()
+resell = Resell("with the sales addon")
+Lines("lines " .. resell[1].key, ns.VendorRecipeLines(resell[1].itemID))
+-- One it has no sales of (none listed has none, making less): Auctionator's usual price.
+Lines("lines item:728, no sales", ns.VendorRecipeLines(728))
+TiboCraftProfitDB.off = { SkillUpForever = true, QuestieDB = true, AHledger = true }
+ns.IntegrationChanged()
+resell = Resell("without the NPC database")
+Lines("lines " .. resell[1].key, ns.VendorRecipeLines(resell[1].itemID))
+TiboCraftProfitDB.off = nil
+ns.IntegrationChanged()
 
 Line("# Printed after loading")
 for _, line in ipairs(S.printed) do Line("  " .. line) end

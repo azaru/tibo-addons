@@ -12,7 +12,9 @@
 -- big messages, three stacked after two more, and their samples while
 -- placing them; the disenchant button with an item chosen; and the XP and
 -- gold window, with its page in the settings window, on a session of an
--- hour and 23 minutes. Loads TiboKit and the addon against TiboRoleBind's game mock
+-- hour and 23 minutes; and the undercut panel: a bait price and a
+-- vendor paying more, a price chosen, and the cheapest the player's own.
+-- Loads TiboKit and the addon against TiboRoleBind's game mock
 -- (the top of its tools/preview.lua) and its render engine
 -- (TiboRoleBind/tools/draw.lua).
 -- Usage (from the addon's folder, needs LuaJIT or Lua 5.1):
@@ -207,5 +209,45 @@ Draw.Pump()
 Draw.Settle()
 Draw.Render("xp-gold", { window = L["XP and gold"], tab = "A session of 1 h 23 min, drawn twice as big",
     roots = { meter.window }, zoom = 2, free = true })
+
+-- The undercut panel: a price far under the next one, and the price in the
+-- game's box under a vendor's.
+local undercut
+for _, module in ipairs(ns.modules) do
+    if module.key == "undercut" then undercut = module end
+end
+AuctionHouseFrame = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
+AuctionHouseFrame:SetSize(800, 538)
+AuctionHouseFrame:SetPoint("LEFT", 20, 0)
+local sell = CreateFrame("Frame", nil, AuctionHouseFrame)
+sell.item = { IsValid = function() return true end }
+sell.GetItem = function(self) return self.item end
+sell.PriceInput = { GetAmount = function() return 1150 end }
+AuctionHouseFrame.CommoditiesSellFrame = sell
+AuctionHouseFrame.ItemSellFrame = CreateFrame("Frame", nil, AuctionHouseFrame)
+AuctionHouseFrame.ItemSellFrame:Hide()
+C_Item = C_Item or {}
+C_Item.GetItemID = function() return 100 end
+C_Item.GetItemLink = function() return "item:100" end
+C_Item.GetItemInfo = function() return "Thing", nil, 1, 1, 1, "", "", 1, "", 1, 1500 end
+local offers = { { unitPrice = 1150 }, { unitPrice = 12340 } }
+C_AuctionHouse = {
+    GetNumCommoditySearchResults = function() return #offers end,
+    GetCommoditySearchResultInfo = function(_, index) return offers[index] end,
+}
+TiboQoLDB.modules.undercut.amount = 150
+Draw.Fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+local function Undercut(file, tab)
+    Draw.Fire("COMMODITY_SEARCH_RESULTS_UPDATED")
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(file, { window = L["Undercut"], tab = tab, roots = { undercut.panel }, zoom = 2, free = true })
+end
+Undercut("undercut-bait", "A bait price, and a vendor paying more, drawn twice as big")
+offers = { { unitPrice = 123400 }, { unitPrice = 125000 } }
+sell.PriceInput.GetAmount = function() return 117230 end
+Undercut("undercut", "The percentage chosen, drawn twice as big")
+offers = { { unitPrice = 123400, containsOwnerItem = true } }
+Undercut("undercut-yours", "The cheapest is the player's, drawn twice as big")
 
 Draw.Finish()

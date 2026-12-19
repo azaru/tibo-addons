@@ -221,6 +221,7 @@ local function SelectInClassicWindow(spellID)
   return false
 end
 
+-- Opens a recipe in its profession's window: whether it could and, when the player can do something about it, why not.
 function ns.OpenRecipe(spellID)
   if not ns.IsKnown(spellID) then return false end
   if C_TradeSkillUI and C_TradeSkillUI.OpenRecipe then
@@ -228,9 +229,8 @@ function ns.OpenRecipe(spellID)
     return true
   end
   if SelectInClassicWindow(spellID) then return true end
-  print(string.format(ns.L["TiboCraftProfit: open your %s window first, then click the recipe again."],
-    ns.ProfessionText(ns.Recipes[spellID].p)))
-  return false
+  return false, string.format(ns.L["Open your %s window first, then click the recipe again."],
+    ns.ProfessionText(ns.Recipes[spellID].p))
 end
 
 -- Current skill level, or nil if this character doesn't have the profession (or we haven't read it).

@@ -131,4 +131,37 @@ if locale == "esES" or locale == "esMX" then
     L["Reset the session"] = "Reiniciar la sesión"
     L["Starts the session over: XP, gold and time from zero. A session also starts each time you log in; a reload keeps it."] =
         "Empieza la sesión de nuevo: XP, oro y tiempo desde cero. También empieza una sesión cada vez que entras al juego; una recarga la conserva."
+    L["Undercut"] = "Recortar precio"
+    L["Your price in one click"] = "Tu precio con un clic"
+    L["With an item in the auction house's Sell tab, a small panel at its right shows the cheapest auction and sets your price in one click: the same, less a percentage or less a fixed amount, both typed in the panel. The same click can post the item too. It never undercuts your own auctions, lets you skip a price far under the next one, and warns when a vendor pays more. Only the game's own Sell tab, not Auctionator's."] =
+        "Con un objeto en la pestaña Vender de la casa de subastas, un pequeño panel a su derecha muestra la subasta más barata y pone tu precio con un clic: el mismo, un porcentaje menos o una cantidad fija menos, ambos escritos en el panel. El mismo clic puede publicar también el objeto. Nunca recorta tus propias subastas, deja saltar un precio muy por debajo del siguiente y avisa cuando un vendedor paga más. Solo en la pestaña Vender del juego, no en la de Auctionator."
+    L["g"] = "o"
+    L["s"] = "p"
+    L["c"] = "c"
+    L["Cheapest"] = "Más barato"
+    L["No auctions to go by."] = "Ninguna subasta de referencia."
+    L["It is yours: match it."] = "Es tuya: iguálala."
+    L["The next"] = "El siguiente"
+    L["Skip it and go by the next"] = "Saltarlo y partir del siguiente"
+    L["Skip the cheapest"] = "Saltar el más barato"
+    L["The cheapest is far under the next price: a mistake, or bait to make you sell low. Checked, your price goes by the next one, for this item only."] =
+        "El más barato está muy por debajo del siguiente precio: un error, o un gancho para que vendas barato. Marcado, tu precio parte del siguiente, solo para este objeto."
+    L["Same price"] = "Mismo precio"
+    L["Sets the same price as the cheapest."] = "Pone el mismo precio que el más barato."
+    L["% less"] = "% menos"
+    L["less"] = "menos"
+    L["Sets the cheapest price less this percentage."] = "Pone el precio más barato menos este porcentaje."
+    L["Percentage"] = "Porcentaje"
+    L["How much to take off the cheapest price, from 0 to 99%."] =
+        "Cuánto quitar al precio más barato, de 0 a 99%."
+    L["Sets the cheapest price less this amount."] = "Pone el precio más barato menos esta cantidad."
+    L["Fixed amount"] = "Cantidad fija"
+    L["How much to take off the cheapest price: 1g 20s, 50s, 5c. A number alone is copper."] =
+        "Cuánto quitar al precio más barato: 1o 20p, 50p, 5c. Un número solo es cobre."
+    L["Post it with the same click"] = "Publicar con el mismo clic"
+    L["A click on a price also posts the item, with the quantity and the duration in the game's window. When a vendor pays more it only sets the price."] =
+        "Un clic en un precio también publica el objeto, con la cantidad y la duración de la ventana del juego. Cuando un vendedor paga más, solo pone el precio."
+    L["After the cut"] = "Tras la comisión"
+    L["A vendor pays"] = "Un vendedor paga"
+    L["A vendor pays more"] = "Un vendedor paga más"
 end

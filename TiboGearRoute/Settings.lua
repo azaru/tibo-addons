@@ -45,7 +45,7 @@ local section -- the one being built
 
 local function Apply(displayOnly)
     Settings.Update()
-    if displayOnly then ns.UI.Update() else ns.UI.UpdateSettings() Core.Refresh() end
+    if displayOnly then ns.UI.Update() else ns.UI.UpdateSettings() Core.Refresh(nil, "setting") end
 end
 
 ---------------------------------------------------------------- building blocks

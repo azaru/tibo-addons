@@ -41,11 +41,12 @@ function Prices.OnChanged(caller, func)
 end
 
 -- The item IDs with a price (plain items, not suffixes), as a list; nil when
--- the provider's data can't be read that way.
-function Prices.ItemIds()
+-- the provider's data can't be read that way. tick() (optional) is called for
+-- each entry read, and may yield.
+function Prices.ItemIds(tick)
     local p = Live()
     if not p then return nil end
-    return p.ItemIds()
+    return p.ItemIds(tick or function() end)
 end
 
 -- How many of item `itemID` were listed in the last scan that saw it (its
@@ -54,6 +55,18 @@ function Prices.Listed(itemID)
     local p = Live()
     if not p then return nil end
     return p.Listed(itemID)
+end
+
+-- Item `itemID`'s lowest price on each day it was seen, for as many days as
+-- the provider keeps, newest first: { { day, low, high }, ... }. day counts
+-- the provider's days (two days running are 1 apart); low and high are the
+-- lowest and the highest that day's scans found as the lowest price. Nil when
+-- unknown.
+-- Not tested in game.
+function Prices.History(itemID)
+    local p = Live()
+    if not (p and p.History) then return nil end
+    return p.History(itemID)
 end
 
 -- The last time (Unix time) the provider scanned the whole auction house;
@@ -94,7 +107,8 @@ end
 
 -- Every bonus ID an item priced under random suffix `suffix` may really
 -- carry (a provider that keys prices by the suffix's words can't tell two
--- suffixes with the same words apart), `suffix` first.
+-- suffixes with the same words apart), `suffix` first. Not to be changed: the
+-- provider may keep the list.
 function Prices.SuffixBonuses(suffix)
     local p = Live()
     if not (p and p.SuffixBonuses) then return { suffix } end

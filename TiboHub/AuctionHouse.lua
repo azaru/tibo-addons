@@ -10,6 +10,7 @@
 --   "searchItem"    searching an item through the addon's queue, and hearing
 --                   that any search has results (SearchItem, OnSearchResults)
 --   "shoppingList"  shopping lists (SearchTerm, MakeList)
+--   "deleteLists"   finding and deleting shopping lists (ListNames, DeleteList)
 --   "search"        searching names in the addon's own window (Search)
 -- While no provider is loaded every function answers nil or false, or does
 -- nothing. Calls that name a caller pass the calling addon's own name on,
@@ -95,6 +96,22 @@ end
 function AuctionHouse.MakeList(caller, name, terms)
     local p = Live()
     if p then p.MakeList(caller, name, terms) end
+end
+
+-- The names of the shopping lists there are, the player's own and other
+-- addons' too; nil when they can't be read.
+-- Not tested in game.
+function AuctionHouse.ListNames()
+    local p = Live()
+    if not (p and p.ListNames) then return nil end
+    return p.ListNames()
+end
+
+-- Deletes shopping list `name`, for good; nothing when there is none.
+-- Not tested in game.
+function AuctionHouse.DeleteList(name)
+    local p = Live()
+    if p and p.DeleteList then p.DeleteList(name) end
 end
 
 -- Searches `names` in the addon's window (while the auction house is open),

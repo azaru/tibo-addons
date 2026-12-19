@@ -289,12 +289,21 @@ end
 
 -- The macro options that pick the clause of an action being cast right now,
 -- e.g. "[stance:3] 1; 2": the result is the index of the clause.
+-- Built once per action: RowLevel asks on every tick. An action's clauses
+-- are not changed after Apply.lua builds it; a new plan makes new actions.
+local clauseOptions = setmetatable({}, { __mode = "k" }) -- action -> options
 local function ClauseOptions(action)
+    local options = clauseOptions[action]
+    if options then
+        return options
+    end
     local parts = {}
     for index, clause in ipairs(action.clauses) do
         parts[index] = (clause.cond and ("[" .. clause.cond .. "] ") or "") .. index
     end
-    return table.concat(parts, "; ")
+    options = table.concat(parts, "; ")
+    clauseOptions[action] = options
+    return options
 end
 
 -- Points the icon at the bind of the held modifier layer. A key without a

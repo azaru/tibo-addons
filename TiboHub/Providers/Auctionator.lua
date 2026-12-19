@@ -1,16 +1,16 @@
 -- TiboHub: Auctionator as the provider of Prices (Prices.lua) and of
 -- AuctionHouse (AuctionHouse.lua): two provider tables, one per surface.
 -- Prices and ages, by item ID and by link, and disenchant values come from
--- its public API (Auctionator.API.v1). Random suffixes, item lists and
--- listed counts come from its own tables, which aren't part of that API (so
--- does a link's price while its API has no by-link functions): read only
--- while they have the shape expected (Auctionator.Database.db, keys
+-- its public API (Auctionator.API.v1). Random suffixes, item lists, listed
+-- counts and the prices of each day come from its own tables, which aren't
+-- part of that API (so does a link's price while its API has no by-link
+-- functions): read only while they have the shape expected (Auctionator.Database.db, keys
 -- "<item ID>" and "gr:<item ID>:<index>"; Auctionator.Utilities.SuffixBonusIDs,
 -- bonus ID -> index, and SuffixLabels, index -> the name's ending), else
 -- answered as unknown.
--- AuctionHouse: only its shopping lists and searches are its public API
+-- AuctionHouse: only making shopping lists and searches are its public API
 -- (Auctionator.API.v1); the rest reads its own tables (Config, EventBus, AH,
--- Constants), each capability only while the paths it needs are there.
+-- Constants, Shopping.ListManager), each capability only while the paths it needs are there.
 -- Through the hub: not tested in game.
 -- Parts adapted from MIT-licensed code, (c) 2026 seth: see NOTICE.
 -- License: GPL-3.0-or-later.
@@ -47,11 +47,20 @@ function A.OnChanged(caller, func)
     return true
 end
 
-function A.ItemIds()
+-- The keys of its price table as a list of its own: the callers' loops may
+-- yield, and a scan adds keys to the table meanwhile.
+local function Keys(db)
+    local keys = {}
+    for key in pairs(db) do keys[#keys + 1] = key end
+    return keys
+end
+
+function A.ItemIds(tick)
     local ok, db = pcall(function() return Auctionator.Database.db end)
     if not (ok and type(db) == "table") then return nil end
     local ids = {}
-    for key in pairs(db) do
+    for _, key in ipairs(Keys(db)) do
+        tick()
         local id = type(key) == "string" and tonumber(key:match("^(%d+)$"))
         if id then table.insert(ids, id) end
     end
@@ -75,6 +84,28 @@ function A.Listed(itemID)
     return count
 end
 
+-- (its entry's `h` is the day's highest, `l` its lowest, only when they
+-- differ; a day may be a number key, from older saved data)
+function A.History(itemID)
+    local ok, entry = pcall(function() return Auctionator.Database.db[tostring(itemID)] end)
+    if not (ok and type(entry) == "table" and type(entry.h) == "table") then return nil end
+    local lows, days = type(entry.l) == "table" and entry.l or {}, {}
+    for d, high in pairs(entry.h) do
+        local num = tonumber(d)
+        local day = num and (days[num] or { day = num, low = high, high = high })
+        if day then
+            day.low = math.min(day.low, high, lows[d] or high)
+            day.high = math.max(day.high, high)
+            days[num] = day
+        end
+    end
+    local list = {}
+    for _, day in pairs(days) do list[#list + 1] = day end
+    if #list == 0 then return nil end
+    table.sort(list, function(a, b) return a.day > b.day end)
+    return list
+end
+
 function A.LastScan()
     local state = type(Auctionator.SavedState) == "table" and Auctionator.SavedState or {}
     return math.max(state.TimeOfLastBrowseScan or 0, state.TimeOfLastReplicateScan or 0,
@@ -95,7 +126,7 @@ function A.Variants(tick)
     end
     local suffixOf = {}
     for bonus, label in pairs(labels) do suffixOf[tostring(label)] = bonus end
-    for key in pairs(base.db) do
+    for _, key in ipairs(Keys(base.db)) do
         tick()
         local id, label = tostring(key):match("^gr:(%d+):(%d+)$")
         local suffix = label and suffixOf[label]
@@ -140,13 +171,21 @@ end
 
 -- Auctionator keys a suffix's price by its words, and some words are two
 -- bonus IDs ("of Intellect"): every bonus ID an item priced under `suffix`
--- may really carry, `suffix` first.
+-- may really carry, `suffix` first. Kept by suffix (asked for every auction
+-- price, and its tables don't change): the caller's to read, not to change.
+local sameWords, sameWordsOf = {}, nil -- suffix -> list, and the table they were read from
 function A.SuffixBonuses(suffix)
-    local list = { suffix }
     local label = A.SuffixLabel(suffix)
-    if not label then return list end
-    for bonus in pairs(Auctionator.Utilities.SuffixBonusIDs) do
-        if bonus ~= suffix and A.SuffixLabel(bonus) == label then table.insert(list, bonus) end
+    if not label then return { suffix } end
+    local all = Auctionator.Utilities.SuffixBonusIDs
+    if sameWordsOf ~= all then sameWords, sameWordsOf = {}, all end
+    local list = sameWords[suffix]
+    if not list then
+        list = { suffix }
+        for bonus in pairs(all) do
+            if bonus ~= suffix and A.SuffixLabel(bonus) == label then table.insert(list, bonus) end
+        end
+        sameWords[suffix] = list
     end
     return list
 end
@@ -236,6 +275,8 @@ local NEEDS = {
     searchItem = { "Auctionator.AH.SendSearchQueryByItemKey", "Auctionator.Constants.CommodityResultsSorts",
         "Auctionator.AH.Events.CommoditySearchResultsReady" },
     shoppingList = { "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
+    deleteLists = { "Auctionator.Shopping.ListManager.GetCount", "Auctionator.Shopping.ListManager.GetByIndex",
+        "Auctionator.Shopping.ListManager.GetIndexForName", "Auctionator.Shopping.ListManager.Delete" },
     search = { "Auctionator.API.v1.MultiSearchExact" },
 }
 
@@ -313,6 +354,21 @@ end
 
 function H.MakeList(caller, name, terms)
     Auctionator.API.v1.CreateShoppingList(caller, name, terms)
+end
+
+-- (its API makes lists but neither names nor deletes them: its own list
+-- manager, as its Shopping tab does)
+function H.ListNames()
+    if not H.Supports("deleteLists") then return nil end
+    local manager, names = Auctionator.Shopping.ListManager, {}
+    for i = 1, manager:GetCount() do names[i] = manager:GetByIndex(i):GetName() end
+    return names
+end
+
+function H.DeleteList(name)
+    if not H.Supports("deleteLists") then return end
+    local manager = Auctionator.Shopping.ListManager
+    if manager:GetIndexForName(name) then manager:Delete(name) end
 end
 
 function H.Search(caller, names, loose)

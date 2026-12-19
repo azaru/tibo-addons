@@ -12,7 +12,7 @@
 -- call. One that refuses contract 6 counts as not loaded.
 -- Read in QuestieDB 1.1.13's code (contract 6), not tested in game:
 -- GetLibQuestieDB and its refusal, the drop, quest-start and spell fields of
--- items, the levels and ranks of NPCs, objects, the quests' prerequisite and
+-- items, the levels, ranks and spawns of NPCs, objects, the quests' prerequisite and
 -- maximum fields, and npcFlags with Enum.npcFlags.
 -- License: GPL-3.0-or-later.
 local Hub = TiboHub
@@ -134,6 +134,16 @@ local function List(Quest, field, quest)
     return type(value) == "table" and value or nil
 end
 
+-- Zephras Isle, the Skyborne's starting zone: QuestieDB leaves most of its
+-- quests open to any race (1.1.15), but only the two Skyborne races start there.
+local ZEPHRAS, SKYBORNE = 16593, 2 ^ 32 + 2 ^ 33
+
+local function Races(Quest, quest)
+    local races = Quest.requiredRaces(quest)
+    if (races or 0) == 0 and Quest.zoneOrSort and Quest.zoneOrSort(quest) == ZEPHRAS then return SKYBORNE end
+    return races
+end
+
 function Q.Get(quest)
     local QuestDB = Entity("Quest")
     if not QuestDB.Exists(quest) then return nil end
@@ -142,7 +152,7 @@ function Q.Get(quest)
     local maxRep = List(QuestDB, "requiredMaxRep", quest)
     return {
         name = QuestDB.name(quest),
-        races = QuestDB.requiredRaces(quest),
+        races = Races(QuestDB, quest),
         classes = QuestDB.requiredClasses(quest),
         requires = QuestDB.requiredLevel(quest) or 0,
         questLevel = QuestDB.questLevel(quest) or 0,
@@ -201,6 +211,25 @@ end
 function V.Zone(npc)
     local NpcDB = Entity("Npc")
     return NpcDB.zoneID and NpcDB.zoneID(npc)
+end
+
+-- QuestieDB's spawns: { [area] = { { x, y }, ... } }, -1, -1 in a dungeon.
+function V.Position(npc)
+    local NpcDB = Entity("Npc")
+    local spawns = NpcDB.spawns and NpcDB.spawns(npc)
+    if type(spawns) ~= "table" then return nil end
+    local area = V.Zone(npc)
+    if not spawns[area or 0] then
+        area = nil
+        -- (the lowest area, for the same answer every time)
+        for id in pairs(spawns) do
+            if not area or id < area then area = id end
+        end
+    end
+    local at = area and spawns[area][1]
+    local x, y = at and at[1], at and at[2]
+    if not (x and y and x >= 0 and y >= 0) then return area end
+    return area, x, y
 end
 
 -- The flag bits differ by game flavor (VENDOR is 4 here, 128 from TBC on):

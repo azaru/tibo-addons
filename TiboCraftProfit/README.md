@@ -115,15 +115,17 @@ Skill isn't shown with Known only.
 - **Disenchant:** what it gives, and whether that beats selling it.
 - **Learn:** the trainer, vendor, drop or quest, with what training costs and how many crafts pay it back.
 
-**Shopping list** fills Auctionator's "TiboCraftProfit: \<recipe\>" list with the batch's auction materials, less what you
+**Shopping list** fills Auctionator's "TiboCraftProfit" list with the batch's auction materials, less what you
 hold. The settings say what counts: bags, the bank (as of each character's last visit) and your other characters.
 Costs and profit never count it.
 
 - A material you can make (like bolts of cloth) is replaced by what it's made from, when making that many is
   cheaper than buying them.
-- Vendor materials are listed in chat.
+- The details then say what the list has, what to buy from vendors and what you already hold.
 - The crafted item is added last, without a quantity, so searching the list also refreshes what it sells for.
   From the Disenchant tab, so is what it disenchants into.
+- There is one list, replaced each time. **Shopping lists made**, in the settings' Prices page, or `/tcp lists`, deletes every
+  one TiboCraftProfit made, the old ones of each recipe too; your own and other addons' stay.
 
 ### Auction depth
 
@@ -147,6 +149,33 @@ A red **!** means fewer were listed than the batch needs.
 - **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
   with what each item gives; in green, what your SkillUp Forever Enchanting route still needs. Click an item with
   the auction house open to search for it.
+- **Recipes to resell** (filter): recipes a vendor sells for gold that the auction house asks well over that for, for
+  any character, whatever its professions. Each row says who sells it (the vendor Show on the map, Trip and the route
+  go to), the zone and the coordinates, what the vendor had on your last visit (**few** before a visit, for a recipe
+  vendors keep few of), its price (the one a vendor's window showed when the game's data has none), today's lowest
+  auction and the usual one, and what one makes after the cut, at the lower of those two prices. The usual price is
+  the middle one of AHledger's sales when it has them, else of the lowest prices of each day Auctionator saw it; the
+  details say which, and with AHledger how fast it sells. Only those that make 1 gold or more and whose lowest
+  auction was seen at most 7 days ago (both in Settings, General), and none that bind on pickup. A recipe whose
+  vendors want a reputation the character is known not to have is left out, and counted in the status bar; one
+  whose standing can't be read (a client not in English, a faction under a closed header of the reputation list)
+  stays. The search finds a recipe's name and any of its vendors' names and zones. Select one for all its vendors,
+  your faction's first, how many are listed, the reputation it needs and yours, and the deposit one listing loses if
+  it doesn't sell; **Show on the map** marks the first with the game's waypoint (not in combat). A **Listed** column
+  (how many are listed, and with AHledger the days for those and one of yours to sell) can be turned on in Settings,
+  General: it takes room from the vendor's name and place. Vendors with few
+  of a recipe seem not to show it once sold out: the list says when it wasn't there on your last visit. Places come from
+  QuestieDB; without it, only the vendors' names, or the zone when SkillUp Forever knows it. Auction prices are what
+  sellers ask, not what buyers paid: list one at a time.
+  With Shortest Path Forever, **Trip** (in place of Cost, which the details keep) is about how long each vendor takes
+  to reach from where you are; right-click recipes to tick them, or the tick over them for all, and **Route** has it
+  guide you through their vendors, up to 10, in the quickest order, and lists the stops with what to buy at each in
+  the details. With none ticked, **Take me there** goes to the selected one's. Shortest Path Forever walks everywhere
+  until you open a flight master's map, once on each continent: that's how it learns your flights.
+- **Alert at a vendor** (Settings, General): when the vendor you open sells one of those recipes, across the
+  screen and with a sound. In the vendor's window each has a green border and the gold it makes; the others the vendor
+  has few of have a yellow one, with a ? when there's no auction price yet (none that bind on pickup). The alert, its
+  sound and the marks can be turned off one by one.
 - **Flow:** what each sale really made, first in, first out. What you buy goes into your stock at its price, a
   craft passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest
   first: so materials bought, crafted, mailed to an enchanter, disenchanted and sold as dust show the profit of

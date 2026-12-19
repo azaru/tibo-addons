@@ -1,8 +1,10 @@
 local addonName, ns = ...
 
 -- The window (/tgr, /tibogearroute), in TiboKit's look (Widgets.lua).
---   header       the level range; Filters (folds the bar away), Vetoed,
---                Settings
+--   header       the level range, or, with another character of yours
+--                known, the character whose route shows (Others.lua: as it
+--                was last worked out there, to look at and to buy for);
+--                Filters (folds the bar away), Vetoed, Settings
 --   filter bar   every filter, without labels: the kinds of source, each
 --                with its own options in a pop-up, the specs (they change
 --                the route), how the list is grouped and which levels show
@@ -13,15 +15,21 @@ local addonName, ns = ...
 --                (a step bought or crafted at a price, with "Show gold per
 --                point": "1g 20s/point · until level 38" at the right)
 --                Hover: the item's tooltip, what it replaces, the source.
---                Shift-click links it. The cross at its right vetoes it:
---                a vetoed item is never planned again.
+--                Shift-click links it; a right-click, while the auction
+--                house is open, searches it there. The cross at its right
+--                vetoes it: a vetoed item is never planned again.
 --                With the auction's "Show what the caps leave out", a
 --                "Left out by price" group after Now: the upgrades a price
 --                cap leaves out now, each with its cost per point. With
 --                Swapping's "Show skipped upgrades", a "Skipped for a better
 --                one" group after that: what the levels rule skips now, each
 --                with the level the better one comes at.
---   Vetoed       the vetoed items instead of the route, to accept them again
+--   what shows   a drop-down list: the route; the vetoed items, to accept
+--                them again; or what is to be crafted: the route's crafts
+--                (whoever makes them, in the level range picked) and what
+--                this character is to craft for the account's others
+--                (Others.lua), each of those with what is left to do for it,
+--                its materials on hover, and Done to cross it out
 --   footer       the state: working, loading (the list may change), complete;
 --                on its right Buy (while the auction addon can make lists:
 --                see "shopping list"), Undo veto, and the kit's red notice
@@ -40,7 +48,7 @@ local addonName, ns = ...
 local UI = {}
 ns.UI = UI
 
-local Core, W, View, L = ns.Core, ns.W, ns.View, ns.L
+local Core, W, View, Others, L = ns.Core, ns.W, ns.View, ns.Others, ns.L
 local Kit = TiboKit
 local C_GOLD, C_MUTED, C_BOUND, C_EMPTY, C_WHITE = Kit.C_GOLD, Kit.C_MUTED, Kit.C_BOUND, Kit.C_EMPTY, Kit.C_WHITE
 
@@ -52,8 +60,18 @@ local LIST_WIDTH = WIDTH - 2 * PAD - 10
 
 local frame
 local rows, headers = {}, {}
-local mode = "route" -- or "veto": the vetoed items
+-- (whether the auction house is open: a right-click on a step searches it there)
+local auctionOpen = false
+local mode = "route" -- or "veto": the vetoed items; "craft": what to craft, for this character and the others
 local undo           -- the item vetoed last, while it can be undone
+local viewing        -- the other character whose route shows, nil: this one's
+
+-- The route that shows: Core.result, or the one kept for `viewing`; nil
+-- without one.
+local function Shown()
+    if viewing then return Others.Route(viewing) end
+    return Core.status ~= "missing" and Core.status ~= "error" and Core.result or nil
+end
 
 local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local Icon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
@@ -100,6 +118,12 @@ local function AuctionText(price, age)
     return L["%s, seen %d days ago"]:format(Money(price), age)
 end
 
+-- The age `age` (days) an item of the route that shows was last seen at: a
+-- route kept for another character has it as of then.
+local function AgeNow(age)
+    return viewing and age + math.max(0, math.floor((time() - Shown().at) / 86400)) or age
+end
+
 local function SourceText(s, short)
     local kind, where
     if s.type == "quest" then
@@ -111,7 +135,7 @@ local function SourceText(s, short)
         where = (s.name or "?") .. (s.title and s.title ~= "" and (" <%s>"):format(s.title) or "")
             .. (s.zone and (", " .. s.zone) or "")
     elseif s.type == "auction" then
-        kind, where = L["Auction house"], AuctionText(s.price, s.age)
+        kind, where = L["Auction house"], AuctionText(s.price, AgeNow(s.age))
     elseif s.type == "owned" then
         kind, where = s.where == "bank" and L["In your bank"] or L["In your bags"], L["equip it"]
     elseif s.type == "craft" then
@@ -196,22 +220,69 @@ end
 local function Veto(key)
     Core.Veto(key, true)
     undo = key
-    Core.Refresh()
+    Core.Refresh(nil, "veto")
     UI.Update()
 end
 
 local function Accept(id)
     Core.Veto(id, false)
     if undo == id then undo = nil end
-    Core.Refresh()
+    Core.Refresh(nil, "veto undone")
     UI.Update()
 end
 
 ---------------------------------------------------------------- list lines
 
+-- The game's own auction house search bar, nil without it.
+local function SearchBar()
+    local house = _G.AuctionHouseFrame
+    local bar = type(house) == "table" and house.SearchBar
+    local box = type(bar) == "table" and bar.SearchBox
+    if type(box) ~= "table" or not box.SetText then return nil end
+    return house, bar, box
+end
+
+-- Whether a right-click on a step searches it now.
+local function CanSearch()
+    return auctionOpen and SearchBar() ~= nil
+end
+
+-- Searches `name` in that bar, on Buy (from Sell, Auctions or another
+-- addon's tab too); buying stays in the game's window. Not tested in game:
+-- Forever Leveling BiS searches the same way.
+local function SearchAuctionHouse(name)
+    local house, bar, box = SearchBar()
+    if not house then return end
+    if bar.IsVisible and not bar:IsVisible() then
+        local tab = _G.AuctionHouseFrameBuyTab
+        if tab and tab.Click then tab:Click() end
+        if not bar:IsVisible() and house.SetDisplayMode and _G.AuctionHouseFrameDisplayMode then
+            house:SetDisplayMode(_G.AuctionHouseFrameDisplayMode.Buy)
+        end
+    end
+    box:SetText(name)
+    -- (an addon that replaces the window may take the name and empty the box: nothing left to search here)
+    if box:GetText() ~= name then return end
+    if bar.StartSearch then
+        bar:StartSearch()
+    elseif bar.SearchButton and bar.SearchButton.Click then
+        bar.SearchButton:Click()
+    end
+end
+
 -- A line of the game tooltip in colour `c` (TiboKit's palette).
 local function TipLine(text, c, wrap)
     GameTooltip:AddLine(text, c[1], c[2], c[3], wrap)
+end
+
+-- The tooltip's lines for what one craft of recipe `recipe` takes, each with
+-- how many this character holds; none when that isn't known.
+local function MaterialLines(recipe)
+    for _, m in ipairs(ns.Sources.Materials(recipe) or {}) do
+        local held = Others.Held(m.itemID)
+        TipLine(L["%d/%d %s"]:format(math.min(held, m.count), m.count, (ItemName(m.itemID))),
+            held >= m.count and C_BOUND or C_MUTED)
+    end
 end
 
 local function Row(i)
@@ -261,6 +332,14 @@ local function Row(i)
     row.accept = W.Button(row, L["Accept"], 60, 20, function() Accept(row.key) end)
     row.accept:SetPoint("RIGHT", -8, 0)
     W.Tip(row.accept, L["Accept this item again"], L["It can be planned again."])
+    -- (an order's: what this character is to craft for another)
+    row.done = W.Button(row, L["Done"], 60, 20, function()
+        if not row.order then return end
+        Others.Mark(row.order.to, row.order.id, "done")
+        UI.Update()
+    end)
+    row.done:SetPoint("RIGHT", -8, 0)
+    W.Tip(row.done, L["Take it off the list"], L["It also goes by itself once the character it is for has the item."])
     W.On(row, "OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or "item:" .. self.id)
@@ -273,10 +352,11 @@ local function Row(i)
                 TipLine(L["TiboGearRoute: skipped, %s comes at level %d"]:format(
                     (ItemName(step.betterId, step.betterSuffix)), step.betterLevel), C_MUTED, true)
             else
-                TipLine(step.level <= Core.result.level and L["TiboGearRoute: now, kept %s"]:format(Lasts(step))
+                TipLine(step.level <= Shown().level and L["TiboGearRoute: now, kept %s"]:format(Lasts(step))
                     or L["TiboGearRoute: at level %d, kept %s"]:format(step.level, Lasts(step)), C_GOLD)
             end
             TipLine(SourceText(step.source), C_WHITE, true)
+            if step.source.type == "craft" then MaterialLines(step.source.recipe) end
             if PerPoint(step) then TipLine(PerPoint(step), C_WHITE, true) end
             TipLine(step.prevId and L["Replaces %s"]:format((ItemName(step.prevId))) or L["Fills an empty slot"], C_WHITE, true)
             -- (what it costs at the auction house, when that isn't its source already)
@@ -302,17 +382,33 @@ local function Row(i)
                     or L["%s: %s at level %d, kept %s, replaces nothing"]:format(own.label, Gain(own), own.level, Lasts(own)),
                     C_MUTED, true)
             end
-            TipLine(L["Shift-click: link in chat. The cross vetoes it (never planned again)."], C_MUTED, true)
+            TipLine(viewing and L["Shift-click: link in chat."]
+                or L["Shift-click: link in chat. The cross vetoes it (never planned again)."], C_MUTED, true)
+        elseif self.order then
+            TipLine(L["TiboGearRoute: to craft for %s"]:format(self.order.to), C_GOLD)
+            TipLine(Others.State(self.order), C_WHITE, true)
+            if not self.order.made then MaterialLines(self.order.recipe) end
         else
             TipLine(L["Vetoed: never planned."], C_EMPTY)
             TipLine(L["Accept puts it back."], C_MUTED, true)
         end
+        if CanSearch() then
+            TipLine(L["Right-click: search it at the auction house."], C_MUTED, true)
+        end
         GameTooltip:Show()
     end)
     W.On(row, "OnLeave", function() GameTooltip:Hide() end)
-    W.On(row, "OnClick", function(self)
-        local _, link = Info(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or self.id)
-        if link and IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(link) end
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    W.On(row, "OnClick", function(self, button)
+        local name, link = Info(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or self.id)
+        if button ~= "RightButton" then
+            if link and IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(link) end
+        elseif CanSearch() then
+            -- (with its random suffix by its whole name, "... of the Bear"; without one, by the item's, so
+            -- every suffix shows)
+            name = name or not self.suffix and ns.Catalog.Name(self.id)
+            if name then SearchAuctionHouse(name) end
+        end
     end)
     rows[i] = row
     return row
@@ -342,11 +438,11 @@ local function Header(i)
     return h
 end
 
--- Fills the list from `lines`: { header = true, ... }, { step = ... } or
--- { vetoed = item ID }.
+-- Fills the list from `lines`: { header = true, ... }, { step = ... },
+-- { order = ... } (Others.Orders) or { vetoed = item ID }.
 local function Draw(lines)
     local nRows, nHeaders, y = 0, 0, 0
-    local result = Core.result
+    local result = Shown()
     for _, line in ipairs(lines) do
         if line.header then
             nHeaders = nHeaders + 1
@@ -366,27 +462,28 @@ local function Draw(lines)
             local row = Row(nRows)
             row:SetPoint("TOPLEFT", 0, -y)
             y = y + ROW
-            local step = line.step
+            local step, order = line.step, line.order
             -- (a vetoed line: its key, an item or one random suffix of it)
-            local id, suffix = step and step.id, step and step.suffix
-            if not step then id, suffix = KeyParts(line.vetoed) end
-            row.id, row.suffix, row.step = id, suffix, step
+            local id, suffix = step and step.id or order and order.id, step and step.suffix
+            if not id then id, suffix = KeyParts(line.vetoed) end
+            row.id, row.suffix, row.step, row.order = id, suffix, step, order
             row.key = suffix and (id .. ":" .. suffix) or id
             local name, quality = ItemName(id, suffix)
             row.icon:SetTexture(Icon(id))
             row.ring:SetColorTexture(RingColour(quality))
             row.name:SetText(name)
-            row.veto:SetShown(step ~= nil)
-            row.accept:SetShown(step == nil)
+            row.veto:SetShown(step ~= nil and not viewing)
+            row.accept:SetShown(line.vetoed ~= nil)
+            row.done:SetShown(order ~= nil)
             if step then
                 local parts = {}
                 local tag = SpecTag(step)
                 if tag then parts[1] = W.Hex(step.all and C_MUTED or C_GOLD) .. tag .. "|r" end
-                if ns.db.view ~= "level" then
+                if ns.db.view ~= "level" or mode == "craft" then
                     parts[#parts + 1] = step.level <= result.level and L["Now"] or L["Level %d"]:format(step.level)
                 end
-                if ns.db.view ~= "slot" then parts[#parts + 1] = View.SLOT_NAME[step.group] or step.group end
-                parts[#parts + 1] = SourceText(step.source, ns.db.view == "dungeon")
+                if ns.db.view ~= "slot" or mode == "craft" then parts[#parts + 1] = View.SLOT_NAME[step.group] or step.group end
+                parts[#parts + 1] = SourceText(step.source, ns.db.view == "dungeon" and mode == "route")
                 row.sub:SetText(table.concat(parts, "  ·  "))
                 local gain = Gain(step)
                 if ns.db.showScores then gain = ("%s  %s%.1f|r"):format(gain, W.Hex(C_MUTED), step.score) end
@@ -399,7 +496,8 @@ local function Draw(lines)
                 local perPoint = (ns.db.showPerPoint or step.missed) and PerPoint(step, true)
                 row.lasts:SetText(perPoint and (perPoint .. "  ·  " .. lasts) or lasts)
             else
-                row.sub:SetText(L["Vetoed: never planned"])
+                row.sub:SetText(not order and L["Vetoed: never planned"]
+                    or L["For %s"]:format(order.to) .. "  ·  " .. Others.State(order))
                 row.gain:SetText("")
                 row.chip:Hide()
                 row.lasts:SetText("")
@@ -425,7 +523,11 @@ end
 --   More's line (ns.db.advancedOpen): the slots (in a pop-up), the best
 --     quality, the heaviest armor type
 -- A line longer than the bar wraps, its right-hand controls staying on its
--- first row. The header's Filters button (the kit's Kit.FiltersButton) folds
+-- first row. Only the filters that change what shows are there (Uses): with
+-- Crafts the Professions chip, the specs and the levels; with another
+-- character's route, already worked out, how it is grouped and the levels
+-- (Crafts: the levels); with Vetoed none, and no bar.
+-- The header's Filters button (the kit's Kit.FiltersButton) folds
 -- the bar away (ns.db.filtersFolded), and has a dot while a filter isn't its
 -- default.
 local LINE, GAP, INSET, TOP = 26, 4, 8, 4
@@ -472,9 +574,33 @@ local function Changed(keys)
     return count
 end
 
+-- Whether the bar's `part` changes what shows now: "range", "view", "specs",
+-- a kind of source (KINDS), or "more", its line.
+local function Uses(part)
+    if mode == "veto" then return false end
+    if part == "range" then return true end
+    if part == "view" then return mode == "route" end
+    return not viewing and (mode == "route" or part == "craft" or part == "specs")
+end
+
+-- The keys of the filters the bar has now: UI.FILTERS', or some of them.
+local function BarFilters()
+    local keys = {}
+    local function Add(part, list)
+        for _, key in ipairs(Uses(part) and list or {}) do keys[#keys + 1] = key end
+    end
+    Add("range", { "range" })
+    for _, k in ipairs(KINDS) do
+        Add(k.kind, { k.key })
+        Add(k.kind, k.own)
+    end
+    Add("more", MORE)
+    return keys
+end
+
 local function Rerun()
     UI.UpdateSettings()
-    Core.Refresh()
+    Core.Refresh(nil, "filter")
 end
 
 -- The addons each kind of source is read from.
@@ -665,7 +791,8 @@ local function TogglePopup(owner)
 end
 
 -- Lays line `row` of the bar out: `left` from its left edge, `right` from
--- its right end (the first rightmost); hidden controls take no room. A
+-- its right end (the first rightmost); hidden controls take no room, nor
+-- does a line with none shown. A
 -- control of `left` that would run into `right`, or past the bar's edge,
 -- starts a new row. Returns how many rows the line took.
 local function PlaceLine(bar, row, left, right)
@@ -675,7 +802,11 @@ local function PlaceLine(bar, row, left, right)
         control:SetPoint("LEFT", bar, "TOPLEFT", x, y)
         control.barX, control.barY = x, y
     end
-    local x = BAR_WIDTH - INSET
+    local x, any = BAR_WIDTH - INSET, false
+    for _, list in ipairs({ left, right or {} }) do
+        for _, control in ipairs(list) do any = any or control:IsShown() end
+    end
+    if not any then return 0 end
     for _, control in ipairs(right or {}) do
         if control:IsShown() then
             x = x - control:GetWidth()
@@ -738,7 +869,7 @@ local function CreateBar()
     W.Tip(bar.more, L["More filters"], L["A line with the slots the route plans, the best quality and the heaviest armor type. The number after its name: how many of them aren't their default."])
     bar.reset = W.Button(bar, L["Reset"], nil, 20, function()
         W.ClosePopup()
-        Core.Defaults(UI.FILTERS)
+        Core.Defaults(BarFilters())
         Rerun()
     end)
     W.Tip(bar.reset, L["Reset filters"], L["Puts every filter of this bar back to its default: the kinds of source and their own options, which levels show, and More's line."],
@@ -763,8 +894,9 @@ end
 function UpdateBar()
     local bar = frame.bar
     local lines = Core.Lines()
-    local changed, folded = Changed(UI.FILTERS), ns.db.filtersFolded and true or false
+    local changed, folded = Changed(BarFilters()), ns.db.filtersFolded or mode == "veto"
     frame.filters:SetOpen(not folded, changed)
+    if mode == "veto" then Kit.SetState(frame.filters, "disabled") end
     W.Tip(frame.filters, L["Filters"], L["Shows or hides the filters above the list. A blue dot: one of them isn't its default."],
         #lines < 2 and L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."] or nil)
     bar:SetShown(not folded)
@@ -792,11 +924,12 @@ function UpdateBar()
         local applies = chip.popup.form:Any()
         chip.chevron:Paint(Differs(chip.own), not applies)
         W.Tip(chip.chevron, tip[1], L["This kind's own options. A blue dot: one of them isn't its default."])
-        if not applies then chip.popup:Close() end
+        chip:SetShown(Uses(chip.kind))
+        if not (applies and chip:IsShown()) then chip.popup:Close() end
     end
     local rows = PlaceLine(bar, 1, bar.sources)
 
-    local several = #lines > 1
+    local several = #lines > 1 and Uses("specs")
     for i, line in ipairs(lines) do
         local chip = bar.specs[i]
         if not chip then
@@ -830,12 +963,14 @@ function UpdateBar()
     end
 
     bar.view:Update()
+    bar.view:SetShown(Uses("view"))
     bar.range:Update()
     bar.reset:SetShown(changed > 0)
     bar.more:SetOpen(ns.db.advancedOpen, Changed(MORE))
+    bar.more:SetShown(Uses("more"))
     rows = rows + PlaceLine(bar, rows + 1, { bar.view, bar.range }, { bar.more, bar.reset })
 
-    local more = ns.db.advancedOpen and true or false
+    local more = ns.db.advancedOpen and Uses("more")
     bar.slots:SetShown(more)
     bar.quality:SetShown(more)
     bar.armor:SetShown(more)
@@ -859,34 +994,46 @@ end
 ---------------------------------------------------------------- shopping list
 
 -- The status bar's Buy, while the auction addon can make lists: a
--- pop-up with each item the route buys at the auction house at the
--- character's level now, ticked, then the auction house's Left out by price
--- (when shown; not crafts), unticked; Make list replaces the auction addon's list
--- "TiboGearRoute: <character>" with the ticked ones, each by its exact name.
--- Not tested in game.
+-- pop-up with each item the route buys at the auction house or crafts (when
+-- its materials are known) at the character's level now, ticked, then the
+-- auction house's Left out by price (when shown; not crafts), unticked. Make
+-- list replaces the auction addon's list "TiboGearRoute: <character>" with
+-- the ticked ones, each by its exact name: a craft by its materials, the
+-- crafts' added up, but those vendors sell, which the pop-up then names. With another
+-- character's route showing, all of it is that one's. With Crafts showing it
+-- is for what that list has (CraftItems) instead, less the materials this
+-- character holds; with Vetoed there is no Buy. Not tested in game.
 local SHOP_WIDTH = 340
-local chosen = {} -- [key] = true|false: ticked or unticked by the player, until /reload
+-- [key] = true|false: ticked or unticked by the player, until /reload or
+-- another character's route shows
+local chosen = {}
 
 -- Whether shopping list item `item` is ticked: as the player left it, else
--- the route's are and those left out by price aren't.
+-- the route's are and those left out by price or for a later level aren't.
 local function Ticked(item)
     if chosen[item.key] ~= nil then return chosen[item.key] end
-    return not item.missed
+    return not item.missed and not item.later
 end
 
--- The route's auction house steps at the character's level now, once each,
--- then the auction sources the price caps leave out (`missed`); not what
--- the levels rule skips (result.skipped):
--- { { key, id, suffix, price, age, missed }, ... }.
+-- The route's auction house steps and crafts at the character's level now,
+-- once each, then the auction sources the price caps leave out (`missed`);
+-- not what the levels rule skips (result.skipped):
+-- { { key, id, suffix, price (a craft's: its materials', if known), age,
+--     craft (its source, for a craft), missed }, ... },
+-- and the names of the crafts whose materials aren't known, left out.
 local function ShopItems()
-    local result = Core.status ~= "missing" and Core.status ~= "error" and Core.result
-    local items, seen = {}, {}
+    local result = Shown()
+    local items, seen, unknown = {}, {}, {}
     for _, step in ipairs(result and result.steps or {}) do
         local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
-        if step.level <= result.level and step.source.type == "auction" and not seen[key] then
+        local craft = step.source.type == "craft" and step.source or nil
+        if step.level <= result.level and craft and not seen[key] and not ns.Sources.Materials(craft.recipe) then
+            seen[key] = true
+            unknown[#unknown + 1] = (ItemName(step.id))
+        elseif step.level <= result.level and (craft or step.source.type == "auction") and not seen[key] then
             seen[key] = true
             items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
-                age = step.source.age }
+                age = step.source.age, craft = craft }
         end
     end
     -- (a craft left out by price isn't bought here)
@@ -898,7 +1045,59 @@ local function ShopItems()
                 age = step.source.age, missed = true }
         end
     end
-    return items
+    return items, unknown
+end
+
+-- The name of the account's other character that crafts source `s`, or nil.
+local function OtherCrafter(s)
+    return s.by and not ns.Sources.IsMe(s.by) and s.by:match("^[^-]+") or nil
+end
+
+-- Who crafts source `s`.
+local function CrafterText(s)
+    local other = OtherCrafter(s)
+    if other then return L["%s crafts it"]:format(other) end
+    return (s.by or s.profession) and L["you craft it"] or L["to have crafted"]
+end
+
+-- What the crafts' list has: the crafts among route `steps`, whoever makes
+-- them, in the level range picked, as steps; then, unless it is another
+-- character's route, what this one is to craft for the others (Others.Orders).
+local function CraftsShown(steps, level)
+    local mine = {}
+    for _, s in ipairs(steps) do
+        if s.source.type == "craft" and View.InRange(s.level, ns.db.range, level) then mine[#mine + 1] = s end
+    end
+    return mine, not viewing and Others.Orders() or {}
+end
+
+-- The same as ShopItems for the crafts' list, but what is made already:
+-- { { key, id, suffix, price, craft (what says its recipe),
+--     text (whose it is or who crafts it), later (the level it is for, above the character's) }, ... }.
+local function CraftItems()
+    local result = Shown()
+    local items, seen, unknown = {}, {}, {}
+    local function Add(item)
+        if seen[item.key] then return end
+        seen[item.key] = true
+        if ns.Sources.Materials(item.craft.recipe) then
+            items[#items + 1] = item
+        else
+            unknown[#unknown + 1] = (ItemName(item.id))
+        end
+    end
+    local mine, orders = CraftsShown(result and result.steps or {}, result and result.level or 0)
+    for _, s in ipairs(mine) do
+        local later = s.level > result.level and s.level or nil
+        Add({ key = "craft:" .. s.id, id = s.id, suffix = s.suffix, price = s.source.price, craft = s.source, later = later,
+            text = (later and L["Level %d"]:format(later) .. "  ·  " or "") .. CrafterText(s.source) })
+    end
+    for _, order in ipairs(orders) do
+        if not order.made then
+            Add({ key = "craft:" .. order.to .. ":" .. order.id, id = order.id, craft = order, text = L["For %s"]:format(order.to) })
+        end
+    end
+    return items, unknown
 end
 
 local function ShopTicked(shop)
@@ -909,10 +1108,43 @@ local function ShopTicked(shop)
     return n
 end
 
+-- Adds to `terms` (MakeList's) the materials of `crafts`, shop
+-- items, the same material once; `less`: but what this character holds.
+-- Returns those vendors sell, as names.
+local function AddMaterials(crafts, terms, unknown, less)
+    local faction = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    local count, order, vendor = {}, {}, {}
+    for _, item in ipairs(crafts) do
+        for _, m in ipairs(ns.Sources.Materials(item.craft.recipe) or {}) do
+            if not count[m.itemID] then order[#order + 1] = m.itemID end
+            count[m.itemID] = (count[m.itemID] or 0) + m.count
+        end
+    end
+    for _, id in ipairs(order) do
+        local name = Info(id) or ns.Catalog.Name(id)
+        if less then count[id] = count[id] - Others.Held(id) end
+        local text = ("%dx %s"):format(count[id], name or ItemName(id))
+        if count[id] <= 0 then
+            -- (all here)
+        elseif ns.Sources.VendorKind(id, faction) then
+            vendor[#vendor + 1] = text
+        elseif name then
+            terms[#terms + 1] = ns.Market.SearchTerm(addonName, name, count[id])
+        else
+            unknown[#unknown + 1] = text
+        end
+    end
+    return vendor
+end
+
+local FillShop
+
 local function MakeList(shop)
-    local terms, names, unknown = {}, {}, {}
+    local terms, unknown, crafts = {}, {}, {}
     for _, item in ipairs(shop.items) do
-        if Ticked(item) then
+        if item.craft then
+            if Ticked(item) then crafts[#crafts + 1] = item end
+        elseif Ticked(item) then
             -- (an item with a random suffix only by its whole name, "... of the Bear": the exact search
             -- finds nothing by the item's own)
             local name
@@ -923,31 +1155,46 @@ local function MakeList(shop)
             end
             if name then
                 terms[#terms + 1] = ns.Market.SearchTerm(addonName, name)
-                names[#names + 1] = name
             else
                 unknown[#unknown + 1] = (ItemName(item.id))
             end
         end
     end
-    local list = "TiboGearRoute: " .. (UnitName("player") or "?")
+    local vendor = AddMaterials(crafts, terms, unknown, mode == "craft")
+    local list = "TiboGearRoute: " .. (viewing or UnitName("player") or "?")
+    local said = {}
     if terms[1] then
         ns.Market.MakeList(addonName, list, terms)
-        print(L["|cffffd100TiboGearRoute:|r shopping list \"%s\": %s"]:format(list, table.concat(names, ", ")))
+        said[1] = L["List \"%s\" made: search it from the auction house's Shopping tab."]:format(list)
     end
+    if vendor[1] then said[#said + 1] = L["Vendors sell, not in the list: %s."]:format(table.concat(vendor, ", ")) end
     if unknown[1] then
-        print(L["|cffffd100TiboGearRoute:|r left out, its name isn't loaded yet (try again): %s"]:format(table.concat(unknown, ", ")))
+        said[#said + 1] = L["Left out, the name isn't loaded yet (try again): %s."]:format(table.concat(unknown, ", "))
     end
-    shop:Close()
+    shop.said = said[1] and table.concat(said, "\n") or L["You hold all the materials already."]
+    FillShop(shop)
 end
 
--- Fills the pop-up from the route as it is now.
-local function FillShop(shop)
-    shop.items = ShopItems()
+-- Fills the pop-up from the route, or the crafts' list, as it is now.
+function FillShop(shop)
+    local unknown
+    shop.items, unknown = (mode == "craft" and CraftItems or ShopItems)()
     local y = 6
     local missed = shop.items[#shop.items] and shop.items[#shop.items].missed
-    shop.note:SetText(missed and L["What the route buys at the auction house at your level, ticked, and what a price cap leaves out, unticked."]
-        or shop.items[1] and L["What the route buys at the auction house at your level. Untick what you don't want."]
-        or L["The route buys nothing at the auction house at your level."])
+    local note
+    if mode == "craft" then
+        note = shop.items[1] and L["What this list has to craft. Tick what you want to make: the shopping list has its materials, less what you hold."]
+            or not unknown[1] and L["Nothing left to craft in this list."] or nil
+    else
+        note = missed and L["What the route buys at the auction house or crafts at the character's level, ticked, and what a price cap leaves out, unticked."]
+            or shop.items[1] and L["What the route buys at the auction house or crafts at the character's level. Untick what you don't want."]
+            or not unknown[1] and L["The route has nothing to buy or craft at the character's level."] or nil
+    end
+    if unknown[1] then
+        note = (note and note .. "\n" or "")
+            .. L["To craft, but the crafting addon doesn't say their materials: %s."]:format(table.concat(unknown, ", "))
+    end
+    shop.note:SetText(note)
     shop.note:SetPoint("TOPLEFT", 10, -y)
     y = y + (shop.note:GetStringHeight() or 12) + 8
     for i, item in ipairs(shop.items) do
@@ -965,8 +1212,11 @@ local function FillShop(shop)
         end
         local name = ItemName(item.id, item.suffix)
         -- (one left out by price: its price in the colour of a warning)
-        tick.label:SetText(("%s  %s%s|r"):format(name, W.Hex(item.missed and C_EMPTY or C_MUTED), Money(item.price)))
-        W.Tip(tick, name, AuctionText(item.price, item.age) .. (item.missed and ("\n" .. L["Left out by price"]) or ""))
+        local price = item.price and Money(item.price)
+        if item.craft then price = (item.text or CrafterText(item.craft)) .. (price and ("  ·  " .. price) or "") end
+        tick.label:SetText(("%s  %s%s|r"):format(name, W.Hex(item.missed and C_EMPTY or C_MUTED), price))
+        W.Tip(tick, name, item.text or item.craft and SourceText(item.craft)
+            or AuctionText(item.price, AgeNow(item.age)) .. (item.missed and ("\n" .. L["Left out by price"]) or ""))
         tick:ClearAllPoints()
         tick:SetPoint("TOPLEFT", 6, -y)
         tick:Update()
@@ -980,6 +1230,12 @@ local function FillShop(shop)
         Kit.SetState(shop.make, ShopTicked(shop) > 0 and "normal" or "disabled")
         y = y + 32
     end
+    -- (what Make list did, until the pop-up opens again)
+    shop.result:SetText(shop.said or "")
+    if shop.said then
+        shop.result:SetPoint("TOPLEFT", 10, -(y + 4))
+        y = y + (shop.result:GetStringHeight() or 12) + 10
+    end
     shop:Fit(y)
 end
 
@@ -990,9 +1246,13 @@ local function MakeShop()
     shop.note:SetWidth(SHOP_WIDTH - 38)
     shop.note:SetJustifyH("LEFT")
     shop.note:SetWordWrap(true)
+    shop.result = W.Text(shop.content, "small")
+    shop.result:SetWidth(SHOP_WIDTH - 38)
+    shop.result:SetJustifyH("LEFT")
+    shop.result:SetWordWrap(true)
     shop.make = W.Button(shop.content, L["Make list"], nil, 22, function() MakeList(shop) end)
     shop.make.kind = "primary"
-    W.Tip(shop.make, L["Make list"], L["Replaces the auction addon's shopping list \"TiboGearRoute: <character>\" with the ticked items. Search it from the auction house's Shopping tab."])
+    W.Tip(shop.make, L["Make list"], L["Replaces the auction addon's shopping list \"TiboGearRoute: <character>\" with the ticked items, a craft by its materials. Search it from the auction house's Shopping tab."])
     return shop
 end
 
@@ -1002,12 +1262,19 @@ local function ToggleShop()
     if owner.popup:IsShown() then
         owner.popup:Close()
     else
+        owner.popup.said = nil
         FillShop(owner.popup)
         owner.popup:Open("BOTTOMRIGHT", owner, "TOPRIGHT", 0, 4)
     end
 end
 
 ---------------------------------------------------------------- the window
+
+local function Count(t)
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end
+    return n
+end
 
 local function Create()
     -- (ns.db.window: where the window was left, { point, relativePoint, x, y },
@@ -1029,22 +1296,39 @@ local function Create()
     W.Tip(settings, L["Settings"], L["How eagerly to swap and how far to plan, what the list shows, the addons the route is read from, and how big every Tibo window is and its theme."],
         L["The filters are on the bar above the list."])
     frame.settings = settings
-    local vetoed = W.Button(frame, L["Vetoed"], nil, 24, function()
-        mode = mode == "veto" and "route" or "veto"
-        UI.Update()
-    end)
-    vetoed:SetPoint("RIGHT", settings, "LEFT", -4, 0)
-    W.Tip(vetoed, L["Vetoed items"], L["Shows the items you vetoed instead of the route, to accept them again. Click again for the route."],
-        L["Veto an item with the cross at its right."])
-    frame.vetoed = vetoed
     local filters = Kit.FiltersButton(frame, L["Filters"], W.Safe(function()
         ns.db.filtersFolded = not ns.db.filtersFolded
         UpdateBar()
     end))
-    filters:SetPoint("RIGHT", vetoed, "LEFT", -4, 0)
+    filters:SetPoint("RIGHT", settings, "LEFT", -4, 0)
     frame.filters = filters
-    frame.subtitle:SetPoint("RIGHT", filters, "LEFT", -8, -1) -- (cut, not run under the buttons)
-    Kit.TitleBefore(frame.title, filters)
+    frame.what = Kit.Dropdown(frame, 88, function()
+        local n, orders = Count(Core.Vetoed()), #Others.Orders()
+        return { { "route", L["Route"], mode == "route" },
+            { "veto", n > 0 and L["Vetoed (%d)"]:format(n) or L["Vetoed"], mode == "veto" },
+            { "craft", orders > 0 and L["Crafts (%d for others)"]:format(orders) or L["Crafts"], mode == "craft" } }
+    end, W.Safe(function(picked)
+        mode = picked
+        if frame.shop.popup then frame.shop.popup.said = nil end -- (it was of the other list)
+        UI.View(picked ~= "veto" and viewing or nil) -- (what is vetoed is this character's)
+    end))
+    frame.what:SetHeight(24)
+    frame.what:SetPoint("RIGHT", filters, "LEFT", -4, 0)
+    W.Tip(frame.what, L["What shows"], L["The route; the items you vetoed, to accept them again; or what to craft: for this character, whoever makes it, and by this character for your others."],
+        L["Veto an item with the cross at its right."])
+    frame.who = Kit.Dropdown(frame, 104, function()
+        local me = UnitName("player")
+        local items = { { "", me, not viewing } }
+        for _, name in ipairs(Others.Names()) do items[#items + 1] = { name, name, viewing == name } end
+        return items
+    end, W.Safe(function(name)
+        UI.View(name ~= "" and name or nil)
+    end))
+    frame.who:SetHeight(24)
+    frame.who:SetPoint("RIGHT", frame.what, "LEFT", -4, 0)
+    frame.subtitle:SetPoint("RIGHT", frame.what, "LEFT", -8, -1) -- (cut, not run under the buttons)
+    W.Tip(frame.who, L["Whose route"], L["Looks at what another of your characters needs, from this one: its route as it was last worked out there, with what it buys and who crafts what. Buy then makes its shopping list. Open /tgr once on each character for its route to show."])
+    Kit.TitleBefore(frame.title, frame.what)
 
     CreateBar()
 
@@ -1069,45 +1353,75 @@ local function Create()
     frame.note = frame.statusLine
     frame.shop = W.Button(frame, L["Buy"], nil, 18, ToggleShop)
     frame.shop:SetPoint("BOTTOMRIGHT", -PAD, 5)
-    W.Tip(frame.shop, L["Shopping list"], L["A shopping list for the auction addon with what the route buys at the auction house at your level: untick what you don't want, then Make list."])
+    W.Tip(frame.shop, L["Shopping list"], L["A shopping list for the auction addon with what the route buys at the auction house at the character's level and the materials of what it crafts; with Crafts showing, with the materials of the crafts you pick there. Untick what you don't want, then Make list."])
     frame.undo = W.Button(frame, L["Undo veto"], nil, 18, function()
         if undo then Accept(undo) end
     end)
     frame.undo:SetPoint("BOTTOMRIGHT", -PAD, 5)
 end
 
--- Opens the window: the route is worked out again and shown.
+-- Opens the window: the route is shown, worked out again if something it
+-- reads changed since (Core.Open). (Its drawing timed apart for the dump: Measure.lua)
+local DrawOpened = ns.Measure.Timed("UI.Update on opening", function() UI.Update() end)
 local function Open()
     frame:Show()
-    Core.Refresh()
-    UI.Update()
+    Core.Open()
+    DrawOpened()
 end
 
-local function Count(t)
-    local n = 0
-    for _ in pairs(t) do n = n + 1 end
-    return n
+-- "less than 1 h ago", "5 h ago", "3 days ago".
+local function Ago(at)
+    local hours = math.max(0, math.floor((time() - at) / 3600))
+    if hours == 0 then return L["less than 1 h ago"] end
+    return hours < 48 and L["%d h ago"]:format(hours) or L["%d days ago"]:format(math.floor(hours / 24))
+end
+
+-- The crafts' list: CraftsShown's, as lines for Draw.
+local function CraftLines(steps, result)
+    local crafts, orders = CraftsShown(steps, result and result.level or 0)
+    local mine, others, lines = {}, {}, {}
+    for i, s in ipairs(crafts) do mine[i] = { step = s } end
+    for i, order in ipairs(orders) do others[i] = { order = order } end
+    for _, group in ipairs({ { "craftMine", L["For %s"]:format(viewing or UnitName("player")), mine },
+        { "craftOthers", L["For your other characters"], others } }) do
+        local key, rows = group[1], group[3]
+        if rows[1] then
+            local folded = ns.db.folded[key] and true or false
+            lines[#lines + 1] = { header = true, key = key, title = group[2], count = #rows, folded = folded, source = "craft" }
+            for _, row in ipairs(folded and {} or rows) do lines[#lines + 1] = row end
+        end
+    end
+    return lines
+end
+
+-- Shows character `name`'s route (nil: this one's).
+function UI.View(name)
+    if name ~= viewing then chosen = {} end
+    if name and mode == "veto" then mode = "route" end
+    viewing = name
+    UI.Update()
 end
 
 function UI.Update()
     if not (frame and frame:IsShown()) then return end
+    local began = debugprofilestop()
     UpdateBar()
-    local failed = Core.status == "missing" or Core.status == "error"
     -- (while it works, the last route stays up)
-    local result = not failed and Core.result
+    local result = Shown()
     local steps = result and result.steps or {}
     local vetoes = Core.Vetoed()
-    local nVetoes = Count(vetoes)
-    if nVetoes == 0 and mode == "veto" and not undo then mode = "route" end
-    frame.vetoed:SetLabel(nVetoes > 0 and L["Vetoed (%d)"]:format(nVetoes) or L["Vetoed"])
-    frame.vetoed:SetActive(mode == "veto")
+    frame.what.text:SetText(mode == "veto" and L["Vetoed"] or mode == "craft" and L["Crafts"] or L["Route"])
     frame.undo:SetShown(undo ~= nil and vetoes[undo] == true)
     local canShop = ns.Market.Has("shoppingList")
-    frame.shop:SetShown(canShop)
+    frame.shop:SetShown(canShop and mode ~= "veto" and not (viewing and not result))
+    -- (the level range gives its room to the characters' list)
+    frame.who:SetShown(Others.Names()[1] ~= nil)
+    frame.who.text:SetText(viewing or UnitName("player"))
+    frame.subtitle:SetShown(not frame.who:IsShown())
     -- (an open pop-up follows the route, worked out again in the background)
     local shop = frame.shop.popup
     if shop and shop:IsShown() then
-        if canShop then FillShop(shop) else shop:Close() end
+        if frame.shop:IsShown() then FillShop(shop) else shop:Close() end
     end
     -- (Buy, Undo veto, then the kit's notice of missing addons,
     -- from the status bar's right end: the line stops 8 before them)
@@ -1137,6 +1451,15 @@ function UI.Update()
         if ids[1] then lines[1] = { header = true, title = L["Vetoed items"], count = #ids } end
         for _, id in ipairs(ids) do lines[#lines + 1] = { vetoed = id } end
         message = ids[1] and "" or L["No vetoed items.\n\nVeto an item of the route with the cross at its right."]
+    elseif viewing and not result then
+        message = L["%s has no route kept yet.\n\nLog in with that character and open /tgr once: from then on its route shows here."]:format(viewing)
+    elseif mode == "craft" then
+        lines = CraftLines(steps, result)
+        message = lines[1] and "" or L["Nothing to craft in the levels picked on the bar."]
+    elseif viewing then
+        lines, shown = View.Lines(steps, { view = ns.db.view, range = ns.db.range, level = result.level,
+            folded = ns.db.folded })
+        message = shown == 0 and L["Nothing to get for %s."]:format(viewing) or ""
     elseif Core.status == "missing" then
         message = MissingText()
         if message == "" then message = L["Pick a spec in Forever Leveling BiS: the route is worked out for it."] end
@@ -1163,8 +1486,16 @@ function UI.Update()
 
     -- The state, always: still working, still loading (the list may change), or complete.
     local note = ""
-    if result and Core.progressShown then
+    if viewing and not result then
+        note = W.Hex(C_GOLD) .. viewing .. "|r"
+    elseif viewing then
+        note = table.concat({ W.Hex(C_GOLD) .. viewing .. "|r", L["Level %d to %d"]:format(result.level, result.maxLevel),
+            L["route worked out %s"]:format(Ago(result.at)),
+            table.concat(result.specs or {}, " + ") }, "  ·  ")
+    elseif result and Core.progressShown then
         note = Core.progressShown
+    elseif result and Core.status == "working" then
+        note = L["Working out the route again..."]
     elseif result and not result.complete then
         note = L["Loading %d items, the route may change..."]:format(result.loading)
     elseif result then
@@ -1179,15 +1510,19 @@ function UI.Update()
         note = table.concat(parts, "  ·  ")
     end
     frame.note:SetText(note)
+    if Core.timing then Core.timing.draw = debugprofilestop() - began end -- (ms, for the dump)
 end
+UI.Update = ns.Measure.Timed("UI.Update", UI.Update)
 
 -- The job's progress line alone (Core.progress), without redrawing the list.
 function UI.Progress()
-    if not (frame and frame:IsShown()) then return end
-    if Core.result and Core.progressShown and Core.status ~= "missing" and Core.status ~= "error" then
-        frame.note:SetText(Core.progressShown)
-    else
+    if viewing or not (frame and frame:IsShown()) then return end
+    if Core.status == "missing" or Core.status == "error" then
         UI.Update()
+    elseif Core.result then
+        frame.note:SetText(Core.progressShown or L["Working out the route again..."])
+    elseif mode == "route" then
+        frame.message:SetText(L["Working out the route...\n%s"]:format(Core.progressShown or ""))
     end
 end
 
@@ -1227,7 +1562,7 @@ local function Command(msg)
     msg = (msg or ""):lower()
     local shown = frame and frame:IsShown()
     if msg:match("^%s*debug") then
-        Core.Dump()
+        Core.Dump(true)
         local d = ns.db.debug
         print(("TiboGearRoute: %s | BiS API %s | QuestieDB items %s | with a source %d | wearable %d | loading %d | set aside %d | missing %d | steps %d")
             :format(tostring(d.status), tostring(d.bisApi), tostring(d.questieItems), d.itemsWithSource, d.wearable,
@@ -1239,7 +1574,7 @@ local function Command(msg)
         Core.Reset()
     elseif msg:match("^%s*refresh") then
         if not shown then UI.Toggle() end
-        Core.Refresh(true)
+        Core.Refresh(true, "refresh command")
     elseif msg:match("^%s*shot") then
         -- (a screenshot of the window with its settings, to check its look from outside the game)
         if not shown then UI.Toggle() end
@@ -1275,7 +1610,8 @@ end
 -- While the window is open, follow the price addon's new prices (a scan): the
 -- auction house steps change. It may tell many times in a row during a scan,
 -- so the route is worked out again once it has been quiet for PRICES_QUIET
--- seconds. Not tested in game.
+-- seconds; closed, it is worked out again on its next opening. Not tested in
+-- game.
 local PRICES_QUIET = 3
 local pricesAt, pricesQueued = 0, false
 local function PricesWait()
@@ -1285,11 +1621,13 @@ local function PricesWait()
         return
     end
     pricesQueued = false
-    if frame and frame:IsShown() then Core.Refresh() end
+    if frame and frame:IsShown() then Core.Refresh(nil, "prices changed") else Core.Stale("prices changed") end
 end
 local function PricesChanged()
     pricesAt = GetTime()
-    if pricesQueued or not (frame and frame:IsShown()) then return end
+    ns.Sources.ForgetPrices()
+    if not (frame and frame:IsShown()) then Core.Stale("prices changed") return end
+    if pricesQueued then return end
     pricesQueued = true
     C_Timer.After(PRICES_QUIET, W.Safe(PricesWait))
 end
@@ -1297,13 +1635,23 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("QUEST_TURNED_IN")
+local tells = true -- (the client has both events)
+for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do
+    tells = pcall(events.RegisterEvent, events, event) and tells
+end
+if tells then ns.Sources.AtAuctionHouse(false) end
 W.On(events, "OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then
+    if event == "AUCTION_HOUSE_SHOW" or event == "AUCTION_HOUSE_CLOSED" then
+        auctionOpen = event == "AUCTION_HOUSE_SHOW"
+        ns.Sources.AtAuctionHouse(auctionOpen)
+    elseif event == "PLAYER_LOGIN" then
         TiboHub.Scores.OnChanged(Changed)
         TiboHub.Prices.OnChanged(addonName, PricesChanged)
-        ns.Sources.WatchFullScans()
+        ns.Sources.WatchFullScans(PricesChanged)
     elseif frame and frame:IsShown() then
         -- (a quest turned in: its rewards are no longer a source)
-        Core.Refresh()
+        Core.Refresh(nil, "quest turned in")
+    else
+        Core.Stale("quest turned in")
     end
 end)

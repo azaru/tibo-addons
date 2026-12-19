@@ -44,7 +44,7 @@ not. It depends on nothing, TiboKit included, and has no saved variables.
 
 - **Surfaces**: what an addon reads from other addons, each kind behind one interface: `TiboHub.Prices`, `.Scores`,
   `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`, `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`,
-  `.Ledger`, `.Glow` (one file each). A surface reads
+  `.Ledger`, `.Glow`, `.Travel` (one file each). A surface reads
   from the first of its *providers* whose addon is loaded, and answers nil, or empty, while none is.
 - **Providers** (`Providers/*.lua`): one file per outside addon, the only one that names its globals (one
   exception, under the table below).
@@ -63,11 +63,12 @@ Every outside addon is read through TiboHub, one provider file each.
 | SkillUp Forever | `TiboHub/Providers/SkillUpForever.lua` | `TiboHub.Crafting` |
 | AHledger | `TiboHub/Providers/AHledger.lua` | `TiboHub.Sales` (`ns.Adapters.Pace` in `TiboCraftProfit/Core.lua`) |
 | Journalator, and its optional Journalator_Statistics through Journalator's API | `TiboHub/Providers/Journalator.lua` | `TiboHub.Ledger` (`ns.Adapters.Ledger` in `TiboCraftProfit/Core.lua`) |
-| QuestieDB, through `GetLibQuestieDB` (an older one through its globals) | `TiboHub/Providers/QuestieDB.lua` | `TiboHub.Items`, `.Quests`, `.Vendors` (`ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` in `TiboGearRoute/Data.lua`) |
+| QuestieDB, through `GetLibQuestieDB` (an older one through its globals) | `TiboHub/Providers/QuestieDB.lua` | `TiboHub.Items`, `.Quests`, `.Vendors` (`ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` in `TiboGearRoute/Data.lua`; `.Vendors` also by `ns.RecipeVendors` in `TiboCraftProfit/Core.lua`) |
 | Dungeon Journal | `TiboHub/Providers/DungeonJournal.lua` | `TiboHub.Dungeons` (`ns.DungeonSource` in `TiboGearRoute/Data.lua`) |
 | Hekili Forever | `TiboHub/Providers/Hekili.lua` | `TiboHub.Rotation` (`ns.Recommender`, `ns.SpecProvider` in `TiboRoleBind/Recommendations.lua`) |
 | Masque | `TiboHub/Providers/Masque.lua` | `TiboHub.Skins` (the overlay's icons, `ns.SkinIcon` in `TiboRoleBind/Integrations.lua`) |
 | LibCustomGlow-1.0 (a library some addon loads, e.g. Hekili Forever) | `TiboHub/Providers/LibCustomGlow.lua` | `TiboHub.Glow` (the overlay's highlight marks, `ns.Glow` in `TiboRoleBind/Integrations.lua`) |
+| Shortest Path Forever | `TiboHub/Providers/ShortestPathForever.lua` | `TiboHub.Travel` (Recipes to resell's trips and route, `TiboCraftProfit/Core.lua`) |
 
 One provider names a second addon: `Journalator.lua` listens on Auctionator's `EventBus` for Journalator's own
 `LogsUpdated`, which Journalator fires only there, and only while Auctionator is loaded.
@@ -100,7 +101,7 @@ needs the old shape read too.
 ## Public surfaces other addons may call
 
 - TiboHub's surfaces, `TiboHub.Prices`, `.Scores`, `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`,
-  `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`, `.Ledger`, `.Glow`, and `TiboHub.Registry` (`TiboHub/README.md` for authors, each file's header for its
+  `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`, `.Ledger`, `.Glow`, `.Travel`, and `TiboHub.Registry` (`TiboHub/README.md` for authors, each file's header for its
   functions): published for addons outside this repository. A function keeps its arguments and answers; a breaking change goes beside the old one
   under a new name.
 - `TiboRoleBind.API.v1` (`TiboRoleBind/API.lua`, documented in `TiboRoleBind/docs/api.md`): functions of `v1` keep

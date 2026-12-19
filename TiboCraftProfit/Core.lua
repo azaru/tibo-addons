@@ -21,12 +21,12 @@ local addonName, ns = ...
 local L = ns.L
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
 
--- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices and profession routes, and,
--- under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's other services (Market:
--- TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and your trades (Ledger:
--- TiboHub.Ledger). Each one's `provider` is the addon behind it, named even while it isn't loaded.
+-- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices, profession routes and who
+-- sells an item, and, under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's
+-- other services (Market: TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and
+-- your trades (Ledger: TiboHub.Ledger). Each one's `provider` is the addon behind it, named even while it isn't loaded.
 local Data = TiboHub
-local Prices, Crafting = Data.Prices, Data.Crafting
+local Prices, Crafting, Vendors, Travel = Data.Prices, Data.Crafting, Data.Vendors, Data.Travel
 local function Seam(surface, key, own)
   own.provider = Data.Registry.Pick(key)
   return setmetatable(own, { __index = surface })
@@ -190,14 +190,18 @@ local function AuctionAge(itemID)
 end
 
 -- Other addons TiboCraftProfit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your
--- trades) and "crafting" (trainers, pattern sources, profession routes). Each is optional: without it,
--- or switched off in Options (TiboCraftProfitDB.off[key], key: its addon's folder name), TiboCraftProfit leaves out what it adds. The
--- price addon isn't one: without it nothing has a price, and the window says one is needed (UI.lua's ScanHint).
+-- trades), "crafting" (trainers, pattern sources, profession routes), "vendors" (where a vendor stands) and
+-- "travel" (how long it takes to get there, and the way). Each is optional: without it, or switched off in Options (TiboCraftProfitDB.off[key], key: its addon's folder name),
+-- TiboCraftProfit leaves out what it adds. The price addon isn't one: without it nothing has a price, and the window
+-- says one is needed (UI.lua's ScanHint).
 local function Addon(provider) return provider and provider.key, provider and provider.name end
 local craftingKey, craftingName = Addon(Data.Registry.Pick("crafting"))
+local vendorsKey, vendorsName = Addon(Data.Registry.Pick("vendors"))
+local travelKey, travelName = Addon(Data.Registry.Pick("travel"))
 ns.Integrations = {
   { use = "pace", key = PaceSource.provider.key, name = PaceSource.provider.name,
-    features = L["Stock, usual price, Sell: Safe, how fast the suggested price sells"],
+    features = L["Stock, usual price, Sell: Safe, how fast the suggested price sells, and the usual price in Recipes " ..
+      "to resell"],
     installed = function() return Data.Registry.Ok(PaceSource.provider) end },
   { use = "ledger", key = Ledger.provider.key, name = Ledger.provider.name,
     features = L["Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow " ..
@@ -207,6 +211,12 @@ ns.Integrations = {
     features = L["Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp " ..
       "path"],
     installed = function() return Crafting.Ok() and Crafting.Supports("RecipeRequirement") end },
+  { use = "vendors", key = vendorsKey, name = vendorsName,
+    features = L["Which vendors sell a recipe, where they stand and which faction they serve, in Recipes to resell"],
+    installed = function() return Vendors.Ok() end },
+  { use = "travel", key = travelKey, name = travelName,
+    features = L["How long each vendor takes to reach and a route through the ones you pick, in Recipes to resell"],
+    installed = function() return Travel.Ok() end },
 }
 local integrations = {}
 for _, integration in ipairs(ns.Integrations) do integrations[integration.use] = integration end
@@ -722,6 +732,7 @@ end
 -- An addon switched on or off in Options: forget what was read from it, and redraw.
 function ns.IntegrationChanged()
   paceRows, paceTime, yours, skillUpTrainers, skillUpSources = {}, 0, nil, {}, {}
+  ns.ForgetSellers()
   if ns.FlowChanged then ns.FlowChanged() end -- Flow.lua loads after this file
   ns.Refresh()
 end
@@ -1035,13 +1046,20 @@ end
 -- kind, per realm and faction: TiboCraftProfitDB.patternScan[MarketKey()] = { time, items = { [itemID] = true } }.
 -- Entries are auctions (auctionInfo/replicateInfo, item ID at 17) or browse results (itemKey).
 local patternItems
-local function SavePatternScan(entries)
+-- Every recipe item, as a set: item ID -> the recipe it teaches (its lowest spell ID).
+function ns.PatternItems()
   if not patternItems then
     patternItems = {}
-    for _, r in pairs(ns.Recipes) do
-      for i = 1, r.ri and #r.ri or 0, 2 do patternItems[r.ri[i]] = true end
+    for spellID, r in pairs(ns.Recipes) do
+      for i = 1, r.ri and #r.ri or 0, 2 do
+        patternItems[r.ri[i]] = math.min(spellID, patternItems[r.ri[i]] or spellID)
+      end
     end
   end
+  return patternItems
+end
+local function SavePatternScan(entries)
+  local patternItems = ns.PatternItems()
   local present = {}
   for _, entry in ipairs(entries) do
     if type(entry) == "table" then
@@ -1174,9 +1192,7 @@ function ns.WatchMarket()
   local function Safely(handler)
     return function(data)
       local ok, err = pcall(handler, data)
-      if not ok then
-        print(string.format(L["|cffffd100TiboCraftProfit:|r couldn't read the auction house results: %s"], tostring(err)))
-      end
+      if not ok then geterrorhandler()(err) end
     end
   end
   Market.OnFullScan(Safely(OnFullScan))
@@ -1399,8 +1415,9 @@ function ns.ShortLines(short)
   return lines
 end
 
--- Replaces the auction addon's shopping list "TiboCraftProfit: <recipe>" (Market.MakeList) with the auction house materials
--- for `crafts` crafts (see ns.Batch; `revenue` as there), and says in chat what to buy from vendors. The crafted item
+-- Replaces the auction addon's shopping list "TiboCraftProfit" (Market.MakeList), one for every recipe so that they
+-- don't pile up, with the auction house materials
+-- for `crafts` crafts (see ns.Batch; `revenue` as there). Returns the lines that say what it did and what to buy from vendors. The crafted item
 -- goes last with no quantity: searching the list then refreshes its price too, since the addon
 -- saves what its searches find. With `disenchant` (the Disenchant tab), so does what it disenchants into.
 -- "Indur 20, Khamul 4" from ns.Owned's counts by character, with first names.
@@ -1416,7 +1433,7 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
   local batch = ns.Batch(spellID, crafts)
   local auction, vendor = batch.auction, batch.vendor
   local recipe = ns.Recipes[spellID]
-  local name = "TiboCraftProfit: " .. recipe.n
+  local name = "TiboCraftProfit"
   local function Names(list)
     local parts = {}
     for _, m in ipairs(list) do table.insert(parts, m.count .. "x " .. ns.ItemName(m.itemID)) end
@@ -1452,24 +1469,38 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
     end
   end
   if #terms > 0 then Market.MakeList(name, terms) end
+  local said = {}
+  local function Say(text, ...) table.insert(said, string.format(text, ...)) end
   if #auction > 0 then
-    print(string.format(crafts == 1 and L["|cffffd100TiboCraftProfit:|r %s list \"%s\" for %d craft: %s"]
-      or L["|cffffd100TiboCraftProfit:|r %s list \"%s\" for %d crafts: %s"], Market.name, name, crafts, Names(auction)))
+    Say(crafts == 1 and L["%s list \"%s\" for %d craft of %s: %s"] or L["%s list \"%s\" for %d crafts of %s: %s"],
+      Market.name, name, crafts, recipe.n, Names(auction))
   else
-    print(string.format(L["|cffffd100TiboCraftProfit:|r %s needs nothing from the auction house."], recipe.n))
+    Say(L["%s needs nothing from the auction house."], recipe.n)
   end
   if recipe.m and #gives > 0 then
-    print(string.format(L["|cffffd100TiboCraftProfit:|r The list also searches %s and what it disenchants into " ..
-      "(%s), to refresh their prices."], ns.ItemName(recipe.m[1]), table.concat(gives, ", ")))
+    Say(L["The list also searches %s and what it disenchants into (%s), to refresh their prices."],
+      ns.ItemName(recipe.m[1]), table.concat(gives, ", "))
   elseif recipe.m then
-    print(string.format(L["|cffffd100TiboCraftProfit:|r The list also searches %s, to refresh its price."],
-      ns.ItemName(recipe.m[1])))
+    Say(L["The list also searches %s, to refresh its price."], ns.ItemName(recipe.m[1]))
   end
-  if #vendor > 0 then print(string.format(L["|cffffd100TiboCraftProfit:|r From vendors: %s"], Names(vendor))) end
-  if #have > 0 then
-    print(string.format(L["|cffffd100TiboCraftProfit:|r You already have: %s"], table.concat(have, ", ")))
+  if #vendor > 0 then Say(L["From vendors: %s"], Names(vendor)) end
+  if #have > 0 then Say(L["You already have: %s"], table.concat(have, ", ")) end
+  for _, line in ipairs(ns.ShortLines(batch.short)) do table.insert(said, line) end
+  return said
+end
+
+-- The auction addon's shopping lists this addon made: CreateShoppingList's, and those of when each recipe had its own,
+-- "TiboCraftProfit: <recipe>" and, under its old name, "Profit: <recipe>".
+function ns.OwnLists()
+  local own = {}
+  for _, name in ipairs(Market.Has("deleteLists") and Market.ListNames() or {}) do
+    if name == "TiboCraftProfit" or name:find("^TiboCraftProfit: ") or name:find("^Profit: ") then table.insert(own, name) end
   end
-  for _, line in ipairs(ns.ShortLines(batch.short)) do print("|cffffd100TiboCraftProfit:|r " .. line) end
+  return own
+end
+
+function ns.DeleteOwnLists()
+  for _, name in ipairs(ns.OwnLists()) do Market.DeleteList(name) end
 end
 
 -- Skill color of a recipe at this character's current skill: "red" (can't learn yet), "orange",
@@ -2089,6 +2120,507 @@ function ns.DisenchantDeals(search)
   return rows, tooHigh
 end
 
+-- Recipes to resell: recipe items vendors sell for gold and the auction house asks more for -------------------------
+
+-- Who sells recipe item `itemID` for gold, the one to go to first: in stock when last visited, then not visited, then
+-- without it. { { npc, name, zone, x, y (on the zone's map, 0 to 100), usable (false: only the other faction's; nil:
+-- not known), stock, seen (ns.VendorStock's) } }, any field but the name nil when unknown. The NPC database's, then
+-- who SkillUp Forever and the recipe's own data (r.w) name besides.
+-- The vendors the recipe's own data names ("Vendor (Qia)"): their names; none for one sold for a currency ("Vendor
+-- (45 Merchant's Favor)").
+local function NamedVendors(spellID)
+  local names = {}
+  for _, line in ipairs(ns.Recipes[spellID].w or {}) do
+    for name in (line:match("^Vendor %((%D.*)%)$") or ""):gmatch("[^,]+") do table.insert(names, strtrim(name)) end
+  end
+  return names
+end
+-- The NPC database links some of those to other recipes only, so their NPC IDs are found by name among everyone it
+-- has selling a recipe: name -> NPC ID, read once (dropped by ns.IntegrationChanged). A client in another language
+-- may name them otherwise: those keep only their name.
+local recipeSellers
+local function SellerByName(name)
+  if not recipeSellers then
+    recipeSellers = {}
+    for itemID in pairs(ns.PatternItems()) do
+      local ok, npcs = pcall(Vendors.Sellers, itemID)
+      for _, npc in ipairs(ok and type(npcs) == "table" and npcs or {}) do
+        local named, npcName = pcall(Vendors.Name, npc)
+        if named and npcName then recipeSellers[npcName] = npc end
+      end
+    end
+  end
+  return recipeSellers[name]
+end
+function ns.ForgetSellers() recipeSellers = nil end
+local function StockRank(v)
+  if v.usable == false then return 4 end
+  if v.stock == nil then return 2 end
+  return v.stock == 0 and 3 or 1
+end
+function ns.RecipeVendors(itemID)
+  local spellID, list, named = ns.PatternItems()[itemID], {}, {}
+  local side = (UnitFactionGroup("player") or ""):sub(1, 1) -- "A" or "H"
+  local function Add(v)
+    if v.name and not named[v.name] then
+      named[v.name] = true
+      v.order = #list
+      table.insert(list, v)
+    end
+  end
+  local function AddNpc(npc)
+    pcall(function()
+      local area, x, y = Vendors.Position(npc)
+      area = area or Vendors.Zone(npc)
+      local friendly = Vendors.Friendly(npc)
+      local v = { npc = npc, name = Vendors.Name(npc), x = x, y = y,
+        zone = area and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(area) or nil }
+      if friendly then v.usable = friendly:find(side, 1, true) ~= nil end
+      v.stock, v.seen = ns.VendorStock(npc, itemID)
+      Add(v)
+    end)
+  end
+  if ns.Uses("vendors") then
+    local ok, npcs = pcall(Vendors.Sellers, itemID)
+    for _, npc in ipairs(ok and type(npcs) == "table" and npcs or {}) do AddNpc(npc) end
+    for _, name in ipairs(NamedVendors(spellID)) do
+      local npc = not named[name] and SellerByName(name)
+      if npc then AddNpc(npc) end
+    end
+  end
+  if ns.Uses("crafting") and Crafting.Supports("RecipeSources") then
+    local ok, src = pcall(Crafting.RecipeSources, spellID)
+    for _, v in ipairs(ok and type(src) == "table" and src.vendors or {}) do
+      Add({ npc = v.npcID, name = v.name, zone = v.zone, usable = v.usable })
+    end
+  end
+  for _, name in ipairs(NamedVendors(spellID)) do Add({ name = name }) end
+  table.sort(list, function(a, b)
+    local x, y = StockRank(a), StockRank(b)
+    if x ~= y then return x < y end
+    if (a.x ~= nil) ~= (b.x ~= nil) then return a.x ~= nil end
+    return a.order < b.order
+  end)
+  return list
+end
+
+-- What an item usually goes for by the price addon's own scans: the middle one of its lowest prices of each day, and
+-- how many days that is; nil without any. Kept per item ({ usual, days }) until the price addon's prices change (its
+-- OnChanged, at login below): the list asks for every recipe on each redraw. None is not kept: the price addon may not
+-- be ready yet.
+local usualLows = {}
+local function UsualLow(itemID)
+  local kept = usualLows[itemID]
+  if kept then return kept[1], kept[2] end
+  local ok, days = pcall(Prices.History, itemID)
+  if not (ok and days and #days > 0) then return nil end
+  local lows = {}
+  for i, day in ipairs(days) do lows[i] = day.low end
+  table.sort(lows)
+  usualLows[itemID] = { lows[math.ceil(#lows / 2)], #lows }
+  return usualLows[itemID][1], #lows
+end
+
+-- What reselling recipe item `itemID` makes: { itemID, spellID, cost (the vendor's price), today (its auction price),
+-- age (days since it was seen at it), usual, days and usualFrom (the sales addon's median and the days it's over,
+-- "sales", while it's used and has one; else UsualLow's, "auction"), profit (at the lower of today's and the usual
+-- price, after the cut) }; nil when no vendor sells it for gold, or it has no auction price.
+-- The vendor's price as BuyPrice takes it: the data's, else the one recorded at a vendor (only gold prices are). Whether
+-- the vendor's window shows a price with Bartering already off, which VendorCost would take off again, is not tested in
+-- game.
+local function Resale(itemID)
+  local item, seen, today = ns.Items[itemID], Recorded("merchant", itemID), AuctionPrice(itemID)
+  local listed = item and item.b > 0 and item.b or seen and seen.price
+  if not (today and listed) then return nil end
+  -- (the data marks no enchanting formula as a vendor's, only names who sells it)
+  if not (ns.VendorSupply(itemID) or NamedVendors(ns.PatternItems()[itemID])[1]) then return nil end
+  local cost, usual, _, days = VendorCost(listed), ns.UsualPrice(itemID)
+  local from = usual and "sales"
+  if not usual then
+    usual, days = UsualLow(itemID)
+    from = usual and "auction"
+  end
+  return { itemID = itemID, spellID = ns.PatternItems()[itemID], cost = cost, today = today, age = AuctionAge(itemID),
+    usual = usual, days = days, usualFrom = from or nil,
+    profit = math.floor(math.min(today, usual or today) * (1 - AH_CUT)) - cost }
+end
+
+-- The least a recipe has to make to be listed or to alert of, in copper: the trip isn't worth less. Set in Options.
+function ns.MinResale() return (TiboCraftProfitDB.minResale or 1) * 10000 end
+-- The most days ago its auction price may have been seen: an older one says little of today's. Set in Options.
+function ns.MaxResaleAge() return TiboCraftProfitDB.maxResaleAge or 7 end
+-- Whether an item binds on pickup, by the game and not the data: the client's tables and the auction house disagree on
+-- some recipes. Kept once known, as names are; false until the game has loaded the item, which redraws the window.
+local bindTypes = {}
+local function BindsOnPickup(itemID)
+  if not bindTypes[itemID] then
+    local ok, bind = pcall(function() return select(14, GetItemInfo(itemID)) end)
+    bindTypes[itemID] = ok and bind or nil
+    if not bindTypes[itemID] then RequestItem(itemID) end
+  end
+  return bindTypes[itemID] == 1
+end
+-- (one that binds on pickup may still have a price, from before a patch made it bind)
+local function Resells(e)
+  return e and e.age and e.age <= ns.MaxResaleAge() and e.profit >= ns.MinResale() and not BindsOnPickup(e.itemID)
+end
+-- The standings a recipe's data names its reputation by ("Argent Dawn (Honored)", as Zockify writes them), as the
+-- game numbers them: 1 Hated to 8 Exalted.
+local STANDINGS = { Friendly = 5, Honored = 6, Revered = 7, Exalted = 8 }
+local STANDING_NAMES = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+-- The reputation recipe `spellID`'s vendors want: the faction's name, the standing, and the data's line; nil for none.
+local function NeededReputation(spellID)
+  for _, line in ipairs(ns.Recipes[spellID].w or {}) do
+    local faction, standing = line:match("^(.-) %((%a+)%)$")
+    if STANDINGS[standing] then return faction, STANDINGS[standing], line end
+  end
+end
+-- The played character's standing with each faction in its reputation list: name -> 1 to 8. Empty on a client in
+-- another language, whose names aren't the data's English ones; a faction under a header the player collapsed, or
+-- never met, isn't listed: its standing is unknown. Not tested in game.
+local function Standings()
+  local standings = {}
+  if not ns.EnglishClient then return standings end
+  pcall(function()
+    local rep = C_Reputation
+    if type(rep) == "table" and rep.GetNumFactions and rep.GetFactionDataByIndex then
+      for i = 1, rep.GetNumFactions() or 0 do
+        local d = rep.GetFactionDataByIndex(i)
+        if type(d) == "table" and d.name and type(d.reaction) == "number" then standings[d.name] = d.reaction end
+      end
+    elseif GetNumFactions and GetFactionInfo then
+      for i = 1, GetNumFactions() or 0 do
+        local name, _, standing = GetFactionInfo(i)
+        if name and type(standing) == "number" then standings[name] = standing end
+      end
+    end
+  end)
+  return standings
+end
+
+-- Whether `search` (lower case) is in a recipe's name or in the name or zone of a vendor of it your faction can use.
+local function Found(e, search)
+  if e.name:lower():find(search, 1, true) then return true end
+  for _, v in ipairs(e.vendors) do
+    if v.usable ~= false and (v.name:lower():find(search, 1, true) or v.zone and v.zone:lower():find(search, 1, true))
+    then return true end
+  end
+end
+-- The recipes to resell, for any character: Resale's rows with { key, name, vendors (ns.RecipeVendors'), stop (the one
+-- to go to, ns.VendorStop's), vendor (the one the row names: the stop's, else the first) }.
+-- Second value: how many more pay but are sold only by the other faction's vendors; third: how many more want a
+-- reputation the played character is known not to have (one not known is listed).
+function ns.VendorRecipes(search)
+  search = search and search ~= "" and search:lower() or nil
+  local rows, otherFaction, lacking, standings = {}, 0, 0, Standings()
+  for itemID in pairs(ns.PatternItems()) do
+    local e = Resale(itemID)
+    if Resells(e) then
+      e.key, e.name = "item:" .. itemID, ns.ItemDisplayName(itemID)
+      e.vendors = ns.RecipeVendors(itemID)
+      e.stop = ns.VendorStop(e.vendors)
+      e.vendor = e.stop and e.stop.vendor or e.vendors[1]
+      local first, faction, need = e.vendors[1], NeededReputation(e.spellID)
+      local have = faction and standings[faction]
+      if first and first.usable == false then -- the last in their order: no other sells it
+        otherFaction = otherFaction + 1
+      elseif have and have < need then
+        lacking = lacking + 1
+      elseif not search or Found(e, search) then
+        table.insert(rows, e)
+      end
+    end
+  end
+  return rows, otherFaction, lacking
+end
+
+-- "Un'Goro Crater 43.3, 7.7", or rounded "Un'Goro Crater 43, 8": where a vendor of ns.RecipeVendors stands; nil when
+-- unknown.
+function ns.VendorPlace(v, rounded)
+  return v.zone and v.zone .. (v.x and string.format(rounded and " %.0f, %.0f" or " %.1f, %.1f", v.x, v.y) or "")
+end
+
+-- Map pins: the game's own waypoint. Not tested in game.
+-- The map of a zone by its name, both in the game's language: the NPC database has area IDs, which aren't map IDs.
+local AZEROTH = 947 -- the world's map, which holds every zone's
+local zoneMaps
+local function ZoneMap(zone)
+  if not zoneMaps then
+    zoneMaps = {}
+    for _, map in ipairs(C_Map.GetMapChildrenInfo(AZEROTH, Enum.UIMapType.Zone, true) or {}) do
+      if C_Map.CanSetUserWaypointOnMap(map.mapID) then zoneMaps[map.name] = zoneMaps[map.name] or map.mapID end
+    end
+    if not next(zoneMaps) then zoneMaps = nil return nil end -- asked again
+  end
+  return zoneMaps[zone]
+end
+-- The vendor to go to, the first of `vendors` (ns.RecipeVendors') with a point on a map, as a place for TiboHub.Travel:
+-- { npc, name, map, x, y, vendor (ns.RecipeVendors' row) }; nil without one, or when the game has no waypoints.
+function ns.VendorStop(vendors)
+  for _, v in ipairs(vendors) do
+    if v.x and v.zone and v.usable ~= false then
+      local ok, map = pcall(ZoneMap, v.zone)
+      if ok and map then return { npc = v.npc, name = v.name, map = map, x = v.x, y = v.y, vendor = v } end
+    end
+  end
+end
+-- Marks that vendor with the game's waypoint, in place of the one set, follows it and opens its map. Not in combat,
+-- when the game blocks an addon's changes to it; with a gamepad on the map stays closed, as the game then blames the
+-- addon that opened it for what it blocks. Returns what it did, as text; nil without a vendor to mark.
+function ns.PinVendor(itemID)
+  local v = ns.VendorStop(ns.RecipeVendors(itemID))
+  if not v then return end
+  if InCombatLockdown() then return L["The map can't be marked in combat."] end
+  local ok = pcall(function()
+    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(v.map, v.x / 100, v.y / 100))
+  end)
+  local said = string.format(ok and L["Marked %s on the map: %s."] or L["The game didn't take the mark for %s: %s."],
+    v.name, ns.VendorPlace(v.vendor))
+  if not ok then return said end
+  if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+    pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+  end
+  local open = C_Map.OpenWorldMap or OpenWorldMap
+  if open and not (C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()) then pcall(open, v.map) end
+  return said
+end
+
+-- Trips (TiboHub.Travel), asked for a few at a time, a frame apart: each is a plan over the whole network.
+-- The seconds from place `from` (nil: where you are) to `to`, false when there's no way; else nil and why it can't say
+-- now, for any place.
+local NOT_NOW = { combat = true, loading = true, unavailable = true }
+local function TripSeconds(from, to)
+  local ok, seconds, why = pcall(Travel.Seconds, from, to)
+  if not ok or NOT_NOW[why] then return nil, why end
+  return seconds or false
+end
+local TRIP_AGE = 60 -- seconds a trip is kept: you move
+local trips = {} -- NPC ID -> { seconds (false: no way known), at }
+-- The seconds to `stop` (ns.VendorStop's) when last asked: false when no way is known, nil when not asked yet.
+function ns.Trip(stop)
+  local trip = stop and trips[stop.npc]
+  if trip then return trip.seconds end
+end
+-- Runs step(1), step(2)... a frame apart until one answers false.
+local function Steps(step)
+  local i = 0
+  local function Next()
+    i = i + 1
+    if step(i) ~= false then C_Timer.After(0, Next) end
+  end
+  Next()
+end
+local readId = 0
+-- Asks again for the trips to `stops` older than that, then calls done() if any changed. It stops where the travel
+-- addon can't say now (in combat, on a flight): those keep what they had.
+function ns.ReadTrips(stops, done)
+  readId = readId + 1
+  if not ns.Uses("travel") then return end
+  local id, old = readId, {}
+  for _, stop in ipairs(stops) do
+    local trip = trips[stop.npc]
+    if not trip or GetTime() - trip.at > TRIP_AGE then table.insert(old, stop) end
+  end
+  if #old == 0 then return end
+  Steps(function(i)
+    if id ~= readId then return false end
+    local seconds
+    if old[i] then seconds = TripSeconds(nil, old[i]) end
+    if seconds ~= nil then
+      trips[old[i].npc] = { seconds = seconds, at = GetTime() }
+    else
+      if i > 1 then done() end
+      return false
+    end
+  end)
+end
+
+-- A route through vendors ---------------------------------------------------------------------------------------------
+ns.MAX_STOPS = 10 -- the vendors a route takes: every pair is asked for, and each more doubles the orders to compare
+local NO_WAY = 36000 -- what a trip with no way known counts, so it goes last
+
+-- The quickest order through n stops, from leg[0] (where you are): leg[i][j], the seconds from i to j. Returns it, a
+-- list of stops, and its seconds. Over every set of stops, a number with a bit for each, the least to have been
+-- through them ending at each one.
+local function BestOrder(leg, n)
+  local least, before = {}, {} -- [set][last] -> seconds; -> the stop before it
+  for i = 1, n do least[2 ^ (i - 1)] = { [i] = leg[0][i] } end
+  local all = 2 ^ n - 1
+  for set = 1, all do
+    for last = 1, n do
+      local so = least[set] and least[set][last]
+      for nxt = 1, so and n or 0 do
+        local bitValue = 2 ^ (nxt - 1)
+        if math.floor(set / bitValue) % 2 == 0 then
+          local with, seconds = set + bitValue, so + leg[last][nxt]
+          least[with], before[with] = least[with] or {}, before[with] or {}
+          if not least[with][nxt] or seconds < least[with][nxt] then
+            least[with][nxt], before[with][nxt] = seconds, last
+          end
+        end
+      end
+    end
+  end
+  local last = 1
+  for i = 2, n do if least[all][i] < least[all][last] then last = i end end
+  local order, set, seconds = {}, all, least[all][last]
+  while last do
+    table.insert(order, 1, last)
+    local previous = before[set] and before[set][last]
+    set, last = set - 2 ^ (last - 1), previous
+  end
+  return order, seconds
+end
+
+local planning
+function ns.PlanningRoute() return planning or false end
+-- Has the travel addon guide you through the vendors of `rows` (ns.VendorRecipes'), each once, in the quickest order.
+-- Calls done(lines) with what came of it, for the details: the stops in order with what to buy at each, or why there's
+-- no route.
+function ns.StartVendorRoute(rows, done)
+  if planning then return end
+  local stops, at, cost, profit, left = {}, {}, 0, 0, 0
+  for _, e in ipairs(rows) do
+    if e.stop then
+      local stop = at[e.stop.npc]
+      if not stop and #stops < ns.MAX_STOPS then
+        stop = { npc = e.stop.npc, map = e.stop.map, x = e.stop.x, y = e.stop.y, title = e.stop.name,
+          place = ns.VendorPlace(e.stop.vendor, true), buy = {} }
+        at[stop.npc] = stop
+        table.insert(stops, stop)
+      end
+      if stop then
+        stop.note = (stop.note and stop.note .. "\n" or "") .. e.name
+        table.insert(stop.buy, string.format("    %s  %s", e.name, FormatMoney(e.cost)))
+        cost, profit = cost + e.cost, profit + e.profit
+      else
+        left = left + 1
+      end
+    end
+  end
+  local n = #stops
+  if n == 0 then return end
+  local function Finish(...)
+    planning = nil
+    done({ ... })
+  end
+  planning = true
+  local leg = {}
+  for i = 0, n do leg[i] = {} end
+  Steps(function(k)
+    local from, to = math.floor((k - 1) / n), (k - 1) % n + 1 -- every pair, a row of the table at a time
+    if from <= n then
+      if from == to then return end
+      local seconds, why = TripSeconds(stops[from], stops[to])
+      if seconds ~= nil then leg[from][to] = seconds or NO_WAY return end
+      Finish(why == "combat" and L["A route can't be planned in combat."]
+        or L["A route can't be planned now: you're on a flight or in a dungeon, or the maps are still loading."])
+      return false
+    end
+    local order, seconds = BestOrder(leg, n)
+    local route = {}
+    for i, stop in ipairs(order) do route[i] = stops[stop] end
+    local ok, started = pcall(Travel.Go, "TiboCraftProfit", route)
+    if not (ok and started) then
+      Finish(string.format(L["%s didn't take the route: look whether its journeys are on."], travelName))
+      return false
+    end
+    local lines = { "|cffffd100" .. (seconds < NO_WAY and string.format(L["Route: %s"], ns.TripText(seconds))
+      or L["Route"]) .. "|r" }
+    for i, stop in ipairs(route) do
+      table.insert(lines, string.format("|cffffd100%d.|r %s, %s", i, stop.title, stop.place))
+      for _, line in ipairs(stop.buy) do table.insert(lines, line) end
+    end
+    table.insert(lines, " ")
+    table.insert(lines, string.format(L["To buy them all: %s"], FormatMoney(cost)))
+    table.insert(lines, string.format(L["Profit if they sell: %s"], FormatMoney(profit)))
+    if left > 0 then
+      table.insert(lines, string.format(L["Recipes left out: %d. A route takes %d vendors."], left, ns.MAX_STOPS))
+    end
+    Finish(unpack(lines))
+    return false
+  end)
+end
+
+-- A trip as "~12m" or "~1h 05m".
+function ns.TripText(seconds)
+  local minutes = math.ceil(seconds / 60)
+  if minutes < 60 then return string.format(L["~%dm"], minutes) end
+  return string.format(L["~%dh %02dm"], math.floor(minutes / 60), minutes % 60)
+end
+
+-- The alert of a recipe to resell at the vendor whose window is open --------------------------------------------------
+local alerted = {} -- what this visit has said: the window's events come more than once
+function ns.NewVendorVisit() alerted = {} end
+-- `has`: { [recipe item ID] = how many are left, or true for no limit }, what it sells for gold. Across the
+-- screen and with a sound, as Options has it. Not tested in game.
+function ns.AlertRecipes(has)
+  if TiboCraftProfitDB.vendorAlert == false then return end
+  local found = {}
+  for itemID, left in pairs(has) do
+    local e = left ~= 0 and not alerted[itemID] and Resale(itemID)
+    if Resells(e) then
+      alerted[itemID], e.left, e.name = true, left, ns.ItemDisplayName(itemID)
+      table.insert(found, e)
+    end
+  end
+  if #found == 0 then return end
+  ns.SortRows(found, "profit", false)
+  for _, e in ipairs(found) do
+    local text = string.format(L["%s is on sale here for %s: about %s of profit."], e.name, FormatMoney(e.cost),
+      FormatMoney(e.profit)) .. (e.left ~= true and string.format(L[" %d left."], e.left) or "")
+    if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
+      pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo.RAID_WARNING)
+    end
+  end
+  if TiboCraftProfitDB.vendorAlertSound ~= false and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+    pcall(PlaySound, SOUNDKIT.RAID_WARNING, "Master")
+  end
+end
+
+-- In the vendor's window, recipes marked on the item's icon: the same ones with a green border and what each makes, and
+-- the others it has few of with a yellow one, and a "?" without an auction price; not those that bind on pickup, which
+-- can't be resold. Every slot is gone through on each draw, since the window reuses them, on its buyback tab too
+-- (`buyback`). Not tested in game.
+local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+local marks = {} -- slot -> { border, text }
+function ns.MarkVendorRecipes(buyback)
+  local perPage = MERCHANT_ITEMS_PER_PAGE or 10
+  for i = 1, perPage do
+    local button, mark = _G["MerchantItem" .. i .. "ItemButton"], marks[i]
+    local index = button and not buyback and TiboCraftProfitDB.vendorMark ~= false
+      and ((MerchantFrame.page or 1) - 1) * perPage + i
+    local itemID = index and GetMerchantItemID(index)
+    local recipe = itemID and ns.PatternItems()[itemID]
+    local e = recipe and Resale(itemID)
+    local pays = Resells(e)
+    local limited = recipe and not pays and ns.VendorLimited(index) and not BindsOnPickup(itemID)
+    if (pays or limited) and not mark then
+      mark = { border = button:CreateTexture(nil, "OVERLAY"), text = button:CreateFontString(nil, "OVERLAY",
+        "NumberFontNormalSmall") }
+      mark.border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+      mark.border:SetBlendMode("ADD")
+      mark.border:SetSize(66, 66) -- its ring is about half the file, around a 37 wide icon
+      mark.border:SetPoint("CENTER")
+      mark.text:SetPoint("TOPLEFT", 0, -1) -- clear of how many are left, at the bottom
+      marks[i] = mark
+    end
+    if mark then
+      mark.border:SetShown(pays or limited or false)
+      mark.border:SetVertexColor(pays and 0.2 or 1, pays and 1 or 0.8, pays and 0.2 or 0)
+      mark.text:SetTextColor(pays and 0.4 or 1, pays and 1 or 0.8, pays and 0.4 or 0)
+      mark.text:SetText(pays and string.format("+%d%s", math.floor(e.profit / 10000), GOLD_ICON)
+        or limited and not AuctionPrice(itemID) and "?" or "")
+    end
+  end
+end
+if MerchantFrame_UpdateMerchantInfo then
+  hooksecurefunc("MerchantFrame_UpdateMerchantInfo", function() ns.MarkVendorRecipes() end)
+end
+if MerchantFrame_UpdateBuybackInfo then
+  hooksecurefunc("MerchantFrame_UpdateBuybackInfo", function() ns.MarkVendorRecipes(true) end)
+end
+
 -- For a local patch to SkillUp Forever (tools/skillup_patch.lua), which counts a craft's disenchant value in its
 -- routes: what disenchanting one item gives, only if this character's Enchanting skill can disenchant it, every
 -- material has a price and disenchanting isn't hidden in Options. The patch sets ProfitSkillUpPatched.
@@ -2121,6 +2653,79 @@ function ns.DisenchantLines(itemID)
   add(L["Disenchant value (after cut): %s"], FormatMoney(value))
   add(L["Profit: %s"], FormatMoney(value and price and value - price))
   add(" ")
+  add(L["Click the item with the auction house open to search for it."])
+  return lines
+end
+
+-- A recipe to resell (ns.VendorRecipes), as display lines: who sells it and where, then what it makes.
+function ns.VendorRecipeLines(itemID)
+  local lines, e = {}, Resale(itemID)
+  local function add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
+  local recipe = ns.Recipes[ns.PatternItems()[itemID]]
+  add("|cffffd100%s|r (%s)", ns.ItemDisplayName(itemID), ns.ProfessionText(recipe.p))
+  add("|cffffd100%s|r", L["Who sells it"])
+  local placed, limited = false, ns.VendorSupply(itemID) == "limited"
+  for _, v in ipairs(ns.RecipeVendors(itemID)) do
+    placed = placed or v.zone ~= nil
+    add("%s%s", v.name, v.usable == false and "|cffff4040" .. L[" (other faction)"] .. "|r" or "")
+    add("  %s", ns.VendorPlace(v) or L["place unknown"])
+    if v.seen then
+      local day = date(ns.DAY_FORMAT, v.seen)
+      if v.stock == 0 then
+        add(L["  Not on sale on your visit of %s: sold out, most likely. It comes back after a while."], day)
+      elseif v.stock == true then
+        add(L["  No limit on your visit of %s."], day)
+      else
+        add(L["  Limited: %d left on your visit of %s."], v.stock, day)
+      end
+    elseif v.npc and v.usable ~= false then
+      add(limited and L["  No visit recorded yet: vendors have few of it, how many is unknown."]
+        or L["  No visit recorded yet: its stock is unknown."])
+    end
+    if v.npc and v.usable == nil then add(L["  Friendly to neither faction at first: it may want reputation."]) end
+  end
+  if not placed and not ns.Uses("vendors") then
+    add(L["Install %s for where each vendor stands."], vendorsName)
+  end
+  local faction, need, wants = NeededReputation(ns.PatternItems()[itemID])
+  local have = faction and Standings()[faction]
+  if have then
+    add(L["Needs reputation: %s. Yours: %s"], wants, (have < need and "|cffff4040" or "|cff40c040")
+      .. (STANDING_NAMES[have] or tostring(have)) .. "|r")
+  elseif faction then
+    add(L["Needs reputation: %s"], wants)
+  end
+  if e then
+    add(" ")
+    add(L["Vendor's price: %s"], FormatMoney(e.cost))
+    add(L["Lowest auction: %s (%s)"], FormatMoney(e.today), e.age == 0 and L["seen today"]
+      or e.age == 1 and L["seen yesterday"] or string.format(L["seen %d days ago"], e.age or 0))
+    if e.usualFrom == "sales" then
+      add(L["Usual price: %s (the median of its sales over %d days, by %s)"], FormatMoney(e.usual), e.days,
+        PaceSource.provider.name)
+    elseif e.usual then
+      add(L["Usual price: %s (the middle of %d days)"], FormatMoney(e.usual), e.days)
+    end
+    local listed, pace = ns.Listed(itemID), ns.Pace(itemID)
+    if listed then add(L["Listed when last seen: %d"], listed) end
+    if pace then -- as recipe details say it
+      local tier = ns.PaceTier(pace.days)
+      add(L["Stock: %s%s|r with your %d, %s%s (%d listed, ~%s sold a day)"], ns.PaceColors[tier],
+        pace.days == math.huge and L["never sells"] or string.format(L["%.1f days"], pace.days), pace.yours,
+        ns.PaceNames[tier], "", pace.listed, pace.perDay >= 10 and string.format("%d", pace.perDay)
+        or string.format("%.1f", pace.perDay))
+    end
+    add(L["Profit each: %s, after the cut, at the lower of the two prices"], FormatMoney(e.profit))
+    -- (not taken off the profit: it comes back when the auction sells)
+    local deposit, hours = Deposit(itemID, 1)
+    if deposit and deposit > 0 then
+      add(L["Deposit, lost if it doesn't sell: %s (%d h)"], FormatMoney(deposit), hours)
+    end
+    add(" ")
+    add(e.usualFrom == "sales" and L["The lowest auction is an asking price, the usual one is from sales: few " ..
+      "buyers look for a recipe, so list one at a time."]
+      or L["These are asking prices, not sales: few buyers look for one, so list one at a time."])
+  end
   add(L["Click the item with the auction house open to search for it."])
   return lines
 end
@@ -2916,6 +3521,9 @@ local API_FEATURES = {
       "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo" },
     { "bag click (old API)", "UseContainerItem", "GetContainerItemID", "SpellIsTargeting", "GetNumLootItems",
       "GetLootSlotLink", "GetLootSlotInfo" } },
+  { "Craft and disenchant casts", { "the player's only", check = function()
+      return UIParent and UIParent.RegisterUnitEvent ~= nil, "no frame:RegisterUnitEvent" end },
+    { "every unit's" } },
   { "Disenchant deals (item list)", Via(pricesName .. " price database", PriceDatabase),
     Via("TiboCraftProfit's item data", Serves(Prices)) },
   { "Disenchant deals (load items)", { "C_Item", "C_Item.RequestLoadItemDataByID" }, optional = true },
@@ -2936,6 +3544,18 @@ local API_FEATURES = {
     optional = true, integration = "crafting" },
   { "Where patterns come from", Via(craftingName, Serves(Crafting, nil, CraftingHas("RecipeSources"))),
     optional = true, integration = "crafting" },
+  { "Recipes to resell: their vendors", Via(vendorsName, Serves(Vendors)), optional = true, integration = "vendors" },
+  { "Recipes to resell: zone names", { "C_Map", "C_Map.GetAreaInfo" }, optional = true },
+  { "Recipes to resell: mark on the map", { "C_Map", "C_Map.SetUserWaypoint", "C_Map.CanSetUserWaypointOnMap",
+    "C_Map.GetMapChildrenInfo", "UiMapPoint.CreateFromCoordinates" }, optional = true },
+  { "Recipes to resell: trips and routes", Via(travelName, Serves(Travel)), optional = true, integration = "travel" },
+  { "Recipes to resell: marks in the vendor's window", { "MerchantFrame", "MerchantFrame_UpdateMerchantInfo",
+    "MerchantFrame_UpdateBuybackInfo", "MerchantItem1ItemButton", "GetMerchantItemID" }, optional = true },
+  { "Recipes to resell: alert", { "RaidNotice_AddMessage", "RaidNotice_AddMessage", "PlaySound" }, optional = true },
+  { "Recipes to resell: vendors' stock by visit", { "UnitGUID", "UnitGUID" }, optional = true },
+  { "Recipes to resell: usual price", Via(pricesName .. " price database", PriceDatabase), optional = true },
+  { "Recipes to resell: your reputation", { "C_Reputation", "C_Reputation.GetNumFactions",
+    "C_Reputation.GetFactionDataByIndex" }, { "reputation list", "GetNumFactions", "GetFactionInfo" }, optional = true },
   { "Leveling path (/tcp path)", Via(craftingName, Serves(Crafting, nil, CraftingHas("Professions"))),
     optional = true, integration = "crafting" },
   { "Patterns in quick scans", Via(Market.name .. " scan event", MarketHas("quickScan")), optional = true },
@@ -2944,6 +3564,7 @@ local API_FEATURES = {
   { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
   { "List icons", { "C_Item", "C_Item.GetItemIconByID" }, { "GetItemIcon", "GetItemIcon" }, optional = true },
   { "Shopping lists", Via(Market.name, MarketHas("shoppingList")), optional = true },
+  { "Deleting shopping lists", Via(Market.name, MarketHas("deleteLists")), optional = true },
   { "Create All time", { "Professions window", "C_TradeSkillUI.GetCraftableCount", "EventRegistry.RegisterCallback" },
     optional = true },
   { "Link in the game's options", { "Settings", "Settings.RegisterCanvasLayoutCategory", "Settings.RegisterAddOnCategory" },
@@ -3040,6 +3661,7 @@ SlashCmdList.TIBOCRAFTPROFIT = function(msg)
     print(L["/tcp <recipe name> - cost and profit breakdown for one recipe"])
     print(L["/tcp path - level Enchanting and your other profession together, from SkillUp Forever's routes"])
     print(L["/tcp tooltip - show or hide craft costs and disenchant values in item tooltips"])
+    print(L["/tcp lists - delete the shopping lists TiboCraftProfit made"])
     print(L["/tcp minimap - show or hide the minimap button"])
     print(L["/tcp changelog - what's new in each update"])
     print(L["For bug reports and sharing data:"])
@@ -3068,6 +3690,8 @@ SlashCmdList.TIBOCRAFTPROFIT = function(msg)
     end
   elseif cmd == "config" or cmd == "options" then
     if ns.OpenOptions then ns.OpenOptions() end
+  elseif cmd == "lists" then
+    if ns.AskDeleteLists then ns.AskDeleteLists() end
   elseif cmd == "minimap" then
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then
@@ -3081,6 +3705,17 @@ SlashCmdList.TIBOCRAFTPROFIT = function(msg)
       if line ~= " " then print((i == 1 and "" or "  ") .. line) end
     end
   end
+end
+
+-- What to say while the game is newer than the data, or nil. Vendor prices and your recipes' materials come from the
+-- game (ns.SellValue, Known.lua); the rest may be out of date until TiboCraftProfit's data is regenerated.
+function ns.OldData()
+  local _, build = GetBuildInfo()
+  local dataBuild = tonumber(ns.DataBuild and ns.DataBuild:match("(%d+)$"))
+  if not (tonumber(build) and dataBuild and tonumber(build) > dataBuild) then return nil end
+  return string.format(L["TiboCraftProfit's data is from client build %d, and your game is %s. It takes vendor prices " ..
+    "and your recipes' materials from the game; skill levels and other recipes may be out of date until " ..
+    "TiboCraftProfit is updated."], dataBuild, build)
 end
 
 -- Called when prices, recordings or known recipes change; the window replaces it.
@@ -3106,17 +3741,10 @@ frame:SetScript("OnEvent", function(_, event, itemID)
     end
     return
   end
-  Prices.OnChanged(addonName, function() ns.Refresh() end)
+  Prices.OnChanged(addonName, function()
+    usualLows = {} -- UsualLow's
+    ns.Refresh()
+  end)
   ns.WatchMarket()
   ns.ReadLegacy()
-  -- A game newer than the data: say so once per build. Vendor prices and your recipes' materials come from the game
-  -- (ns.SellValue, Known.lua); the rest may be out of date until TiboCraftProfit's data is regenerated.
-  local _, build = GetBuildInfo()
-  local dataBuild = tonumber(ns.DataBuild and ns.DataBuild:match("(%d+)$"))
-  if tonumber(build) and dataBuild and tonumber(build) > dataBuild and TiboCraftProfitDB.buildWarned ~= build then
-    TiboCraftProfitDB.buildWarned = build
-    print(string.format(L["|cffffd100TiboCraftProfit:|r its data is from client build %d, and your game is %s. It " ..
-      "takes vendor prices and your recipes' materials from the game; skill levels and other recipes may be out of " ..
-      "date until TiboCraftProfit is updated."], dataBuild, build))
-  end
 end)

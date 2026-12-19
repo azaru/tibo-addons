@@ -3,8 +3,8 @@
 -- (Scores.lua), Crafting (Crafting.lua), Items (Items.lua),
 -- Quests (Quests.lua), Vendors (Vendors.lua), Dungeons
 -- (Dungeons.lua), Rotation (Rotation.lua), Skins (Skins.lua), AuctionHouse
--- (AuctionHouse.lua), Sales (Sales.lua), Ledger (Ledger.lua) and Glow
--- (Glow.lua). Each
+-- (AuctionHouse.lua), Sales (Sales.lua), Ledger (Ledger.lua), Glow
+-- (Glow.lua) and Travel (Travel.lua). Each
 -- surface reads from the first of its providers whose addon is loaded; a
 -- provider is one file (Providers/*.lua) that fills the surface's functions
 -- from its addon's API. Swapping an addon for another means writing that one file and listing
@@ -34,7 +34,7 @@ local lists = {} -- surface -> { provider, ... }, in the order added (TiboHub.to
 
 -- Adds provider `provider` to surface `surface` ("prices", "scores", "crafting",
 -- "items", "quests", "vendors", "dungeons", "rotation", "skins",
--- "auctionhouse", "sales", "ledger", "glow").
+-- "auctionhouse", "sales", "ledger", "glow", "travel").
 function Registry.Add(surface, provider)
     lists[surface] = lists[surface] or {}
     table.insert(lists[surface], provider)

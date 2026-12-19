@@ -9,7 +9,8 @@ LibStub library), published for any addon to use, Tibo or not. The repository's 
   `TiboHub`, its only global; the other files start `local Hub = TiboHub`. No saved variables, no frames, no
   dependency: it needs neither TiboKit nor any addon it reads.
 - A *surface* (`Prices.lua`, `Scores.lua`, `Crafting.lua`, `Items.lua`, `Quests.lua`, `Vendors.lua`,
-  `Dungeons.lua`, `Rotation.lua`, `Skins.lua`, `AuctionHouse.lua`, `Sales.lua`, `Ledger.lua`, `Glow.lua`) is
+  `Dungeons.lua`, `Rotation.lua`, `Skins.lua`, `AuctionHouse.lua`, `Sales.lua`, `Ledger.lua`, `Glow.lua`,
+  `Travel.lua`) is
   `TiboHub.<Name>`: one kind of data, whichever addon has it. It reads from the first of its providers whose addon
   is loaded, answers nil, or empty, while none is, and does not catch the provider's errors. (`Rotation`'s tree and diagnostic functions and `UnregisterButtons` ask its first provider even then: each
   guards its own calls, as the code it came from did. So does `AuctionHouse.Has`, to name what is missing.)
@@ -40,9 +41,10 @@ providers have no test of their own here; other folders' runs load the real file
 - `Items`, `Quests`, `Vendors`, `Dungeons`: TiboGearRoute's `tools/golden.lua` (QuestieDB and Dungeon Journal
   present and missing; QuestieDB through `GetLibQuestieDB`, and refusing it; `Dungeons.Raids` and `Chains`, the
   journal's shared loot and prerequisite chains) and `tools/ui_smoke.lua` (`few`: without Dungeon Journal).
+  `Vendors.Position`, `Prices.History` and `Travel`: TiboCraftProfit's `tools/golden.lua` (Recipes to resell).
 - `AuctionHouse`, `Sales`, `Ledger`: TiboCraftProfit's `tools/golden.lua` and `tools/ui_smoke.lua` with their
   addons, `ui_smoke.lua bare` without; `Ledger`'s sale IDs, deposits and characters also `ui_smoke.lua`'s own
-  check, on the stubs' "Ledger Test" entries, and `Ledger.OnChange` firing. `AuctionHouse`'s shopping lists also TiboGearRoute's `tools/ui_smoke.lua`
+  check, on the stubs' "Ledger Test" entries, and `Ledger.OnChange` firing. `AuctionHouse.ListNames` and `DeleteList`, TiboCraftProfit's `tools/golden.lua`. `AuctionHouse`'s shopping lists also TiboGearRoute's `tools/ui_smoke.lua`
   (`few`: without Auctionator).
 - `Rotation`, `Skins`, `Glow`: TiboRoleBind's `tools/test.lua`, with stand-ins for Hekili, Masque and
   LibCustomGlow, present and missing; for `Rotation` also an older Hekili, the listening per display and the

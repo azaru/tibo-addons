@@ -13,6 +13,7 @@ Everything but `top`, `<recipe>`, `path`, `rested`, `help` and `testdisenchant` 
 | `/tcp rested [0-5]` | Runs TiboKit's `/tibo rested [0-5]`: rested XP moved there |
 | `/tibo scale [70-150]` | TiboKit's: how big every Tibo window is drawn, in percent (also Window size in the settings) |
 | `/tcp tooltip` | Toggle the tooltip lines |
+| `/tcp lists` | Delete the shopping lists it made, after asking |
 | `/tcp minimap` | Toggle the minimap button |
 | `/tcp changelog` | What's new |
 | `/tcp help` | This list, in chat |

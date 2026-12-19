@@ -12,18 +12,22 @@ local _, ns = ...
 --      (minLast) skips now (Route.Build's second list, Core.result.skipped),
 --      which the window lists with showSkipped.
 -- Settings are saved for the account in TiboGearRouteDB; so is a dump of the
--- last run (ns.db.debug), to read from the SavedVariables file. ns.db is
+-- last run (ns.db.debug), to read from the SavedVariables file, with the
+-- session's measures in its `timing` (Measure.lua). ns.db is
 -- that table seen through "whose settings": a character may keep its own
 -- copy of the bar's filters and the panel's settings (Core.OWN) in
 -- TiboGearRouteDB.chars[name]:
 --   own        true: this character uses its own copy (nil: the account's)
 --   settings   the copy, key -> value, kept when `own` turns off
+-- and its last route (Others.lua).
 -- License: GPL-3.0-or-later.
 
 local Core = {}
 ns.Core = Core
 
-local Scores = TiboHub.Scores
+local Measure = ns.Measure
+-- (the calls the dump times: Measure.lua)
+local Scores = Measure.Proxy("Scores", TiboHub.Scores, { "Score", "Gain", "SpecLines", "Signature" })
 local L = ns.L
 
 -- Which sources count and how eagerly to swap: the window's bar of filters
@@ -98,7 +102,7 @@ Core.DEFAULTS = {
 -- it as they load; the rest is the account's.
 Core.OWN = {}
 
-local BUDGET_MS = 12  -- work per frame
+local BUDGET_MS = 6   -- work per frame (at 60 frames a second a frame is 16)
 local QUIET = 8        -- stop waiting for items after this many seconds without one being scored
 local BATCH_WAIT = 2   -- seconds of arrivals gathered before they are scored and the route redrawn
 
@@ -141,15 +145,24 @@ Core.GroupsOf = GroupsOf
 
 local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local VariantInfo = Measure.Timed("GetItemInfo in VariantScore", Info) -- (timed for the dump)
 
 ---------------------------------------------------------------- the job
 
 local driver = CreateFrame("Frame")
-local job, again, deadline
+local job, deadline
+local scanning = false -- (a scan under way: long, and no setting changes it, so a new run lets it end: Refresh)
 
+-- Stops the job until the next frame once it has had its share of this one.
+-- Outside the job (what it calls may be called from elsewhere) it does nothing.
 local function Breathe()
-    if debugprofilestop() > deadline then coroutine.yield() end
+    if not job then return end
+    local now = debugprofilestop()
+    if coroutine.running() ~= job then return end
+    Measure.Breathe(now) -- (the stretch since the last one, for the dump)
+    if now > deadline then coroutine.yield() end
 end
+ns.Route.Breathe, ns.Sources.Breathe = Breathe, Breathe
 
 -- Says how far the job is, every few hundred: Core.progress in English for
 -- the dump ("Scoring items", 1200 of 3000), Core.progressShown for the
@@ -167,10 +180,16 @@ local function Wait(seconds)
 end
 
 local function Step()
-    deadline = debugprofilestop() + BUDGET_MS
+    local began = debugprofilestop()
+    deadline = began + BUDGET_MS
+    Measure.Resume(began)
     local ok, err = coroutine.resume(job)
+    local now = debugprofilestop()
+    Measure.Yielded(now, coroutine.status(job) == "suspended" and job or nil)
+    -- (the longest share of a frame it took, ms: for the dump)
+    if Core.timing then Core.timing.frame = math.max(Core.timing.frame or 0, now - began) end
     if ok and coroutine.status(job) ~= "dead" then return end
-    job = nil
+    job, scanning = nil, false
     driver:SetScript("OnUpdate", nil)
     if not ok then
         Core.status = "error"
@@ -179,7 +198,6 @@ local function Step()
         ns.UI.Update()
         geterrorhandler()(err)
     end
-    if again then Core.Refresh() end
 end
 
 ---------------------------------------------------------------- caches
@@ -244,6 +262,7 @@ local itemById = {}
 local itemsWhole = false -- false: an optional addon's data wasn't in yet; scan again
 
 local function Scan()
+    scanning = true
     -- (kept local until the scan ends: a scan cancelled halfway must not count as whole)
     local whole = ns.Sources.Ready()
     -- (an addon installed but not loaded still has a version: whether it is there counts too)
@@ -263,7 +282,10 @@ local function Scan()
     end
     local saved = Cache().scan
     if whole and type(saved) == "table" and saved.key == key and type(saved.ids) == "table" then
-        for _, id in ipairs(saved.ids) do Add(id, true) end
+        for _, id in ipairs(saved.ids) do
+            Add(id, true)
+            Breathe()
+        end
     else
         local ids = ns.Catalog.Ids() or {}
         for i, id in ipairs(ids) do
@@ -272,14 +294,25 @@ local function Scan()
             Breathe()
         end
         for id in pairs(ns.Sources.ExtraIds()) do Add(id) end
+        Breathe()
         if whole then
             local ids2 = {}
             for i, item in ipairs(list) do ids2[i] = item.id end
             Cache().scan = { key = key, ids = ids2 }
         end
     end
+    Breathe()
     items, itemsWhole, itemById = list, whole, {}
     for _, item in ipairs(list) do itemById[item.id] = item end
+    scanning = false
+end
+
+-- The settings in use as a plain table, for a run's loops: ns.db asks whose
+-- each one is on every read.
+local function Settings()
+    local out = { professions = ns.db.professions }
+    for k in pairs(Core.DEFAULTS) do out[k] = ns.db[k] end
+    return out
 end
 
 -- Adds to `items` those the auction house is a source for (ns.db) and no
@@ -291,7 +324,7 @@ end
 -- when "only my last scan" applies to recipe patterns (Sources.Of).
 local function ScanAuction()
     Core.auction = nil
-    local db = ns.db
+    local db = Settings()
     local patterns = db.auctionLastScan and db.crafting and db.craftBy == "known" and db.craftLearnable
         and db.craftObtainable
     if not ((db.auction or patterns) and ns.Sources.Has("auctionator")) then return end
@@ -300,10 +333,11 @@ local function ScanAuction()
         all = {}
         for i, item in ipairs(items) do all[i] = item.id end
     end
-    local ids, priced, lastScan, suffixes = ns.Sources.AuctionIds(all, db, Breathe)
+    local ids, priced, lastScan, suffixes = ns.Sources.AuctionIds(all, db)
     if not db.auction then return end
     local added, sample = 0, {}
     for _, id in ipairs(ids) do
+        Breathe()
         if not itemById[id] then
             local _, _, _, loc, _, classId, subclassId = Instant(id)
             if loc and (ARMOR[loc] or HANDS[loc]) then
@@ -588,10 +622,49 @@ end
 -- game says ask for 39 to 45 came out as wearable now, seen in a player's
 -- dump; whether QuestieDB gave 0 or nothing for them isn't known.)
 local function ReqLevel(id)
-    local _, _, _, _, reqLevel = Info(id)
+    local _, reqLevel = ns.Sources.Facts(id)
     if reqLevel then return reqLevel end
     local known = ns.Catalog.RequiredLevel(id)
     return type(known) == "number" and known > 0 and known or nil
+end
+
+-- The level from which the class wears body armor of type `armor` (1 cloth to
+-- 4 plate; nil: no body armor): its heaviest type only opens at
+-- ARMOR_UPGRADE_LEVEL, whatever lower level an item of it asks for.
+local LATE_ARMOR = { WARRIOR = 4, PALADIN = 4, HUNTER = 3, SHAMAN = 3 }
+local function ArmorLevel(armor)
+    local _, class = UnitClass("player")
+    return armor and armor == LATE_ARMOR[class] and ARMOR_UPGRADE_LEVEL or 0
+end
+
+-- The weapon types (item subclass) line `line`'s character can't wield yet,
+-- each with the level a weapon master teaches it at (the levels Forever
+-- Leveling BiS goes by, which its API doesn't give): wielded now when it
+-- gives one of a few low items of the type a gain. Empty from the last of
+-- those levels on. Not tested in game.
+local TRAIN_LEVEL, TRAIN_LATER = 10, { [6] = 20 } -- (6: polearms)
+local LAST_TRAIN = 20
+local function WeaponLevels(level, line)
+    local out = {}
+    if level >= LAST_TRAIN then return out end
+    local answers, wielded, asks = stores[line.key].items, {}, {}
+    for _, item in ipairs(items) do
+        local _, _, _, _, _, classId, subclassId = Instant(item.id)
+        if classId == 2 and answers[item.id] and not wielded[subclassId] then
+            out[subclassId] = TRAIN_LATER[subclassId] or TRAIN_LEVEL
+            local req = (asks[subclassId] or 0) < 5 and ReqLevel(item.id)
+            if req and req <= level then
+                local gain, loading = Scores.Gain(item.id, line.number)
+                if gain ~= nil then
+                    wielded[subclassId], out[subclassId] = true, nil
+                elseif not loading then
+                    asks[subclassId] = (asks[subclassId] or 0) + 1
+                end
+            end
+        end
+        Breathe()
+    end
+    return out
 end
 
 -- The level from which lighter body armor stops being planned, and the armor
@@ -612,8 +685,8 @@ local function ArmorUpgrade(level, line)
                 low[item.armor] = low[item.armor] or {}
                 if #low[item.armor] < 5 then table.insert(low[item.armor], item.id) end
             end
-            Breathe()
         end
+        Breathe()
     end
     local nowMax = 0
     for armor = finalMax, 1, -1 do
@@ -649,7 +722,7 @@ local function VariantScore(item, suffix, line, offHand)
     local itemString = ns.Sources.ItemString(item.id, suffix)
     -- (the BiS addon tells a suffixed item by its link's name; the suffix's
     -- stats come from the game, or from its own data until the game has them)
-    local name, link = Info(itemString)
+    local name, link = VariantInfo(itemString)
     link = link or ("|H%s|h[%s]|h"):format(itemString, name or "?")
     local score, loading = Scores.Score(link, offHand, line.number)
     if score then kept.scores[key] = score end
@@ -693,7 +766,7 @@ end
 -- with what is worn, its candidates and (with auctionMissed) those over a
 -- price cap (`dear`), by the line's own scores and weapon setup.
 local function Gather(line, level)
-    local player, db = Player(), ns.db
+    local player, db = Player(), Settings()
     local setup = line.setup
     local wantDear = db.auction and db.auctionMissed
     -- (worn gear still loading right after login would score as empty slots:
@@ -732,6 +805,14 @@ local function Gather(line, level)
     local heavyFrom, heavy
     if db.classArmor then heavyFrom, heavy = ArmorUpgrade(level, line) end
     Core.heavyFrom = heavyFrom
+    Core.untold = 0 -- (the dump's: items left out until the game tells their level or binding; 0 in a complete route)
+    local weaponLevels = WeaponLevels(level, line)
+    -- The level from which the character can wear item `id` (`armor`: its
+    -- body armor type), the level it asks for (`reqLevel`) included.
+    local function WearLevel(id, reqLevel, armor)
+        local _, _, _, _, _, classId, subclassId = Instant(id)
+        return math.max(reqLevel, ArmorLevel(armor), classId == 2 and weaponLevels[subclassId] or 0)
+    end
     -- What the character has already (bags, bank): each copy a candidate of its
     -- own, scored by its link (its random suffix counts), from where it is.
     -- It stands in for the same item from any other source.
@@ -755,7 +836,8 @@ local function Gather(line, level)
                     table.insert(group.candidates, { id = id, suffix = suffix, score = score,
                         twoHand = loc == "INVTYPE_2HWEAPON" or nil,
                         lastLevel = heavyFrom and armor and armor < heavy and heavyFrom - 1 or nil,
-                        sources = { { type = "owned", where = o.where, level = level, owned = true } } })
+                        sources = { { type = "owned", where = o.where, level = WearLevel(id, level, armor),
+                            owned = true } } })
                 elseif (loading or score) and not asked[id] and not missing[id] then
                     -- (a bank item from an earlier session, its score or its
                     -- level unknown: the job's batches build the route again
@@ -775,17 +857,23 @@ local function Gather(line, level)
         local entry = own and main and byKey[main] and { id = item.id, score = own.score, twoHand = twoHand }
         local offEntry = own and off and own.offScore and byKey[off] and { id = item.id, score = own.offScore }
         -- (a quality the game hasn't told yet passes)
-        if (entry or offEntry) and not veto[item.id] and (select(3, Info(item.id)) or 0) <= db.maxQuality then
+        if (entry or offEntry) and not veto[item.id] and (ns.Sources.Facts(item.id) or 0) <= db.maxQuality then
             local reqLevel = ReqLevel(item.id)
             -- (a level not known isn't taken for 0, which would make the item
             -- one to have now: left out until the game has it. Not tested in game)
             local sources, loading, cut = {}, true, nil
             if reqLevel then
-                sources, loading, cut = ns.Sources.Of(item.id, reqLevel, player, db, wantDear and reqLevel <= level)
+                local wearLevel = WearLevel(item.id, reqLevel, item.armor)
+                sources, loading, cut = ns.Sources.Of(item.id, reqLevel, player, db, wantDear and wearLevel <= level)
+                -- (raised here: the cap per level in Sources.Of goes by the item's own level)
+                for _, list in ipairs({ sources, cut or {} }) do
+                    for _, src in ipairs(list) do src.level = math.max(src.level, wearLevel) end
+                end
             end
             -- (its level, its vendor's kind, or whether a craft binds when picked
             -- up, isn't known until the game has the item: the job's batches build
             -- the route again when it arrives; asked once)
+            if loading and not missing[item.id] then Core.untold = Core.untold + 1 end
             if loading and not asked[item.id] and not missing[item.id] then
                 asked[item.id], pending[item.id] = true, true
                 if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item.id) end
@@ -987,6 +1075,7 @@ local function Average(lines, level, maxLevel, quests)
             end
         end
         for _, b in ipairs(out) do
+            Breathe()
             local sum = 0
             for n, line in ipairs(lines) do
                 -- (a line lists only its own best random suffix of an item: another
@@ -1064,32 +1153,74 @@ local function Count(t)
 end
 
 -- What a rerun would change the route for: worn gear, level, the spec lines,
--- their weights and the BiS settings that change scores.
+-- their weights, the BiS settings that change scores and the gear owned.
+-- Only owned gear counts (Gather skips the rest), so looting anything else
+-- doesn't rerun. Kept in bag order: Gather keeps the first copy of an item.
 local function InputSig()
     local parts, signature = { UnitLevel("player") }, Scores.Signature()
     for _, line in ipairs(Selected(Lines())) do parts[#parts + 1] = (LineSig(line, signature)) end
     for slot = 1, 18 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
-    for _, o in ipairs(Owned()) do parts[#parts + 1] = o.link end
+    for _, o in ipairs(Owned()) do
+        local _, _, _, loc = Instant(o.link)
+        if loc and (ARMOR[loc] or HANDS[loc]) then parts[#parts + 1] = o.link end
+    end
     return table.concat(parts, "|")
 end
+InputSig = Measure.Timed("InputSig", InputSig)
 
 local lastSig
 local lastLines = {} -- the lines of the last run (the dump's)
 
+-- Also checked on opening the window, as nothing tells when they change
+-- while it is closed: the day (the auction caps count an item's age in days)
+-- and this character's profession skills (the recipes it can learn).
+local function OpenSig()
+    ns.Sources.RecordProfessions(ns.db)
+    local skills = type(ns.db.professions) == "table" and ns.db.professions[UnitName("player")] or {}
+    local parts = {}
+    for id, rank in pairs(skills) do parts[#parts + 1] = id .. "=" .. rank end
+    table.sort(parts)
+    return table.concat({ InputSig(), date("%Y-%m-%d"), table.concat(parts, ",") }, "#")
+end
+OpenSig = Measure.Timed("OpenSig", OpenSig)
+local lastOpen
+-- (true: something the route reads changed while the window was closed (prices, a quest
+-- turned in, an item or recipe that came in late): the next opening works it out again)
+local stale = false
+local staleWhy -- (why it was set last, for the dump: Measure)
+
+local function SetStale(why)
+    stale, staleWhy = true, why or "?"
+    Measure.Stale(staleWhy)
+end
+
+-- Which parts of OpenSig's `a` and `b` differ ("input", "day", "professions"),
+-- for the dump: split from the end, as the input part may hold "#".
+local function SigDiff(a, b)
+    local input, day, skills = (a or ""):match("^(.*)#([^#]*)#([^#]*)$")
+    local input2, day2, skills2 = (b or ""):match("^(.*)#([^#]*)#([^#]*)$")
+    local out = {}
+    if input ~= input2 then out[#out + 1] = "input" end
+    if day ~= day2 then out[#out + 1] = "day" end
+    if skills ~= skills2 then out[#out + 1] = "professions" end
+    return table.concat(out, ", ")
+end
+
 -- Asks an open window for another run after a while: for what came in after
 -- the route was worked out (an item, a recipe's pattern). `onRun`, if given,
--- is called as that run is made. While one is waited for, a call does
--- nothing.
+-- is called as that run is made; `why` says what came in, for the dump.
+-- While one is waited for, a call does nothing.
 local LATE_WAIT = 10
 local late = false
-local function Later(onRun)
+local function Later(onRun, why)
     if late then return end
     late = true
+    why = "later: " .. (why or "?")
     C_Timer.After(LATE_WAIT, function()
         late = false
-        if not ns.UI.IsShown() then return end
+        if not ns.UI.IsShown() then SetStale(why) return end
         if onRun then onRun() end
-        Core.Refresh()
+        Core.Refresh(nil, why)
     end)
 end
 
@@ -1104,20 +1235,19 @@ local craftingFollowed = false
 
 -- Follows the crafting addon's changes once it can tell them: asked on each
 -- run until then, as SkillUp Forever runs its files from its own
--- PLAYER_LOGIN, or later. An open window runs again after a while when a run
--- may count more.
+-- PLAYER_LOGIN, or later. When a run may count more, an open window runs
+-- again after a while, a closed one on its next opening (Later).
 local function FollowCrafting()
     if craftingFollowed then return end
-    craftingFollowed = ns.Sources.WatchCrafting(function()
-        if ns.UI.IsShown() then Later() end
-    end)
+    craftingFollowed = ns.Sources.WatchCrafting(function() Later(nil, "crafting changed") end)
 end
 
 local function Work()
     local started = GetTime()
+    stale = false
     Core.status, Core.error = "working", nil
     Core.timing = {}
-    ns.UI.Update()
+    ns.Sources.StartRun()
     FollowCrafting()
     if not (items and itemsWhole) then Scan() end
     ScanAuction()
@@ -1131,7 +1261,7 @@ local function Work()
     end
     local lines = Selected(all)
     local average = #lines > 1 and ns.db.specMix == "average"
-    lastSig, lastLines = InputSig(), lines
+    lastSig, lastLines, lastOpen = InputSig(), lines, OpenSig()
     local level = UnitLevel("player")
     local cap = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
     local maxLevel = math.min(cap, level + ns.db.ahead)
@@ -1155,6 +1285,7 @@ local function Work()
     -- items this realm doesn't have, which the game takes minutes to refuse).
     local quiet = GetTime()
     while true do
+        Measure.Pass()
         local building = GetTime()
         -- (a route per spec line, the first line first at the quests; several: as one list)
         -- (with specMix "average", one route for them all: Average)
@@ -1184,6 +1315,8 @@ local function Work()
         Core.status = "done"
         ns.UI.Update()
         if not next(pending) then break end
+        -- (a first one is kept before it is complete: a /reload may come sooner)
+        if not ns.Others.Route(UnitName("player")) then ns.Others.Save(Core.result) end
         while next(pending) and not next(arrived) and GetTime() - quiet < QUIET do coroutine.yield() end
         if not next(arrived) then
             -- (one only waited for to tell its level, vendor's kind or binding
@@ -1195,9 +1328,10 @@ local function Work()
             end
         else
             Wait(BATCH_WAIT)
-            local batch = arrived
-            arrived = {}
-            for id in pairs(batch) do
+            -- (one by one: a new run may take this one's place between two)
+            while next(arrived) do
+                local id = next(arrived)
+                arrived[id] = nil
                 if pending[id] then
                     ScoreOne(itemById[id], lines)
                     if pending[id] then
@@ -1213,25 +1347,27 @@ local function Work()
             end
         end
     end
+    ns.Others.Save(Core.result)
     -- (recipes whose pattern was still being read: counted on a later run. Not tested in game)
     if not craftingFollowed and ns.Sources.PatternsWaiting() and patternRuns < PATTERN_RUNS then
-        Later(function() patternRuns = patternRuns + 1 end)
+        Later(function() patternRuns = patternRuns + 1 end, "patterns waiting")
     end
     Core.timing.total = GetTime() - started
     Core.Dump()
 end
 
--- Stops the running job where it is: what a fresh start resets is what it
--- reads (stores, pending, items...), so it can't go on; the new one does
--- its work again.
+-- Stops the running job where it is; the new one does its work again, but for
+-- what is kept as it goes (scores, prices, what the sources say).
 local function Cancel()
-    if not job then return end
-    job, again, Core.progress, Core.progressShown = nil, false, nil, nil
+    job, scanning, Core.progress, Core.progressShown = nil, false, nil, nil
     driver:SetScript("OnUpdate", nil)
 end
 
--- Works the route out again (`fresh`: scores too) and shows it.
-function Core.Refresh(fresh)
+-- Works the route out again (`fresh`: scores too) and shows it. A run under
+-- way is for settings or gear that may have changed since: the new one takes
+-- its place at once (but for the scan of the items, which is for any).
+-- `why`: what asked for it, for the dump (Measure).
+function Core.Refresh(fresh, why)
     if not Ready() then
         Core.status = "missing"
         Core.Dump()
@@ -1244,18 +1380,53 @@ function Core.Refresh(fresh)
         variantScores = {}
         Cache().scores[UnitName("player")] = nil
     end
-    if job then again = true return end
-    again = false
-    job = coroutine.create(Work)
-    driver:SetScript("OnUpdate", Step)
+    if not scanning then
+        Cancel()
+        job = coroutine.create(Work)
+        driver:SetScript("OnUpdate", Step)
+        Measure.Run(why)
+    end
+    -- (said at once: the last route stays up, but it is no longer the one asked for)
+    local shown = Core.result and (Core.status == "done" or Core.status == "working")
+    Core.status = "working"
+    if shown then ns.UI.Progress() else ns.UI.Update() end
+end
+
+-- Opening the window: the last route stays when nothing it was worked out
+-- from has changed since (Stale, OpenSig), and a run still going goes on;
+-- else it is worked out again.
+function Core.Open()
+    if job then return end
+    -- (the clauses in order, OpenSig last: it notes the professions)
+    local why
+    if Core.status ~= "done" then
+        why = Core.status == "idle" and "first open" or ("open, status " .. tostring(Core.status))
+    elseif stale then
+        why = "stale: " .. tostring(staleWhy)
+    elseif not Ready() then
+        why = "not ready"
+    else
+        local sig = OpenSig()
+        if sig == lastOpen then return end
+        why = "open signature changed: " .. SigDiff(sig, lastOpen)
+    end
+    Core.Refresh(nil, why)
+end
+Core.Open = Measure.Timed("Core.Open", Core.Open)
+
+-- Something the route reads changed while the window is closed: the next
+-- opening works it out again. `why`: what changed, for the dump.
+function Core.Stale(why)
+    SetStale(why)
 end
 
 -- Something the BiS addon follows changed (gear, bags, item data loading,
 -- weights...): works the route out again only if it would come out different.
 function Core.Changed()
     if not Ready() or InputSig() == lastSig then return end
-    Core.Refresh()
+    Core.Refresh(nil, "input signature changed")
 end
+Core.Changed = Measure.Timed("Core.Changed", Core.Changed)
 
 local function Default(key)
     local v = Core.DEFAULTS[key]
@@ -1290,7 +1461,7 @@ function Core.Reset()
     ns.db.cache = nil
     ns.Sources.Forget()
     items, itemsWhole = nil, false
-    Core.Refresh(true)
+    Core.Refresh(true, "reset")
 end
 
 ---------------------------------------------------------------- settings and the dump
@@ -1372,10 +1543,32 @@ local function ItemName(id)
     return id and (Info(id) or ns.Catalog.Name(id) or ("item " .. id)) or "-"
 end
 
+-- Vendor gear by kind, with a few of each, for the dump: is each told apart
+-- right? It asks every item's vendors: only for /tgr debug, and kept.
+local vendorGear = {}
+local function VendorGear()
+    local out, kinds = {}, {}
+    local faction = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    for _, item in ipairs(Ready() and items or {}) do
+        local kind, npc, unsure = ns.Sources.VendorKind(item.id, faction)
+        if kind then
+            kind = unsure and "notLoaded" or kind
+            kinds[kind] = (kinds[kind] or 0) + 1
+            if kinds[kind] <= 8 then
+                out[#out + 1] = ("%s: %d %s | %s <%s>"):format(kind, item.id, ItemName(item.id),
+                    tostring(ns.VendorSource.Name(npc)), tostring(ns.VendorSource.Title(npc)))
+            end
+        end
+    end
+    vendorGear = { sample = out, kinds = kinds }
+end
+
 -- Writes what the last run saw to ns.db.debug: the game saves it to
 -- WTF/Account/<account>/SavedVariables/TiboGearRoute.lua on /reload or logout.
-function Core.Dump()
+-- `whole`: with the vendor gear (VendorGear).
+function Core.Dump(whole)
     if not ns.db then return end
+    if whole then VendorGear() end
     local wearable, judged = 0, 0
     local store = lastLines[1] and stores[lastLines[1].key]
     for _, s in pairs(store and store.items or {}) do
@@ -1416,28 +1609,15 @@ function Core.Dump()
         sample[#sample + 1] = ("%d %s %s cached=%s score=%s/%s tries=%s"):format(id, ItemName(id),
             tostring(loc), tostring(cached), tostring(score), tostring(loading), tostring(tries[id]))
     end
-    -- (vendor gear: what the data says of it, to tell vendor kinds apart)
     local addons = {}
     for i, a in ipairs(ns.Sources.Addons()) do addons[i] = ("%s: %s %s"):format(a.name, a.state, tostring(a.version)) end
     local vetoed = {}
     for key in pairs(ns.db and Core.Vetoed() or {}) do
         vetoed[#vetoed + 1] = ("%s %s"):format(tostring(key), ItemName(tonumber(key) or tonumber(key:match("^%d+"))))
     end
-    -- (vendor gear by kind, with a few of each: is each told apart right?)
-    local vendorSample, vendorKinds = {}, {}
-    local faction = UnitFactionGroup("player") == "Horde" and "H" or "A"
-    for _, item in ipairs(Ready() and items or {}) do
-        local kind, npc, unsure = ns.Sources.VendorKind(item.id, faction)
-        if kind then
-            kind = unsure and "notLoaded" or kind
-            vendorKinds[kind] = (vendorKinds[kind] or 0) + 1
-            if vendorKinds[kind] <= 8 then
-                vendorSample[#vendorSample + 1] = ("%s: %d %s | %s <%s>"):format(kind, item.id, ItemName(item.id),
-                    tostring(ns.VendorSource.Name(npc)), tostring(ns.VendorSource.Title(npc)))
-            end
-        end
-    end
     local catalog = ns.Catalog.Ids()
+    local timing = Core.timing or {}
+    Measure.Into(timing)
     ns.db.debug = {
         vetoed = vetoed,
         multiSpec = ns.db.multiSpec,
@@ -1445,8 +1625,8 @@ function Core.Dump()
         auction = Core.auction,
         owned = Core.owned, -- (gear in the bags and kept from the bank, and how many candidates it made for the last spec)
         addons = addons,
-        vendorSample = vendorSample,
-        vendorKinds = vendorKinds,
+        vendorSample = vendorGear.sample,
+        vendorKinds = vendorGear.kinds,
         setAsideSample = sample,
         at = date("%Y-%m-%d %H:%M:%S"),
         character = UnitName("player"),
@@ -1455,7 +1635,7 @@ function Core.Dump()
         progress = Core.progress,
         lastCommand = ns.db.lastCommand,
         error = Core.error,
-        timing = Core.timing,
+        timing = timing, -- (the last run's, and the session's: Measure.lua)
         bisApi = Scores.ApiVersion() or "missing",
         questieItems = catalog and #catalog or "missing",
         dungeonJournal = ns.Sources.Has("journal"),
@@ -1468,6 +1648,7 @@ function Core.Dump()
         loading = Count(pending),
         setAside = Count(gaveUp),
         missing = Count(Missing()),
+        untold = Core.untold,
         weightsTo = Core.result and Core.result.weightsTo,
         heavierArmorFrom = Core.heavyFrom,
         settings = settings, -- (those in use)
@@ -1477,6 +1658,7 @@ function Core.Dump()
         skipped = StepLines(Core.result and Core.result.skipped), -- (what the levels rule skips now)
     }
 end
+Core.Dump = Measure.Timed("Core.Dump", Core.Dump)
 
 -- The game's answer about item `id` (GET_ITEM_INFO_RECEIVED, ITEM_DATA_LOAD_RESULT).
 -- One the running job waits for goes to its next batch. One the game doesn't
@@ -1492,13 +1674,14 @@ local function ItemEvent(id, success)
         end
         return
     end
+    ns.Sources.Facts(id) -- (read now: the game may have dropped it by the next Build)
     if pending[id] then
         arrived[id] = true
         return
     end
     if (tries[id] or 0) >= 2 or not (gaveUp[id] or missing[id]) then return end
     gaveUp[id], missing[id] = nil, nil
-    Later()
+    Later(nil, "item loaded late")
 end
 
 local loader = CreateFrame("Frame")

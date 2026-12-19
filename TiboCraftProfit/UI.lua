@@ -34,10 +34,11 @@ local MIN_NAME = 170 -- the least the name column keeps, however wide the fitted
 local MIN_TEXT = 60 -- the least a fitted column of words is cut to before the figures are
 local FLOW_BUTTONS = 62 -- the details' room for the Flow tab's two lines of buttons
 -- "disenchant" lists auction house gear to buy and disenchant instead of recipes; only offered
--- to enchanters.
+-- to enchanters. "resell" lists recipe items to buy from a vendor and sell on the auction house (ns.VendorRecipes).
 local FILTERS = {
   { "favorites", L["Favorites"] }, { "known", L["Known only"] }, { "characters", L["Known by my characters"] },
   { "available", L["Known + available"] }, { "all", L["All recipes"] }, { "disenchant", L["Disenchant from AH"] },
+  { "resell", L["Recipes to resell"] },
 }
 local DEFAULT_FILTER = 2 -- Known only (saved by key, so the order can change)
 -- Where crafted items are sold, for revenue and profit (see ns.Evaluate).
@@ -241,10 +242,71 @@ local FLOW_OUT_COLUMNS = {
     tip = L["What they sold for, after the auction house's cut."] },
 }
 
+-- Recipes to resell (ns.VendorRecipes' rows, put under these keys by Update): who sells each and where (the row's
+-- vendor, e.vendor), what it costs there and what it goes for.
+local WELL_UNDER = 0.75 -- today's price under this much of the usual one is marked
+-- Not visited yet, and vendors have few of it (ns.VendorSupply).
+local function FewUnknown(e) return not (e.vendor and e.vendor.stock) and ns.VendorSupply(e.itemID) == "limited" end
+local RESELL_COLUMNS = {
+  name = { L["Recipe"], function(e) return (e.name:gsub("^[^:]+: ", "", 1)) end, -- "Pattern: ", as every row starts
+    tip = L["A recipe a vendor sells for gold and the auction house asks more for. Click one for " ..
+    "every vendor that sells it; with the auction house open, it's searched there too."] },
+  gives = { L["Vendor"], tip = L["Who sells it: one your faction can buy from, in stock on your last visit if any " ..
+    "was, the first with a place on the map: the one Show on the map, Trip and the route go to. +1: one more sells " ..
+    "it, in its details."] },
+  enchanting = { L["Where"], tip = L["The vendor's zone, and its coordinates on that zone's map, rounded: its " ..
+    "details have them whole."] },
+  stock = { L["Stock"], function(e)
+    local v = e.vendor
+    if FewUnknown(e) then return MUTED .. L["few"] .. "|r" end -- (as narrow as the title: "limited" takes the name's room)
+    if not (v and v.stock) then return MUTED .. "?|r" end
+    if v.stock == 0 then return Kit.Hex(Kit.C_EMPTY) .. L["sold out"] .. "|r" end
+    return Kit.Hex(Kit.C_BOUND) .. (v.stock == true and L["no limit"] or tostring(v.stock)) .. "|r"
+  end, sort = function(e) -- (limited but not counted: over sold out, under one left)
+    if FewUnknown(e) then return 0.5 end
+    local stock = e.vendor and e.vendor.stock
+    return stock == true and math.huge or stock
+  end, width = 70, tip = L["What the vendor had on your last visit. Few: no visit recorded yet, and vendors have " ..
+    "few of it. ?: no visit recorded yet. Sold out: it didn't list it; it comes back after a while."] },
+  -- (its price there, only when there's no trip to show: there's no room for both)
+  cost = { L["Cost"], function(e) return ListMoney(e.cost) end, tip = L["The vendor's price."],
+    when = function() return not ns.Uses("travel") end },
+  seconds = { L["Trip"], function(e)
+    return e.seconds and ns.TripText(e.seconds) or ns.Trip(e.stop) == false and "-" or MUTED .. "?|r"
+  end, when = function() return ns.Uses("travel") end, tip = L["About how long it takes to get there from where you " ..
+    "are, by Shortest Path Forever: on foot, by the flights you know, boats and zeppelins, or with your hearthstone " ..
+    "when it's ready. It walks everywhere until you open a flight master's map, once on each continent: that's how " ..
+    "it learns your flights. ?: it can't say now (in combat, on a flight). -: it knows no way."] },
+  revenue = { L["Today"], function(e)
+    local low = e.usual and e.today < e.usual * WELL_UNDER
+    return ListMoney(e.today) .. (e.age > 0 and " " .. MUTED .. string.format(L["%dd"], e.age) .. "|r" or "")
+      .. (low and " " .. Kit.Hex(Kit.C_EMPTY) .. "v|r" or "")
+  end, tip = L["Its lowest auction when Auctionator last saw it; 2d: two days ago. Red v: well under the usual " ..
+    "price."] },
+  perHour = { L["Usual"], function(e) return e.usual and ListMoney(e.usual) or "" end,
+    tip = L["With AHledger, the middle one of its sales; else of its lowest prices of each day Auctionator saw it: " ..
+      "one dear or cheap day doesn't move it. Its details say which."] },
+  -- how many are listed (ns.Listed), and with AHledger the days for those and one of yours to sell (ns.Pace); only
+  -- when Options shows it (TiboCraftProfitDB.resellListed): there's no room for it beside the others
+  crafts = { L["Listed"], when = function() return TiboCraftProfitDB.resellListed == true end, function(e)
+    if not e.listed then return "" end
+    local days = e.pace and e.pace.days
+    return tostring(e.listed) .. (days and " " .. MUTED .. (days >= 100 and ">99d"
+      or string.format(days < 10 and "~%.1fd" or "~%dd", days < 10 and days or math.floor(days))) .. "|r" or "")
+  end, sort = function(e) return e.listed end, width = 90, justify = "RIGHT",
+    tip = L["How many were listed when Auctionator last saw it. ~3d: with AHledger, about how many days those and " ..
+      "one of yours take to sell."] },
+  profit = { L["Profit"], function(e) return Kit.Hex(Kit.C_BOUND) .. ListMoney(e.profit) .. "|r" end,
+    tip = L["What one makes at the lower of today's price and the usual one, after the auction house's cut. Today's " ..
+      "is an asking price: it may take days to sell."] },
+}
+
 -- The order of the columns on the tabs that name them their own way; the others' are empty there.
 local ORDER = {
   flow = { "favorite", "name", "stock", "cost", "revenue", "margin", "perHour", "yellow", "gives", "crafts", "profit" },
   flowOut = { "favorite", "name", "gives", "crafts", "cost", "perHour", "revenue" },
+  resell = { "favorite", "name", "gives", "enchanting", "seconds", "stock", "cost", "revenue", "perHour", "crafts",
+    "profit" },
   recipes = {},
 }
 for i, col in ipairs(COLUMNS) do ORDER.recipes[i] = col[1] end
@@ -310,14 +372,16 @@ end
 -- The tabs that list recipes: Crafts, and Disenchant, which sells them by disenchanting.
 local function RecipeTab() return state.tab == "crafts" or state.tab == "disenchant" end
 local function SellFor() return state.tab == "disenchant" and state.deSellTo or state.sellTo end
--- The column titles and texts of the tab shown, when it isn't Crafts (FLOW_COLUMNS, FLOW_OUT_COLUMNS), and their
--- order (ORDER's key).
+-- The column titles and texts of the list shown, when it names them its own way (FLOW_COLUMNS, FLOW_OUT_COLUMNS,
+-- RESELL_COLUMNS), and their order (ORDER's key).
 local function FlowTab() return state.tab == "flow" end
 local function FlowOut() return FlowTab() and state.flowShow == "out" end
+local function DisenchantMode() return RecipeTab() and FILTERS[state.filter][1] == "disenchant" end
+local function ResellMode() return state.tab == "crafts" and FILTERS[state.filter][1] == "resell" end
 local function TabColumns()
-  return FlowOut() and FLOW_OUT_COLUMNS or FlowTab() and FLOW_COLUMNS or nil
+  return FlowOut() and FLOW_OUT_COLUMNS or FlowTab() and FLOW_COLUMNS or ResellMode() and RESELL_COLUMNS or nil
 end
-local function OrderKey() return FlowOut() and "flowOut" or state.tab end
+local function OrderKey() return FlowOut() and "flowOut" or ResellMode() and "resell" or state.tab end
 -- A column's side and its widest in the list shown: the tab's own (justify, width), else COLUMNS'.
 local function Justify(col)
   local own = TabColumns() and TabColumns()[col[1]]
@@ -331,13 +395,13 @@ end
 local function FlowOptions() return { days = state.flowDays or nil } end
 -- Skill colors that can still give a skill point (ns.Color).
 local SKILL_UP = { orange = true, yellow = true, green = true }
-local function DisenchantMode() return RecipeTab() and FILTERS[state.filter][1] == "disenchant" end
--- Whether the list is auction house items (one each) instead of recipes.
-local function ItemList() return not RecipeTab() or DisenchantMode() end
+-- Whether the list is items (one each) instead of recipes to craft.
+local function ItemList() return not RecipeTab() or DisenchantMode() or ResellMode() end
 -- Whether a column is hidden in the list shown: the recipes', as Options has it; Disenchant from AH's, only by the
 -- player's choice, since its Buy for and Disenchant are Cost and Sells for; the star's on every tab, so the names
 -- start at the same place.
 local function Hidden(key)
+  if key == "favorite" and ResellMode() and ns.Uses("travel") then return false end -- the route's ticks
   if key == "favorite" or not ItemList() then return not ns.ColumnShown(key) end
   return DisenchantMode() and ColumnChoice(key) or false
 end
@@ -367,6 +431,7 @@ local function HeaderText(col)
   local tab = TabColumns()
   if tab then
     local own = tab[col[1]]
+    if own and own.when and not own.when() then return "" end
     if own and own.each and state.flowEach then return string.format(L["%s each"], own[1]) end
     return own and own[1] or ""
   end
@@ -545,7 +610,10 @@ end
 local function FilterChoices()
   local choices = {}
   for i, filter in ipairs(FILTERS) do
-    if filter[1] ~= "disenchant" or ns.ShowDisenchant() and ns.SkillLevel("Enchanting") or i == state.filter then
+    local fits = true
+    if filter[1] == "disenchant" then fits = ns.ShowDisenchant() and ns.SkillLevel("Enchanting") end
+    if filter[1] == "resell" then fits = state.tab == "crafts" end -- nothing there is disenchanted
+    if fits or i == state.filter then
       table.insert(choices, { i, filter[2] })
     end
   end
@@ -585,10 +653,13 @@ local CONTROLS = {
     tip = L["Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
       "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn " ..
       "now, from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you " ..
-      "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs."],
+      "starred. Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs. " ..
+      "Recipes to resell: the ones a vendor sells for gold and the auction house asks well over that for, with who " ..
+      "sells each and where."],
     set = function(value)
-      -- Recipes and items are different rows: keep the selection only within one kind.
-      if (FILTERS[value][1] == "disenchant") ~= DisenchantMode() then state.selected = nil end
+      -- Recipes, gear and recipes to resell are different rows: keep the selection only within one kind.
+      local function Kind(i) return (FILTERS[i][1] == "disenchant" or FILTERS[i][1] == "resell") and i or 0 end
+      if Kind(value) ~= Kind(state.filter) then state.selected = nil end
       state.filter, state.offset = value, 0
     end },
   { key = "profession", field = "professionDropdown", label = L["Profession"], choices = ProfessionChoices,
@@ -745,6 +816,11 @@ local function StartText()
     if profession then table.insert(lines, "- " .. profession) end
     table.insert(lines, "")
   end
+  local old = ns.OldData()
+  if old then
+    table.insert(lines, Kit.Hex(Kit.C_MUTED) .. old .. "|r")
+    table.insert(lines, "")
+  end
   table.insert(lines, L["Each row is a recipe: what its materials cost, what it sells for and the profit left, at " ..
     "your last Auctionator scan's prices."])
   table.insert(lines, "")
@@ -763,8 +839,23 @@ local function ItemIcon(itemID)
   return ok and icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
+-- A button over `icon`, a texture of `parent`'s: hovering it shows the tooltip of the item in its itemID, if any.
+local function IconButton(parent, icon)
+  local button = CreateFrame("Button", nil, parent)
+  button:SetAllPoints(icon)
+  button:SetScript("OnEnter", function(self)
+    if not self.itemID then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink("item:" .. self.itemID)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return button
+end
+
 -- The Flow tab -----------------------------------------------------------------------------------------------------
-local flowNote -- what the last action on Flow did (in color), at the top of its details until another row is picked
+local routeNote -- the last route in Recipes to resell, or why there's none: the details' text until a row is picked
+local note -- what the last action did (in color), at the top of the details until another row is picked
 local writeOff -- the write-off being asked for: { itemID, name, count, most (the item's stock) }; nil when none
 
 local function ItemName(itemID)
@@ -805,7 +896,7 @@ end
 -- The details with no row selected: what the last action did, what's missing, then what the tab is.
 local function FlowIdleText()
   local ledger, lines = state.ledger, {}
-  if flowNote then table.insert(lines, flowNote .. "\n") end
+  if note then table.insert(lines, note .. "\n") end
   local function Head(color, title, text) table.insert(lines, Kit.Hex(color) .. title .. "|r\n" .. text .. "\n") end
   if not ledger then
     Head(Kit.C_GOLD, L["Not recording yet"], L["Recording starts at your next login."])
@@ -875,9 +966,55 @@ local function DrawFlowButtons(row)
   return last and FLOW_BUTTONS or 34
 end
 
+-- The recipes picked for a route (Recipes to resell): [item ID] = true, until the game's interface loads again.
+local onRoute = {}
+local function CanRoute(e) return e.stop and ns.Uses("travel") end
+local function ToggleRoute(e)
+  if CanRoute(e) then onRoute[e.itemID] = not onRoute[e.itemID] or nil end
+end
+-- The rows a route would go through: the picked ones among those listed, else the selected one; and how many picked.
+local function RouteRows()
+  local picked, selected = {}, {}
+  for _, e in ipairs(state.list or {}) do
+    if CanRoute(e) then
+      if onRoute[e.itemID] then table.insert(picked, e) end
+      if e.key == state.selected then selected[1] = e end
+    end
+  end
+  return #picked > 0 and picked or selected, #picked
+end
+-- Whether every listed recipe with a place to go to is ticked, and how many those are.
+local function AllTicked()
+  local count, all = 0, true
+  for _, e in ipairs(state.list or {}) do
+    if CanRoute(e) then count, all = count + 1, all and onRoute[e.itemID] or false end
+  end
+  return count > 0 and all, count
+end
+-- Ticks every listed recipe, or none any more, those a search leaves out too, when all were.
+local function TickAll()
+  if AllTicked() then
+    wipe(onRoute)
+  else
+    for _, e in ipairs(state.list or {}) do if CanRoute(e) then onRoute[e.itemID] = true end end
+  end
+  Update()
+end
+-- Recipes to resell's route button, beside Show on the map, and the tick over the others.
+local function DrawRoute()
+  local rows, picked = RouteRows()
+  local all, count = AllTicked()
+  window.tickAll:SetShown(ResellMode() and count > 0)
+  window.tickAll:SetAlpha(all and 1 or 0.4)
+  window.route:SetShown(ResellMode() and ns.Uses("travel") or false)
+  window.route.text:SetText(ns.PlanningRoute() and L["Planning..."] or picked > 0 and string.format(L["Route (%d)"],
+    picked) or L["Take me there"])
+  Kit.SetState(window.route, #rows > 0 and not ns.PlanningRoute() and "normal" or "disabled")
+end
+
 -- Says what an action on Flow did, at the top of the details, and redraws the list.
-local function FlowDone(note)
-  flowNote, writeOff = Kit.Hex(Kit.C_DIFF) .. note .. "|r", nil -- the kit's blue: changed since last time
+local function FlowDone(text)
+  note, writeOff = Kit.Hex(Kit.C_DIFF) .. text .. "|r", nil -- the kit's blue: changed since last time
   Update()
 end
 -- Takes a Flow row's item out of the flow, or puts one listed by Show: Not in the flow in (its details' button, or a
@@ -895,8 +1032,8 @@ local function ToggleFlowMark(e)
   end
 end
 
--- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH and on Flow (Flow's "name:<name>" for
--- what the ledger addon logged by its name only).
+-- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH, in Recipes to resell and on Flow
+-- (Flow's "name:<name>" for what the ledger addon logged by its name only).
 local function ShowDetail(key)
   state.selected = key
   local itemID = type(key) == "string" and tonumber(key:match("^item:(%d+)"))
@@ -914,10 +1051,11 @@ local function ShowDetail(key)
   local row
   for _, e in ipairs(not RecipeTab() and state.list or {}) do if e.key == key then row = e end end
   if writeOff and not (row and row.itemID == writeOff.itemID) then writeOff = nil end
-  local lines = row and (row.untracked and OutLines(row) or ns.FlowLines(row))
+  local route = ResellMode() and routeNote -- in place of the selected recipe's
+  local lines = route and { false, route } or row and (row.untracked and OutLines(row) or ns.FlowLines(row))
+    or itemID and ResellMode() and ns.VendorRecipeLines(itemID)
     or itemID and RecipeTab() and ns.DisenchantLines(itemID) or nil
-  local title, summary = lines and table.remove(lines, 1) or nil, {}
-  if FlowTab() and row and flowNote then table.insert(lines, 1, flowNote .. "\n") end
+  local title, summary = lines and table.remove(lines, 1) or nil, {} -- (a route has no title)
   if recipeKey and not row then
     -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
     local why
@@ -929,14 +1067,17 @@ local function ShowDetail(key)
     local details = ns.RecipeDetails(key, SellFor(), crafts or 1, why)
     title, summary, lines = details.title, details.summary, details.lines
   end
+  if note and lines and not route then table.insert(lines, 1, note .. "\n") end
   -- The card's head: the item's icon beside the first line, its name, as tall as that wraps; the rest scrolls under
   -- it. With nothing selected there's no head.
   window.detailIcon:SetShown(title ~= nil)
+  window.detailIconButton:SetShown(title ~= nil)
   window.detailTitle:SetShown(title ~= nil)
   local head = 0
   if title then
     local recipe = not row and not itemID and ns.Recipes[key]
-    window.detailIcon:SetTexture(ItemIcon(row and row.itemID or itemID or recipe and recipe.m and recipe.m[1]))
+    window.detailIconButton.itemID = row and row.itemID or itemID or recipe and recipe.m and recipe.m[1]
+    window.detailIcon:SetTexture(ItemIcon(window.detailIconButton.itemID))
     window.detailTitle:SetText(title)
     head = math.max(32, window.detailTitle:GetStringHeight())
     window.detailIcon:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - (head - 32) / 2)
@@ -954,14 +1095,34 @@ local function ShowDetail(key)
     FlowIdleText() or DisenchantMode() and
     L["Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
-    "also searches for it."] or StartText())
+    "also searches for it."] or ResellMode() and
+    L["Recipes a vendor sells for gold that go for much more on the auction house: the vendor is far, or keeps few. " ..
+    "Nobody needs the profession to buy or sell one. Select one for every vendor that sells it, with its zone and " ..
+    "coordinates; TiboCraftProfit records what each one has when you open its window."] or StartText())
   -- The buttons at the card's bottom: one line of them, two for Flow's.
   local buttons = DrawFlowButtons(FlowTab() and row or nil)
+  local resell = ResellMode() and itemID
+  DrawRoute()
+  window.pin:SetShown(resell and true or false)
+  if resell then
+    local v = ns.VendorStop(ns.RecipeVendors(itemID))
+    Kit.SetState(window.pin, v and "normal" or "disabled")
+    window.pin.tipText = v and string.format(L["Marks %s with the game's waypoint (%s), in place of the one you have, " ..
+      "and opens the map there. With several vendors, the first on the list above that your faction can buy from."],
+      v.name, ns.VendorPlace(v.vendor)) or L["No vendor your faction can buy from has a known point on the map."]
+  end
   window.detailScroll:SetPoint("BOTTOMRIGHT", window.card, "BOTTOMRIGHT", -18, buttons)
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:Fit(0) end
   window.detailScroll:Fit(under + window.detail:GetStringHeight())
   window.detailKey = key
+end
+
+-- Says what an action on the selected row did, at the top of its details: `lines`, the first in color.
+local function Say(lines)
+  note = Kit.Hex(Kit.C_DIFF) .. lines[1] .. "|r" .. (lines[2] and "\n" .. table.concat(lines, "\n", 2) or "")
+  window.detailKey = nil -- (scrolled to its top)
+  ShowDetail(state.selected)
 end
 
 -- Which columns the list shows, by key: those with a title (Update).
@@ -1041,19 +1202,24 @@ local function Layout(widths)
   end
 end
 
--- The favorite star: always shown on favorites, and faintly on the recipe under the mouse.
+-- The favorite star, or in Recipes to resell the tick of the ones on the route: always shown on those, and faintly on
+-- the recipe under the mouse.
 local function UpdateStar(row)
   local e = row.e
-  local recipe = e and not e.itemID and RecipeTab()
-  local favorite = recipe and ns.IsFavorite(e.spellID)
-  row.star:SetShown(recipe and (favorite or row:IsMouseOver()) and ns.ColumnShown("favorite") or false)
-  row.star:SetAlpha(favorite and 1 or 0.4)
+  local resell = ResellMode()
+  local recipe = e and (resell and CanRoute(e) or not e.itemID and RecipeTab())
+  local on = recipe and (resell and onRoute[e.itemID] or not resell and ns.IsFavorite(e.spellID))
+  row.star.icon:SetTexture(resell and "Interface\\RaidFrame\\ReadyCheck-Ready"
+    or "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+  row.star:SetShown(recipe and (on or row:IsMouseOver()) and not Hidden("favorite") or false)
+  row.star:SetAlpha(on and 1 or 0.4)
 end
 
 local function SetRow(row, e)
   UpdateStar(row)
   -- Every listed recipe makes an item; on Flow, what the ledger addon logged by name only has no item: a question mark.
-  row.icon:SetTexture(ItemIcon(e.itemID or e.spellID and ns.Recipes[e.spellID].m[1]))
+  row.iconButton.itemID = e.itemID or e.spellID and ns.Recipes[e.spellID].m[1]
+  row.icon:SetTexture(ItemIcon(row.iconButton.itemID))
   for _, col in ipairs(COLUMNS) do row.cells[col[1]]:SetText(CellText(col, e)) end
 end
 
@@ -1078,7 +1244,7 @@ local function SelectTab(key)
   state.sorts[state.tab] = { state.sortKey, state.ascending }
   local sort = state.sorts[key] or { key == "flow" and "stock" or "profit", false } -- Flow: what holds most gold
   state.tab, state.sortKey, state.ascending = key, sort[1], sort[2]
-  state.selected, state.offset, flowNote = nil, 0, nil
+  state.selected, state.offset, note, routeNote = nil, 0, nil, nil
   ShowDetail(nil)
   Update()
 end
@@ -1119,7 +1285,7 @@ function ns.FilterPage()
   for _, c in ipairs(CONTROLS) do
     if c.page and applies[c.key] then table.insert(controls, c) end
   end
-  return DisenchantMode() and FILTERS[state.filter][2] or Label(TABS, state.tab), controls
+  return (DisenchantMode() or ResellMode()) and FILTERS[state.filter][2] or Label(TABS, state.tab), controls
 end
 
 -- Settings, gold while its panel is open, and Filters, gold while that shows the Filters page, with how many of the
@@ -1170,6 +1336,9 @@ function Update()
   if not ns.ShowDisenchant() then -- turned off in Options
     if DisenchantMode() then state.filter, state.selected = DEFAULT_FILTER, nil end
   end
+  if state.tab == "disenchant" and FILTERS[state.filter][1] == "resell" then -- the Crafts tab's only
+    state.filter, state.selected = DEFAULT_FILTER, nil
+  end
   if state.sellTo == "safe" and not ns.Uses("pace") then state.sellTo = "auction" end -- the sales addon is off
   if state.deSellTo == "desafe" and not ns.Uses("pace") then state.deSellTo = "disenchant" end
   -- Sorted by a column the list doesn't show: by Profit instead, or by name when that's hidden too.
@@ -1198,7 +1367,7 @@ function Update()
     HeaderTip(header)
   end
 
-  local list, tooHigh, hidden, ledger
+  local list, tooHigh, hidden, ledger, otherFaction, lacking
   if FlowTab() then
     list, ledger = {}, ns.Flow(FlowOptions())
     state.ledger = ledger
@@ -1240,6 +1409,16 @@ function Update()
   elseif deMode then
     list, tooHigh = ns.DisenchantDeals(state.search)
     for _, e in ipairs(list) do e.yellow, e.revenue = e.skill, e.deValue end
+  elseif ResellMode() then
+    list, otherFaction, lacking = ns.VendorRecipes(state.search)
+    for _, e in ipairs(list) do -- under the columns' keys, to show and sort
+      local v, more = e.vendor, 0
+      for _, other in ipairs(e.vendors) do if other ~= v and other.usable ~= false then more = more + 1 end end
+      e.gives = (v and v.name or "?") .. (more > 0 and " " .. MUTED .. "+" .. more .. "|r" or "")
+      e.enchanting = v and ns.VendorPlace(v, true) or "?"
+      e.revenue, e.perHour, e.seconds = e.today, e.usual, ns.Trip(e.stop) or nil
+      e.listed, e.pace = ns.Listed(e.itemID), ns.Pace(e.itemID)
+    end
   else
     local profession = Profession() or nil
     if profession == "main" then profession = ns.MainProfessions(filter[1] == "characters") end
@@ -1281,6 +1460,11 @@ function Update()
   end
   ns.SortRows(list, sortKey, state.ascending)
   state.list = list
+  if ResellMode() then
+    local stops = {}
+    for _, e in ipairs(list) do table.insert(stops, e.stop) end
+    ns.ReadTrips(stops, function() if window:IsShown() then Update() end end)
+  end
   Layout(ColumnWidths(list))
   if FlowTab() and state.selected then -- taken out, written off to nothing, or not in this period or Show
     local found = false
@@ -1334,6 +1518,12 @@ function Update()
       #list, fromScan,
       tooHigh > 0 and string.format(L[" (%d more need more Enchanting skill)"], tooHigh) or "",
       ns.Uses("crafting") and L[" Gives: green, your SkillUp Forever Enchanting route still needs it."] or ""))
+  elseif ResellMode() then
+    window.status:SetText(priced == 0 and ScanHint() and Kit.Hex(Kit.C_GOLD) .. ScanHint() .. "|r"
+      or string.format(L["%d recipes that make %s or more each, bought from a vendor and sold at the auction house.%s"],
+        #list, ListMoney(ns.MinResale()), (otherFaction > 0
+        and string.format(L[" (%d more only from the other faction's vendors)"], otherFaction) or "")
+        .. (lacking > 0 and string.format(L[" (%d more want a reputation this character lacks)"], lacking) or "")))
   elseif #list == 0 and filter[1] == "favorites" then
     window.status:SetText(L["No favorites yet: point at a recipe and click the star on its left."])
   elseif todo then
@@ -1414,9 +1604,15 @@ local function CreateWindow()
   f.bar = bar
   local search = Kit.EditBox(bar, 150, 24)
   search:SetTextInsets(6, 6, 0, 0)
-  search:SetScript("OnTextChanged", function(self)
+  -- A typed key redraws once typing pauses: Update re-ranks every recipe. Text set by code redraws at once. The
+  -- `typed` flag is the game's userInput; not tested in game (without it, every change redraws at once, as before).
+  local typing = 0
+  search:SetScript("OnTextChanged", function(self, typed)
     state.search, state.offset = self:GetText(), 0
-    Update()
+    typing = typing + 1
+    if not typed then Update() return end
+    local mine = typing
+    C_Timer.After(0.25, function() if mine == typing and f:IsShown() then Update() end end)
   end)
   -- A dim word in the empty box, in place of a label over it. After the box's own scripts are set.
   local hint = Kit.Text(search, "GameFontHighlightSmall", Kit.C_FAINT)
@@ -1481,6 +1677,25 @@ local function CreateWindow()
   end
 
   -- Rows.
+  -- In the titles' line, over the rows' ticks: all of them at once (DrawRoute draws it).
+  f.tickAll = CreateFrame("Button", nil, f)
+  f.tickAll:SetSize(14, 14)
+  f.tickAll:SetPoint("TOPLEFT", PAD, -LIST_TOP - 2)
+  local tick = f.tickAll:CreateTexture(nil, "ARTWORK")
+  tick:SetAllPoints()
+  tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+  f.tickAll:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(AllTicked() and L["Untick all"] or L["Tick all"])
+    GameTooltip:AddLine(L["Every recipe listed, for the route. Right-click one to change only that one."], 1, 1, 1,
+      true)
+    GameTooltip:Show()
+  end)
+  f.tickAll:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f.tickAll:SetScript("OnClick", function(self)
+    TickAll()
+    self:GetScript("OnEnter")(self) -- refresh the tooltip
+  end)
   for i = 1, ROWS do
     local row = Kit.ListRow(f, LIST_WIDTH, ROW_HEIGHT)
     row:SetPoint("TOPLEFT", PAD, -LIST_TOP - 18 - (i - 1) * ROW_HEIGHT)
@@ -1503,19 +1718,20 @@ local function CreateWindow()
     star:SetPoint("CENTER", row.cells.favorite)
     local icon = star:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints()
-    icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+    star.icon = icon
     star:SetScript("OnClick", function(self)
       if not row.e then return end
-      ns.ToggleFavorite(row.e.spellID)
+      if ResellMode() then ToggleRoute(row.e) else ns.ToggleFavorite(row.e.spellID) end
       Update()
       self:GetScript("OnEnter")(self) -- refresh the tooltip
     end)
     -- After a click the row may show another recipe, or none (unfavorited under Favorites).
     star:SetScript("OnEnter", function(self)
       UpdateStar(row)
-      if not (self:IsVisible() and row.e and not row.e.itemID) then GameTooltip:Hide() return end
+      if not (self:IsVisible() and row.e and (ResellMode() or not row.e.itemID)) then GameTooltip:Hide() return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetText(ns.IsFavorite(row.e.spellID) and L["Remove from favorites"] or L["Add to favorites"])
+      GameTooltip:SetText(ResellMode() and (onRoute[row.e.itemID] and L["Take off the route"] or L["Add to the route"])
+        or ns.IsFavorite(row.e.spellID) and L["Remove from favorites"] or L["Add to favorites"])
       GameTooltip:Show()
     end)
     star:SetScript("OnLeave", function()
@@ -1542,9 +1758,9 @@ local function CreateWindow()
       if not RecipeTab() then GameTooltip:Hide() end
     end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
-    -- searches the auction house (through the auction addon, when it's open) for an item: to disenchant, or one in the
-    -- flow. Right-click adds or removes a favorite, or on Flow takes the item out of the flow or puts it in, at once:
-    -- one after another without opening each.
+    -- searches the auction house (through the auction addon, when it's open) for an item: to disenchant, to resell, or
+    -- one in the flow. Right-click adds or removes a favorite, or on Flow takes the item out of the flow or puts it
+    -- in, at once: one after another without opening each.
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", function(self, button)
       if not self.e then return end
@@ -1553,22 +1769,30 @@ local function CreateWindow()
           ToggleFlowMark(self.e)
           GameTooltip:Hide()
           self:GetScript("OnEnter")(self) -- the row may show another item now
+        elseif ResellMode() then
+          ToggleRoute(self.e)
+          Update()
         elseif not self.e.itemID and RecipeTab() then
           ns.ToggleFavorite(self.e.spellID)
           Update()
         end
         return
       end
-      flowNote = nil
+      note, routeNote = nil, nil
       ShowDetail(self.e.key)
       Update()
       if not self.e then return end -- (gone from the list)
       if self.e.itemID then
         Market.Search({ self.e.name })
       elseif self.e.known then
-        ns.OpenRecipe(self.e.spellID)
+        local _, why = ns.OpenRecipe(self.e.spellID)
+        if why then Say({ why }) end
       end
     end)
+    -- The icon's own tooltip on every tab; a click on it is the row's.
+    row.iconButton = IconButton(row, row.icon)
+    row.iconButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row.iconButton:SetScript("OnClick", function(_, button) row:GetScript("OnClick")(row, button) end)
     rows[i] = row
   end
 
@@ -1595,6 +1819,7 @@ local function CreateWindow()
   f.detailIcon = card:CreateTexture(nil, "ARTWORK")
   f.detailIcon:SetSize(32, 32)
   f.detailIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- without the icon's own border
+  f.detailIconButton = IconButton(card, f.detailIcon)
   f.detailTitle = Kit.Text(card, "GameFontHighlight")
   f.detailTitle:SetPoint("LEFT", f.detailIcon, "RIGHT", 8, 0)
   f.detailTitle:SetJustifyH("LEFT")
@@ -1642,10 +1867,8 @@ local function CreateWindow()
     -- all, like the sales addon's), and buying or making a material can be a close call: redraw them from the
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
-    local ok, err = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
-    if not ok then
-      print(string.format(L["|cffffd100TiboCraftProfit:|r couldn't create the shopping list: %s"], tostring(err)))
-    end
+    local ok, said = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
+    Say(ok and said or { string.format(L["Couldn't create the shopping list: %s"], tostring(said)) })
   end, "primary")
   shopping:SetHeight(22)
   shopping:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 8, 6)
@@ -1675,6 +1898,31 @@ local function CreateWindow()
   local function SelectedRow()
     for _, e in ipairs(state.list or {}) do if e.key == state.selected then return e end end
   end
+  f.pin = Kit.FlatButton(card, 140, L["Show on the map"], function() -- Recipes to resell's
+    local said = ns.PinVendor(tonumber(state.selected:match("^item:(%d+)"))) -- (a search may have taken its row away)
+    if said then
+      routeNote = nil
+      Say({ said })
+    end
+  end)
+  f.pin:SetHeight(22)
+  f.pin:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 8, 6)
+  f.pin:SetPoint("RIGHT", card, "CENTER", -3, 0)
+  f.pin.tipTitle = L["Show on the map"]
+  f.route = Kit.FlatButton(card, 140, "", function()
+    ns.StartVendorRoute(RouteRows(), function(lines)
+      routeNote, window.detailKey = table.concat(lines, "\n"), nil -- scrolled to its top
+      Update()
+    end)
+    DrawRoute()
+  end)
+  f.route:SetHeight(22)
+  f.route:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 6)
+  f.route:SetPoint("LEFT", card, "CENTER", 3, 0)
+  Tip(f.route, L["Route"], string.format(L["Guides you with Shortest Path Forever, in place of any journey under " ..
+    "way, through the vendors of the recipes with a tick, in the quickest order; with none, to the selected one's. " ..
+    "Right-click a recipe to tick it or not. Up to %d vendors. If it walks where you have a flight, open a flight " ..
+    "master's map once on that continent."], ns.MAX_STOPS))
   f.flowMark = Kit.FlatButton(card, 140, "", function() ToggleFlowMark(SelectedRow()) end)
   f.flowMark:SetHeight(22)
   f.flowWriteOff = Kit.FlatButton(card, 140, L["Write off..."], function()

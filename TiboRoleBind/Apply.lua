@@ -485,8 +485,9 @@ local function HasKey(role)
     return false
 end
 
--- role -> action for every racial that had to move. Home roles are walked
--- in the fixed order of ns.ROLES so the result never depends on table order.
+-- role -> { id, name, home } for every racial that had to move. Home roles
+-- are walked in the fixed order of ns.ROLES so the result never depends on
+-- table order.
 local function MovedRacials()
     local moved = {}
     for _, home in ipairs(ns.ROLES) do
@@ -506,8 +507,7 @@ local function MovedRacials()
                         for _, role in ipairs(KINDS[kind]) do
                             if not placed and not moved[role] and HasKey(role) and not ResolveOwn(role)
                                 and not (lasting and ns.ClassFills(role)) then
-                                moved[role] = RacialAction(id, name, home)
-                                moved[role].moved = role ~= home
+                                moved[role] = { id = id, name = name, home = home }
                                 placed = true
                             end
                         end
@@ -519,15 +519,32 @@ local function MovedRacials()
     return moved
 end
 
-local function ResolveBase(role)
-    return ResolveOwn(role) or MovedRacials()[role]
+-- `memo`, given by ns.Plan only, keeps MovedRacials' answer for the rest of
+-- that plan. Each call still gets its own action: the plan writes a key's
+-- target and rank into it, and a role can have two keys.
+local function ResolveBase(role, memo)
+    local own = ResolveOwn(role)
+    if own then
+        return own
+    end
+    local moved = memo and memo.moved or MovedRacials()
+    if memo then
+        memo.moved = moved
+    end
+    local spot = moved[role]
+    if not spot then
+        return nil
+    end
+    local action = RacialAction(spot.id, spot.name, spot.home)
+    action.moved = role ~= spot.home
+    return action
 end
 
 -- Roles whose macro first picks an enemy and starts auto-attack.
 local ATTACK_ROLES = { builder = true, finisher = true, dot = true }
 
-local function ResolveRole(role)
-    local action = ResolveBase(role)
+local function ResolveRole(role, memo)
+    local action = ResolveBase(role, memo)
     if action and action.kind == "spell" then
         action.attack = ATTACK_ROLES[role] or false
         for _, clause in ipairs(action.clauses or {}) do
@@ -569,6 +586,8 @@ end
 -- Each row: { entry, key, keyLabel, action }.
 function ns.Plan()
     local rows = {}
+    -- Local to this call, so an error cannot leave it to a later one.
+    local memo = {}
     for _, entry in ipairs(ns.Template()) do
         local row = { entry = entry }
         if entry.mouse then
@@ -580,7 +599,7 @@ function ns.Plan()
             row.key = entry.key
             row.keyLabel = entry.key
         end
-        row.action = ResolveRole(entry.role)
+        row.action = ResolveRole(entry.role, memo)
         -- A moved racial is not the role's spell: the entry's target (e.g.
         -- focus for the interrupt) does not apply to it.
         if row.action and entry.target and not row.action.moved then

@@ -53,7 +53,7 @@ What `tools/check.sh` runs, for running one by hand.
 | `TiboHekiliPacks/` | `luajit tools/test.lua "$ADDONS"` | rebuilding the priorities and putting edits back; the character dump (`Dump.lua`) against stand-ins for the game's calls |
 | `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons |
 | `TiboHekiliPacks/` | `luajit tools/pvp_sim.lua <level> [stealth] ...` | prints a dry run of the rogue's PvP lists, to read |
-| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; the disenchant button: hidden until Disenchant is known, a drop choosing the item, the macro each click runs, the next copy, no macro while a cast is under way, a spell awaits its target or the copy is locked, a stale slot looked for again, nothing changed in combat, a click holding an item, a right click, Shift-drag, its key (taken from the next key pressed, a modifier alone not, Esc cancelling, not in combat, bound while the button shows and not in combat, removed, the module off), turned off in combat; fast loot: every slot taken, the last first, once per loot window, the auto loot key switching it, turned off; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with made-up modules up to 17 in all the list scrolling, and a page too tall for it scrolling; the window's height (`resize`): 65% of a 1200-high screen and the base on 768, a grip drag to 800 (every module in view, taller pages, the size saved, the PvP alert's page scrolling less) and to 400 (6 rows, the selected one in view), a double click back to automatic; XP and gold: only the gold line at the top level, a login starting a session, no pace in the first minute, XP gained and a level gained counted once while `UnitLevel` lags, money counted only while looting, just after, or with a loot line before or after it (not from mail or a vendor, not long before the line, not money spent, not long after a `LOOT_READY` with no window closed after it), the pace an hour and the time to the level after an hour, a line switched off, the size, a reload keeping the session and counting from the money held then, a loading screen keeping it, Reset, a login starting over, turned off and on again from zero; in `esES`, the window in Spanish too |
+| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; the disenchant button: hidden until Disenchant is known, a drop choosing the item, the macro each click runs, the next copy, no macro while a cast is under way, a spell awaits its target or the copy is locked, a stale slot looked for again, nothing changed in combat, a click holding an item, a right click, Shift-drag, its key (taken from the next key pressed, a modifier alone not, Esc cancelling, not in combat, bound while the button shows and not in combat, removed, the module off), turned off in combat; fast loot: every slot taken, the last first, once per loot window, the auto loot key switching it, turned off; the undercut panel: made once the game's auction house loads, hidden with the Sell tab empty or another tab open, the three prices, a click writing the price and lighting its button, both cuts typed and saved (what cannot be read ignored, a cut bigger than the price setting none), whole silver where copper is not taken, the player's own auction only matched, a bait price skipped for one item, the vendor's warning, posting with the same click (off at first, not when a vendor pays more, not from a greyed out button), an item's other suffixes and bid-only auctions left out, turned off; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with made-up modules up to 17 in all the list scrolling, and a page too tall for it scrolling; the window's height (`resize`): 65% of a 1200-high screen and the base on 768, a grip drag to 800 (every module in view, taller pages, the size saved, the PvP alert's page scrolling less) and to 400 (6 rows, the selected one in view), a double click back to automatic; XP and gold: only the gold line at the top level, a login starting a session, no pace in the first minute, XP gained and a level gained counted once while `UnitLevel` lags, money counted only while looting, just after, or with a loot line before or after it (not from mail or a vendor, not long before the line, not money spent, not long after a `LOOT_READY` with no window closed after it), the pace an hour and the time to the level after an hour, a line switched off, the size, a reload keeping the session and counting from the money held then, a loading screen keeping it, Reset, a login starting over, turned off and on again from zero; in `esES`, the window in Spanish too |
 | `wow-fight-review/` | `node check.js` | the parser against four known fights; needs the combat logs of 2026-12-03 and 2026-12-04 in the game's `Logs/` |
 | repository root | `tools/render.sh <outDir> [enUS\|esES] [dark\|classic]` | not run by `tools/check.sh`: it writes files and reports, it does not pass or fail. Every window drawn as SVG, with an `index.html` and a list of likely layout problems; not the game's look, fonts or textures |
 
@@ -123,7 +123,8 @@ on a frame itself is not checked against it.
   for the PvP alert units by token, `issecretvalue` (a value made secret), `IsInInstance`, `PlaySound` and
   `C_CVar`, and for the disenchant button `C_Container`'s bags, the cursor, `InCombatLockdown`, `IsShiftKeyDown`
   and whether Disenchant is known, for fast loot the loot window's slots, `LootSlot`, `IsModifiedClick` and
-  the auto loot CVar, and for XP and gold `UnitXP`, `UnitXPMax`, `UnitLevel` and `GetMoney`, over the mock.
+  the auto loot CVar, for the undercut panel `AuctionHouseFrame`'s two sell frames and `C_AuctionHouse`'s search
+  results, and for XP and gold `UnitXP`, `UnitXPMax`, `UnitLevel` and `GetMoney`, over the mock.
 
 ## In game
 
@@ -266,6 +267,12 @@ used by other Forever addons; what is not known is how they behave here.
     Cooking recipe's details say "Master Chef <n>" with more than one made per craft. Report: the numbers. Settles:
     the note in `TiboCraftProfit/Core.lua` on the Legacy perks.
 
+    20b. Shopping list on two recipes: Auctionator has one list, "TiboCraftProfit", with the second one's materials. The
+    top of the recipe's details says what it has, what to buy from vendors and what you hold; nothing in chat.
+    Then `/tcp lists`. Pass: it asks first, says how many, and only the lists TiboCraftProfit made go ("Profit: ..."
+    ones too), after a `/reload` as well. It can't be undone. Settles: deleting through Auctionator's own list
+    manager, which is not its public API (`TiboHub/Providers/Auctionator.lua`).
+
 ### TiboGearRoute
 
 21. `/tgr`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Its Settings
@@ -288,6 +295,21 @@ used by other Forever addons; what is not known is how they behave here.
     quests may show too. Report: what the dump said; a wrong step's item and the name it shows; whether the switch
     changed the route. Settles: the notes in `TiboGearRoute/Sources.lua` on telling this character by its name and
     on `RecipeSources`.
+
+    22b. Your other characters. Open `/tgr` on one whose route has something another of yours crafts, then log in with
+    the crafter. Pass: nothing in chat; `/tgr` with Route changed to Crafts lists it under "For your other
+    characters", with how many of its materials are there, the bank's too; the list of characters opens the other one's
+    route, and Buy, Make list there fills "TiboGearRoute: <character>" in Auctionator with the materials added up, the
+    pop-up saying so and naming what vendors sell. Craft it. Pass: the row says "made: send it". Log in with the one it is for once it has it, then with the crafter: the row is gone.
+    Settles: that the spell ID of `UNIT_SPELLCAST_SUCCEEDED` is SkillUp's recipe ID (`TiboGearRoute/Others.lua`).
+    22c. No hitches. With `/tgr` open and its route complete, run `/tgr refresh`, then change a filter several times in
+    a row while it works. Pass: the game doesn't stutter, the status bar says it is working the route out again, and
+    the route that stays is the last setting's. `/reload`. Pass: in the saved `TiboGearRouteDB.debug.timing`, `frame`
+    and `draw` (ms) stay under about 10. Then a full scan at the auction house with the window open: no stutter when
+    it ends, and the prices change a few seconds later. Settles: `BUDGET_MS` in `TiboGearRoute/Core.lua`.
+    22d. Buy and the filters by list. With Crafts showing, Buy lists the same crafts; untick all but one and Make list:
+    Auctionator's "TiboGearRoute: <character>" has that one's materials, less what the bags and the bank hold. With
+    Vetoed: no Buy, no filters, Filters greyed. Back to Route: every filter is back.
 
 ### TiboRoleBind
 
@@ -374,11 +396,11 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
 `ln -s "$PWD/TiboQoL" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboQoL"`, then restart the game.
 
 32. `/tibo qol`. Pass: the window fades in with a list on its left: General ("Minimap button and look"), then Flight
-    bar, PvP alert, Disenchant button, Fast loot and XP and gold, each with a line under its name and an on/off switch; General is selected (a gold bar on its
+    bar, PvP alert, Disenchant button, Fast loot, XP and gold and Undercut, each with a line under its name and an on/off switch; General is selected (a gold bar on its
     left) and its page on the right shows the "Minimap button" switch and the Look card. Click PvP alert: its row
     turns gold and its page shows its description, a switch at the top and its settings. Close and open the window,
     then `/reload` and open it: PvP alert is still the one shown. The mouse wheel over the list does nothing with
-    five modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
+    six modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
     shows `TiboQoL`, `Click: settings` and `Drag: move`; a click opens the window, another closes it; it can be
     dragged around the edge, and stays there after `/reload`. "Minimap button" off hides it, on brings it back. The
     game's options, AddOns, TiboQoL: a line of text and an "Open settings" button that closes the options and opens
@@ -549,3 +571,18 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
     and a wrong total after a level. Settles: the notes in `TiboQoL/XPGold.lua` on the order of `PLAYER_MONEY`,
     `CHAT_MSG_MONEY` and `LOOT_CLOSED`, on `isInitialLogin`, and whether a quest's money comes with a
     `CHAT_MSG_MONEY` (it would then count).
+60. Undercut: at the auction house, open the game's own Sell tab (not Auctionator's) and put in a stack of a trade
+    good others sell. Pass: a panel shows at the window's right, its Cheapest the first price of the game's list, and
+    a click on each button writes that price in the game's box and lights the button in gold. Type another percentage and another amount: the
+    buttons follow, and both are there after a `/reload`. Post one (a cheap one): it posts as usual, with no
+    "action blocked" message, and the panel hides. Report: where the panel showed, any error, whether it posted.
+    Settles: the notes in `TiboQoL/Undercut.lua` on the game's sell frames.
+61. Undercut, the rest: put in the same item again. Pass: the panel says the cheapest is yours and only "Same price" works
+    (if yours is the cheapest). Put in a green with a random suffix: Cheapest is that of the same suffix, or "No
+    auctions to go by". Type by hand a price lower than a vendor's: "A vendor pays more" shows in red, and goes with
+    a higher price. Another tab (Buy, Auctionator's): the panel hides. Report: a wrong cheapest price, with the item's name.
+62. Undercut, posting with the click: put in a cheap trade good, set its quantity to 1, check "Post it with the same
+    click" and click a price. Pass: it posts at once at that price, quantity and duration, once, with no "action
+    blocked" message. Then a piece of gear, and a stack of several. With the price under a vendor's, the click only
+    sets it. Report: what was posted (price and quantity) and any error. Settles: the note in `TiboQoL/Undercut.lua`
+    on `PostItem`.
