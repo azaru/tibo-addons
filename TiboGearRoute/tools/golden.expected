@@ -880,8 +880,8 @@ dump.route
   L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
   L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
   L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
-  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
-  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
+  L20 FEET Footman Boots (1301) 4.3 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
+  L20 FINGER Supply Ring (1305) 7.3 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
   L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil
   L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44
   L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until 52
@@ -953,8 +953,8 @@ dump.route
   L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24 | Arms L20 | Prot L20
   L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L20 | Prot L20
   L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil | Arms L20 | Prot L20
-  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
-  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
+  L20 FEET Footman Boots (1301) 4.3 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
+  L20 FINGER Supply Ring (1305) 7.3 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
   L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
   L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20
   L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
@@ -1104,8 +1104,8 @@ dump.route
   L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24 | Arms L20 | Prot L20
   L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L20 | Prot L20
   L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil | Arms L20 | Prot L20
-  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
-  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
+  L20 FEET Footman Boots (1301) 4.3 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
+  L20 FINGER Supply Ring (1305) 7.3 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
   L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
   L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20
   L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
@@ -1178,8 +1178,8 @@ dump.route
   L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24 | Arms L20 | Prot L20
   L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L20 | Prot L20
   L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil | Arms L20 | Prot L20
-  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
-  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
+  L20 FEET Footman Boots (1301) 4.3 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L20 | Prot L20
+  L20 FINGER Supply Ring (1305) 7.3 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L20 | Prot L20
   L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L20
   L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20
   L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
@@ -1254,8 +1254,8 @@ dump.route
   L42 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil | Arms L42 | Prot L42
   L42 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil | Arms L42 | Prot L42
   L42 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until 44 | Arms L42 | Prot L42
-  L42 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L42 | Prot L42
-  L42 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L42 | Prot L42
+  L42 FEET Footman Boots (1301) 4.3 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil | Arms L42 | Prot L42
+  L42 FINGER Supply Ring (1305) 7.3 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil | Arms L42 | Prot L42
   L42 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L17 Rhahk'Zor | until nil | Arms L42
   L42 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L42
   L42 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L42
@@ -1324,8 +1324,8 @@ dump.route
   L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until 24
   L20 HANDS Skill Gauntlets (1005) 7.5 <- - (nil) 0.0 | quest L20 Smithing Trial | until nil
   L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
-  L20 FEET Footman Boots (1301) 4.2 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
-  L20 FINGER Supply Ring (1305) 7.2 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
+  L20 FEET Footman Boots (1301) 4.3 <- - (nil) 0.0 | vendor L15 Smith Argus | until nil
+  L20 FINGER Supply Ring (1305) 7.3 <- - (nil) 0.0 | vendor L20 Thanthaldis | until nil
   L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil
   L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil
   L21 LEGS Auction Leggings of the Bear (1402 suffix 12722) 11.1 <- Worn Leggings (2002) 4.0 | auction L21 15000 | until 44

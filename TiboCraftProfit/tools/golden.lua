@@ -45,13 +45,21 @@ end
 local out = {}
 local function Line(...) out[#out + 1] = table.concat({ ... }, " ") end
 
--- A value as text: integers as they are, other numbers to 4 places, strings quoted.
+-- string.format("%.<n>f", v), but an exact tie (-4228.65625 to 4 places) rounded away from zero: two LuaJIT builds
+-- (Homebrew's, Ubuntu's) break it differently. v is a tie when v * 2^(n+1) is an odd integer; nothing else changes.
+local function Fixed(v, n)
+  local m = v * 2 ^ (n + 1)
+  if m == math.floor(m) and m % 2 == 1 then v = v + (v < 0 and -0.25 or 0.25) * 10 ^ -n end
+  return string.format("%." .. n .. "f", v)
+end
+
+-- A value as text: integers as they are, other numbers to 4 places (Fixed), strings quoted.
 local function V(v)
   if v == nil then return "-" end
   if type(v) == "number" then
     if v == math.huge then return "inf" end
     if v == math.floor(v) and math.abs(v) < 1e15 then return string.format("%d", v) end
-    return string.format("%.4f", v)
+    return Fixed(v, 4)
   end
   if type(v) == "string" then return string.format("%q", v) end
   return tostring(v)
@@ -646,7 +654,7 @@ local function Best(title)
   for _, spellID in ipairs({ WATER_TO_AIR, AIR_TO_FIRE, 17561, 11479 }) do
     local best, perDay = ns.CooldownBest(spellID, "auction")
     local each = {}
-    for id, copper in pairs(perDay) do each[#each + 1] = id .. "=" .. string.format("%.1f", copper) end
+    for id, copper in pairs(perDay) do each[#each + 1] = id .. "=" .. Fixed(copper, 1) end
     table.sort(each)
     Line(title, "CooldownBest", spellID, V(best), table.concat(each, " "))
   end
@@ -660,7 +668,7 @@ Best("known Alchemy")
 -- profit.
 for _, spellID in ipairs({ WATER_TO_AIR, 11479, 25146, 18560, AXE }) do
   local perDay = ns.CooldownPerDay(spellID, 10000)
-  Line("CooldownPerDay", spellID, perDay and string.format("%.1f", perDay) or "nil",
+  Line("CooldownPerDay", spellID, perDay and Fixed(perDay, 1) or "nil",
     V(ns.CooldownPerDay(spellID, nil)))
 end
 -- The set to make together (the Cooldowns tab's marks): Water to Air, the best of the shared one (Air to Fire beaten,
@@ -668,9 +676,9 @@ end
 local function Set(title)
   local set, total = ns.CooldownSet("auction")
   local each = {}
-  for id, copper in pairs(set) do each[#each + 1] = id .. "=" .. string.format("%.1f", copper) end
+  for id, copper in pairs(set) do each[#each + 1] = id .. "=" .. Fixed(copper, 1) end
   table.sort(each)
-  Line(title, "CooldownSet", table.concat(each, " "), string.format("total=%.1f", total))
+  Line(title, "CooldownSet", table.concat(each, " "), "total=" .. Fixed(total, 1))
 end
 Set("known Alchemy")
 for _, spellID in ipairs({ 11479, WATER_TO_AIR, AIR_TO_FIRE, 17561 }) do

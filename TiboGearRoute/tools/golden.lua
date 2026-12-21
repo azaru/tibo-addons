@@ -83,11 +83,20 @@ local function P(...)
     out[#out + 1] = table.concat(parts, " ")
 end
 
--- A value as stable text: numbers rounded, table keys sorted.
+-- ("%.<n>f"):format(v), but an exact tie (4.25 to 1 place) rounded away from
+-- zero: two LuaJIT builds (Homebrew's, Ubuntu's) break it differently. v is a
+-- tie when v * 2^(n+1) is an odd integer; nothing else changes.
+local function Fixed(v, n)
+    local m = v * 2 ^ (n + 1)
+    if m == math.floor(m) and m % 2 == 1 then v = v + (v < 0 and -0.25 or 0.25) * 10 ^ -n end
+    return ("%." .. n .. "f"):format(v)
+end
+
+-- A value as stable text: numbers rounded (Fixed), table keys sorted.
 local function Show(v)
     if type(v) == "number" then
         if v == math.floor(v) and math.abs(v) < 1e15 then return ("%d"):format(v) end
-        return (("%.4f"):format(v):gsub("0+$", ""))
+        return (Fixed(v, 4):gsub("0+$", ""))
     elseif type(v) == "string" then
         return ("%q"):format(v)
     elseif type(v) ~= "table" then
@@ -133,6 +142,22 @@ local DEBUG_KEYS = { "status", "complete", "bisApi", "questieItems", "dungeonJou
     "itemsWithSource", "judged", "wearable", "loading", "setAside", "missing", "weightsTo", "heavierArmorFrom",
     "auction", "owned", "addons", "vendorKinds", "vendorSample", "setAsideSample", "vetoed", "multiSpec", "route", "skipped" }
 
+-- A line of the dump's route or skipped (Core.Dump's StepLines, from step `s`)
+-- with its two scores, which the addon writes with %.1f, written again with
+-- Fixed: found by the addon's own text, or the run stops.
+local function DumpLine(line, s)
+    local function Swap(at, old, new)
+        local i = line:find(old, at, true)
+        if not i then error(("score %q not found in dump line %q"):format(old, line)) end
+        line = line:sub(1, i - 1) .. new .. line:sub(i + #old)
+        return i + #new
+    end
+    local at = Swap(1, (") %.1f <- "):format(s.score), ") " .. Fixed(s.score, 1) .. " <- ")
+    Swap(at, (" (%s) %.1f | "):format(tostring(s.prevId), s.prevScore),
+        " (" .. tostring(s.prevId) .. ") " .. Fixed(s.prevScore, 1) .. " | ")
+    return line
+end
+
 local function Report(ns, title)
     local C = ns.Core
     P("== " .. title)
@@ -153,10 +178,14 @@ local function Report(ns, title)
     P("cache", C.timing and C.timing.cache)
     if ns.db.debug then ns.Core.Dump(true) end -- (with the vendor gear)
     local d = ns.db.debug or {}
+    -- (the steps the dump's route and skipped were written from, line for line)
+    local steps = { route = r and r.steps, skipped = r and r.skipped }
     for _, k in ipairs(DEBUG_KEYS) do
         if type(d[k]) == "table" and k ~= "sources" and k ~= "auction" and k ~= "owned" and k ~= "vendorKinds" then
             P("dump." .. k)
-            for _, line in ipairs(d[k]) do P("  " .. tostring(line)) end
+            for i, line in ipairs(d[k]) do
+                P("  " .. (steps[k] and DumpLine(line, steps[k][i]) or tostring(line)))
+            end
         else
             P("dump." .. k, Show(d[k]))
         end
