@@ -14,6 +14,8 @@ quality-of-life modules, each turned on and off in one settings window:
   is taken at once.
 - **XP and gold**: a small window with the XP and the gold you have gained
   this session, how much an hour, and the time to your next level.
+- **Rested XP**: a window with the rested XP of each of your characters on this
+  realm and faction, and how long until it is full.
 - **Undercut**: with an item in the auction house's Sell tab, a small panel at
   its right sets your price from the cheapest auction in one click.
 - **Quest leftovers**: a window listing what old quests left in your bags, to
@@ -24,7 +26,8 @@ quality-of-life modules, each turned on and off in one settings window:
 
 Open the settings with `/tibo qol`, its minimap button, or the game's options
 (AddOns, TiboQoL). `/tibo qol items` opens the quest leftovers window,
-`/tibo qol quests` the quest types window.
+`/tibo qol quests` the quest types window, `/tibo rested` (or
+`/tibo qol rested`) the rested XP window.
 
 ## Install
 
@@ -85,6 +88,9 @@ Every setting is the same for all the characters of the account.
 | XP and gold | XP; Gold; Next level in | each line of the window shown or hidden (all on at first); XP and Next level in hide at the top level anyway |
 | XP and gold | Size of the window, % | how big the window is drawn, 50 to 200 (100 at first); it stays where you placed it |
 | XP and gold | Reset the session | starts the session over, as the window's Reset button does |
+| Rested XP | on/off switch | records rested XP and shows its window, or neither (on at first); what was recorded is kept while it is off |
+| Rested XP | Rested XP | Open opens the window, as `/tibo rested` does |
+| Rested XP | Well Rested (Legacy) | the rank, 0 to 5, assumed for the characters whose own has not been read yet (0 at first) |
 | Undercut | on/off switch | turns the undercut panel on or off (on at first); its settings are in the panel itself |
 | Quest leftovers | on/off switch | turns the quest leftovers window on or off (on at first) |
 | Quest leftovers | Quest leftovers | Open opens the window, as `/tibo qol items` does |
@@ -166,6 +172,21 @@ Every setting is the same for all the characters of the account.
   a group's loot: not mail, the auction house, trades, quest rewards or sales
   to a vendor. Money spent does not lower it.
 - Drag the window to move it; it stays there for every character.
+
+## Rested XP
+
+- Each character's rested XP is recorded while you play it, so a character
+  shows once you have logged in on it with the module on. The others' is worked
+  out from when they logged out: it fills four times faster in an inn or a city.
+- A line shows the character's level, how full its rested XP is, and how many
+  days until it is full, with the time it would take in an inn when it is away
+  from one.
+- The Legacy perk Well Rested adds 4% per rank to how much a character keeps and
+  how fast it fills. Each character's own rank is read as you play it (not
+  tested in game); for those not read yet, set one with the buttons 0 to 5 above
+  the list, on the module's page, or with `/tibo rested 0-5`.
+- Drag the grip in the window's bottom right corner to resize it; a double click
+  on the grip makes it as tall as its lines again.
 
 ## Undercut
 

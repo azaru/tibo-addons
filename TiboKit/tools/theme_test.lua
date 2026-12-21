@@ -971,10 +971,10 @@ local function Has(text, ...)
     return true
 end
 local SPANISH_CHAT = { "|cffffd100TiboKit|r, comandos:", "el tamaño con que se dibuja cada ventana Tibo",
-    "cómo se dibuja cada ventana Tibo", "la XP de descanso de cada personaje", "registra los métodos de widget",
+    "cómo se dibuja cada ventana Tibo", "registra los métodos de widget",
     "TiboKit: las ventanas Tibo se dibujan con el tema oscuro" }
 local ENGLISH_CHAT = { "|cffffd100TiboKit|r commands:", "how big every Tibo window is drawn, in percent",
-    "how every Tibo window is drawn: dark", "every character's rested XP", "records the game's widget methods",
+    "how every Tibo window is drawn: dark", "records the game's widget methods",
     "TiboKit: Tibo windows are drawn in the dark theme" }
 local function Spanish(shown)
     return shown.texts["Aspecto"] and shown.texts["Idioma"] and shown.texts["Automático"] and shown.texts["English"]

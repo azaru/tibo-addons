@@ -484,7 +484,7 @@ local function QuestLaid(key, width, height, rows)
     return ok and (made > 0 or not rows)
 end
 local function QuestSaved(name, width, height)
-    local size = TiboKitDB.sizes and TiboKitDB.sizes[name]
+    local size = TiboKitDB and TiboKitDB.sizes and TiboKitDB.sizes[name] -- (no TiboKitDB until the kit saves something)
     if width == nil then return size == nil end
     return size ~= nil and size[1] == width and size[2] == height
 end
@@ -2374,12 +2374,12 @@ do
     -- summary and its switch; no scroll bar for so few.
     local flight, alert = Row("flightBar"), Row("pvpAlert")
     Check(Row("general") and flight and alert and Row("disenchant") and Row("fastLoot") and Row("xpGold")
-        and Row("undercut") and Row("questItems") and Row("questTypes") and #TiboQoLFrame.rows == 8
-        and TiboQoLFrame.rows[1] == flight, "the list: General, then the eight modules in their order")
+        and Row("rested") and Row("undercut") and Row("questItems") and Row("questTypes") and #TiboQoLFrame.rows == 9
+        and TiboQoLFrame.rows[1] == flight, "the list: General, then the nine modules in their order")
     Check(flight.title:GetText() == L["Flight bar"] and flight.summary:GetText() == L["Time left on a flight"]
         and alert.summary:GetText() == L["Enemy players nearby"] and flight.switch and alert.switch
         and not Row("general").switch, "the list: titles, summaries and switches, in " .. LOCALE)
-    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for nine entries")
+    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for ten entries")
     Check(Shows("general") and HasText(L["Minimap button"]) and HasText(kitNs.L["Look"]),
         "General is shown at first, with the minimap button and the Look card")
     if LOCALE == "esES" then
@@ -2610,7 +2610,7 @@ do
         ("many modules: %d rows in view of %d, the bar shown up to %d"):format(shown, total, high))
     Check(Row("fake" .. fakes) and Shows("fake" .. fakes) and rows[shown].key == "fake" .. fakes
         and scrollBar:GetValue() == high, "many modules: the selected one, last, is in view and shown")
-    Check(Row("fake9") and Row("fake9").summary:GetText() == ns.modules[real + 9].description,
+    Check(Row("fake6") and Row("fake6").summary:GetText() == ns.modules[real + 6].description,
         "many modules: without a summary, the description")
     -- The wheel up to the top, then down to the end.
     for _ = 1, total do list._scripts.OnMouseWheel(list, 1) end

@@ -1,7 +1,7 @@
 # TiboQoL
 
 Small quality-of-life modules under one settings window (`/tibo qol`, the minimap button, the game's options): the
-flight bar, the PvP alert, the disenchant button, fast loot, XP and gold, the undercut panel, the quest leftovers and the
+flight bar, the PvP alert, the disenchant button, fast loot, XP and gold, rested XP, the undercut panel, the quest leftovers and the
 quest types. The repository's rules and map are in
 [../CLAUDE.md](../CLAUDE.md); the look in [../docs/style-ui.md](../docs/style-ui.md). Depends on TiboKit only
 (`## Dependencies`); TiboHub is optional (`## OptionalDeps`) and read by three modules: the quest leftovers
@@ -56,6 +56,13 @@ other module reads another addon.
   after a `CHAT_MSG_MONEY` (whose text is never read: it may be secret), a rise before that line kept as
   `pending`; every reading moves the baseline, so what was not counted never is later. The pace an hour is the
   session's average, shown after `STEADY` seconds.
+- `Rested.lua`: the rested XP module, a `Kit.Shell` window of its own (`/tibo qol rested`, `/tibo rested [0-5]`, the Open
+  row on its page) with a line per character of this realm and faction. Its readings are account-wide and kept with
+  the module off (`TiboQoLDB.modules.rested.characters`, by realm and faction): the only copy of what each alt had,
+  so never cleared. They were TiboKit's (`TiboKitDB.characters`, `wellRested`) and are taken from there the first
+  time it runs (`Adopt`). `/tibo rested` is the short way in, from when it was the kit's. The rank
+  assumed for characters not read is set by the window's buttons, the page's slider and the command, all through
+  `SetRank`.
 - `Undercut.lua`: the undercut module, a panel at the right of the game's auction house while an item is in its Sell
   tab (not Auctionator's Selling tab, which has its own undercut in Auctionator's options). `Blizzard_AuctionHouseUI`
   loads on demand, so `Attach` waits for its `ADDON_LOADED`, then builds the panel and hooks the two sell frames
@@ -140,6 +147,7 @@ From `TiboQoL/` (details in [../docs/checking.md](../docs/checking.md)):
 ```bash
 luajit tools/test.lua
 luajit tools/test.lua esES
+luajit tools/rested_test.lua
 luajit ../TiboKit/tools/themed.lua classic tools/test.lua
 ```
 
@@ -192,10 +200,13 @@ size, the list and its rows following and the size saved, made again after a rel
 to the base); XP and gold, last, against stand-ins for
 the XP, the level and the money (a login, a level gained while `UnitLevel` lags, money looted and not, the pace and
 the time to the level, its settings, a reload keeping the session, Reset, off). `tools/render.lua` draws the window
-with General, the flight bar, the PvP alert, the disenchant button, XP and gold, the quest leftovers and the quest types
+with General, the flight bar, the PvP alert, the disenchant button, XP and gold, rested XP, the quest leftovers and the quest types
 selected at its base height, and
 the PvP alert at 400 and 900 high and 1100 wide, the bar, the PvP alert's message and list, the disenchant button, the XP and
-gold window, the undercut panel, the quest leftovers window with its four groups and without TiboHub, the quest
+gold window, the rested XP window (at its own size and dragged), the undercut panel, the quest leftovers window with its four groups and without TiboHub, the quest
 types window with every group (a quest in a gear plan among them) and without dungeon data (not its confirmation: the game's dialog box), for the
 repository's
-`tools/render.sh`. Player-facing changes go into `CHANGELOG.md`.
+`tools/render.sh`. `rested_test.lua` runs the rested XP module
+alone: its readings taken from TiboKit's, two characters logging in, the lines, the rank by hand and read from the
+Legacy tree, the window's buttons and the page's slider, its grip, off and on, and Spanish. Player-facing changes go into
+`CHANGELOG.md`.

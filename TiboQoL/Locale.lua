@@ -354,4 +354,33 @@ if locale == "esES" or locale == "esMX" then
     L["Quests kept"] = "Misiones guardadas"
     L["The quests you keep for later, on this character. A click forgets them all, so they go back to their groups."] =
         "Las misiones que guardas para más tarde, en este personaje. Un clic las olvida todas, y vuelven a sus grupos."
+    -- Rested.lua. (Well Rested and Legacy keep their English names: what a Spanish client calls them was not seen in game.)
+    L["Well Rested rank %d for characters not read yet"] =
+        "Rango %d de Well Rested para los personajes aún no leídos"
+    L["Well Rested rank (Legacy) of the characters not read yet"] =
+        "Rango de Well Rested (Legacy) de los personajes aún no leídos"
+    L["Well Rested (Legacy)"] = "Well Rested (Legacy)"
+    L["The rank of the Legacy perk Well Rested assumed for the characters whose own has not been read yet; each rank adds 4% to how much rested XP a character keeps and how fast it fills. A character's own rank is read when you log in on it. 0: none. On all your characters. Also /tibo rested <0-5>."] =
+        "El rango de la ventaja de Legacy Well Rested que se supone a los personajes cuyo rango aún no se ha leído; cada rango suma un 4% a cuánta XP de descanso guarda un personaje y a lo rápido que se llena. El rango de cada personaje se lee cuando te conectas con él. 0: ninguno. En todos tus personajes. También /tibo rested <0-5>."
+    L["no data yet: log in on it once"] = "aún sin datos: conéctate con él una vez"
+    L["top level, no rested XP"] = "nivel máximo, sin XP de descanso"
+    L["resting"] = "descansando"
+    L["not resting"] = "sin descansar"
+    L["logged out resting"] = "desconectado descansando"
+    L["logged out away from an inn"] = "desconectado fuera de una posada"
+    L["level %d"] = "nivel %d"
+    L["(%.1f levels, %d / %d)"] = "(%.1f niveles, %d / %d)"
+    L["full"] = "llena"
+    L["full in %s %s"] = "llena en %s %s"
+    L["%.1f days"] = "%.1f días"
+    L[" (%.1f in an inn)"] = " (%.1f en una posada)"
+    L["Rested XP"] = "XP de descanso"
+    L["every character's rested XP and when it's full; a number sets the Well Rested rank (Legacy) of characters not read yet"] =
+        "la XP de descanso de cada personaje y cuándo está llena; un número fija el rango de Well Rested (Legacy) de los personajes aún no leídos"
+    L["Well Rested %d"] = "Well Rested %d"
+    L["Every character's"] = "La de cada personaje"
+    L["Records each character's rested XP while you play it, and lists them all in a window: how much each has now, worked out since it logged out, and how long until it's full. Turned off, nothing is recorded; what was is kept."] =
+        "Registra la XP de descanso de cada personaje mientras juegas con él, y los muestra todos en una ventana: cuánta tiene ahora cada uno, calculada desde que se desconectó, y cuánto falta para que esté llena. Desactivado, no se registra nada; lo ya registrado se conserva."
+    L["Opens the window with every character's rested XP. Also /tibo rested."] =
+        "Abre la ventana con la XP de descanso de cada personaje. También /tibo rested."
 end

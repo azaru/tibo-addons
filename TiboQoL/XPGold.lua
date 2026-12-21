@@ -35,8 +35,8 @@ local WIDTH, TOP, ROW_H = 250, 36, 16
 local DEFAULT_PLACE = { "TOPLEFT", "TOPLEFT", 20, -220 }
 local GRACE = 2 -- seconds a money rise still counts as loot after the loot window or a "You loot" line
 local STEADY = 60 -- seconds of session before a pace an hour is shown
--- Events, as registered on this client: PLAYER_XP_UPDATE by TiboKit
--- (Rested.lua); PLAYER_MONEY by Auctionator
+-- Events, as registered on this client: PLAYER_XP_UPDATE by
+-- Rested.lua; PLAYER_MONEY by Auctionator
 -- (Source_LegacyAH/Tabs/Buying/Mixins/CurrentPrices.lua:2); CHAT_MSG_MONEY
 -- by Questie (Modules/EventHandler/EventHandler.lua:296); LOOT_OPENED by
 -- ForeverDungeonJournal (Systems/RPGMode.lua:1337); LOOT_READY and
@@ -82,7 +82,7 @@ local function Number(fn, ...)
 end
 
 -- The player's XP as { xp, max, level }, or nil before the game has it
--- (UnitXPMax 0, as TiboKit's Rested.lua reads it). UnitXP and UnitXPMax:
+-- (UnitXPMax 0, as Rested.lua reads it). UnitXP and UnitXPMax:
 -- RXPGuides functions.lua:3411 and Communications.lua:245, unguarded.
 local function ReadXP()
     local xp, max, level = Number(UnitXP, "player"), Number(UnitXPMax, "player"), Number(UnitLevel, "player")

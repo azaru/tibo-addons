@@ -16,8 +16,8 @@
 -- too), its title and status line following (a line its addon narrowed
 -- kept until the width changes), its minimum, a double click back to the
 -- base; `auto` on one axis; a base changed by its content
--- (SetBaseSize); a drag with the side panel shown; the text window and the
--- rested XP window following a drag.
+-- (SetBaseSize); a drag with the side panel shown; the text window
+-- following a drag.
 -- Loads the kit against TiboRoleBind's game mock (the top of
 -- TiboRoleBind/tools/preview.lua, up to where it loads the addons).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -1128,50 +1128,6 @@ built = pcall(function()
     copy:Hide()
 end)
 Check(built, "a text window is resized")
-
--- The kit's own window ---------------------------------------------------------
-
-SlashCmdList.TIBO("rested")
-local rested = TiboKitRestedFrame
-Check(rested and rested:IsShown() and rested.title._text == "Rested XP" and rested.close ~= nil,
-    "the rested XP window is a shell")
-Check(rested.statusLine == nil and Near(rested:GetScale(), 1), "no status bar, drawn at 1")
-local restedHeight = rested:GetHeight()
-Check(rested.grip ~= nil and rested._w == 1020 and restedHeight == Kit.HEADER + 34 + 32 + #rested.lines * 18,
-    "the rested XP window: resizable, as tall as its lines")
-local restedGrip = rested.grip
-restedGrip._scripts.OnMouseDown(restedGrip, "LeftButton")
-rested:SetSize(700, restedHeight + 90)
-restedGrip._scripts.OnMouseUp(restedGrip, "LeftButton")
-Check(rested.lines[1]._w == 700 - 52 and rested.list.content._w == 700 - 52
-    and rested.rankLabel._w == 700 - 60 - rested.rankWidth, "the rested XP window dragged: its lines follow the width")
-SlashCmdList.TIBO("rested")
-Check(Size(rested, 700, restedHeight + 90), "shown again: the size the player gave, not its lines'")
-restedGrip._scripts.OnDoubleClick(restedGrip, "LeftButton")
-Check(Size(rested, 1020, restedHeight), "a double click: as tall as its lines again")
--- Five more characters, then dragged to two lines tall: the rest scrolled.
-for index = 1, 5 do
-    TiboKitDB.characters["Realm-Alliance"]["Alt" .. index] = { class = "MAGE" }
-end
-SlashCmdList.TIBO("rested")
-local restedLines = #Kit.RestedLines()
-Check(restedLines >= 6 and rested:GetHeight() == Kit.HEADER + 34 + 32 + restedLines * 18,
-    "more characters: as tall as all its lines")
-local restedBar
-for _, frame in ipairs(made) do
-    if frame._kind == "Slider" and frame._points[1] and frame._points[1].rel == rested.list then
-        restedBar = frame
-    end
-end
-restedGrip._scripts.OnMouseDown(restedGrip, "LeftButton")
-rested:SetSize(1020, Kit.HEADER + 34 + 32 + 2 * 18)
-restedGrip._scripts.OnUpdate(restedGrip, 0.016)
-Check(restedBar._shown and Near(restedBar._high, restedLines * 18 - (2 * 18 + 2)),
-    "dragged to two lines tall: the rest scrolled")
-restedGrip._scripts.OnMouseUp(restedGrip, "LeftButton")
-restedGrip._scripts.OnDoubleClick(restedGrip, "LeftButton")
-Check(not restedBar._shown and rested:GetHeight() == Kit.HEADER + 34 + 32 + restedLines * 18,
-    "a double click: every line in view again, no scroll bar")
 
 if failures > 0 then
     io.write(failures, " of ", checks, " shell checks failed\n")

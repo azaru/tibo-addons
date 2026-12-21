@@ -6,7 +6,7 @@
 -- /reload writes the answers to disk.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
--- Theme.lua's, Window.lua's and Rested.lua's), replaced on every run:
+-- Theme.lua's and Window.lua's), replaced on every run:
 --   check.build = GetBuildInfo()'s answers joined with ", ", or "error: ..."
 --   check.at = time() of the run
 --   check.objects[i] = { label, type, live, meta, index, methods, levels,
@@ -26,7 +26,7 @@
 --     read; `error` what stopped the probe.
 --   check.events[i] = { name, registered, answer, error, valid, validError }:
 --     RegisterEvent(name) under pcall on a spare frame, then unregistered,
---     for each event the kit registers under pcall (Window.lua, Rested.lua)
+--     for each event the kit registers under pcall (Window.lua)
 --     and last a made-up one, TIBOKIT_NO_SUCH_EVENT: `registered` whether it
 --     raised no error, `answer` what it returned, `error` the error; `valid`
 --     C_EventUtils.IsEventValid(name) where that exists, `validError` its
@@ -53,11 +53,9 @@ local L = select(2, ...).L
 -- The frame types the Tibo addons make (a Frame first), and CheckButton,
 -- whose GetChecked and SetChecked are on the offline checks' list.
 local FRAME_TYPES = { "Button", "CheckButton", "EditBox", "ScrollFrame", "Slider", "Cooldown" }
--- The events the kit registers under pcall (Window.lua, Rested.lua), then
--- one no client has.
-local EVENTS = { "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_UPDATE_RESTING",
-    "UPDATE_EXHAUSTION", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED",
-    "TIBOKIT_NO_SUCH_EVENT" }
+-- The events the kit registers under pcall (Window.lua), then one no
+-- client has.
+local EVENTS = { "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "TIBOKIT_NO_SUCH_EVENT" }
 
 -- Made at the first run and kept: a frame cannot be destroyed.
 local probes, spare, window

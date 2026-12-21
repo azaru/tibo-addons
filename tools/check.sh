@@ -197,7 +197,7 @@ SECONDS=0
 
 if wanted TiboKit; then
     check TiboKit syntax "luajit -bl on every .lua" syntax
-    check TiboKit rested_test "luajit tools/rested_test.lua" luajit tools/rested_test.lua
+    check TiboKit commands_test "luajit tools/commands_test.lua" luajit tools/commands_test.lua
     check TiboKit shell_test "luajit tools/shell_test.lua" luajit tools/shell_test.lua
     check TiboKit check_test "luajit tools/check_test.lua" luajit tools/check_test.lua
     check TiboKit theme_test "luajit tools/theme_test.lua" luajit tools/theme_test.lua
@@ -286,6 +286,7 @@ if wanted TiboQoL; then
     check TiboQoL "test esES" "luajit tools/test.lua esES" luajit tools/test.lua esES
     check TiboQoL "test classic" "luajit ../TiboKit/tools/themed.lua classic tools/test.lua" \
         luajit ../TiboKit/tools/themed.lua classic tools/test.lua
+    check TiboQoL rested_test "luajit tools/rested_test.lua" luajit tools/rested_test.lua
 fi
 
 if wanted '!TiboTips'; then

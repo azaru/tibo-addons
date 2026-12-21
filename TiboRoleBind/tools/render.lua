@@ -83,6 +83,7 @@ for _, tab in ipairs({ "Keyboard", "Mouse", "Roles", "Visuals", "Share", "Genera
     Shot(tab:lower(), tab)
 end
 -- Larger, as saved by the grip, then back to its base size.
+TiboKitDB = TiboKitDB or {}
 TiboKitDB.sizes = TiboKitDB.sizes or {}
 TiboKitDB.sizes.TiboRoleBindFrame = { 1280, 720 }
 TiboRoleBindFrame:Fit()

@@ -15,7 +15,6 @@ Window.lua
 Hex.lua
 Minimap.lua
 OptionsPage.lua
-Rested.lua
 Inputs.lua
 List.lua
 Check.lua

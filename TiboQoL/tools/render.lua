@@ -18,7 +18,8 @@
 -- and the quest leftovers window with all four groups, against a small
 -- TiboHub of made-up quests, and the same window without TiboHub; and the
 -- quest types window with every group (a quest whose reward is in a gear
--- plan among them), and without dungeon data.
+-- plan among them), and without dungeon data; and the rested XP window with
+-- four made-up characters, at its own size and at one the player gave it.
 -- Loads TiboKit and the addon against TiboRoleBind's game mock
 -- (the top of its tools/preview.lua) and its render engine
 -- (TiboRoleBind/tools/draw.lua).
@@ -128,6 +129,7 @@ Window("settings-pvp-alert", "pvpAlert", L["PvP alert"])
 Window("settings-flight-bar", "flightBar", L["Flight bar"])
 Window("settings-disenchant", "disenchant", L["Disenchant button"])
 Window("settings-xp-gold", "xpGold", L["XP and gold"])
+Window("settings-rested", "rested", L["Rested XP"])
 Window("settings-quest-items", "questItems", L["Quest leftovers"])
 Window("settings-quest-types", "questTypes", L["Quest types"])
 -- Its smallest and tallest heights, the PvP alert's page longest of all,
@@ -367,5 +369,37 @@ end
 QuestTypes("quest-types", "Every group")
 dungeonsOn = false
 QuestTypes("quest-types-no-dungeons", "Without dungeon data")
+
+-- The rested XP window: this character at the top level, and three alts on
+-- the same realm and faction (made up), one resting with its Well Rested
+-- rank read, one away, one never scanned; the rank set by hand for the
+-- others.
+local rested
+for _, module in ipairs(ns.modules) do
+    if module.key == "rested" then rested = module end
+end
+UnitLevel = function() return 60 end
+RAID_CLASS_COLORS.PALADIN = { colorStr = "fff48cba" }
+RAID_CLASS_COLORS.ROGUE.colorStr, RAID_CLASS_COLORS.WARRIOR.colorStr = "fffff468", "ffc69b6d"
+local saved = ns.Settings("rested")
+saved.wellRested = 2
+saved.characters = { ["Realm-Alliance"] = {
+    Brightwing = { class = "PALADIN", wellRested = 5,
+        rested = { xp = 21000, bar = 48000, level = 34, resting = true, at = time() - 30 * 3600 } },
+    Coldmoor = { class = "ROGUE",
+        rested = { xp = 4000, bar = 98000, level = 52, resting = false, at = time() - 50 * 3600 } },
+    Dunstan = { class = "WARRIOR" },
+} }
+local function Rested(file, tab)
+    rested.Command()
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(file, { window = L["Rested XP"] .. " (/tibo rested)", tab = tab, roots = { rested.window }, scale = 1 })
+end
+Rested("rested", "As tall as its lines")
+-- Narrower, with room for these lines, and two of them in view, the rest
+-- scrolled.
+TiboKitDB.sizes.TiboQoLRestedFrame = { 900, TiboKit.HEADER + 34 + 32 + 2 * 18 }
+Rested("rested-resized", "Resized with its grip to 900 wide, two lines tall")
 
 Draw.Finish()

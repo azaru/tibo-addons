@@ -3,7 +3,7 @@
 -- drawing helpers every widget is made of, with the classic theme's art.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
--- Window.lua's, Rested.lua's and Check.lua's):
+-- Window.lua's and Check.lua's):
 --   theme = "classic", or nil for the dark theme
 -- License: GPL-3.0-or-later.
 local Kit = {}

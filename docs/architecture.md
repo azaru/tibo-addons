@@ -56,9 +56,9 @@ escapes nothing (seen in game, 2026-12-20) ([../!TiboTips/CLAUDE.md](../!TiboTip
   with a grip, on both axes, remembered. See [style-ui.md](style-ui.md).
 - **Language** (`Window.lua`): `Kit.Language()`, the language every Tibo addon shows its texts in (the player's
   choice on the Look card, else the client's), which each addon's `Locale.lua` reads as its files load.
-- **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Rested.lua` adds
-  `rested`, `Window.lua` adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
-  [checking.md](checking.md)), TiboHekiliPacks adds `hekili`, TiboQoL adds `qol`.
+- **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Window.lua`
+  adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
+  [checking.md](checking.md)), TiboHekiliPacks adds `hekili`, TiboQoL adds `qol` and `rested`.
 
 TiboKit is the look only: it reads no other addon.
 
@@ -110,8 +110,8 @@ Every outside addon is read through TiboHub, one provider file each.
 | Hekili Forever | `TiboHub/Providers/Hekili.lua` | `TiboHub.Rotation` (`ns.Recommender`, `ns.SpecProvider` in `TiboRoleBind/Recommendations.lua`) |
 | Masque | `TiboHub/Providers/Masque.lua` | `TiboHub.Skins` (the overlay's icons, `ns.SkinIcon` in `TiboRoleBind/Integrations.lua`) |
 | LibCustomGlow-1.0 (a library some addon loads, e.g. Hekili Forever) | `TiboHub/Providers/LibCustomGlow.lua` | `TiboHub.Glow` (the overlay's highlight marks, `ns.Glow` in `TiboRoleBind/Integrations.lua`) |
-| Shortest Path Forever | `TiboHub/Providers/ShortestPathForever.lua` | `TiboHub.Travel` (Recipes to resell's trips and route, `TiboCraftProfit/Core.lua`) |
-| Mapzeroth, through `MapzerothAPI` (version 3 on) | `TiboHub/Providers/Mapzeroth.lua` | `TiboHub.Travel`, after Shortest Path Forever, so only while it is not loaded: `Seconds` only from where the player stands (`Has("legs")` false), `Go`, and `Tour` in its own order (Recipes to resell's trips, and its route handed over unordered, `TiboCraftProfit/Core.lua`) |
+| Shortest Path Forever | `TiboHub/Providers/ShortestPathForever.lua` | `TiboHub.Travel` (the Resell view's trips and route, `TiboCraftProfit/Core.lua`) |
+| Mapzeroth, through `MapzerothAPI` (version 3 on) | `TiboHub/Providers/Mapzeroth.lua` | `TiboHub.Travel`, after Shortest Path Forever, so only while it is not loaded: `Seconds` only from where the player stands (`Has("legs")` false), `Go`, and `Tour` in its own order (the Resell view's trips, and its route handed over unordered, `TiboCraftProfit/Core.lua`) |
 | Syndicator, through `Syndicator.API` (no API version; its licence: call it, copy nothing) | `TiboHub/Providers/Syndicator.lua` | `TiboHub.Inventory`: every character's bags, bank, mail, auctions and worn items, by the surface's one character key (the materials you hold, `ns.Owned` in `TiboCraftProfit/Known.lua`, through the inventory integration) |
 | DataStore, its modules DataStore_Containers, _Mails, _Auctions, _Inventory and _Characters, each optional (no API version; its licence: call it, copy nothing) | `TiboHub/Providers/DataStore.lua` | `TiboHub.Inventory`, after Syndicator, so only while it is not loaded: bags, mail, auctions and worn items, no bank (its bank path on Forever is not seen); the faction of other characters only with DataStore_Characters, and their realm not under regional names (its realm is `GetRealmName()`'s, no ruleset) (the same reader) |
 | What's Training?'s recipe sources (WhatsTraining_RecipeSources, load-on-demand data of WhatsTraining, read from its global `WhatsTraining_RecipeSourcesData`; loaded by the provider when first asked) | `TiboHub/Providers/WhatsTraining.lua` | `TiboHub.Crafting`, `RecipeSources` only, after SkillUp Forever (`ns.PatternWhere`, `ns.RecipeVendors` in `TiboCraftProfit/Core.lua`, through the crafting integration; patterns to learn in `TiboGearRoute/Sources.lua`) |
@@ -134,13 +134,13 @@ but TiboHub, from its quest leftovers, quest types and disenchant button.
 
 | Addon | Account | Character |
 |---|---|---|
-| TiboKit | `TiboKitDB` (rested XP; the windows' scale and places, and `sizes`, the size the player gave a resizable window, `Window.lua`; the theme, `theme`; the language of every Tibo addon's texts, `language`; the last `/tibo check`) | |
+| TiboKit | `TiboKitDB` (the windows' scale and places, and `sizes`, the size the player gave a resizable window, `Window.lua`; the theme, `theme`; the language of every Tibo addon's texts, `language`; the last `/tibo check`; `characters`, `wellRested` and `importedTiboCraftProfit` are rested XP's from before TiboQoL kept it, read once by its `Rested.lua`) | |
 | TiboHub | none | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` (with `ownSettings`: three groups of the account's settings the character may take as its own copy, `Settings.lua`) |
 | TiboHekiliPacks | `TiboHekiliPacksDB` | `TiboHekiliPacksCharDB` (the character dump, `Dump.lua`) |
-| TiboQoL | `TiboQoLDB` (each module's settings, the minimap button, the entry its window shows) | `TiboQoLCharDB` (the flight in progress, `FlightBar.lua`; the item to disenchant, `Disenchant.lua`; the XP and gold session, `XPGold.lua`; the quest leftovers kept, `QuestItems.lua`; the quests kept for later, `QuestTypes.lua`) |
+| TiboQoL | `TiboQoLDB` (each module's settings, among them every character's rested XP, `Rested.lua`; the minimap button, the entry its window shows) | `TiboQoLCharDB` (the flight in progress, `FlightBar.lua`; the item to disenchant, `Disenchant.lua`; the XP and gold session, `XPGold.lua`; the quest leftovers kept, `QuestItems.lua`; the quests kept for later, `QuestTypes.lua`) |
 | !TiboTips | `TiboTipsDB` (`off`, the addons whose tooltip callbacks are switched off; `offKinds`, those switched off for some kinds of tooltip; `labels`, whether each addon's tooltip lines are signed; `hiddenLines`, each addon's lines hidden, by their text; `colors`, each addon's colour; `minimap`, its minimap button's `shown` and `angle`; `probe`, what the last session saw (`captures`, the tooltips read while the window showed, among it), rewritten at logout, `Core.lua`) | |
 
 What each key holds is in the header of the file that owns it. Players have these files: a key that changes shape

@@ -20,7 +20,7 @@
 # folder with Hekili in it: $WOW_ADDONS, else /Applications/World of Warcraft/_forever_/Interface/AddOns (read only);
 # without it its window is left out, and the index says so.
 
-ADDON_FOLDERS="TiboKit TiboCraftProfit TiboGearRoute TiboHekiliPacks TiboQoL TiboRoleBind !TiboTips"
+ADDON_FOLDERS="TiboCraftProfit TiboGearRoute TiboHekiliPacks TiboQoL TiboRoleBind !TiboTips"
 HEKILI_FILES="Hekili/Libs/LibStub/LibStub.lua Hekili/Libs/LibDeflate/LibDeflate.lua
 Hekili/Libs/AceSerializer-3.0/AceSerializer-3.0.lua Hekili_Rogue/Rogue.lua"
 
@@ -69,7 +69,6 @@ draw() {
     fi
 }
 
-draw TiboKit "$OUT" "$LOCALE" "$THEME"
 draw TiboCraftProfit "$OUT" "$LOCALE" "$THEME"
 draw TiboCraftProfit "$OUT" "$LOCALE" "$THEME" small
 draw TiboGearRoute "$OUT" "$LOCALE" "$THEME"

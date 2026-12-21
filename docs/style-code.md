@@ -74,7 +74,7 @@ A new file is listed in the `.toc`, after the files it reads from.
   (`L["Keep mine"]`), with `%s` and `%d` for what varies, the same ones in the same order in every language.
   `tools/locale_check.lua` checks it ([checking.md](checking.md)). TiboRoleBind is the exception: its languages,
   French and German too, are in `Locales/`, and its own `tools/test.lua` checks them. TiboKit translates its own
-  texts (`/tibo`, its chat lines, the rested XP window), in French and German too since TiboRoleBind's windows
+  texts (`/tibo`, its chat lines), in French and German too since TiboRoleBind's windows
   show them (its `tools/theme_test.lua` checks those against the Spanish), and shows an addon's as it is given.
 - The language is the one the player chose for every Tibo addon on the kit's Look card, not necessarily the
   client's: an addon's `Locale.lua` picks the texts it shows by `TiboKit.Language()` (a `GetLocale()` code: the
