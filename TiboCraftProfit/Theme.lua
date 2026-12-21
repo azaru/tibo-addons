@@ -12,11 +12,12 @@ local ICON = ns.ICON
 -- A window: the kit's shell (dragged, closed with Escape, fading in as it opens, drawn at the scale of every Tibo
 -- window) with its header, the coin and `title`, and a close button in the corner; `strata` is the game's frame
 -- strata, `place` where it opens until the player drags it and `status` its status bar (true, or "tall" for two
--- lines; Kit.Shell's). It starts hidden. f.title is the header's text, which the header's tabs line up after
--- (Kit.PlaceTabs).
-function ns.Window(name, width, height, title, strata, place, status)
+-- lines; Kit.Shell's) and `resize` makes it resizable with the kit's grip, `width` by `height` its base size
+-- (Kit.Shell's: { minWidth, minHeight, maxWidth, maxHeight, onResize }). It starts hidden. f.title is the header's
+-- text, which the header's tabs line up after (Kit.PlaceTabs).
+function ns.Window(name, width, height, title, strata, place, status, resize)
   return Kit.Shell(name, { width = width, height = height, title = title, icon = ICON, strata = strata,
-    place = place, status = status })
+    place = place, status = status, resize = resize })
 end
 
 -- A dropdown of choices, each { value, label }: the kit's, which lists choices() and marks the one selected() returns.

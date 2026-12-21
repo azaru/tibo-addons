@@ -1,11 +1,11 @@
 -- Development tool, not part of the addon: loads TiboKit, TiboHub and TiboCraftProfit as the game does (.toc order)
 -- against the widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover,
--- click, drag, scroll and text handler of every widget shown, and the chat commands. Exits non-zero on any error. From
--- TiboCraftProfit/, with LuaJIT:
+-- click, drag, scroll and text handler of every widget shown, and the chat commands; resizes every window with its
+-- grip. Exits non-zero on any error. From TiboCraftProfit/, with LuaJIT:
 --   luajit tools/ui_smoke.lua [locale]       the client's language, enUS by default; esES runs every window in Spanish
 --   luajit tools/ui_smoke.lua bare [locale]  without Auctionator, AHledger and Journalator (no prices, no auction
---                                            house services, no sales, no ledger); a run
---                                            without arguments runs this one too, as a second process
+--                                            house services, no sales, no ledger), and with window sizes saved
+--                                            before; a run without arguments runs this one too, as a second process
 -- The mock answers only the widget methods on its list. On top of that this is stricter than the game, where a
 -- leftover from the game's templates would go unnoticed: text and enabling go through the kit on its buttons, checks
 -- only on check buttons, and no widget may be made from a template.
@@ -155,6 +155,12 @@ TiboCraftProfitDB.hideControls = { craftMode = false, search = true, profitable 
 TiboCraftProfitCharDB.window = { filter = "known", filtersFolded = true, advancedOpen = true, sortKey = "gain",
   tab = "upgrades", sorts = { crafts = { "cost", false }, upgrades = { "gain", false } }, upChar = "Altone" }
 TiboCraftProfitDB.hideColumns, TiboCraftProfitDB.settingsPage = { margin = true }, "layout"
+-- The bare run starts with sizes the player gave the windows before, as a reload reads them: each window is made at
+-- its own (checked under "Resizing"). They fit the screen at the scale above: the main window's width is its least.
+if BARE then
+  TiboKitDB = { sizes = { TiboCraftProfitWindow = { 1178, 500 }, TiboCraftProfitPathWindow = { 700, 400 },
+    TiboCraftProfitChangelogWindow = { 360, 250 } } }
+end
 assert(Run("login", S.Login, "TiboCraftProfit"))
 Run("the old window size handed to TiboKit", function()
   assert(TiboKit.WindowScale() == 1.2 and TiboCraftProfitDB.scale == nil, "TiboKit's scale is " .. TiboKit.WindowScale())
@@ -180,6 +186,24 @@ Run("professions read", function()
   S.Fire("SKILL_LINES_CHANGED")
   C_SkillInfo = nil
   Check("C_SkillInfo")
+end)
+-- An unlearned profession's recipes (Mining, here Smelt Iron), dropped by a read that finds other professions; kept by
+-- one that finds none, which may be a skill list not loaded yet.
+Run("an unlearned profession's recipes dropped", function()
+  local SMELT_IRON, known = 3307, TiboCraftProfitCharDB.known
+  assert(ns.Recipes[SMELT_IRON].p == "Mining", "Smelt Iron isn't Mining in the data")
+  known.Mining = { [SMELT_IRON] = true }
+  C_SkillInfo = { GetNumSkillLines = function() return 1 end, GetSkillLineInfo = function()
+    return { name = "Berufe", isHeader = true, isCollapsed = false }
+  end }
+  S.Fire("SKILL_LINES_CHANGED")
+  assert(known.Mining, "a read that found no profession dropped Mining's recipes")
+  C_SkillInfo = S.SkillInfo()
+  S.Fire("SKILL_LINES_CHANGED")
+  C_SkillInfo = nil
+  assert(known.Mining == nil and ns.IsKnown(SMELT_IRON) ~= true, "Mining's recipes kept after unlearning it")
+  assert(known.Tailoring and known.Enchanting and TiboCraftProfitCharDB.skills.Tailoring == 125,
+    "the professions still had were dropped")
 end)
 -- A trainer's recipes recorded under the data's profession name, from its skill named in the client's language.
 Run("trainer recorded", function()
@@ -287,7 +311,8 @@ Run("open /tcp", SlashCmdList.TIBOCRAFTPROFIT, "")
 local main = TiboCraftProfitWindow
 if BARE then
   Run("the window says a price addon is needed", function()
-    local want = ns.L["No auction price addon is loaded: install Auctionator, which TiboCraftProfit takes every price from."]
+    local want = string.format(ns.L["No auction price addon is loaded: install %s, which TiboCraftProfit takes every " ..
+      "price from."], "Auctionator") -- the first price provider registered, named while none is loaded
     for _, w in ipairs(S.all) do
       if w._kind == "FontString" and w._text and w._text:find(want, 1, true) and Visible(w) then return end
     end
@@ -330,8 +355,8 @@ local function Panel()
 end
 local function Click(button) button._scripts.OnClick(button, "LeftButton") end
 local function Saved(key) return TiboCraftProfitCharDB.window[key] end
--- The Shopping list button says what it did at the top of the recipe's details, until another row is picked; nothing in
--- chat.
+-- The Shopping list button says what it did at the top of the recipe's alerts, under its verdict, until another row is
+-- picked; nothing in chat.
 if not BARE then Run("shopping list", function()
   local list = {}
   for _, w in ipairs(S.all) do
@@ -340,9 +365,10 @@ if not BARE then Run("shopping list", function()
   Click(list[1])
   Click(main.shopping)
   local said = ns.CreateShoppingList(list[1].e.spellID, 1)[1]:match("^%S+")
-  assert(main.detail._text:find("^|cff%x+" .. said), "the details don't say the list is made: " .. main.detail._text)
+  assert(main.detailAlerts._text:find("^|cff%x+" .. said), "the details don't say the list is made: "
+    .. main.detailAlerts._text)
   Click(list[2])
-  assert(not main.detail._text:find("^|cff%x+" .. said), "another recipe's details still say the list is made")
+  assert(not main.detailAlerts._text:find("^|cff%x+" .. said), "another recipe's details still say the list is made")
   assert(#S.printed == 0, "written in chat: " .. tostring(S.printed[1]))
 end) end
 -- The control line's right end. Filters opens the settings on their Filters page, gold while that shows, and closes them
@@ -514,6 +540,11 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
   local hide = Row(ns.Items[4231].n)
   assert(hide and hide.cells.stock._text == "4" and hide.cells.cost._text == money(400):gsub(" 0|T[^|]*|t$", "")
     and hide.cells.perHour._text == money(422), "Cured Light Hide's row isn't 4 at 4s, at least 4s 22c")
+  -- Its details: the stock and the cost each as figures.
+  Click(hide)
+  local tiles = main.detailPools.tiles
+  assert(Visible(tiles[1].value) and tiles[1].value._text == "4" and tiles[2].value._text == money(400),
+    "Cured Light Hide's details don't start with 4 at 4s")
   -- Gold-sized figures (123g 45s 67c each) in every column, on the kept rows: no cell cut, no row past the list.
   for _, e in ipairs(ns.Flow().rows) do
     local big = 1234567
@@ -682,19 +713,18 @@ Run("the columns chosen in Settings", function()
   ns.ControlSet("batch", "crafts")
   TiboCraftProfitDB.hideColumns = hide
 end)
--- Every part of a recipe's details hidden on its own (ns.DetailParts): its own line or figure goes.
+-- Every part of a recipe's details hidden on its own (ns.DetailParts): its own verdict, figure, row or line goes.
 Run("the parts of the details", function()
   local L, id = ns.L, S.tailoring[3]
-  local function Text()
-    local d = ns.RecipeDetails(id, "auction", 5)
-    local text = {}
-    for _, row in ipairs(d.summary) do text[#text + 1] = row[1] end
-    return table.concat(text, "\n") .. "\n" .. table.concat(d.lines, "\n")
-  end
+  local function Text() return table.concat(ns.DetailLines(ns.RecipeDetails(id, "auction", 5)), "\n") end
   local all = Text()
-  local SAYS = { confidence = L["Confidence"], cost = L["Cost per craft: %s"]:match("^[^%%]+"),
-    profit = L["Sells for"] .. "\n", goldh = L["Gold per hour"], sells = L["Sells for"] .. "\n",
-    unsold = L["If it doesn't sell"], sell = L["Will it sell?"], materials = L["Materials, per craft%s%s"]:match("^[^%%]+") }
+  local SAYS = { confidence = "/10|r", cost = L["Per craft"] .. ": ", profit = string.format(L["Profit, %d crafts"], 5),
+    goldh = L["Gold per hour"] .. ": ", sells = L["Batch sells for"] .. ": ", unsold = L["If it doesn't sell"],
+    sell = L["Would sell in"] .. ": ",
+    suggested = L["List at"] .. ": ", pace = L["Sales pace"] .. ": ", post = L["Post for"] .. ": ",
+    usual = L["Usual price"] .. ": ", materials = string.format(L["Materials, %d crafts"], 5),
+    paid = L["%s: you bought %d in 90 days, the latest at %s each, %s ago"]:match("^%%s([^%%]+)"),
+    notes = L["The shopping list leaves out what you have: %s."]:match("^[^%%]+"), batchSizes = L["Best size"] .. ": " }
   local function Check(key)
     TiboCraftProfitDB.hideDetails = { [key] = true }
     local text = Text()
@@ -709,6 +739,65 @@ Run("the parts of the details", function()
   end
   TiboCraftProfitDB.hideDetails = nil
 end)
+-- A recipe with a cooldown under a set number of crafts: a batch of one (ns.Rank's cooldownCut), kept by Profitable
+-- only, counted in the status bar, and its details and shopping list for one craft. Needs prices: not bare.
+if not BARE then Run("a recipe with a cooldown, 5 crafts", function()
+  local L, known, GOLD = ns.L, TiboCraftProfitCharDB.known, 11479 -- Transmute: Iron to Gold
+  known.Alchemy = { [GOLD] = true }
+  ns.ControlSet("batch", "crafts")
+  local before = main.crafts._text
+  main.crafts:SetText("5")
+  main.crafts:Commit()
+  ns.ControlSet("profitable", true)
+  ns.ControlSet("profession", "Alchemy")
+  local row
+  for _, w in ipairs(S.all) do
+    if w._frame and w._parent == main and w.cells and w.e and w.e.key == GOLD and Visible(w) then row = w end
+  end
+  assert(row and row.e.crafts == 1 and row.e.cooldownCut and not row.e.noBatch, "no one-craft row for the transmute")
+  assert(main.status._text:find(string.format(L[", %d with a cooldown (one craft at a time)"], 1), 1, true),
+    "the status bar doesn't count it: " .. main.status._text)
+  row._scripts.OnClick(row, "LeftButton")
+  assert(main.shopping.text._text == L["Shopping list"], "the shopping list isn't for one craft")
+  local cant = L["Can't make %d crafts: %s."]:match("^[^%%]+")
+  local alert, said = string.format(L["|cffff8000Cooldown|r: it can be made once every %s"], ns.CooldownText(3600))
+  for _, w in ipairs(S.all) do
+    assert(not (w._text and Visible(w) and w._text:find(cant, 1, true)), "the details say " .. tostring(w._text))
+    said = said or w._text and Visible(w) and w._text:find(alert, 1, true)
+  end
+  assert(said, "the details have no cooldown alert")
+  -- The clock before its name, how often in Gold/h, its tooltip, and the column's tip saying what that is.
+  assert(row.cells.name._text:find("INV_Misc_PocketWatch_01", 1, true), "no clock: " .. row.cells.name._text)
+  local often = string.format(L["1 / %s"], ns.CooldownText(3600, true))
+  assert(row.cells.perHour._text:find(often, 1, true), "Gold/h is " .. row.cells.perHour._text)
+  local setText, tip = GameTooltip.SetText, nil
+  GameTooltip.SetText = function(_, text) tip = text end
+  row._scripts.OnEnter(row)
+  GameTooltip.SetText = setText
+  row._scripts.OnLeave(row)
+  assert(tip == string.format(L["Cooldown: %s"], ns.CooldownText(3600)), "its tooltip says " .. tostring(tip))
+  main.headers.perHour._scripts.OnEnter(main.headers.perHour)
+  assert((main.headers.perHour.tipText or ""):find(L["A recipe with a cooldown shows how often it can be made " ..
+    "instead: 1 / 23 h, once every 23 hours."], 1, true), "Gold/h's tip doesn't say what 1 / 1 h is")
+  -- Sorted by Gold/h, either way, it comes after a recipe with a figure (Mana Potion), as a row without one does.
+  known.Alchemy[3452] = true
+  ns.ControlSet("profitable", false)
+  main.crafts:SetText("1")
+  main.crafts:Commit()
+  for _ = 1, 2 do
+    Click(main.headers.perHour)
+    local order = {}
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and Visible(w) then order[#order + 1] = w.e.key end
+    end
+    assert(#order == 2 and order[1] == 3452 and order[2] == GOLD, "sorted by Gold/h: " .. table.concat(order, " "))
+  end
+  ns.ControlSet("profession", false)
+  ns.ControlSet("profitable", false)
+  main.crafts:SetText(before)
+  main.crafts:Commit()
+  known.Alchemy = nil
+end) end
 for _, mode in ipairs({ "spend", "earn", "best" }) do
   Run("batch " .. mode, ns.ControlSet, "batch", mode)
   Exercise("main window, batch " .. mode, { main })
@@ -756,12 +845,24 @@ for _, off in ipairs({ false, true }) do
       ns.Refresh()
       S.Drain()
       -- Show on the map: for a recipe with a vendor on one, off for the rest, gone on other lists.
+      local stop
       for _, e in ipairs((ns.VendorRecipes())) do
         for _, w in ipairs(S.all) do
           if w._frame and w._parent == main and w.cells and w._shown and w.e and w.e.key == e.key then Click(w) break end
         end
-        if ns.VendorStop(e.vendors) and main.pin.state ~= "disabled" then break end
+        stop = ns.VendorStop(e.vendors)
+        if stop and main.pin.state ~= "disabled" then break end
       end
+      -- Its details: the profit each first, then who sells it, the vendor on the map with its place under it.
+      local pools, L = main.detailPools, ns.L
+      assert(Visible(pools.tiles[1].label) and pools.tiles[1].label._text == L["Profit each"]
+        and pools.titles[1].text._text == L["Who sells it"], "the details of a recipe to resell aren't figures and rows")
+      local placed
+      for _, row in ipairs(pools.rows) do
+        placed = placed or Visible(row.note) and row.label._text == stop.name
+          and row.note._text:find(ns.VendorPlace(stop.vendor), 1, true)
+      end
+      assert(placed, "the vendor's place isn't under its name")
       -- The icons' tooltips: a row's, whose click is the row's, and the details'.
       local shown
       local hyperlink = GameTooltip.SetHyperlink
@@ -781,8 +882,8 @@ for _, off in ipairs({ false, true }) do
       local printed = #S.printed
       Click(main.pin)
       assert(main.pin._shown and #S.pins == 2, "the vendor isn't marked on the map")
-      assert(#S.printed == printed and main.detail._text:find(ns.L["Marked %s on the map: %s."]:match("^[^%%]+"), 1, true),
-        "the details don't say the vendor is marked")
+      assert(#S.printed == printed and main.detailAlerts._text:find(ns.L["Marked %s on the map: %s."]:match("^[^%%]+"), 1,
+        true), "the details don't say the vendor is marked")
       -- The vendor's window: the mark on the one that pays, on the second page's first slot; none on the buyback tab.
       do
         local slot = CreateFrame("Button", "MerchantItem1ItemButton", UIParent)
@@ -844,6 +945,33 @@ for _, off in ipairs({ false, true }) do
       Click(listed[1])
       assert(main.detailTitle._shown, "the route stays over the recipe picked")
       assert(main.route.text:GetText():find("2"), "the button says " .. main.route.text:GetText())
+      -- A travel addon that measures only from where you are: the stops go to it to order, and the details say so.
+      local spf, toured = ShortestPathForever, {}
+      ShortestPathForever, MapzerothAPI = nil, { version = 3, TimeTo = function() return 90 end,
+        RouteTo = function(points, name, options)
+          table.insert(toured, { stops = #points, name = name, start = options.start, inOrder = options.inOrder })
+          return true
+        end }
+      ns.IntegrationChanged()
+      Click(main.route)
+      S.Drain()
+      assert(#toured == 1 and toured[1].stops >= 1 and toured[1].start == true and toured[1].inOrder == false,
+        "no tour in its own order: " .. #toured)
+      local said = main.detail:GetText()
+      assert(said:find("Mapzeroth", 1, true) and not said:find("1.", 1, true) and not said:find("dungeon")
+        and not said:find("mazmorra"), "the tour's details: " .. said)
+      assert(toured[1].stops == 2, "the tour isn't of two vendors: " .. toured[1].stops)
+      -- One vendor alone needs no order: the trip from where you are prices it, and it goes in order, with its time.
+      Click(listed[#listed].star)
+      Click(main.route)
+      S.Drain()
+      said = main.detail:GetText()
+      assert(#toured == 2 and toured[2].stops == 1 and toured[2].inOrder == true, "one vendor handed over to order")
+      assert(said:find(string.format(ns.L["Route: %s"], ns.TripText(90)), 1, true) and said:find("1.", 1, true),
+        "one vendor's route doesn't show its time: " .. said)
+      Click(listed[#listed].star)
+      ShortestPathForever, MapzerothAPI = spf, nil
+      ns.IntegrationChanged()
       TiboCraftProfitDB.off = { ShortestPathForever = true }
       ns.IntegrationChanged()
       ns.ControlSet("filter", 7)
@@ -898,6 +1026,30 @@ Run("the Look card's theme", function()
     end
   end
   error("no " .. tostring(want) .. " button")
+end)
+-- The credit lines of the price addons in use, whole, on General: AHledger's stand-in's, a price addon loaded; none
+-- in `bare`.
+Run("the price addons' credit lines", function()
+  local general
+  for _, page in ipairs(panel.pages) do if page.key == "general" then general = page end end
+  local found = false
+  for _, w in ipairs(S.all) do
+    if w._kind == "FontString" and w._text and w._text:find(AHledgerAPI and AHledgerAPI.CREDIT or "\1", 1, true)
+      and Inside(w, { general }) then found = true end
+  end
+  assert(found == not BARE, BARE and "a credit line with no price addon" or "no credit line on General")
+  -- An addon that also gives prices says its switch stops them too (AHledger's row, an integration, and
+  -- TradeSkillMaster's, another sales addon); one that doesn't (Journalator's), not.
+  local said = {}
+  for _, w in ipairs(S.all) do
+    if w.tipTitle and w.tipText and Inside(w, { general }) then
+      said[w.tipTitle] = w.tipText:find(ns.L["Switching it off also stops its auction prices."], 1, true) and true
+        or false
+    end
+  end
+  assert(said.AHledger == true and said.TradeSkillMaster == true and said.Journalator == false,
+    "the switches' help about prices: " .. tostring(said.AHledger) .. ", " .. tostring(said.TradeSkillMaster) .. ", " ..
+    tostring(said.Journalator))
 end)
 for _, page in ipairs(panel.pages) do
   Run("page " .. page.key, page.button._scripts.OnClick, page.button, "LeftButton")
@@ -963,6 +1115,313 @@ if not BARE then Run("the ledger logging more", function()
   table.remove(S.journal.Invoices)
   S.Bus("LogsUpdated")
 end) end
+-- The materials you hold from an inventory addon (TiboHub.Inventory): a made-up provider, registered after the real
+-- ones (none loaded) and loaded. ns.Owned takes its bags and bank, this character's and, with "On other characters",
+-- the others' on this realm and faction (asked for), under each of the three settings, never its mail, auctions or
+-- worn items; the own record whole while it loads, can't tell the faction, lacks the bank a setting asks, or is
+-- switched off. Its OnChange, asked by the first count, redraws when it fires. The integration's row on General
+-- (named, as the page was built, after the first registered), its switch and /tcp debug naming it. The made-up
+-- provider stays registered, not loaded, after.
+if not BARE then Run("the materials you hold, from an inventory addon", function()
+  local L = ns.L
+  local loaded, answer, lastNeed, changed, places = true, "ok", nil, nil, nil
+  local ALL = { bags = true, bank = true, mail = true, auctions = true, equipped = true }
+  local fake = { key = "TiboFakeInventory", name = "Fake Inventory", Api = function() return loaded and {} or nil end }
+  function fake.Count(itemID, need)
+    lastNeed = need
+    if answer ~= "ok" then return nil, answer end
+    if itemID ~= 2589 then return {}, places end
+    return { { key = "Tester Stone", name = "Tester Stone", me = true, bags = 4, bank = 6, mail = 100, auctions = 100,
+        equipped = 1 },
+      { key = "Altone Hill", name = "Altone Hill", bags = 7, bank = 9, mail = 50 } }, places
+  end
+  function fake.OnChange(owner, func)
+    changed = owner == "TiboCraftProfit" and func or nil
+    return true
+  end
+  TiboHub.Registry.Add("inventory", fake)
+  local db, off = TiboCraftProfitDB, TiboCraftProfitDB.off
+  local function Owned(want, wantBy, what)
+    local total, by = ns.Owned(2589)
+    local names = {}
+    for name, count in pairs(by) do names[#names + 1] = name .. "=" .. count end
+    table.sort(names)
+    local got = total .. " " .. table.concat(names, ",")
+    assert(got == want .. " " .. wantBy, what .. ": " .. got)
+  end
+  local function Debug()
+    local show, text = ns.ShowText, nil
+    ns.ShowText = function(_, _, debug) text = debug end
+    SlashCmdList.TIBOCRAFTPROFIT("debug")
+    ns.ShowText = show
+    return text
+  end
+  local ok, err = pcall(function()
+    places = ALL
+    assert(ns.Uses("inventory"), "the inventory integration isn't in use")
+    Owned(26, "Altone Hill=16,Tester Stone=10", "every setting on")
+    assert(lastNeed and lastNeed.realm and lastNeed.faction, "the other characters aren't asked on this realm and faction")
+    assert(changed, "the inventory's OnChange wasn't asked for by the first count")
+    db.countBags = false
+    Owned(15, "Altone Hill=9,Tester Stone=6", "bags off")
+    db.countBags, db.countBank = nil, false
+    Owned(11, "Altone Hill=7,Tester Stone=4", "bank off")
+    db.countBank, db.countAlts = nil, false
+    Owned(10, "Tester Stone=10", "other characters off")
+    assert(not (lastNeed and lastNeed.faction), "the faction asked for this character alone")
+    db.countAlts = nil
+    places = { bags = true, mail = true }
+    Owned(60, "Altone=60", "a provider without the bank, the bank on: the own record")
+    db.countBank = false
+    Owned(11, "Altone Hill=7,Tester Stone=4", "...the bank off: the provider's bags")
+    db.countBank, places = nil, ALL
+    answer = "faction"
+    Owned(60, "Altone=60", "the faction unknown: the own record")
+    answer = "loading"
+    Owned(60, "Altone=60", "loading: the own record")
+    answer = "ok"
+    local refreshed, refresh = false, ns.Refresh
+    ns.Refresh = function() refreshed = true end
+    changed()
+    ns.Refresh = refresh
+    assert(refreshed, "the inventory's OnChange doesn't redraw")
+    Owned(26, "Altone Hill=16,Tester Stone=10", "ready")
+    local text = Debug()
+    assert(text:find("\n  Materials you hold, every character: Fake Inventory\n", 1, true),
+      "/tcp debug doesn't name the inventory provider")
+    local general, row
+    for _, page in ipairs(panel.pages) do if page.key == "general" then general = page end end
+    for _, w in ipairs(S.all) do
+      if w.tipTitle == "Syndicator" and w.tipText and Inside(w, { general })
+        and w.tipText:find(L["Its count of the materials you and your other characters hold, in place of " ..
+          "TiboCraftProfit's own"], 1, true) then row = w end
+    end
+    assert(row, "no inventory row on General")
+    TiboCraftProfitDB.off = { TiboFakeInventory = true }
+    assert(ns.SwitchedOff("inventory") and not ns.Uses("inventory"), "the inventory switch isn't its own")
+    Owned(60, "Altone=60", "switched off: the own record")
+    assert(Debug():find("\n  Materials you hold, every character: Fake Inventory (switched off in Settings)\n", 1, true),
+      "/tcp debug doesn't say the inventory provider is switched off")
+  end)
+  loaded, TiboCraftProfitDB.off = false, off
+  db.countBags, db.countBank, db.countAlts = nil, nil, nil
+  assert(ok, err)
+  Owned(60, "Altone=60", "the provider unloaded: the own record")
+end) end
+-- Whether an item sells, from every kind of evidence at once (ns.SellEvidence): this house's pace (AHledger's stand-in,
+-- set for one crafted item), a made-up region-wide sales addon with a sale rate in each tier (and a big batch at few
+-- units a day, capped at slow), and your auctions in Journalator's stand-in or, with too few there, the made-up addon's
+-- second provider table's record of yours (weak). Confidence's starting chance and reasons (a made-up batch that costs
+-- 1c, so it has a profit), Sell: Safe's veto, the switch and /tcp debug (the addon named once for its two tables). The
+-- made-up addon stays registered, not loaded, after.
+if not BARE then Run("whether it sells, from every source", function()
+  local L, Registry = ns.L, TiboHub.Registry
+  local spellID
+  for _, id in ipairs(S.tailoring) do
+    local r = ns.Recipes[id]
+    if not spellID and r.m and S.Price(r.m[1]) and ns.Evaluate(id, "auction", 1).soldTo == "auction" then spellID = id end
+  end
+  assert(spellID, "no crafted item sold on the auction house")
+  local itemID = ns.Recipes[spellID].m[1]
+  local name, price = GetItemInfo(itemID) or ns.ItemName(itemID), S.Price(itemID)
+  local house, region, loaded = {}, {}, true
+  local fake = { key = "TiboFakeRegion", name = "Fake Region", Api = function() return loaded and {} or nil end,
+    Evidence = function(id) -- `few`: none sold a day, given as nil
+      if id == itemID and region.rate then
+        return { scope = "region", rate = region.rate, perDay = not region.few and (region.perDay or 500) or nil }
+      end
+    end }
+  Registry.Add("sales", fake)
+  -- Its second provider table, as an addon with two kinds of evidence registers: your record, rate `region.yours`.
+  Registry.Add("sales", { key = fake.key, name = fake.name, Api = fake.Api, Evidence = function(id)
+    if id == itemID and region.yours then return { scope = "yours", rate = region.yours, days = 180 } end
+  end })
+  local api, getPrice, off, journal = AHledgerAPI, AHledgerAPI.GetPrice, TiboCraftProfitDB.off, S.journal
+  AHledgerAPI.GetPrice = function(id) -- no falling price, so the pace alone moves the chance
+    if id ~= itemID then return getPrice(id) end
+    return house.perDay and { quantity = 0, soldPerDay = house.perDay, median7d = price, median30d = price,
+      low30d = price, snapshot = house.seed }
+  end
+  local added = {}
+  local function Add(section, entry)
+    entry.itemName, entry.source = name, { realm = "Testrealm", faction = "Alliance", character = "Tester" }
+    table.insert(journal[section], entry)
+    table.insert(added, { section, entry })
+  end
+  local function Clear()
+    for _, a in ipairs(added) do
+      for i, entry in ipairs(journal[a[1]]) do if entry == a[2] then table.remove(journal[a[1]], i) break end end
+    end
+    added = {}
+  end
+  -- The pace (fast at 10 a day, none without), the region's rate and a seeded house row; read afresh.
+  local function Set(perDay, rate, seed)
+    house.perDay, house.seed, region.rate = perDay, seed, rate
+    ns.IntegrationChanged()
+  end
+  local e = ns.Evaluate(spellID, "auction", 1)
+  local made = setmetatable({ batch = setmetatable({ cost = 1 }, { __index = e.batch }) }, { __index = e })
+  local function Confidence() -- also whether the chance is only a guess
+    local _, why, chance, _, guess = ns.Confidence(spellID, made, 1, "auction")
+    return chance, table.concat(why, "; "), guess
+  end
+  local function Kinds()
+    local kinds = {}
+    for _, voice in ipairs(ns.SellEvidence(itemID, 1)) do
+      kinds[#kinds + 1] = voice.kind .. (voice.weak and "?" or "")
+    end
+    return table.concat(kinds, ",")
+  end
+  local function Near(a, b) return math.abs(a - b) < 1e-9 end
+  local function Has(text, part) return text:find(part, 1, true) ~= nil end
+  local function Debug()
+    local show, text = ns.ShowText, nil
+    ns.ShowText = function(_, _, debug) text = debug end
+    SlashCmdList.TIBOCRAFTPROFIT("debug")
+    ns.ShowText = show
+    return text
+  end
+  local function SafeSays(part)
+    local details = ns.RecipeDetails(spellID, "safe", 1)
+    for _, line in ipairs(details.lines) do if Has(line, part) then return true end end
+    return false
+  end
+  local ok, err = pcall(function()
+    local mine = ns.YourAuctions(itemID) or {}
+    local sold, expired = mine.soldLots or 0, mine.expiredLots or 0
+    assert(sold + expired < 3, "the stand-ins already give your auctions a say")
+    Set(10, nil)
+    local fast, why, guess = Confidence()
+    assert(Kinds() == "house" and Has(why, ns.PaceNames[1]) and not guess, "the house alone: " .. Kinds() .. ", " .. why)
+    local after = fast / 0.9 -- what the later reasons multiply it by, the same in every case
+    assert(ns.Evaluate(spellID, "safe", 1).soldTo == "auction", "Sell: Safe doesn't count a fast seller's sale")
+    -- The region alone: its rate's tier (from 0.3, steady).
+    Set(nil, 0.35)
+    local chance, text = Confidence()
+    local said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[2], 35)
+    assert(Kinds() == "region" and Near(chance, 0.7 * after) and Has(text, said), "the region alone: " .. text)
+    -- Both say it sells fast (the region from 0.5): their mean.
+    Set(10, 0.8)
+    chance, text = Confidence()
+    said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[1], 80)
+    assert(Near(chance, 0.9 * after) and Has(text, string.format(L["%d sources agree"], 2)) and Has(text,
+      ns.PaceNames[1]) and Has(text, said), "agreeing sources: " .. chance .. ", " .. text)
+    -- The region slow (from 0.1): the lowest, but no veto, so Sell: Safe still counts the auction sale.
+    Set(10, 0.12)
+    chance, text = Confidence()
+    said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[3], 12)
+    assert(Near(chance, 0.4 * after) and Has(text, L["the sources disagree, so the lowest counts"])
+      and Has(text, said), "a slow region: " .. chance .. ", " .. text)
+    assert(not ns.SellVeto(itemID, 1) and ns.Evaluate(spellID, "safe", 1).soldTo == "auction",
+      "a slow region vetoes Sell: Safe")
+    -- The house says fast, the region that it barely sells (under 0.1): the lowest, both shown, and Sell: Safe counts
+    -- no auction sale.
+    Set(10, 0.08)
+    chance, text = Confidence()
+    said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[4], 8)
+    assert(Near(chance, 0.1 * after) and Has(text, L["the sources disagree, so the lowest counts"])
+      and Has(text, ns.PaceNames[1]) and Has(text, said), "disagreeing sources: " .. chance .. ", " .. text)
+    assert(ns.SellVeto(itemID, 1).source == "Fake Region", "the region's no doesn't veto Sell: Safe")
+    assert(ns.Evaluate(spellID, "safe", 1).soldTo ~= "auction", "Sell: Safe counts a sale the region says won't be")
+    assert(SafeSays(string.format(L["another source says it doesn't sell, %s"], said)),
+      "the details don't say which source kept Sell: Safe off the auction house")
+    -- A good rate, but none sold a day across the region: it barely sells, and vetoes too.
+    region.few = true
+    Set(10, 0.8)
+    chance, text = Confidence()
+    said = string.format(L["%s: %d%% of auctions sell, but hardly any a day (region)"], "Fake Region", 80)
+    assert(Near(chance, 0.1 * after) and Has(text, said) and ns.SellVeto(itemID, 1), "none a day: " .. text)
+    region.few = nil
+    -- A good rate at 2 a day per house: one sells fast; a batch of 40 takes the barely limit's days or more, so slow,
+    -- said by its units a day, and no veto (a floor); 25 a day said rounded.
+    region.perDay = 2
+    Set(nil, 0.8)
+    local one, batch = ns.SellEvidence(itemID, 1)[1], ns.SellEvidence(itemID, 40)[1]
+    said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[1], 80)
+    assert(one.kind == "region" and Near(one.chance, 0.9) and one.text == said, "one at 2 a day: " .. one.text)
+    said = string.format(L["%s: %s, about %s a day sell per auction house (region)"], "Fake Region", ns.PaceNames[3],
+      "2.0")
+    assert(batch.kind == "region" and Near(batch.chance, 0.4) and batch.text == said and not ns.SellVeto(itemID, 40),
+      "a batch of 40 at 2 a day: " .. batch.text)
+    region.perDay = 25
+    Set(nil, 0.8)
+    batch = ns.SellEvidence(itemID, 400)[1]
+    assert(batch.text == string.format(L["%s: %s, about %s a day sell per auction house (region)"], "Fake Region",
+      ns.PaceNames[3], "25"), "a batch of 400 at 25 a day: " .. batch.text)
+    assert(Near(ns.SellEvidence(itemID, 40)[1].chance, 0.9), "a batch of 40 at 25 a day isn't fast")
+    region.perDay = nil
+    -- AHledger missing, the region addon loaded: the pace names AHledger, the first that gives rows, not installed,
+    -- and the region addon stays another source, heard.
+    AHledgerAPI = nil
+    Set(nil, 0.35)
+    local debug = Debug()
+    assert(ns.ProviderName("sales") == "AHledger" and not ns.Installed("pace")
+      and ns.Adapters.Pace.Credit() == string.format(L["Prices from %s"], "AHledger"), "the pace names "
+      .. ns.ProviderName("sales"))
+    assert(Kinds() == "region" and Has(debug, "\n  Whether it sells: Fake Region\n")
+      and Has(debug, "\n  Stock column: not available, AHledger"), "without AHledger: " .. Kinds() .. "\n" .. debug)
+    local _, named = debug:gsub("Whether it sells: Fake Region", "")
+    local _, tsm = debug:gsub("Whether it sells: [^\n]*TradeSkillMaster", "")
+    assert(named == 1 and tsm <= 1, "an addon with two provider tables named twice:\n" .. debug)
+    AHledgerAPI = api
+    -- Switched off: the region's no isn't heard, and /tcp debug says so.
+    TiboCraftProfitDB.off = { TiboFakeRegion = true }
+    Set(10, 0.08)
+    assert(Kinds() == "house" and Near((Confidence()), fast) and ns.Evaluate(spellID, "safe", 1).soldTo == "auction",
+      "a source switched off is heard")
+    debug = Debug()
+    assert(Has(debug, "\n  Whether it sells: Fake Region (switched off in Settings)"), "/tcp debug: " .. debug)
+    TiboCraftProfitDB.off = off
+    -- A seeded house row alone: weak, halfway to 60%, as a guess.
+    Set(10, nil, true)
+    chance, text, guess = Confidence()
+    assert(Kinds() == "house?" and guess and Near(chance, 0.75 * after) and Has(text, string.format(L["a guess: %s"],
+      string.format(L["%s, from %s's bundled data"], ns.PaceNames[1], "AHledger"))), "a seeded house: " .. text)
+    -- Yours, 4 of 5 sold (the expired one ten days ago, so it isn't your last one coming back), alone.
+    Add("Failures", { time = S.NOW - 10 * 86400, count = 1, failedType = "expired" })
+    for k = 1, 4 do Add("Invoices", { time = S.NOW - k * 3600, invoiceType = "seller", count = 1, value = price }) end
+    Set(nil, nil)
+    chance, text = Confidence()
+    said = string.format(L["yours: %d of %d sold"], sold + 4, sold + expired + 5)
+    assert(Kinds() == "yours" and Near(chance, (sold + 4) / (sold + expired + 5) * after) and Has(text, said),
+      "yours: " .. chance .. ", " .. text)
+    -- The made-up addon's record of yours beside enough of your auctions in the ledger: not heard, one "yours" voice.
+    region.yours = 0.3
+    Set(nil, nil)
+    chance, text = Confidence()
+    local record = string.format(L["%s: %d%% of yours sold in %d days, cancelled ones counted as unsold"],
+      "Fake Region", 30, 180)
+    assert(Kinds() == "yours" and Has(text, said) and not Has(text, record), "two of yours: " .. Kinds() .. ", " .. text)
+    -- Too few in the ledger: the record is heard, weak (a guess, halfway to 60%), and a low one vetoes nothing.
+    Clear()
+    Set(nil, nil)
+    chance, text = Confidence()
+    assert(Kinds() == "yours?" and Near(chance, (0.3 + 0.6) / 2 * after)
+      and Has(text, string.format(L["a guess: %s"], record)), "your record alone: " .. Kinds() .. ", " .. text)
+    region.yours = 0.05
+    Set(10, nil)
+    assert(Kinds() == "house,yours?" and not ns.SellVeto(itemID, 1) and Near((Confidence()), fast),
+      "a weak record decides: " .. Kinds())
+    -- Switched off with its addon.
+    TiboCraftProfitDB.off = { TiboFakeRegion = true }
+    Set(nil, nil)
+    chance, text, guess = Confidence()
+    assert(Kinds() == "" and guess and Has(text, L["no sales data"]), "a record switched off is heard: " .. Kinds())
+    TiboCraftProfitDB.off, region.yours = off, nil
+    -- Only cancelled returns, the latest an hour ago: no say, and not your last one coming back.
+    Clear()
+    for k = 1, 3 do Add("Failures", { time = S.NOW - k * 3600, count = 1, failedType = "cancelled" }) end
+    Set(10, nil)
+    chance, text = Confidence()
+    assert(Kinds() == "house" and Near(chance, fast) and not Has(text, L["your last one came back"]),
+      "cancelled returns: " .. Kinds() .. ", " .. text)
+  end)
+  Clear()
+  AHledgerAPI = api
+  AHledgerAPI.GetPrice, TiboCraftProfitDB.off, loaded = getPrice, off, false
+  ns.IntegrationChanged()
+  assert(ok, err)
+end) end
 for _, command in ipairs({ "debug", "export", "changelog", "rested 2" }) do
   Run("open /tcp " .. command, SlashCmdList.TIBOCRAFTPROFIT, command)
 end
@@ -994,6 +1453,126 @@ Exercise("changelog again", { TiboCraftProfitChangelogWindow })
 Exercise("everything shown", nil)
 Run("timers", S.Drain)
 
+-- Resizing with the kit's grip -----------------------------------------------------------------------------------
+-- Every window opens at its base size without a saved one, and at the saved one in the bare run (seeded before the
+-- login); a drag on both axes is laid out and saved, kept within the window's bounds; a double click on the main
+-- window's grip goes back to the base. The screen has room for the sizes below at the scale "scale and place" set.
+local function Drag(frame, width, height) -- as TiboQoL's tools/test.lua drags its grip
+  local grip = frame.grip
+  grip._scripts.OnMouseDown(grip, "LeftButton")
+  frame:SetSize(width, height) -- (the game sizing it, and its OnSizeChanged)
+  frame._scripts.OnSizeChanged(frame, width, height)
+  grip._scripts.OnUpdate(grip, 0.016)
+  grip._scripts.OnMouseUp(grip, "LeftButton")
+end
+local function SavedSize(name)
+  local size = TiboKitDB.sizes and TiboKitDB.sizes[name]
+  return size and size[1] .. "x" .. size[2] or "none"
+end
+local function Size(frame) return frame._w .. "x" .. frame._h end
+-- The main window: 1178 by 567 at its base (UI.lua's WIDTH and HEIGHT, 18 rows of a list 810 wide), 391 high at its
+-- least (10 rows); the list takes the width beyond the base and the rows the height, the details staying 320 wide.
+local function ListRows()
+  local made, shown = {}, 0
+  for _, w in ipairs(S.all) do
+    if w._frame and w._parent == main and w.cells then
+      made[#made + 1] = w
+      if w._shown then shown = shown + 1 end
+    end
+  end
+  return made, shown
+end
+local function ListIs(width, height, rowsInView, what)
+  local made, shown = ListRows()
+  local listWidth = width - 368
+  local _, maxOffset = main.scroll:GetMinMaxValues()
+  assert(Size(main) == width .. "x" .. height, what .. ": the window is " .. Size(main))
+  assert(#made >= rowsInView and main.scroll._h == rowsInView * 22 and (shown == rowsInView or maxOffset == 0
+    and shown <= rowsInView), string.format("%s: %d rows made, %d shown, the scroll bar %s high, for %d in view", what,
+    #made, shown, tostring(main.scroll._h), rowsInView))
+  for _, row in ipairs(made) do
+    assert(row._w == listWidth, what .. ": a row is " .. tostring(row._w) .. " wide, not " .. listWidth)
+  end
+  local at = main.scroll._points[1]
+  assert(at and at.x == 12 + listWidth + 4, what .. ": the scroll bar isn't beside the list")
+end
+local function EveryTab(what)
+  for i, tab in ipairs({ "Crafts", "Disenchant", "Flow" }) do
+    if main.tabs[i]._shown or i == 1 then
+      Run(what .. ", tab " .. tab, function() main.tabs[i]._scripts.OnClick(main.tabs[i], "LeftButton") end)
+      Run("timers", S.Drain)
+      Exercise("main window " .. what .. ", " .. tab, { main })
+    end
+  end
+  Run(what .. ", tab Crafts", function() main.tabs[1]._scripts.OnClick(main.tabs[1], "LeftButton") end)
+end
+if TiboCraftProfitDB.panelOpen then ns.ToggleOptions() end -- (the screen's room for the window alone)
+main:Show()
+Run("the main window's first size", function()
+  local made = ListRows()
+  if BARE then
+    ListIs(1178, 500, 14, "made at the saved size")
+    assert(#made == 14, "made with " .. #made .. " rows, not the saved size's 14")
+  else
+    ListIs(1178, 567, 18, "made at the base size")
+    assert(#made == 18 and SavedSize("TiboCraftProfitWindow") == "none", "made with " .. #made .. " rows, or a size saved")
+  end
+end)
+local nameWidth = main.headers.name._w
+Run("the main window dragged wider and taller", function()
+  Drag(main, 1400, 800)
+  ListIs(1400, 800, 28, "dragged to 1400 by 800")
+  assert(SavedSize("TiboCraftProfitWindow") == "1400x800", "saved " .. SavedSize("TiboCraftProfitWindow"))
+  assert(main.headers.name._w == nameWidth + 222, "the name column is " .. main.headers.name._w .. " wide, was " ..
+    nameWidth)
+end)
+EveryTab("at 1400 by 800")
+Run("the main window dragged under its least", function()
+  Drag(main, 900, 200)
+  ListIs(1178, 391, 10, "dragged to 900 by 200")
+  assert(SavedSize("TiboCraftProfitWindow") == "1178x391", "saved " .. SavedSize("TiboCraftProfitWindow"))
+end)
+EveryTab("at its least")
+Run("the main window's grip double-clicked", function()
+  main.grip._scripts.OnDoubleClick(main.grip, "LeftButton")
+  ListIs(1178, 567, 18, "back to its base")
+  assert(SavedSize("TiboCraftProfitWindow") == "none", "its size is still saved")
+end)
+-- /tcp path: 620 by 502 at its base, which is its least width, 300 high at its least; the steps' text 160 in from
+-- the scroll's left, which is 60 narrower than the window.
+local path = TiboCraftProfitPathWindow
+local function PathIs(width, height, what)
+  assert(Size(path) == width .. "x" .. height, what .. ": the window is " .. Size(path))
+  local step = path.rows[1] and path.rows[1].text
+  assert(path.content._w == width - 60 and step and step._w == width - 220, string.format("%s: the content %s, a " ..
+    "step's text %s wide", what, tostring(path.content._w), tostring(step and step._w)))
+end
+Run("/tcp path resized", function()
+  SlashCmdList.TIBOCRAFTPROFIT("path")
+  if BARE then PathIs(700, 400, "made at the saved size") else PathIs(620, 502, "made at the base size") end
+  Drag(path, 800, 600)
+  PathIs(800, 600, "dragged to 800 by 600")
+  assert(SavedSize("TiboCraftProfitPathWindow") == "800x600", "saved " .. SavedSize("TiboCraftProfitPathWindow"))
+  Drag(path, 400, 200)
+  PathIs(620, 300, "dragged under its least")
+end)
+-- The changelog: 420 by 326 at its base, 320 by 200 at its least; its text 50 narrower than the window.
+local changelog = TiboCraftProfitChangelogWindow
+local function ChangelogIs(width, height, what)
+  assert(Size(changelog) == width .. "x" .. height and changelog.text._w == width - 50, string.format("%s: the " ..
+    "window is %s, its text %s wide", what, Size(changelog), tostring(changelog.text._w)))
+end
+Run("the changelog resized", function()
+  ns.ShowChangelog()
+  if BARE then ChangelogIs(360, 250, "made at the saved size") else ChangelogIs(420, 326, "made at the base size") end
+  Drag(changelog, 600, 500)
+  ChangelogIs(600, 500, "dragged to 600 by 500")
+  assert(SavedSize("TiboCraftProfitChangelogWindow") == "600x500", "saved " ..
+    SavedSize("TiboCraftProfitChangelogWindow"))
+  Drag(changelog, 200, 100)
+  ChangelogIs(320, 200, "dragged under its least")
+end)
+
 -- Texts outside the windows, each through its format: the chat commands' answers, item tooltips (Shift held and
 -- not), and the popup after a disenchant the data didn't predict (/tcp testdisenchant makes any one so).
 for _, command in ipairs({ "help", "top", "top 5 tailoring", "top 3 nothing", "linen", "no such recipe", "tooltip",
@@ -1010,6 +1589,112 @@ Run("item tooltips", function()
       tip._scripts.OnTooltipSetItem(tip)
     end
   end
+  IsShiftKeyDown = function() return false end
+end)
+-- A recipe item's tooltip: where it is had, the vendor's price, a red line when the auction house asks more; every
+-- vendor and source with Shift; nothing on another item, nothing with the setting off. Items from the real data, their
+-- case checked first; the auction price set for each (none in the bare run).
+Run("recipe tooltips", function()
+  local tip, L, lines = GameTooltip, ns.L, nil
+  tip.AddDoubleLine = function(_, left, right, r, g, b) table.insert(lines, { left, right, { r, g, b } }) end
+  local api = Auctionator and Auctionator.API.v1
+  local auctionPrice = api and api.GetAuctionPriceByItemID
+  local function Tip(itemID, shift, auction)
+    if api then api.GetAuctionPriceByItemID = function(_, id) if id == itemID then return auction end end end
+    IsShiftKeyDown = function() return shift end
+    lines = {}
+    tip.GetItem = function() return "", "item:" .. itemID .. ":0" end
+    tip._scripts.OnTooltipSetItem(tip)
+    return lines
+  end
+  local function Find(left, right) -- the index of the line that starts with `left` (and is `right`), or nil
+    for i, l in ipairs(lines) do
+      if l[1]:sub(1, #left) == left and (right == nil or l[2] == right) then return i end
+    end
+  end
+  local money, dearer = ns.FormatMoney, L["Auction house: dearer than the vendor"]
+  -- Sold for gold, by any vendor: the first one's line and the price; the red line only when the auction asks more.
+  local gold, limited, currency, drop, many = 6349, 7088, 252765, 11615, 252801
+  assert(ns.VendorSupply(gold) == "unlimited" and ns.VendorSupply(limited) == "limited", "the vendors' cases moved")
+  local price = math.floor(ns.Items[gold].b * (1 - 0.05 * ns.BarteringRanks()) + 0.5)
+  local vendor = L["Buy recipe: %s"]:format("")
+  Tip(gold, false, 99999)
+  assert(lines[1] and lines[1][1]:sub(1, #vendor) == vendor and lines[1][2] == money(price),
+    "no vendor line: " .. tostring(lines[1] and lines[1][1]))
+  local warning = Find(dearer, money(99999))
+  assert((warning ~= nil) == (api ~= nil), "the auction house's dearer line")
+  assert(not warning or lines[warning][3][1] == 1 and lines[warning][3][2] < 0.5, "the dearer line isn't red")
+  Tip(gold, false, 1)
+  assert(#lines == 1 and not Find(dearer), "a cheaper auction warned")
+  -- With Shift: every vendor with its place, the stock of one visited.
+  S.Visit(102, { gold, ns.Items[gold].b, -1 })
+  local vendors = ns.RecipeVendors(gold)
+  Tip(gold, true, 99999)
+  assert(#vendors > 1, "one vendor only")
+  local seen, other
+  for _, v in ipairs(vendors) do
+    local mark = v.usable == false and "|cffff4040" .. L[" (other faction)"] .. "|r" or ""
+    assert(Find("  " .. v.name .. mark, ns.VendorPlace(v) or L["place unknown"]), "Shift left out " .. v.name)
+    seen, other = seen or v.seen, other or mark ~= ""
+  end
+  assert(other, "no other faction's vendor")
+  assert(seen and Find("  " .. L["  No limit on your visit of %s."]:format(date(ns.DAY_FORMAT, seen))), "no stock line")
+  -- Few at its vendors.
+  Tip(limited, false, 1)
+  assert(lines[1][1]:sub(1, #L["Buy recipe (limited): %s"]:format("")) == L["Buy recipe (limited): %s"]:format(""),
+    "not limited: " .. lines[1][1])
+  -- A vendor's recipe that drops too: its sources under the vendors with Shift, "Recipe from" on the first.
+  local drops = 5772
+  assert(ns.VendorSupply(drops) and ns.RecipeSource(drops).price, "the vendor and drop case moved")
+  Tip(drops, true, 1)
+  local first = Find("  " .. L["Recipe from"], L["Drop:"] .. " Westfall (Defias Renegade Mage)")
+  assert(first and lines[first + 1][1] == "   " and lines[first + 1][2]:find("Hillsbrad", 1, true),
+    "the sources under the vendors")
+  -- Not sold for gold: the data's sources on the right, "Recipe from" on the first only, no price, at most three
+  -- without Shift.
+  local from = L["Recipe from"]
+  local function Only(left, right) return #lines == 1 and lines[1][1] == left and lines[1][2] == right end
+  Tip(currency, false, 99999)
+  assert(Only(from, L["Vendor"] .. " (30 Merchant's Favor)"), "currency: " .. tostring(lines[1] and lines[1][2]))
+  Tip(drop, false, 99999)
+  assert(Only(from, L["Drop:"] .. " Blackrock Depths (Plans, Trash)"), "drop: " .. tostring(lines[1] and lines[1][2]))
+  Tip(13493, false, 99999) -- Recipe: Greater Arcane Elixir, as seen in game
+  assert(Only(from, L["World drop"] .. " (level 51–61)"), "world drop: " .. tostring(lines[1] and lines[1][2]))
+  local manyWhere = ns.Recipes[ns.PatternItems()[many]].w
+  assert(#Tip(many, false, 1) == 3 and #Tip(many, true, 1) == #manyWhere, "the cut")
+  assert(lines[1][1] == from and lines[1][2] == L["Drop:"] .. manyWhere[1]:sub(#"Drop:" + 1), "the first source")
+  for i = 2, #lines do assert(lines[i][1] == " ", "a label on source " .. i .. ": " .. lines[i][1]) end
+  -- A reputation: its line, not again among the sources.
+  local wants = L["Needs reputation: %s"]:format("Argent Dawn (Honored)")
+  Tip(19216, false, 1)
+  assert(Find(wants), "no reputation line")
+  Tip(276975, false, 1)
+  assert(#lines == 1 and Find(L["Needs reputation: %s"]:format("Nightclaw Druids (Friendly)")), "reputation twice")
+  -- No red line when no vendor would sell to the character: all the other faction's (SkillUp's vendor made so, the
+  -- NPC database's two Horde ones), or a reputation known to be too low; one not known still warns.
+  local sources = SkillUpForever.API.RecipeSources
+  SkillUpForever.API.RecipeSources = function() return { vendors = { { name = "Vendor Vel", usable = false } } } end
+  local horde = 22307
+  assert(ns.RecipeVendors(horde)[1].usable == false and ns.RecipeSource(horde).price, "the other faction's case moved")
+  Tip(horde, false, 99999)
+  assert(lines[1][1]:sub(1, #vendor) == vendor and not Find(dearer), "warned of the other faction's vendor")
+  SkillUpForever.API.RecipeSources = sources
+  local english, reputation = ns.EnglishClient, C_Reputation
+  ns.EnglishClient = true -- (the reputation list is read on an English client only)
+  for _, c in ipairs({ { 5, false }, { 6, true }, { nil, true } }) do -- Argent Dawn: Friendly, Honored, not listed
+    C_Reputation = { GetNumFactions = function() return c[1] and 1 or 0 end,
+      GetFactionDataByIndex = function() return { name = "Argent Dawn", reaction = c[1] } end }
+    Tip(19216, false, 99999)
+    assert(Find(wants) and (Find(dearer) ~= nil) == (c[2] and api ~= nil),
+      "standing " .. tostring(c[1]) .. ": the dearer line " .. (Find(dearer) and "shown" or "not shown"))
+  end
+  ns.EnglishClient, C_Reputation = english, reputation
+  -- Not a recipe item; the setting off.
+  assert(not ns.RecipeSource(2589) and #Tip(2589, true, 99999) == 0, "lines on linen cloth")
+  TiboCraftProfitDB.tooltip = false
+  assert(#Tip(gold, true, 99999) == 0, "lines with the setting off")
+  TiboCraftProfitDB.tooltip = nil
+  if api then api.GetAuctionPriceByItemID = auctionPrice end
   IsShiftKeyDown = function() return false end
 end)
 Run("disenchant popup", function()
@@ -1032,6 +1717,273 @@ Run("changelog's Spanish", function()
       " notes in Spanish, " .. #entry[2] .. " in English")
   end
 end)
+-- What's Training's recipe sources, a stand-in of its data, loaded: a vendor of a pattern SkillUp has none for is
+-- among who sells it, and a pattern's lines from it name it; without SkillUp the crafting integration still names
+-- SkillUp, not installed (recipe sources alone give no trainer levels or routes). Both put back at the end.
+Run("recipe sources after SkillUp's", function()
+  local horde, plain = 22307, nil -- plain: a recipe with a pattern and no lines of its own
+  for id, recipe in pairs(ns.Recipes) do
+    if recipe.ri and not recipe.w and (not plain or id < plain) then plain = id end
+  end
+  local api, skillUp, sources = SkillUpForever.API, SkillUpForever, SkillUpForever.API.RecipeSources
+  api.RecipeSources = function() return nil, "none" end
+  WhatsTraining_RecipeSourcesData = { sources = { { kind = "npc", id = 99901, name = "Vendor Wit",
+    places = { { area = 12 } } } }, recipes = { [ns.PatternItems()[horde]] = { vendors = { 1 } }, [plain] = { vendors = { 1 } } } }
+  ns.IntegrationChanged()
+  local ok, err = pcall(function()
+    local lines, from = ns.PatternWhere(plain)
+    assert(lines and lines[1]:find("Vendor Wit", 1, true) and from == "What's Training? - Recipe Sources",
+      "a pattern's lines from What's Training? don't name it: " .. tostring(from))
+    local found
+    for _, v in ipairs(ns.RecipeVendors(horde)) do if v.name == "Vendor Wit" then found = v end end
+    assert(found and found.npc == 99901 and found.usable == true, "What's Training's vendor isn't among who sells it")
+    SkillUpForever = nil
+    for _, integration in ipairs(ns.Integrations) do
+      if integration.use == "crafting" then
+        assert(integration.name == "SkillUp Forever" and not ns.Installed("crafting"),
+          "recipe sources alone taken for the crafting addon: " .. tostring(integration.name))
+      end
+    end
+  end)
+  SkillUpForever, api.RecipeSources, WhatsTraining_RecipeSourcesData = skillUp, sources, nil
+  ns.IntegrationChanged()
+  assert(ok, err)
+end)
+-- A price addon other than the first (bare: no price addon is loaded): two made-up price providers, after the ones
+-- TiboHub has, loaded only here. The first alone, with no price for any material: the window says it has none yet,
+-- not to scan (no auction addon is loaded). With the second too, which prices every item and asks for a credit line:
+-- the list has prices, and a recipe's details name the second and show its credit; its prices undated, then from its
+-- bundled data, then switched off (Confidence, the notes, the names). Both unloaded at the end; the
+-- price addon check keeps its "has prices" once true, so this runs after every case that wants none.
+if BARE then Run("a price from another price addon", function()
+  local L, Registry = ns.L, TiboHub.Registry
+  local on = {}
+  local first = { key = "TiboFakePrices", name = "Fake Prices", priority = -10,
+    Api = function() return on.first and {} or nil end, Price = function() return nil end }
+  local second = { key = "TiboFakeShared", name = "Fake Shared", priority = -11,
+    Api = function() return on.second and {} or nil end,
+    Price = function(_, itemID) return 1000 + itemID % 997 end, Credit = function() return "Fake Shared credit" end }
+  Registry.Add("prices", first)
+  Registry.Add("prices", second)
+  local function Shows(text)
+    for _, w in ipairs(S.all) do
+      if w._kind == "FontString" and w._text and w._text:find(text, 1, true) and Visible(w) then return true end
+    end
+    return false
+  end
+  local ok, err = pcall(function()
+    on.first = true
+    assert(not ns.HasPrices(), "a price before any price addon has one")
+    if not main._shown then SlashCmdList.TIBOCRAFTPROFIT("") end
+    main.search:SetText("")
+    Click(main.tabs[1])
+    ns.ControlSet("filter", 5) -- All recipes
+    assert(Shows(string.format(L["%s has no price for any material yet: TiboCraftProfit takes every price from it."],
+      "Fake Prices")), "the window doesn't say the price addon has no price yet")
+    assert(not Shows(string.format(L["Open the auction house and run a scan with %s: TiboCraftProfit takes every " ..
+      "price from it."], "Fake Prices")), "the window asks for a scan with no auction addon loaded")
+    on.second = true
+    -- One draw of the whole list asks the second for each item's price about once: the draw keeps each answer, a
+    -- walk past the first included; Prices.Source and Age walk again apart.
+    S.Drain() -- (a draw already due, apart)
+    local asked, items, price = 0, {}, second.Price
+    second.Price = function(caller, itemID)
+      asked, items[itemID] = asked + 1, true
+      return price(caller, itemID)
+    end
+    ns.Refresh() -- as on the price addon's OnChanged
+    S.Drain()
+    second.Price = price
+    local distinct = 0
+    for _ in pairs(items) do distinct = distinct + 1 end
+    assert(distinct > 100 and asked <= distinct * 1.5, "a draw asks a price addon " .. asked .. " times for " ..
+      distinct .. " items")
+    -- ...and keeps none past the draw: a price that changes with no OnChanged (TradeSkillMaster and AHledger never
+    -- fire it) is read anew after it, a price none had before too.
+    local before = ns.AuctionNet(2589) -- Linen Cloth
+    second.Price = function(caller, itemID) if itemID == 2589 then return 777777 end return price(caller, itemID) end
+    local changed = ns.AuctionNet(2589)
+    second.Price = function(caller, itemID) if itemID ~= 2589 then return price(caller, itemID) end end
+    local gone = ns.AuctionNet(2589)
+    second.Price = price
+    assert(before and changed and changed ~= before and not gone, "a price kept past a draw")
+    assert(ns.HasPrices(), "no prices from the second price addon")
+    local row
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and Visible(w) and w.e.profit then row = w break end
+    end
+    assert(row, "no recipe in the list has a price")
+    Click(row)
+    local text = main.detail._text or ""
+    local named = string.format(L["|cffa0a0a0Auction prices from %s, which %s has none for: %s.|r"], "Fake Shared",
+      "Fake Prices", "\1"):match("^[^\1]*")
+    assert(text:find(named, 1, true), "the details don't name the second price addon: " .. text)
+    assert(text:find("Fake Shared credit", 1, true), "the details don't show its credit line")
+    -- A recipe to resell (one a vendor sells for gold): its auction price has no date, from the second, with its
+    -- credit; not listed in Recipes to resell, which wants a date (most days ago).
+    local lines = table.concat(ns.DetailLines(ns.VendorRecipeDetails(6349)), "\n")
+    assert(lines:find(L["Auction price"] .. ": " .. L["date unknown"] .. " · " .. string.format(L["from %s"],
+      "Fake Shared"), 1, true), "a recipe to resell's auction price doesn't say whose it is: " .. lines)
+    assert(lines:find("Fake Shared credit", 1, true), "...nor its credit line")
+    -- Its prices have no date: Confidence says so and lowers the chance as for a price two days old or more (half
+    -- what it is once the second dates its prices as seen today). From its bundled data: said so, there and in the
+    -- "from" note. Switched off in Options: no price from it. Both price addons named in the texts that name them.
+    assert(ns.PriceNames() == string.format(L["%s and %s"], "Fake Prices", "Fake Shared"), "the price addons' names")
+    local spell, made
+    for id, recipe in pairs(ns.Recipes) do
+      local e = recipe.m and ns.Evaluate(id, "auction", 1)
+      if e and e.soldTo == "auction" and e.revenue and e.batch and e.batch.cost and e.revenue > e.batch.cost
+        and (not spell or id < spell) then spell, made = id, e end
+    end
+    assert(spell, "no recipe sells at a profit at the second's prices")
+    local _, why, undated = ns.Confidence(spell, made, 1)
+    local reason = string.format(L["price from %s, with no date"], "Fake Shared")
+    assert(table.concat(why, "\n"):find(reason, 1, true), "Confidence doesn't say the price has no date")
+    second.Age = function() return 0 end
+    local _, whyDated, dated = ns.Confidence(spell, made, 1)
+    second.Age = nil
+    assert(not table.concat(whyDated, "\n"):find(reason, 1, true), "a dated price said to have no date")
+    assert(math.abs(undated - dated * 0.5) < 1e-9, "an undated price's chance isn't half: " .. undated .. ", " .. dated)
+    second.Bundled = function() return true end
+    local bundled = string.format(L["%s's bundled data"], "Fake Shared")
+    _, why = ns.Confidence(spell, made, 1)
+    assert(table.concat(why, "\n"):find(string.format(L["price from %s, with no date"], bundled), 1, true),
+      "Confidence doesn't say the price is from the bundled data")
+    lines = table.concat(ns.DetailLines(ns.VendorRecipeDetails(6349)), "\n")
+    assert(lines:find(string.format(L["from %s"], bundled), 1, true), "the from note doesn't say bundled: " .. lines)
+    second.Bundled = nil
+    local off = TiboCraftProfitDB.off
+    TiboCraftProfitDB.off = { TiboFakeShared = true }
+    ns.IntegrationChanged()
+    assert(not ns.HasPrices() and not ns.AuctionNet(made.recipe.m[1]), "a switched-off price addon still prices")
+    assert(ns.PriceNames() == "Fake Prices", "a switched-off price addon still named")
+    TiboCraftProfitDB.off = { TiboFakePrices = true } -- the first loaded off: the second the one the texts name
+    ns.IntegrationChanged()
+    assert(ns.ProviderName("prices") == "Fake Shared" and not ns.PriceFrom(made.recipe.m[1]),
+      "the texts still name a switched-off first price addon")
+    TiboCraftProfitDB.off = off
+    ns.IntegrationChanged()
+    assert(ns.HasPrices(), "switched on again: no prices")
+    -- Undated prices in the other lists: Disenchant from AH and Recipes to resell want a date, so list none; every
+    -- tab draws, its first row's details too.
+    for _, filter in ipairs({ 6, 7 }) do
+      ns.ControlSet("filter", filter)
+      for _, w in ipairs(S.all) do
+        assert(not (w._frame and w._parent == main and w.cells and w.e and Visible(w)),
+          "filter " .. filter .. " lists an item with an undated price")
+      end
+    end
+    ns.ControlSet("filter", 5)
+    for i = 2, 3 do -- Disenchant, Flow
+      Click(main.tabs[i])
+      for _, w in ipairs(S.all) do
+        if w._frame and w._parent == main and w.cells and w.e and Visible(w) then Click(w) break end
+      end
+    end
+    Click(main.tabs[1])
+  end)
+  on.first, on.second = false, false
+  ns.ClearCraftsCache()
+  assert(ok, err)
+end) end
+-- Another addon behind a surface (bare: AHledger and Journalator aren't loaded): a made-up sales provider and a
+-- made-up ledger provider, registered after them and loaded. The integrations' names, keys and off switches, /tcp
+-- debug and the Flow tab's "isn't loaded" name the one the surface reads from; with neither loaded, the first
+-- registered that has the function the data comes from. The sales one has no credit line: the credit names it. Ahead
+-- of both, a partial provider of each, loaded too, without the function the data comes from (Row, Log): never the one
+-- named. All stay registered, not loaded, so
+-- the runs above never see them; the partial ones stay first, so this case runs last, and none after reads a name.
+if BARE then Run("the provider each surface reads from", function()
+  local L, Registry = ns.L, TiboHub.Registry
+  local loaded = true
+  local sales = { key = "TiboFakeSales", name = "Fake Sales", Api = function() return loaded and {} or nil end,
+    Row = function() return nil end }
+  local ledger = { key = "TiboFakeLedger", name = "Fake Ledger", Api = function() return loaded and {} or nil end,
+    Log = function() return {} end }
+  local partialSales = { key = "TiboFakeFirstSales", name = "Fake First Sales", priority = 1,
+    Api = function() return loaded and {} or nil end, Credit = function() return "Fake First credit" end }
+  local partialLedger = { key = "TiboFakeFirstLedger", name = "Fake First Ledger", priority = 1,
+    Api = function() return loaded and {} or nil end, Totals = function() return nil end }
+  Registry.Add("sales", sales)
+  Registry.Add("ledger", ledger)
+  Registry.Add("sales", partialSales)
+  Registry.Add("ledger", partialLedger)
+  local off = TiboCraftProfitDB.off
+  local function Integration(use)
+    for _, integration in ipairs(ns.Integrations) do if integration.use == use then return integration end end
+  end
+  local function Debug()
+    local show, text = ns.ShowText, nil
+    ns.ShowText = function(_, _, debug) text = debug end
+    SlashCmdList.TIBOCRAFTPROFIT("debug")
+    ns.ShowText = show
+    return text
+  end
+  local function Has(text, line) return text:find("\n  " .. line .. "\n", 1, true) ~= nil end
+  local function FlowSays(name) -- the Flow tab's details and status bar say `name` isn't loaded
+    if not main._shown then SlashCmdList.TIBOCRAFTPROFIT("") end
+    Click(main.tabs[1])
+    Click(main.tabs[3])
+    return (main.detail._text or ""):find(string.format(L["%s isn't loaded"], name), 1, true)
+      and main.status._text:find(string.format(L["Purchases and sales come from %s, which isn't loaded."], name), 1,
+        true)
+  end
+  local ok, err = pcall(function()
+    TiboCraftProfitDB.off = { AHledger = true, Journalator = true } -- the first ones' switches: not these
+    ns.IntegrationChanged()
+    local pace, log = Integration("pace"), Integration("ledger")
+    assert(pace.key == "TiboFakeSales" and pace.name == "Fake Sales" and ns.Installed("pace") and ns.Uses("pace"),
+      "the sales integration isn't the loaded provider's: " .. tostring(pace.name))
+    assert(log.key == "TiboFakeLedger" and log.name == "Fake Ledger" and ns.Uses("ledger"),
+      "the ledger integration isn't the loaded provider's: " .. tostring(log.name))
+    assert(ns.Adapters.Pace.provider == sales and ns.Adapters.Ledger.provider == ledger, "a seam's provider is another")
+    assert(ns.Flow().source == "TiboFakeLedger", "the flow's source is " .. tostring(ns.Flow().source))
+    assert(Registry.Pick("sales") == partialSales and Registry.Pick("ledger") == partialLedger,
+      "the partial providers aren't the first loaded")
+    assert(ns.ProviderName("sales") == "Fake Sales" and ns.ProviderName("ledger") == "Fake Ledger",
+      "a partial provider is named: " .. ns.ProviderName("sales") .. ", " .. ns.ProviderName("ledger"))
+    assert(ns.Adapters.Pace.Credit() == string.format(L["Prices from %s"], "Fake Sales"),
+      "the credit is " .. tostring(ns.Adapters.Pace.Credit()))
+    if not main._shown then SlashCmdList.TIBOCRAFTPROFIT("") end
+    Click(main.tabs[1])
+    ns.ControlSet("filter", 5) -- All recipes: a list of items has no Stock title
+    for _, tip in ipairs({ { "Stock", main.headers.stock.tipText }, { "Sell", main.sellDropdown.tipText } }) do
+      assert(tip[2] and tip[2]:find("Fake Sales", 1, true) and not tip[2]:find("Fake First", 1, true),
+        tip[1] .. "'s tip doesn't name the sales provider: " .. tostring(tip[2]))
+    end
+    local text = Debug()
+    assert(Has(text, "Stock column: Fake Sales") and Has(text, "Your last sale and return: Fake Ledger logs"),
+      "/tcp debug doesn't name the loaded providers")
+    TiboCraftProfitDB.off = { TiboFakeSales = true, TiboFakeLedger = true }
+    ns.IntegrationChanged()
+    assert(ns.SwitchedOff("pace") and not ns.Uses("pace") and ns.Installed("pace"), "the sales switch isn't its own")
+    assert(Has(Debug(), "Your last sale and return: Fake Ledger logs (switched off in Settings)"),
+      "/tcp debug doesn't say the ledger provider is switched off")
+    assert(FlowSays("Fake Ledger"), "the Flow tab doesn't name the ledger provider switched off")
+    loaded = false
+    TiboCraftProfitDB.off = off
+    ns.IntegrationChanged()
+    assert(Registry.Providers("sales")[1] == partialSales and Registry.Providers("ledger")[1] == partialLedger,
+      "the first registered isn't the partial one")
+    -- The first registered that gives the data (Row, Log), not the partial ones ahead of it.
+    local function Giving(surface, fn)
+      for _, provider in ipairs(Registry.Providers(surface)) do
+        if type(provider[fn]) == "function" then return provider end
+      end
+    end
+    local first, firstLog = Giving("sales", "Row"), Giving("ledger", "Log")
+    assert(pace.key == first.key and pace.name == first.name and not ns.Installed("pace") and log.name == firstLog.name
+      and not ns.Installed("ledger"), "with none loaded, the integrations don't name the first registered that gives")
+    text = Debug()
+    assert(Has(text, "Stock column: not available, " .. first.name .. " (not installed)") and Has(text,
+      "Your last sale and return: not available, " .. firstLog.name .. " logs (not installed)"),
+      "/tcp debug doesn't name the first registered")
+    assert(FlowSays(firstLog.name), "the Flow tab doesn't name the first ledger registered")
+  end)
+  loaded, TiboCraftProfitDB.off = false, off
+  ns.IntegrationChanged()
+  assert(ok, err)
+end) end
 if LOCALE == "esES" then
   Run("Spanish shown", function()
     assert(main.tabs[1].text._text ~= "Crafts", "the Crafts tab is in English")

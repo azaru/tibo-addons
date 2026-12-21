@@ -3,7 +3,8 @@ local addonName, ns = ...
 -- Tracks this character's professions, into TiboCraftProfitCharDB (per character):
 --   skills[profession] = current skill level
 --   known[profession] = { [spellID] = true, ... }  added to each time that profession's window opens
--- Only ever added to: Classic's window filters (e.g. "Have Materials") hide recipes you know.
+-- A window read only adds recipes (Classic's window filters, e.g. "Have Materials", hide recipes you know); a
+-- profession's whole table is dropped when the character no longer has the profession.
 -- Supports both the modern C_TradeSkillUI API and Classic's trade skill / craft (Enchanting) APIs.
 -- Professions are keyed by the data's English names (ns.ProfessionNames) on an English or Spanish client: what the
 -- game gives by skill line ID or in Spanish is turned back into them (ns.Profession, Core.lua).
@@ -78,6 +79,13 @@ local function ScanSkills()
   if complete then
     for name in pairs(TiboCraftProfitCharDB.skills) do
       if not found[name] then TiboCraftProfitCharDB.skills[name] = nil end
+    end
+    -- Not on a read that found no profession: the skill list may not be loaded yet, and skills come back on the next
+    -- read but known recipes only by opening each profession window again.
+    if next(found) then
+      for name in pairs(TiboCraftProfitCharDB.known) do
+        if not found[name] then TiboCraftProfitCharDB.known[name] = nil end
+      end
     end
   end
   for name, rank in pairs(found) do StoreSkill(name, rank) end
@@ -339,9 +347,40 @@ local function ScanItems(bank)
   me.items = items
 end
 
--- How many of an item you hold: the total, and { [name] = count } by character (this one live from its bags).
+-- What ns.Owned takes from the inventory addon (TiboHub.Inventory, the "inventory" integration) in place of
+-- TiboCraftProfit's own record: the total and { [name] = count } of the places the settings name, this character's
+-- bags and bank and, with countAlts, the same of the other characters on this realm and faction. Its mail, auctions
+-- and what a character wears are left out: TiboCraftProfit never counted them, and no setting says to. nil, so the
+-- whole count is the own record's, without the addon, switched off, while it loads or fails, and when it can't give
+-- what a setting on asks (a place it doesn't count, the other characters' faction): one count never mixes the two.
+-- Its OnChange redraws; asked on each count until it answers true.
+local Inventory, inventoryFollowed = TiboHub.Inventory, false
+local SAME_REALM_AND_FACTION = { realm = true, faction = true }
+local function OwnedFromInventory(itemID)
+  if not ns.Uses("inventory") then return nil end
+  if not inventoryFollowed then
+    local ok, will = pcall(Inventory.OnChange, addonName, function() ns.Refresh() end)
+    inventoryFollowed = ok and will or false
+  end
+  local bags, bank = TiboCraftProfitDB.countBags ~= false, TiboCraftProfitDB.countBank ~= false
+  local alts = TiboCraftProfitDB.countAlts ~= false
+  local ok, total, characters, places = pcall(Inventory.Count, itemID, alts and SAME_REALM_AND_FACTION or nil)
+  if not (ok and total and type(characters) == "table" and type(places) == "table") then return nil end
+  if (bags and not places.bags) or (bank and not places.bank) then return nil end
+  local sum, by = 0, {}
+  for _, c in ipairs(characters) do
+    local count = (c.me or alts) and (bags and c.bags or 0) + (bank and c.bank or 0) or 0
+    if count > 0 then sum, by[c.name] = sum + count, (by[c.name] or 0) + count end
+  end
+  return sum, by
+end
+
+-- How many of an item you hold: the total, and { [name] = count } by character (this one live from its bags); from
+-- the inventory addon when it can give them (OwnedFromInventory).
 -- Options can leave out the bags, the banks or the other characters (TiboCraftProfitDB.countBags, countBank, countAlts: false).
 function ns.Owned(itemID)
+  local fromAddon, byAddon = OwnedFromInventory(itemID)
+  if fromAddon then return fromAddon, byAddon end
   local total, by = 0, {}
   local function Add(name, count)
     if count > 0 then total, by[name] = total + count, (by[name] or 0) + count end

@@ -1,7 +1,7 @@
 """Build export/recipes.json and the addon's Data/*.lua from WoW Forever client DB2 tables.
 
 For each profession recipe: what it makes, its materials, required tools and
-crafting station, skill-up range, and where it is learned. Anything the client
+crafting station, skill-up range, where it is learned, and its cooldown if it has one. Anything the client
 data cannot tell us is left null or marked "unknown" rather than guessed.
 
 Usage: python tools/build_recipes.py [--build 1.60.1.70124] [--refresh] [--no-zockify]
@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import db2
-from disenchant import TABLE as DISENCHANT_TABLE
+from disenchant import SPLITS as DISENCHANT_SPLITS, TABLE as DISENCHANT_TABLE
 import hotfixes
 import zockify
 
@@ -85,6 +85,7 @@ def build(build_id, refresh=False, use_zockify=True):
         for r in t("SpellCastingRequirements")
         if r["RequiresSpellFocus"] != "0"
     }
+    cooldowns = spell_cooldowns(t("SpellCooldowns"), t("SpellCategories"))
 
     recorded = load_recorded()
     vendor = vendor_items(sparse, recorded)
@@ -145,6 +146,8 @@ def build(build_id, refresh=False, use_zockify=True):
             "sources": sources,
             "recipe_items": recipe_items,
             "issues": issues,
+            # Only on a recipe with a cooldown: {"seconds", "group"}, see spell_cooldowns.
+            **({"cooldown": cooldowns[spell]} if spell in cooldowns else {}),
         })
         used_items.update(m["item"] for m in mats)
         used_items.update(ri["item"] for ri in recipe_items)
@@ -159,10 +162,13 @@ def build(build_id, refresh=False, use_zockify=True):
     # out in game from the bracket ranges, so it also needs the items flagged no-disenchant.
     brackets, disenchant = disenchant_brackets(t("ItemDisenchantLoot"), sparse)
     item_bracket, no_disenchant = {}, []
+    # Crafts never go into a split (tools/disenchant.py's SPLITS are for drops).
+    crafted = {str(r["makes"]["item"]) for r in recipes if r["makes"]}
+    unsplit = [b for b in brackets if "MinItemID" not in b]
     for i in sparse:
         if not is_live_item(sparse, i):
             continue
-        bracket = disenchant_bracket(items.get(i), sparse[i], brackets)
+        bracket = disenchant_bracket(items.get(i), sparse[i], unsplit if i in crafted else brackets)
         if bracket:
             item_bracket[i] = bracket
         elif disenchant_bracket(items.get(i), sparse[i], brackets, ignore_flag=True):
@@ -178,7 +184,8 @@ def build(build_id, refresh=False, use_zockify=True):
             "sell_price": int(sparse[str(i)]["SellPrice"]),
             # "unlimited" (priced at buy_price), "limited" (e.g. vendor recipes), or null.
             "vendor": vendor.get(str(i)),
-            # ItemDisenchantLoot bracket ID, a key of "disenchant"; null if it can't be disenchanted.
+            # ItemDisenchantLoot bracket ID, or a split's (negative), a key of "disenchant"; null if it can't be
+            # disenchanted.
             "disenchant": item_bracket.get(str(i)),
         }
         for i in sorted(used_items)
@@ -195,6 +202,8 @@ def build(build_id, refresh=False, use_zockify=True):
                                # The client's own: 0 in Forever, where any Enchanting disenchants anything, as
                                # before patch 2.0 (the wiki's skill table is that patch's).
                                "skill": max(1, int(ranges[b]["SkillRequired"])),
+                               # A split's (tools/disenchant.py): the lowest item ID it's for.
+                               **({"min_item_id": ranges[b]["MinItemID"]} if "MinItemID" in ranges[b] else {}),
                                "results": disenchant[b], "items": sorted(by_bracket[b])}
                            for b in sorted(disenchant, key=int)},
             "no_disenchant": sorted(no_disenchant)}
@@ -275,6 +284,29 @@ def apply_hotfixes(recipes, items):
                         ri["learn_skill"] = skill["learn"]
 
 
+MIN_COOLDOWN_MS = 60000  # shorter ones don't limit how often a recipe is made
+
+
+def spell_cooldowns(cooldown_rows, category_rows):
+    """Spell ID -> {"seconds", "group"} for spells whose cooldown is a minute or more.
+
+    seconds is the larger of SpellCooldowns' RecoveryTime and CategoryRecoveryTime; group is the
+    SpellCategories Category the cooldown is shared by (transmutes share one), only when the
+    cooldown is the category's, else null. From the client tables; not seen in game.
+    """
+    categories = {r["SpellID"]: r["Category"] for r in category_rows if r["DifficultyID"] == "0"}
+    out = {}
+    for r in cooldown_rows:
+        if r["DifficultyID"] != "0":
+            continue
+        own, shared = int(r["RecoveryTime"]), int(r["CategoryRecoveryTime"])
+        if max(own, shared) < MIN_COOLDOWN_MS:
+            continue
+        group = categories.get(r["SpellID"], "0") if shared > 0 else "0"
+        out[r["SpellID"]] = {"seconds": max(own, shared) // 1000, "group": int(group) if group != "0" else None}
+    return out
+
+
 def disenchant_brackets(rows, sparse):
     """Client bracket rows, and bracket ID -> [{item, chance, min, max}] from tools/disenchant.py."""
     by_name = {}
@@ -289,10 +321,17 @@ def disenchant_brackets(rows, sparse):
             print(f"  warning: no disenchant results for bracket {r['ID']} {key}; its items are left out")
             continue
         brackets.append(r)
-        results[r["ID"]] = [
-            {"item": by_name[name], "chance": chance, "min": low, "max": high}
-            for chance, low, high, name in DISENCHANT_TABLE[key]
-        ]
+        results[r["ID"]] = DISENCHANT_TABLE[key]
+    # A split is a bracket of its own, ID minus its client bracket's (client IDs are positive), first so it wins.
+    for quality, cls, level, min_id, split in DISENCHANT_SPLITS:
+        base = next(b for b in brackets if (int(b["Quality"]), int(b["Class"])) == (quality, cls)
+                    and int(b["MinLevel"]) <= level <= int(b["MaxLevel"]))
+        row = dict(base, ID=str(-int(base["ID"])), MinLevel=str(level), MinItemID=min_id)
+        brackets.insert(0, row)
+        results[row["ID"]] = split
+    for bracket, table in results.items():
+        results[bracket] = [{"item": by_name[name], "chance": chance, "min": low, "max": high}
+                            for chance, low, high, name in table]
     return brackets, results
 
 
@@ -302,7 +341,8 @@ def disenchant_bracket(item, row, brackets, ignore_flag=False):
     level = int(row["ItemLevel"])
     for b in brackets:
         if (b["Class"] == item["ClassID"] and b["Quality"] == row["OverallQualityID"]
-                and b["Subclass"] in ("-1", item["SubclassID"]) and int(b["MinLevel"]) <= level <= int(b["MaxLevel"])):
+                and b["Subclass"] in ("-1", item["SubclassID"]) and int(b["MinLevel"]) <= level <= int(b["MaxLevel"])
+                and int(row["ID"]) >= b.get("MinItemID", 0)):
             return b["ID"]
     return None
 
@@ -379,6 +419,10 @@ def write_lua(data):
             fields.append("w={" + ",".join(lua_str(w) for w in r["zockify"]["where"]) + "}")
         if r["issues"]:
             fields.append("x=" + "{" + ",".join(lua_str(i) for i in r["issues"]) + "}")
+        if r.get("cooldown"):
+            fields.append(f"cd={r['cooldown']['seconds']}")
+            if r["cooldown"]["group"]:
+                fields.append(f"cg={r['cooldown']['group']}")
         lines.append(f"  [{r['spell']}]={{{','.join(fields)}}},")
     lines.append("}")
 
@@ -391,7 +435,7 @@ def write_lua(data):
     de_lines = [header, "local _, ns = ...", "ns.Disenchant = {"]
     for bracket, de in data["disenchant"].items():
         values = (v for r in de["results"] for v in (r["item"], r["chance"], r["min"], r["max"]))
-        skill = f"s={de['skill']},"
+        skill = f"s={de['skill']}," + (f"id={de['min_item_id']}," if "min_item_id" in de else "")
         de_lines.append(f"  [{bracket}]={{c={de['class']},q={de['quality']},lo={de['min_level']},hi={de['max_level']},{skill}"
                         f"r={lua_list(values)},i={lua_list(de['items'])}}},")
     de_lines.append("}")

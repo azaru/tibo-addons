@@ -6,14 +6,17 @@ local addonName, ns = ...
 -- buttons under its header, are the kit's settings cards (Kit.SettingsCard), each row with its help on hover:
 --   Filters   the filters of the window's tab that aren't on its control line (ns.FilterPage, UI.lua), drawn again as
 --             the tab or a filter changes; the window's Filters button opens it
---   Prices    how materials are got, batches and saved auctions, what a shopping list leaves out, deleting the lists
+--   Prices    how materials are got, batches and saved auctions, Legacy perk ranks to try instead of those read (in
+--             every calculation, Recipes to resell included), what a shopping list leaves out, deleting the lists
 --   Selling   the selling pace, with the sales addon
 --   Layout    the columns and the parts of a recipe's details the window shows
 --   General   the window, Recipes to resell (what it lists, its alert and marks, its Listed column), the other addons
---             it reads, what's new, export and debug, and the kit's Look card (the size and theme of every Tibo window)
+--             it reads, the credit lines of the price addons in use, what's new, export and debug, and the kit's Look
+--             card (the size and theme of every Tibo window)
 -- Settings live in TiboCraftProfitDB, but for the window's size and theme, TiboKit's: `panelOpen` (the panel shows
 -- when the window does) and `settingsPage` (the page it opens on: the last one shown) are the panel's own. The
--- filters are the window's, kept for each character (UI.lua's state): this panel only sets them (ns.ControlSet).
+-- filters are the window's, kept for each character (UI.lua's state): this panel only sets them (ns.ControlSet). So
+-- are the Legacy perk ranks to try (TiboCraftProfitCharDB.legacyTry, Core.lua's: ns.TryPerks, ns.SetPerkTry).
 -- TiboCraftProfitDB.hideControls, from when it hid them from the window, is no longer read.
 -- License: GPL-3.0-or-later.
 
@@ -33,7 +36,7 @@ local function Redraw()
 end
 
 StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET = {
-  text = L["Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from Auctionator's " ..
+  text = L["Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from %s's " ..
     "lowest prices until a full scan, a search or Scan materials sees them again."],
   button1 = YES, button2 = NO,
   OnAccept = function()
@@ -135,7 +138,8 @@ end
 
 -- The pages ------------------------------------------------------------------------------------------------------
 
--- Each page but Filters (DrawFilterPage): a list of cards, { title, rows }, or { look = true } for the kit's Look card.
+-- Each page but Filters (DrawFilterPage): a list of cards, { title, rows }, { title, lines = { text, ... } } for lines
+-- to read, or { look = true } for the kit's Look card.
 local function PricesPage()
   local held = {}
   for _, h in ipairs({ { "countBags", L["In bags"] }, { "countBank", L["In the bank"] },
@@ -145,6 +149,16 @@ local function PricesPage()
         if on then TiboCraftProfitDB[h[1]] = nil else TiboCraftProfitDB[h[1]] = false end
         ns.Refresh()
       end)
+  end
+  -- The ranks a perk can be tried at, the one read from the character marked.
+  local function Ranks(key, most)
+    return function()
+      local ranks, read = {}, ns.PerkRank(key, true)
+      for rank = 0, most do
+        ranks[#ranks + 1] = { rank, rank == read and string.format(L["%d, read"], rank) or tostring(rank) }
+      end
+      return ranks
+    end
   end
   return {
     { L["Prices and crafting"], {
@@ -175,8 +189,19 @@ local function PricesPage()
           return count > 0 and string.format(count == 1 and L["Forget %d material"] or L["Forget %d materials"], count)
             or L["None saved"]
         end, function()
-          if ns.MarketCount() > 0 then StaticPopup_Show("TIBOCRAFTPROFIT_FORGET_MARKET") end
+          if ns.MarketCount() > 0 then StaticPopup_Show("TIBOCRAFTPROFIT_FORGET_MARKET", ns.PriceNames()) end
         end),
+    } },
+    { L["Legacy perks"], { -- the ranks to try (Core.lua's ns.TryPerks); a list can't be locked, so they always show
+      Switch(L["Try other ranks"], L["Every calculation uses the ranks below instead of those read from this " ..
+        "character (Recipes to resell, shopping lists and tooltips too), to see whether spending the points pays. " ..
+        "Off: the ranks read again."], ns.TryingPerks, ns.TryPerks),
+      Choice(L["Master Chef"], L["The Master Chef rank to try: a 10% chance per rank that a Cooking craft makes one " ..
+        "more. Counts while Try other ranks is on."], Ranks("masterChef", ns.MASTER_CHEF_RANKS),
+        function() return ns.PerkRank("masterChef") end, function(rank) ns.SetPerkTry("masterChef", rank) end),
+      Choice(L["Bartering"], L["The Bartering rank to try: vendors' gold prices 5% lower per rank. Counts while " ..
+        "Try other ranks is on."], Ranks("bartering", ns.BARTERING_RANKS),
+        function() return ns.PerkRank("bartering") end, function(rank) ns.SetPerkTry("bartering", rank) end),
     } },
     { L["Shopping list: skip what you hold"], held },
     { L["Shopping lists made"], {
@@ -209,22 +234,24 @@ local function SellingPage()
       end
     end, colors[i] }
   end
+  local sales, prices = ns.ProviderName("sales"), ns.PriceNames() -- read when the panel is built (Create)
   return {
-    { L["Selling pace (with AHledger)"], {
-      Number(L["Stock colors, in days"], L["The Stock column: days for what's listed of an item, plus your batch, " ..
-        "to sell at AHledger's estimated sales: green under the first, white under the second, yellow under the " ..
-        "third, grey beyond. Sell: Safe counts the AH only for green."], days[1], days[2], days[3]),
-      Switch(L["Usual price over 30 days"], L["AHledger's median over 30 days instead of 7: steadier, but slower " ..
-        "to follow a real change in price."], function() return TiboCraftProfitDB.usual30 == true end, function(on)
+    { string.format(L["Selling pace (with %s)"], sales), {
+      Number(L["Stock colors, in days"], string.format(L["The Stock column: days for what's listed of an item, plus " ..
+        "your batch, to sell at %s's estimated sales: green under the first, white under the second, yellow under " ..
+        "the third, grey beyond. Sell: Safe counts the AH only for green."], sales), days[1], days[2], days[3]),
+      Switch(L["Usual price over 30 days"], string.format(L["%s's median over 30 days instead of 7: steadier, but " ..
+        "slower to follow a real change in price."], sales),
+        function() return TiboCraftProfitDB.usual30 == true end, function(on)
           TiboCraftProfitDB.usual30 = on or nil
           ns.Refresh()
         end),
-      Number(L["Inflated price, % above usual"], L["An auction price this far above AHledger's usual one gets a " ..
-        "red ^, Sell: Safe counts the vendor, and Best batch counts the sale at no more than it."],
+      Number(L["Inflated price, % above usual"], string.format(L["An auction price this far above %s's usual one " ..
+        "gets a red ^, Sell: Safe counts the vendor, and Best batch counts the sale at no more than it."], sales),
         Whole(1, 1000, function() return TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE end,
           function(value) TiboCraftProfitDB.highPricePct = value end)),
-      Choice(L["Safe price"], L["The most Sell: Safe counts for an item that sells fast, when Auctionator's price " ..
-        "is higher: lower ones are safer against a price that swings."],
+      Choice(L["Safe price"], string.format(L["The most Sell: Safe counts for an item that sells fast, when %s's " ..
+        "price is higher: lower ones are safer against a price that swings."], prices),
         function() return ns.SafePrices end, function() return (ns.SafePriceMode()) end, function(value)
           TiboCraftProfitDB.safePrice = value ~= "usual" and value or nil
           ns.Refresh()
@@ -273,12 +300,23 @@ local function LayoutPage()
   return { { L["Columns in Crafts and Disenchant"], columns }, { L["Recipe details"], details } }
 end
 
+-- What a switch's help adds when the addon (`key`, its folder name) also gives prices (TiboHub's price providers with
+-- Price): switched off, it gives none either (ns.PriceSkip). "" when it gives none.
+local function PricesToo(key)
+  for _, provider in ipairs(TiboHub.Registry.Providers("prices")) do
+    if provider.key == key and type(provider.Price) == "function" then
+      return " " .. L["Switching it off also stops its auction prices."]
+    end
+  end
+  return ""
+end
+
 local function GeneralPage()
   local addons = {}
   for _, integration in ipairs(ns.Integrations) do
     local use = integration.use
     addons[#addons + 1] = { integration.name, string.format(L["%s. Optional: without it, or switched off here, " ..
-      "TiboCraftProfit leaves that out."], integration.features), function()
+      "TiboCraftProfit leaves that out."], integration.features) .. PricesToo(integration.key), function()
         local installed = ns.Installed(use)
         return installed and "" or L["not installed"], installed and not ns.SwitchedOff(use), not installed
       end, function()
@@ -287,18 +325,39 @@ local function GeneralPage()
         ns.IntegrationChanged()
       end }
   end
+  -- The other sales addons (ns.SalesSources), as TiboHub lists them when this page is first built.
+  for _, source in ipairs(ns.SalesSources()) do
+    addons[#addons + 1] = { source.name, string.format(L["%s. Optional: without it, or switched off here, " ..
+      "TiboCraftProfit leaves that out."], L["Another say on whether an item sells, beside Stock: in Confidence, a " ..
+      "recipe's details and Sell: Safe"]) .. PricesToo(source.key), function()
+        local installed = source.installed()
+        return installed and "" or L["not installed"], installed and not source.off(), not installed
+      end, function()
+        TiboCraftProfitDB.off = TiboCraftProfitDB.off or {}
+        TiboCraftProfitDB.off[source.key] = not source.off() or nil
+        ns.IntegrationChanged()
+      end }
+  end
   local metadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
   local version = metadata and metadata(addonName, "Version")
   if version and version:find("^@") then version = "dev" end -- a copy from git, not a release
   local function Command(command) return function() SlashCmdList.TIBOCRAFTPROFIT(command) end end
-  return {
+  -- The credit lines the price addons in use ask for where their prices show (their terms), as they are when this page
+  -- is first built: a card of whole lines after the other addons, since a row's label may be cut.
+  local credits = {}
+  for _, provider in ipairs(ns.PriceSources()) do
+    local ok, credit = pcall(function() return type(provider.Credit) == "function" and provider.Credit() end)
+    if ok and type(credit) == "string" and credit ~= "" then table.insert(credits, credit) end
+  end
+  local cards = {
     { L["Window"], {
       Switch(L["Minimap button"], L["The button on the minimap's edge: a click opens the window, a right-click " ..
         "these settings. On all your characters."], ns.MinimapButtonShown, function(on)
           if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
         end),
-      Switch(L["Craft and disenchant value in tooltips"], L["Craft cost and disenchant value in item tooltips; " ..
-        "hold Shift for each disenchant material with its chance and price. On all your characters."],
+      Switch(L["Craft, disenchant and recipes in tooltips"], L["Craft cost and disenchant value in item tooltips, " ..
+        "and where a recipe is had and at what price; hold Shift for each disenchant material with its chance and " ..
+        "price, and every vendor of a recipe. On all your characters."],
         function() return TiboCraftProfitDB.tooltip ~= false end, function(on)
           if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
         end),
@@ -310,8 +369,9 @@ local function GeneralPage()
       Number(L["Oldest auction price, in days"], L["The recipes to list, alert of and mark: the ones whose lowest " ..
         "auction was seen at most this many days ago. An older price says little of today's."],
         Whole(0, 30, ns.MaxResaleAge, function(value) TiboCraftProfitDB.maxResaleAge = value end)),
-      Switch(L["Listed column"], L["How many are listed of each, and with AHledger about how many days those and one " ..
-        "of yours take to sell. Off at first: the vendor's name and place get less room."],
+      Switch(L["Listed column"], string.format(L["How many are listed of each, and with %s about how many days " ..
+        "those and one of yours take to sell. Off at first: the vendor's name and place get less room."],
+        ns.ProviderName("sales")),
         function() return TiboCraftProfitDB.resellListed == true end, function(on)
           TiboCraftProfitDB.resellListed = on or nil
           ns.Refresh()
@@ -333,6 +393,7 @@ local function GeneralPage()
         end),
     } },
     { L["Other addons"], addons },
+    { L["Credits"], lines = credits },
     { "TiboCraftProfit " .. (version or ""), {
       Action(L["What's new"], L["The release notes, newest first. Also /tcp changelog."], L["Read"],
         Command("changelog")),
@@ -343,6 +404,10 @@ local function GeneralPage()
     } },
     { look = true }, -- the kit's Look card: the size and theme of every Tibo window
   }
+  for i, card in ipairs(cards) do
+    if card.lines and #card.lines == 0 then table.remove(cards, i) break end -- (no credit to show)
+  end
+  return cards
 end
 
 -- The panel ------------------------------------------------------------------------------------------------------
@@ -398,6 +463,17 @@ local function ShowPage(key)
   ns.PaintPanelButtons()
 end
 
+-- A card of lines to read at `y` on `page`, one line each, muted (as the Filters page's note); returns its height.
+local function LinesCard(page, y, card)
+  local height = 60 + 14 * #card.lines
+  local frame = Kit.Card(page, INNER, height, card[1])
+  frame:SetPoint("TOPLEFT", 0, -y)
+  local text = Kit.Text(frame, "GameFontHighlightSmall", Kit.C_MUTED)
+  text:SetPoint("TOPLEFT", 14, -46)
+  text:SetText(table.concat(card.lines, "\n"))
+  return height
+end
+
 local function Create(window)
   panel = Kit.SidePanel(window, WIDTH, L["Settings"], "Interface\\Icons\\INV_Misc_Coin_01", ns.BAND_HEIGHT,
     function() ns.ToggleOptions() end)
@@ -417,7 +493,7 @@ local function Create(window)
     page:SetWidth(INNER)
     local y = 0
     for _, card in ipairs(build[p[1]] and build[p[1]]() or {}) do
-      y = y + (card.look and Kit.LookCard(page, 0, y, INNER, options)
+      y = y + (card.look and Kit.LookCard(page, 0, y, INNER, options) or card.lines and LinesCard(page, y, card)
         or Kit.SettingsCard(page, 0, y, INNER, card[1], card[2], options)) + 10
     end
     page:SetHeight(y)

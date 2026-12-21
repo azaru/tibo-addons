@@ -4679,6 +4679,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 3600,
+    "group": null
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -4722,6 +4726,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 3600,
+    "group": null
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -5929,6 +5937,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -5976,6 +5988,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 169200,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -6019,6 +6035,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "drop"
@@ -6062,6 +6082,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -6105,6 +6129,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "drop",
@@ -6154,6 +6182,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 169200,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "drop"
@@ -6197,6 +6229,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "drop"
@@ -6240,6 +6276,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "drop"
@@ -6283,6 +6323,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -6326,6 +6370,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 82800,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "drop"
@@ -7591,6 +7639,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 600,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -8839,6 +8891,10 @@
    ],
    "recipe_items": [],
    "issues": [],
+   "cooldown": {
+    "seconds": 7200,
+    "group": 310
+   },
    "zockify": {
     "sources": [
      "trainer"
@@ -34784,7 +34840,11 @@
     "trainer"
    ],
    "recipe_items": [],
-   "issues": []
+   "issues": [],
+   "cooldown": {
+    "seconds": 300,
+    "group": 97
+   }
   },
   {
    "spell": 1249957,
@@ -114426,6 +114486,10 @@
     }
    ],
    "issues": [],
+   "cooldown": {
+    "seconds": 342000,
+    "group": null
+   },
    "zockify": {
     "sources": [
      "vendor"
@@ -153467,6 +153531,29 @@
   }
  },
  "disenchant": {
+  "-54": {
+   "class": 4,
+   "quality": 4,
+   "min_level": 65,
+   "max_level": 99,
+   "skill": 1,
+   "min_item_id": 200001,
+   "results": [
+    {
+     "item": 20725,
+     "chance": 88,
+     "min": 1,
+     "max": 1
+    },
+    {
+     "item": 274030,
+     "chance": 88,
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "items": []
+  },
   "3": {
    "class": 2,
    "quality": 2,
@@ -156499,13 +156586,7 @@
    "results": [
     {
      "item": 14344,
-     "chance": 99.5,
-     "min": 1,
-     "max": 1
-    },
-    {
-     "item": 20725,
-     "chance": 0.5,
+     "chance": 100,
      "min": 1,
      "max": 1
     }
@@ -156604,13 +156685,7 @@
    "results": [
     {
      "item": 14344,
-     "chance": 99.5,
-     "min": 1,
-     "max": 1
-    },
-    {
-     "item": 20725,
-     "chance": 0.5,
+     "chance": 100,
      "min": 1,
      "max": 1
     }
@@ -157048,13 +157123,7 @@
    "results": [
     {
      "item": 14344,
-     "chance": 99.5,
-     "min": 1,
-     "max": 1
-    },
-    {
-     "item": 20725,
-     "chance": 0.5,
+     "chance": 100,
      "min": 1,
      "max": 1
     }
@@ -157296,13 +157365,7 @@
    "results": [
     {
      "item": 14344,
-     "chance": 99.5,
-     "min": 1,
-     "max": 1
-    },
-    {
-     "item": 20725,
-     "chance": 0.5,
+     "chance": 100,
      "min": 1,
      "max": 1
     }
@@ -157562,7 +157625,7 @@
      "item": 20725,
      "chance": 100,
      "min": 1,
-     "max": 2
+     "max": 1
     }
    ],
    "items": [
@@ -158012,7 +158075,7 @@
      "item": 20725,
      "chance": 100,
      "min": 1,
-     "max": 2
+     "max": 1
     }
    ],
    "items": [
@@ -158121,10 +158184,16 @@
    "skill": 1,
    "results": [
     {
-     "item": 10978,
-     "chance": 100,
-     "min": 1,
-     "max": 1
+     "item": 10940,
+     "chance": 75,
+     "min": 2,
+     "max": 3
+    },
+    {
+     "item": 10939,
+     "chance": 25,
+     "min": 2,
+     "max": 3
     }
    ],
    "items": [
@@ -158190,10 +158259,16 @@
    "skill": 1,
    "results": [
     {
-     "item": 10978,
-     "chance": 100,
-     "min": 1,
-     "max": 1
+     "item": 10939,
+     "chance": 75,
+     "min": 2,
+     "max": 3
+    },
+    {
+     "item": 10940,
+     "chance": 25,
+     "min": 2,
+     "max": 3
     }
    ],
    "items": [

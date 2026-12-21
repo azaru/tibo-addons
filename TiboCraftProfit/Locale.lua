@@ -1,24 +1,26 @@
 local addonName, ns = ...
 
 -- The texts players read: English as written in the code, where the English sentence is its own key, and Spanish
--- for esES and esMX (one table for both); L[key] is the key itself when there is no Spanish. What varies goes in %s
--- and %d, in the same order in both languages. Not translated: slash commands, saved values, /tcp debug and the
--- export string. Profession names stay English in the data and wherever they are compared: ns.ProfessionText
--- (Core.lua) shows them. The "what's new" notes keep their Spanish in Changelog.lua.
+-- when the language of the Tibo addons (TiboKit.Language: the player's choice, else the client's) is esES or esMX
+-- (one table for both: ns.Spanish, which the dates and the "what's new" notes follow too); L[key] is the key itself
+-- when there is no Spanish. What varies goes in %s and %d, in the same order in both languages. Not translated:
+-- slash commands, saved values, /tcp debug and the export string. Profession names stay English in the data and
+-- wherever they are compared: ns.ProfessionText (Core.lua) shows them; the client's names, in its own language, are
+-- read by ns.Profession, not through L. The "what's new" notes keep their Spanish in Changelog.lua.
 -- The client's own Spanish words (professions, Auctionator's options) are from the installed addons' Spanish
 -- locales, not seen in game.
 -- License: GPL-3.0-or-later.
 local L = setmetatable({}, { __index = function(_, key) return key end })
 ns.L = L
 
-local locale = GetLocale and GetLocale()
+local locale = TiboKit.Language()
 ns.Spanish = locale == "esES" or locale == "esMX"
 -- A day as the player's language writes it (date's format): "Dec 08", "08/12". The game's month names are English.
 ns.DAY_FORMAT = ns.Spanish and "%d/%m" or "%b %d"
 
 if ns.Spanish then
   -- Core.lua (ns.Adapters.Pace)
-  L["Prices from AHledger (ahledger.com)"] = "Precios de AHledger (ahledger.com)"
+  L["Prices from %s"] = "Precios de %s"
 
   -- Changelog.lua
   L["|cffffd100Version %s|r"] = "|cffffd100Versión %s|r"
@@ -80,15 +82,12 @@ if ns.Spanish then
     "La lista también busca %s, para actualizar su precio."
   L["From vendors: %s"] = "De vendedores: %s"
   L["You already have: %s"] = "Ya tienes: %s"
-  L["Enchanting skill to disenchant: %s"] = "Habilidad de Encantamiento para desencantarlo: %s"
   L["unknown"] = "desconocida"
-  L["Auction price: %s"] = "Precio en subasta: %s"
-  L["Disenchants into:"] = "Al desencantarlo da:"
-  L["  %s%% %sx %s: %s each"] = "  %s%% %sx %s: %s c/u"
-  L["Disenchant value (after cut): %s"] = "Valor al desencantar (tras la comisión): %s"
-  L["Profit: %s"] = "Beneficio: %s"
   L["Click the item with the auction house open to search for it."] =
     "Haz clic en el objeto con la casa de subastas abierta para buscarlo."
+  L["Skill to disenchant"] = "Habilidad necesaria"
+  L["Disenchants into"] = "Al desencantarlo da"
+  L["Value after the cut"] = "Valor neto"
   L["red"] = "rojo"
   L["orange"] = "naranja"
   L["yellow"] = "amarillo"
@@ -106,173 +105,260 @@ if ns.Spanish then
   L["no profit at these prices"] = "sin beneficio a estos precios"
   L["a vendor buys it"] = "lo compra un vendedor"
   L["no sales data"] = "sin datos de ventas"
-  L["a guess, sales data needs AHledger"] = "una estimación, los datos de ventas necesitan AHledger"
+  L["a guess, sales data needs %s"] = "una estimación, los datos de ventas necesitan %s"
   L["price from %s"] = "precio de %s"
+  L["price from %s, with no date"] = "precio de %s, sin fecha"
+  L["%s's bundled data"] = "los datos que trae %s"
+  L["%s and %s"] = "%s y %s"
   L["yesterday"] = "ayer"
   L["%s days ago"] = "hace %s días"
   L["price %d%% over the usual"] = "precio un %d%% por encima del habitual"
   L["price falling (7 days %d%% under 30)"] = "precio bajando (7 días un %d%% por debajo de 30)"
   L["your last one came back"] = "el último que pusiste volvió"
+  L["%s, from %s's bundled data"] = "%s, según los datos que trae %s"
+  L["%s: %s, %d%% of auctions sell (region)"] = "%s: %s, el %d%% de las subastas se venden (región)"
+  L["%s: %d%% of auctions sell, but hardly any a day (region)"] =
+    "%s: se vende el %d%% de las subastas, pero casi ninguna al día (región)"
+  L["%s: %s, about %s a day sell per auction house (region)"] =
+    "%s: %s, se venden unas %s al día por casa de subastas (región)"
+  L["yours: %d of %d sold"] = "los tuyos: vendidos %d de %d"
+  L["%s: %d%% of yours sold in %d days, cancelled ones counted as unsold"] =
+    "%s: vendido el %d%% de los tuyos en %d días, contando los cancelados como no vendidos"
+  L["a guess: %s"] = "una estimación: %s"
+  L["%d sources agree"] = "%d fuentes coinciden"
+  L["the sources disagree, so the lowest counts"] = "las fuentes no coinciden, así que cuenta la más baja"
   L["learning it costs %s (%d crafts to pay back)"] = "aprenderla cuesta %s (%d fabricaciones para recuperarlo)"
-  L["never seen on the auction house by Auctionator"] = "Auctionator nunca lo ha visto en la casa de subastas"
+  L["never seen on the auction house by %s"] = "%s nunca lo ha visto en la casa de subastas"
   L["seen today"] = "visto hoy"
   L["seen yesterday"] = "visto ayer"
   L["seen %d days ago"] = "visto hace %d días"
   L["in the last full scan, %s ago"] = "en el último escaneo completo, hace %s"
   L["not in the last full scan, %s ago"] = "no estaba en el último escaneo completo, hace %s"
   L["auction %s"] = "subasta %s"
+  L["date unknown"] = "fecha desconocida"
+  L["|cffa0a0a0Auction prices from %s, which %s has none for: %s.|r"] =
+    "|cffa0a0a0Precios de subasta de %s, para los que %s no tiene ninguno: %s.|r"
   L["Confidence"] = "Confianza"
-  L["Cost per craft, now and at what you paid"] = "Coste por fabricación, ahora y a lo que pagaste"
+  L["Cost per craft, now and at your purchase prices"] = "Coste por fabricación, ahora y a tus precios de compra"
   L["Profit"] = "Beneficio"
   L["Gold per hour"] = "Oro por hora"
   L["What it sells for"] = "Por cuánto se vende"
   L["If it doesn't sell"] = "Si no se vende"
-  L["Will it sell?"] = "¿Se venderá?"
   L["Suggested price"] = "Precio sugerido"
-  L["Stock: how fast it sells"] = "Stock: lo rápido que se vende"
+  L["Sales pace: how fast it sells, how long it would take"] = "Ritmo de venta: lo rápido que se vende, cuánto tardaría"
   L["How long to post for"] = "Cuánto tiempo publicarlo"
   L["Your last sale and return"] = "Tu última venta y devolución"
   L["Materials"] = "Materiales"
   L["What made materials take"] = "Lo que llevan los materiales fabricados"
-  L["What you paid"] = "Lo que pagaste"
+  L["Your purchase prices against today's"] = "Tus precios de compra frente a los de hoy"
   L["Notes: auctions seen, what you hold"] = "Notas: subastas vistas, lo que tienes"
   L["Batch sizes: where materials get dearer, the best size"] =
     "Tamaños de lote: dónde se encarecen los materiales, el mejor tamaño"
   L["Disenchant"] = "Desencantar"
   L["Learn"] = "Aprender"
-  L["%s paid"] = "%s sobre lo pagado"
-  L["Known by %s. Skill points: yellow from %s, grey from %s%s"] =
-    "La conoce %s. Puntos de habilidad: amarillo desde %s, gris desde %s%s"
-  L[" (|c%s%s|r at their %d)"] = " (|c%s%s|r con su %d)"
-  L["Known. Skill points: yellow from %s, grey from %s%s"] =
-    "Conocida. Puntos de habilidad: amarillo desde %s, gris desde %s%s"
-  L["Skill points: yellow from %s, grey from %s%s"] = "Puntos de habilidad: amarillo desde %s, gris desde %s%s"
-  L[" (|c%s%s|r at your %d)"] = " (|c%s%s|r con tu %d)"
+  L["Sell: the price to list at, how fast it sells, how long to post"] =
+    "Vender: el precio al que ponerla, lo rápido que se vende, cuánto tiempo publicarla"
+  L["More detail"] = "Más detalle"
+  L["%d craft"] = "%d fabricación"
+  L["%d crafts"] = "%d fabricaciones"
+  L["Craft it"] = "Fabrícala"
+  L["With care"] = "Con cuidado"
+  L["Don't craft it"] = "No la fabriques"
+  L["Unknown if it sells"] = "No se sabe si se vende"
+  L["Confidence: %s%s"] = "Confianza: %s%s"
+  L["Profit unknown"] = "Beneficio desconocido"
+  L["Gold per hour over %s: crafting the batch and the materials you make for it, %d s to start each recipe%s."] =
+    "Oro por hora en %s: fabricar el lote y los materiales que haces para él, %d s para empezar cada receta%s."
+  L[", and disenchanting what it makes"] = ", y desencantar lo que da"
+  L["Gold per hour unknown: the game gave no cast time"] =
+    "Oro por hora desconocido: el juego no dio el tiempo de lanzamiento"
+  L["No gold per hour: its cooldown, not the time to craft it, is what limits it"] =
+    "Sin oro por hora: lo que la limita es su tiempo de reutilización, no el tiempo de fabricarla"
+  L["|cffff8000Cooldown|r: it can be made once every %s"] =
+    "|cffff8000Tiempo de reutilización|r: se puede hacer una vez cada %s"
+  L["|cffff8000Cooldown|r: it can be made once every %s, shared with the other recipes of its group"] =
+    "|cffff8000Tiempo de reutilización|r: se puede hacer una vez cada %s, compartido con las otras recetas de su grupo"
+  L["%s pays more for the same cooldown: %s a day, against %s"] =
+    "%s rinde más con el mismo tiempo de reutilización: %s al día, frente a %s"
+  L["Of the %d recipes you know that share it, this one pays the most: %s a day"] =
+    "De las %d recetas que conoces que lo comparten, esta es la que más rinde: %s al día"
+  L["Cooldown: %s"] = "Tiempo de reutilización: %s"
+  L["Shared with %d other recipes: making any of them starts it for all."] =
+    "Compartido con otras %d recetas: hacer cualquiera de ellas lo inicia para todas."
+  L["1 / %s"] = "1 / %s"
+  L["A recipe with a cooldown shows how often it can be made instead: 1 / 23 h, once every 23 hours."] =
+    "Una receta con tiempo de reutilización muestra en su lugar cada cuánto se puede hacer: 1 / 23 h, una vez cada " ..
+    "23 horas."
+  L["Sell"] = "Vender"
+  L["List at"] = "Ponla a"
+  L["vendor it"] = "véndela a un vendedor"
+  L["Suggested: vendor it. Listed at %s each, you'd get less than vendors pay."] =
+    "Sugerido: véndela a un vendedor. Puesta a %s c/u, sacarías menos de lo que pagan los vendedores."
+  L["You get"] = "Recibes"
+  L["Sell counts no auction sale: the price to list at is to list it anyway."] =
+    "Venta no cuenta ninguna venta en subasta: el precio al que ponerla es para publicarla de todos modos."
+  L["The price to list at: %s%s"] = "El precio al que ponerla: %s%s"
+  L["(AH, after the cut)"] = "(subasta, tras la comisión)"
+  L["Sells for %s each."] = "Se vende por %s c/u."
+  L["Disenchanted, its materials %s"] = "Desencantado, sus materiales %s"
+  L["Batch sells for"] = "Ingresos del lote"
+  L["Sales pace"] = "Ritmo de venta"
+  L["~%s a day"] = "~%s al día"
+  L["%d listed"] = "%d en venta"
+  L["Would sell in"] = "Se vendería en"
+  L["never"] = "nunca"
+  L[", counting yours"] = ", contando el tuyo"
+  L[", counting your %d"] = ", contando los %d tuyos"
+  L["At that pace it %s%s."] = "A ese ritmo, %s%s."
+  L["Post for"] = "Publica por"
+  L["24 h · no deposit"] = "24 h · sin depósito"
+  L["No deposit to lose when posting it: vendors don't buy it."] =
+    "Sin depósito que perder al publicarla: los vendedores no la compran."
+  L["%d h · %s"] = "%d h · %s"
+  L["%d h · deposit %s"] = "%d h · depósito %s"
+  L["Posted now, it runs until tomorrow %02d:%02d, through the evening (%02d:00-%02d:00 realm time)."] =
+    "Publicada ahora, dura hasta mañana a las %02d:%02d, cubriendo la noche (%02d:00-%02d:00 hora del reino)."
+  L["Posted now, it runs until %02d:%02d, through the evening (%02d:00-%02d:00 realm time)."] =
+    "Publicada ahora, dura hasta las %02d:%02d, cubriendo la noche (%02d:00-%02d:00 hora del reino)."
+  L["Or wait until %02d:00 and post for 2 h: deposit %s."] = "O espera a las %02d:00 y publícala por 2 h: depósito %s."
+  L["post fewer"] = "publica menos"
+  L["No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: %s)."] =
+    "Ninguna duración parece venderlo todo: publica menos, o véndela a un vendedor (depósito de 24 h: %s)."
+  L["(median, %d days)"] = "(mediana, %d días)"
+  L["%s to %s"] = "de %s a %s"
+  L["|cffff4040%s's price %s is %d%% above the usual: it may not sell at that.|r"] =
+    "|cffff4040El precio de %s, %s, está un %d%% por encima del habitual: puede que no se venda a ese precio.|r"
+  L["Price, last 30 days"] = "Precio, últimos 30 días"
+  L["Vendors pay"] = "Un vendedor paga"
+  L["nothing"] = "nada"
+  L["Auction, after the cut"] = "Subasta, tras la comisión"
+  L["The auction house pays more than vendors."] = "La casa de subastas paga más que los vendedores."
+  L[", and lose the deposit"] = ", y pierdes el depósito"
+  L["Your last sale"] = "Tu última venta"
+  L["%s · %s ago"] = "%s · hace %s"
+  L["Your last return"] = "Tu última devolución"
+  L["%s · %s %s ago"] = "%s · %s hace %s"
+  L["auction"] = "subasta"
+  L["%s: you bought %d in 90 days, the latest at %s each, %s ago"] =
+    "%s: compraste %d en 90 días, la última compra a %s c/u, hace %s"
+  L["you paid %s on average"] = "pagaste %s de media"
+  L["%s dearer today"] = "hoy un %s más caro"
+  L["%s cheaper today"] = "hoy un %s más barato"
+  L["Materials you bought"] = "Materiales que compraste"
+  L["at what you paid on average: %s"] = "a lo que pagaste de media: %s"
+  L["have %d"] = "tienes %d"
+  L["The rest, bought: its recipe's cooldown lets it be made once."] =
+    "El resto, comprado: el tiempo de reutilización de su receta deja hacerlo una vez."
+  L["Materials, %d craft"] = "Materiales, %d fabricación"
+  L["Materials, %d crafts"] = "Materiales, %d fabricaciones"
+  L["The shopping list leaves out what you have: %s."] = "La lista de compras deja fuera lo que tienes: %s."
+  L["Per craft"] = "Por fabricación"
+  L["At your purchase prices"] = "A tus precios de compra"
+  L["At your purchase prices: %s at your average auction house price over 90 days, the other materials at " ..
+    "today's prices."] =
+    "A tus precios de compra: %s a tu precio medio en la casa de subastas en 90 días, los demás materiales a " ..
+    "precios de hoy."
+  L["Best size"] = "Mejor tamaño"
+  L["|cffa0a0a0none|r"] = "|cffa0a0a0ninguno|r"
+  L["none makes a profit"] = "ninguno da beneficio"
+  L["worth buying up to %d craft"] = "vale comprar hasta %d fabricación"
+  L["worth buying up to %d crafts"] = "vale comprar hasta %d fabricaciones"
+  L["Batch: what each craft costs as the cheaper auctions run out, and the batch's profit up to there."] =
+    "Lote: lo que cuesta cada fabricación a medida que se acaban las subastas baratas, y el beneficio del lote " ..
+    "hasta ahí."
+  L["How many will sell isn't known (%s): the best size is only how far the materials are worth buying."] =
+    "No se sabe cuántas se venderán (%s): el mejor tamaño solo dice hasta dónde vale la pena comprar los materiales."
+  L["And %d more batch sizes."] = "Y %d tamaños de lote más."
+  L["From %s: %s goes from %s to %s."] = "Desde %s: %s pasa de %s a %s."
+  L["%s each, more than it sells for"] = "%s c/u, más de lo que se vende"
+  L["%s each · profit %s"] = "%s c/u · beneficio %s"
+  L["Sell: Safe counts it at %s"] = "Venta: segura lo cuenta a %s"
+  L["Sell: Safe counts it at %s, the vendor's price: another source says it doesn't sell."] =
+    "Venta: segura lo cuenta a %s, el precio del vendedor: otra fuente dice que no se vende."
+  L["Sell: Safe counts it at %s, the vendor's price: it doesn't sell fast."] =
+    "Venta: segura lo cuenta a %s, el precio del vendedor: no se vende rápido."
+  L["Value, after the cut"] = "Valor, tras la comisión"
+  L["Disenchant profit"] = "Beneficio al desencantar"
+  L["better than selling"] = "mejor que venderlo"
+  L["Needs Enchanting %d"] = "Necesita Encantamiento %d"
+  L["%s can"] = "%s puede"
+  L["nobody yet"] = "nadie aún"
+  L["Who disenchants it: %s%s"] = "Quién lo desencanta: %s%s"
+  L["Known by"] = "La conoce"
+  L["this character"] = "este personaje"
+  L["Skill points"] = "Puntos de habilidad"
+  L["yellow from %s, grey from %s"] = "amarillo desde %s, gris desde %s"
+  L["At their skill, %d"] = "Con su habilidad, %d"
+  L["At your skill, %d"] = "Con tu habilidad, %d"
+  L["Trainer"] = "Instructor"
+  L["level unknown"] = "nivel desconocido"
+  L["skill %d"] = "habilidad %d"
+  L["(%d more)"] = "(faltan %d)"
+  L["Trainer: visit one to record the skill it teaches it at."] =
+    "Instructor: visita uno para registrar con qué habilidad la enseña."
+  L["Training"] = "Entrenamiento"
+  L["Paid back after"] = "Se recupera tras"
+  L["not at these prices"] = "no a estos precios"
+  L["Training: %s's fee, before discounts."] = "Entrenamiento: la tarifa de %s, sin descuentos."
+  L["|cffa0a0a0(where from %s)|r"] = "|cffa0a0a0(origen según %s)|r"
   L["|cffff4040Data issue: %s|r"] = "|cffff4040Problema en los datos: %s|r"
-  L["Profit, %d craft"] = "Beneficio, %d fabricación"
-  L["Profit, %d crafts"] = "Beneficio, %d fabricaciones"
+  L["Profit, %d craft"] = "Beneficio, lote de %d"
+  L["Profit, %d crafts"] = "Beneficio, lote de %d"
   L["|cffff4040Profit unknown|r: %s"] = "|cffff4040Beneficio desconocido|r: %s"
   L["a material has no price"] = "un material no tiene precio"
   L["a material it disenchants into has no price"] = "un material que da al desencantarlo no tiene precio"
   L["vendors don't buy it"] = "los vendedores no lo compran"
-  L["the crafted item has no price, Auctionator has seen none on sale"] =
-    "el objeto fabricado no tiene precio, Auctionator no ha visto ninguno en venta"
-  L["|cffa0a0a0Gold per hour unknown: the game gave no cast time|r"] =
-    "|cffa0a0a0Oro por hora desconocido: el juego no dio el tiempo de lanzamiento|r"
+  L["the crafted item has no price, %s has seen none on sale"] =
+    "el objeto fabricado no tiene precio, %s no ha visto ninguno en venta"
   L["|cffff4040Sells for nothing|r: vendors don't buy it"] =
     "|cffff4040No se vende por nada|r: los vendedores no lo compran"
-  L[": %s each"] = ": %s c/u"
-  L["Disenchanted, its materials %s%s"] = "Desencantado, sus materiales %s%s"
   L["as Sell: Safe counts them, under Disenchant"] = "como los cuenta Venta: segura, en Desencantar"
   L["sold on the auction house after the cut"] = "vendidos en la casa de subastas tras la comisión"
-  L["Gold per hour counts the time to disenchant them too"] =
-    "El oro por hora cuenta también el tiempo de desencantarlos"
-  L["To vendors%s"] = "A vendedores%s"
-  L["On the auction house, after the cut%s"] = "En la casa de subastas, tras la comisión%s"
   L["Master Chef %d: %.1f made per craft on average"] = "Master Chef %d: %.1f por fabricación de media"
-  L["|cffff4040Price from %s|r: none listed in Auctionator's scans since, so search for it before crafting"] =
-    "|cffff4040Precio de %s|r: ninguno en venta en los escaneos de Auctionator desde entonces, así que búscalo " ..
+  L["Master Chef %d, tried, not read: %.1f made per craft on average"] =
+    "Master Chef %d, probado, no leído: %.1f por fabricación de media"
+  L["|cffff4040Price from %s|r: none listed in %s's scans since, so search for it before crafting"] =
+    "|cffff4040Precio de %s|r: ninguno en venta en los escaneos de %s desde entonces, así que búscalo " ..
     "antes de fabricar"
   L["|cffff4040Vendors pay more than the auction house: vendor it instead|r"] =
     "|cffff4040Los vendedores pagan más que la casa de subastas: mejor véndelo a un vendedor|r"
-  L["Vendors pay %s each"] = "Los vendedores pagan %s c/u"
-  L["Vendors pay nothing"] = "Los vendedores no pagan nada"
-  L["On the auction house: %s each after the cut%s"] = "En la casa de subastas: %s c/u tras la comisión%s"
-  L["  |cff40c040(more than vendors pay)|r"] = "  |cff40c040(más de lo que pagan los vendedores)|r"
   L["|cffa0a0a0Sell: Safe counts no auction sale: %s|r"] =
     "|cffa0a0a0Venta: segura no cuenta ninguna venta en subasta: %s|r"
   L["it has no auction price"] = "no tiene precio en subasta"
-  L["AHledger has no sales for it"] = "AHledger no tiene ventas suyas"
+  L["%s has no sales for it"] = "%s no tiene ventas suyas"
   L["it doesn't sell fast"] = "no se vende rápido"
+  L["another source says it doesn't sell, %s"] = "otra fuente dice que no se vende, %s"
   L["the vendor pays more"] = "el vendedor paga más"
   L["If it doesn't sell: %s%s"] = "Si no se vende: %s%s"
-  L["Materials at what you paid: %s%s  |cffa0a0a0(%s)|r"] = "Materiales a lo que pagaste: %s%s  |cffa0a0a0(%s)|r"
   L["vendor it for %s"] = "véndelo a un vendedor por %s"
   L["it can't be vendored"] = "no se puede vender a un vendedor"
   L[", lose the %s deposit (%d h)"] = ", pierdes el depósito de %s (%d h)"
   L[", less the deposit (%d h)"] = ", menos el depósito (%d h)"
-  L["|cff%sConfidence: %d/10|r  |cffa0a0a0%s%s|r"] = "|cff%sConfianza: %d/10|r  |cffa0a0a0%s%s|r"
   L["about %d%% chance it sells, %s: "] = "un %d%% de probabilidad de venderse, %s: "
   L["and no loss if it doesn't"] = "y sin pérdida si no"
   L["worth the risk above %d%%"] = "vale el riesgo por encima del %d%%"
-  L["Cost per craft: %s"] = "Coste por fabricación: %s"
-  L["Cost per craft: %s now; %s at what you paid%s  |cffa0a0a0(%s)|r"] =
-    "Coste por fabricación: %s ahora; %s a lo que pagaste%s  |cffa0a0a0(%s)|r"
   L["%d%% less"] = "un %d%% menos"
   L["%d%% more"] = "un %d%% más"
-  L["|cffff4040Suggested: vendor it.|r Listed at %s each, you'd get less than vendors pay"] =
-    "|cffff4040Sugerido: véndelo a un vendedor.|r Publicado a %s c/u, sacarías menos de lo que pagan los vendedores"
-  L["|cffa0a0a0Sell counts no auction sale. To list it anyway:|r"] =
-    "|cffa0a0a0Venta no cuenta ninguna venta en subasta. Para publicarlo de todos modos:|r"
-  L["Suggested price: list at |cff40c040%s|r each, you get %s after the cut"] =
-    "Precio sugerido: publícalo a |cff40c040%s|r c/u, recibes %s tras la comisión"
   L["1c under the cheapest auction, %s"] = "1c por debajo de la subasta más barata, %s"
   L["1c under your last return"] = "1c por debajo de tu última devolución"
   L["capped at %s"] = "limitado a %s"
   L["; Sell: Safe counts it"] = "; Venta: segura lo cuenta"
-  L["Stock: %s%s|r with your %d, %s%s (%d listed, ~%s sold a day)"] =
-    "Stock: %s%s|r con tus %d, %s%s (%d en venta, ~%s vendidos al día)"
-  L["never sells"] = "nunca se vende"
   L["%.1f days"] = "%.1f días"
   L[" at its usual price"] = " a su precio habitual"
-  L["Post for 24 h: no deposit to lose, vendors don't buy it"] =
-    "Publícalo por 24 h: no hay depósito que perder, los vendedores no lo compran"
-  L["Post for %d h now, until tomorrow %02d:%02d, to run through the evening (%02d:00-%02d:00 realm time): deposit " ..
-    "%s"] =
-    "Publícalo por %d h ahora, hasta mañana a las %02d:%02d, para cubrir la noche (%02d:00-%02d:00 hora del reino): " ..
-    "depósito %s"
-  L["Post for %d h now, until %02d:%02d, to run through the evening (%02d:00-%02d:00 realm time): deposit %s"] =
-    "Publícalo por %d h ahora, hasta las %02d:%02d, para cubrir la noche (%02d:00-%02d:00 hora del reino): depósito %s"
-  L["  |cffa0a0a0or wait until %02d:00 and post for 2 h: deposit %s|r"] =
-    "  |cffa0a0a0o espera a las %02d:00 y publícalo por 2 h: depósito %s|r"
-  L["|cffffd100No duration is likely to sell all of it:|r post fewer, or vendor it (24 h deposit: %s)"] =
-    "|cffffd100Ninguna duración parece vender todo:|r publica menos, o véndelo a un vendedor (depósito de 24 h: %s)"
-  L["Usual price: %s (median over %d days)%s"] = "Precio habitual: %s (mediana de %d días)%s"
-  L[", 30 days %s to %s"] = ", 30 días de %s a %s"
-  L["|cffff4040Auctionator's price %s is %d%% above it: it may not sell at that.|r"] =
-    "|cffff4040El precio de Auctionator, %s, está un %d%% por encima: puede que no se venda a ese precio.|r"
-  L["Your last sale: %s each, %s ago"] = "Tu última venta: %s c/u, hace %s"
-  L["Your last return: %s, %s %s ago"] = "Tu última devolución: %s, %s hace %s"
   L["%s each"] = "%s c/u"
   L["price unknown"] = "precio desconocido"
   L["returned"] = "devuelta"
-  L["Materials, per craft%s%s"] = "Materiales, por fabricación%s%s"
-  L["|cffa0a0a0%syou paid %s on average (%d, the latest %s %s ago)|r"] =
-    "|cffa0a0a0%spagaste %s de media (%d, el último a %s hace %s)|r"
-  L["|cffa0a0a0%sfrom %gx %s: %s%s%s%s|r"] = "|cffa0a0a0%sde %gx %s: %s%s%s%s|r"
-  L[" (%s each)"] = " (%s c/u)"
   L["(vendor)"] = "(vendedor)"
-  L["(crafted)"] = "(fabricado)"
   L["Makes no item (e.g. an enchant); not priced."] = "No crea ningún objeto (p. ej. un encantamiento); sin precio."
   L["|cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest %s ago).|r"] =
     "|cffa0a0a0Los materiales de subasta se valoran con todas sus subastas vistas, de la más barata a la más cara " ..
     "(la más antigua, de hace %s).|r"
-  L["%d of %d %s (%s)"] = "%d de %d %s (%s)"
-  L["You have: %s. The shopping list leaves them out."] = "Tienes: %s. La lista de compras los deja fuera."
-  L["|cffa0a0a0Only the lowest price known for %s: select it in Auctionator's search results, or do a full scan " ..
+  L["|cffa0a0a0Only the lowest price known for %s: select it in %s's search results, or do a full scan " ..
     "with \"alternate slower scan mode\" on, to price every auction.|r"] =
-    "|cffa0a0a0Solo se conoce el precio más bajo de %s: selecciónalo en los resultados de búsqueda de Auctionator, " ..
+    "|cffa0a0a0Solo se conoce el precio más bajo de %s: selecciónalo en los resultados de búsqueda de %s, " ..
     "o haz un escaneo completo con el \"modo de escaneo alternativo\" activado, para valorar todas las subastas.|r"
-  L["Batch sizes: none makes a profit"] = "Tamaños de lote: ninguno da beneficio"
-  L["Batch sizes"] = "Tamaños de lote"
-  L["Batch sizes: worth buying up to %d craft"] = "Tamaños de lote: vale la pena comprar hasta %d fabricación"
-  L["Batch sizes: worth buying up to %d crafts"] = "Tamaños de lote: vale la pena comprar hasta %d fabricaciones"
-  L["Batch sizes: best %d craft"] = "Tamaños de lote: el mejor, %d fabricación"
-  L["Batch sizes: best %d crafts"] = "Tamaños de lote: el mejor, %d fabricaciones"
-  L["|cffa0a0a0What each craft costs as the cheaper auctions run out, and the batch's profit up to there.|r"] =
-    "|cffa0a0a0Lo que cuesta cada fabricación a medida que se acaban las subastas baratas, y el beneficio del lote " ..
-    "hasta ahí.|r"
-  L["|cffffd100How many will sell isn't known (%s): this is only how far the materials are worth buying.|r"] =
-    "|cffffd100No se sabe cuántos se venderán (%s): esto solo dice hasta dónde vale la pena comprar los materiales.|r"
-  L["AHledger has no sales of it"] = "AHledger no tiene ventas suyas"
-  L["sales data needs AHledger"] = "los datos de ventas necesitan AHledger"
-  L["|cffa0a0a0  and %d more|r"] = "|cffa0a0a0  y %d más|r"
-  L[" (%s %s to %s)"] = " (%s de %s a %s)"
-  L["  |cffff4040%s: %s each%s, more than the %s one sells for|r"] =
-    "  |cffff4040%s: %s c/u%s, más de los %s por los que se vende uno|r"
-  L["  %s%s: %s each%s, profit %s%s"] = "  %s%s: %s c/u%s, beneficio %s%s"
-  L[" (up to here)|r"] = " (hasta aquí)|r"
-  L[" (best)|r"] = " (el mejor)|r"
+  L["%s has no sales of it"] = "%s no tiene ventas suyas"
+  L["sales data needs %s"] = "los datos de ventas necesitan %s"
   L["Stops at %d: the next craft costs %d%% more (%s %s to %s)."] =
     "Para en %d: la siguiente fabricación cuesta un %d%% más (%s de %s a %s)."
   L["Stops at %d: the next craft makes %s, under the %d%% it needs (%d%% of the first craft's %d%%, at least %d%%)."] =
@@ -281,17 +367,18 @@ if ns.Spanish then
   L["less"] = "menos"
   L["Stops at %d: what your gold buys (%s)."] = "Para en %d: lo que compra tu oro (%s)."
   L["Stops at %d: the materials your last scan listed."] = "Para en %d: los materiales en venta en tu último escaneo."
-  L["Stops at %d: what sells in %s days%s, at AHledger's pace."] =
-    "Para en %d: lo que se vende en %s días%s, al ritmo de AHledger."
+  L["Stops at 1: it has a cooldown."] = "Para en 1: tiene tiempo de reutilización."
+  L["Stops at %d: what sells in %s days%s, at %s's pace."] =
+    "Para en %d: lo que se vende en %s días%s, al ritmo de %s."
   L["Stops at %d, the most crafts TiboCraftProfit works out."] =
     "Para en %d, el máximo de fabricaciones que calcula TiboCraftProfit."
   L["No best size: one craft makes %d%%, under the least %d%% set in Settings, Prices."] =
     "Sin mejor tamaño: una fabricación gana un %d%%, menos del mínimo del %d%% fijado en Ajustes, Precios."
   L["Your gold (%s) doesn't pay for one craft."] = "Tu oro (%s) no paga una fabricación."
-  L["Not one craft's worth of %s sells in %s days (AHledger's pace)."] =
-    "Ni lo de una fabricación de %s se vende en %s días (ritmo de AHledger)."
-  L["Not one craft's worth sells in %s days (AHledger's pace)."] =
-    "Ni lo de una fabricación se vende en %s días (ritmo de AHledger)."
+  L["Not one craft's worth of %s sells in %s days (%s's pace)."] =
+    "Ni lo de una fabricación de %s se vende en %s días (ritmo de %s)."
+  L["Not one craft's worth sells in %s days (%s's pace)."] =
+    "Ni lo de una fabricación se vende en %s días (ritmo de %s)."
   L["Its materials cost the same at any size: only their lowest auction is known (Scan materials prices every " ..
     "auction), or vendors sell them."] =
     "Sus materiales cuestan lo mismo con cualquier tamaño: solo se conoce su subasta más barata (Buscar materiales " ..
@@ -300,40 +387,21 @@ if ns.Spanish then
     "La venta de una fabricación cuenta por %s, no por los %s de hoy: un precio más de un %d%% por encima del " ..
     "habitual puede no mantenerse para un lote."
   L["Disenchant, each of %d"] = "Desencantar, cada uno de los %d"
-  L["  %s%% %s%s: %s each%s"] = "  %s%% %s%s: %s c/u%s"
-  L["  |cffa0a0a0(Safe: the vendor's %s, it doesn't sell fast)|r"] =
-    "  |cffa0a0a0(Segura: los %s del vendedor, no se vende rápido)|r"
-  L["  |cffa0a0a0(Safe: %s)|r"] = "  |cffa0a0a0(Segura: %s)|r"
-  L["Needs Enchanting %d, %s: %s"] = "Necesita Encantamiento %d, %s: %s"
   L["binds on pickup, so whoever crafts it disenchants it"] =
     "se liga al recogerlo, así que lo desencanta quien lo fabrique"
   L["binds on equip, so any of your characters can"] =
     "se liga al equiparlo, así que puede cualquiera de tus personajes"
   L["binding not known yet"] = "aún no se sabe cómo se liga"
-  L["|cff40c040%s can|r"] = "|cff40c040%s puede|r"
   L["%s crafts it, with Enchanting %d"] = "lo fabrica %s, con Encantamiento %d"
   L["none of your characters knows the recipe"] = "ninguno de tus personajes conoce la receta"
   L["your best, %s, has Enchanting %d"] = "tu mejor personaje, %s, tiene Encantamiento %d"
   L["none of your characters has Enchanting"] = "ninguno de tus personajes tiene Encantamiento"
-  L["Disenchant profit: %s%s"] = "Beneficio al desencantar: %s%s"
-  L["  |cff40c040(better than selling)|r"] = "  |cff40c040(mejor que venderlo)|r"
-  L["Trainer: learn level unknown (visit a trainer to record it)"] =
-    "Instructor: nivel para aprenderla desconocido (visita a un instructor para registrarlo)"
-  L["Trainer: learn at skill %s (needs %d more skill)"] = "Instructor: se aprende con habilidad %s (te faltan %d)"
-  L["Trainer: learn at skill %s"] = "Instructor: se aprende con habilidad %s"
-  L["  Training: %s%s, %s"] = "  Entrenamiento: %s%s, %s"
-  L[" (SkillUp Forever, before discounts)"] = " (SkillUp Forever, sin descuentos)"
-  L["paid back after %d craft"] = "se recupera tras %d fabricación"
-  L["paid back after %d crafts"] = "se recupera tras %d fabricaciones"
-  L["not paid back at these prices"] = "no se recupera a estos precios"
   L["Probably a trainer: learn level unknown (visit a trainer to record it)"] =
     "Probablemente un instructor: nivel para aprenderla desconocido (visita a un instructor para registrarlo)"
   L["Source unknown; the game data looks incomplete, so it may not be obtainable"] =
     "Origen desconocido; los datos del juego parecen incompletos, así que puede que no se pueda conseguir"
   L["vendor %s"] = "vendedor %s"
   L["vendor (limited) %s"] = "vendedor (limitado) %s"
-  L["%s: learn at skill %d, %s"] = "%s: se aprende con habilidad %d, %s"
-  L["  |cffa0a0a0(where from SkillUp Forever)|r"] = "  |cffa0a0a0(origen según SkillUp Forever)|r"
   L["; no professions detected, showing all recipes"] = "; no se detectaron profesiones, se muestran todas las recetas"
   L[", known or learnable"] = ", conocidas o que se pueden aprender"
   L["|cffffd100Top %d crafts for %s|r (%d fully priced%s)"] =
@@ -347,10 +415,11 @@ if ns.Spanish then
     "/tcp top [cantidad] [profesión] - las fabricaciones más rentables, conocidas o que se pueden aprender"
   L["/tcp <recipe name> - cost and profit breakdown for one recipe"] =
     "/tcp <nombre de la receta> - desglose de coste y beneficio de una receta"
-  L["/tcp path - level Enchanting and your other profession together, from SkillUp Forever's routes"] =
-    "/tcp path - sube Encantamiento y tu otra profesión a la vez, con las rutas de SkillUp Forever"
-  L["/tcp tooltip - show or hide craft costs and disenchant values in item tooltips"] =
-    "/tcp tooltip - muestra u oculta costes de fabricación y valores de desencantamiento en los tooltips de objetos"
+  L["/tcp path - level Enchanting and your other profession together, from %s's routes"] =
+    "/tcp path - sube Encantamiento y tu otra profesión a la vez, con las rutas de %s"
+  L["/tcp tooltip - show or hide craft costs, disenchant values and where recipes are had in item tooltips"] =
+    "/tcp tooltip - muestra u oculta costes de fabricación, valores de desencantamiento y dónde se consiguen las " ..
+    "recetas en los tooltips de objetos"
   L["/tcp lists - delete the shopping lists TiboCraftProfit made"] =
     "/tcp lists - borra las listas de compras que creó TiboCraftProfit"
   L["/tcp minimap - show or hide the minimap button"] = "/tcp minimap - muestra u oculta el botón del minimapa"
@@ -382,36 +451,45 @@ if ns.Spanish then
   L["not bought or made since"] = "anterior al registro"
   L["bought"] = "comprado"
   L["crafted"] = "fabricado"
-  L["Sold %d for %s, after the auction house's cut (%s each)."] =
-    "Vendidos %d por %s, tras la comisión de la casa de subastas (%s c/u)."
-  L["They cost %s (%s each), oldest first%s."] = "Costaron %s (%s c/u), los más antiguos primero%s."
-  L[", part of it estimated"] = ", en parte estimado"
+  L["Don't sell at today's price"] = "No vendas al precio de hoy"
+  L["list at %s or more not to lose"] = "ponlo a %s o más para no perder"
+  L["Sells at a profit today"] = "Hoy se vende con beneficio"
+  L["Today, after the cut"] = "Hoy, tras la comisión"
+  L["Margin each"] = "Margen c/u"
+  L["Today's price is after the auction house's cut: it lists at %s."] =
+    "El precio de hoy es tras la comisión de la casa de subastas: está a la venta a %s."
+  L["Break-even price"] = "Precio para no perder"
+  L["Break-even price: the lowest price that pays back what one cost, after the cut."] =
+    "Precio para no perder: el más bajo que recupera lo que costó uno, tras la comisión."
+  L["Last sale"] = "Última venta"
+  L["Last return"] = "Última devolución"
+  L["Last %d days"] = "Últimos %d días"
+  L["Since recording began"] = "Desde que empezó el registro"
+  L["(%s each)"] = "(%s c/u)"
+  L["To vendors"] = "A vendedores"
+  L["Sold: what came after the auction house's cut."] = "Vendidos: lo que llegó tras la comisión de la casa de subastas."
+  L["Cost: what the ones sold cost, the oldest first."] = "Coste: lo que costaron los vendidos, los más antiguos primero."
+  L["No known cost"] = "Sin coste conocido"
+  L["No known cost: not seen bought or made since recording began, so Profit leaves out what they sold for."] =
+    "Sin coste conocido: no se vieron comprar ni hacer desde que empezó el registro, así que el beneficio deja fuera " ..
+    "lo que se sacó por ellos."
+  L["not known"] = "desconocido"
+  L["Deposits lost"] = "Depósitos perdidos"
+  L["Written off"] = "Dados de baja"
+  L["Lost"] = "Perdido"
+  L["Lost: the cost of what was written off or disenchanted for nothing."] =
+    "Perdido: lo que costó lo dado de baja o desencantado sin obtener nada."
+  L["Deposits lost: on auctions that came back unsold."] = "Depósitos perdidos: en subastas devueltas sin vender."
+  L["By origin"] = "Por origen"
+  L["%d left at %s"] = "quedan %d a %s"
+  L["Origin: %s."] = "Origen: %s."
+  L["Sales, %s"] = "Ventas, %s"
+  L["Sales, %s to %s"] = "Ventas, del %s al %s"
+  L["~: estimated, as some materials weren't seen bought: they count at their price when you crafted."] =
+    "~: estimado, pues no se vio comprar algunos materiales: cuentan a su precio de cuando fabricaste."
   L["Loss"] = "Pérdida"
-  L[", %d%% of what they cost"] = ", el %d%% de lo que costaron"
   L["No cost known: TiboCraftProfit didn't see these bought or made since it began recording."] =
     "Coste desconocido: TiboCraftProfit no los vio comprar ni hacer desde que empezó a registrar."
-  L["Sold %d to vendors for %s (%s each)."] = "Vendidos %d a vendedores por %s (%s c/u)."
-  L["Deposits lost on auctions that came back: %s."] = "Depósitos perdidos en subastas devueltas: %s."
-  L["Written off: %d."] = "Dados de baja: %d."
-  L["Lost: %s, the cost of what was written off or disenchanted for nothing%s."] =
-    "Perdido: %s, lo que costó lo dado de baja o desencantado sin obtener nada%s."
-  L["Sold from %s to %s; the latest:"] = "Vendido del %s al %s; lo último:"
-  L["|cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price when you crafted.|r"] =
-    "|cffa0a0a0Estimado: no se vio comprar algunos materiales, así que cuentan a su precio de cuando fabricaste.|r"
-  L["You have %d, which cost %s each on average%s."] = "Tienes %d, que costaron %s c/u de media%s."
-  L["Today one sells for %s on the auction house, %s after the cut."] =
-    "Hoy uno se vende por %s en la casa de subastas, %s tras la comisión."
-  L["Sold at that, each makes %s: a margin of %d%%."] = "Vendido a ese precio, cada uno deja %s: un margen del %d%%."
-  L["No auction price today."] = "Hoy no hay precio de subasta."
-  L["List at %s or more each not to lose, after the cut."] = "Ponlo a %s c/u o más para no perder, tras la comisión."
-  L["Last sold at %s each on %s."] = "Última venta a %s c/u el %s."
-  L["Last came back unsold at %s each on %s, %s."] = "Última devolución sin vender a %s c/u el %s, %s."
-  L["Last came back unsold at %s each on %s."] = "Última devolución sin vender a %s c/u el %s."
-  L["%d more had no known cost: Profit leaves out the %s they sold for."] =
-    "Otros %d no tenían coste conocido: el beneficio deja fuera los %s por los que se vendieron."
-  L["By origin:"] = "Por origen:"
-  L["%d left at %s each"] = "quedan %d a %s c/u"
-  L["sold %d, profit %s"] = "vendidos %d, beneficio %s"
   L["sold %d"] = "vendidos %d"
   L["from %s"] = "de %s"
 
@@ -431,10 +509,10 @@ if ns.Spanish then
   L["Selling"] = "Venta"
   L["Layout"] = "Diseño"
   L["General"] = "General"
-  L["Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from Auctionator's lowest " ..
+  L["Forget the auctions TiboCraftProfit has seen on this realm? Batches are priced from %s's lowest " ..
     "prices until a full scan, a search or Scan materials sees them again."] =
     "¿Olvidar las subastas que TiboCraftProfit ha visto en este reino? Los lotes se valoran con los precios más " ..
-    "bajos de Auctionator hasta que un escaneo completo, una búsqueda o Buscar materiales las vea de nuevo."
+    "bajos de %s hasta que un escaneo completo, una búsqueda o Buscar materiales las vea de nuevo."
   L["TiboCraftProfit's settings open beside its own window, so your other windows stay open."] =
     "Los ajustes de TiboCraftProfit se abren junto a su propia ventana, así que tus otras ventanas siguen abiertas."
   L["Open TiboCraftProfit settings"] = "Abrir los ajustes"
@@ -470,6 +548,22 @@ if ns.Spanish then
   L["Forget %d material"] = "Olvidar %d material"
   L["Forget %d materials"] = "Olvidar %d materiales"
   L["None saved"] = "Ninguna guardada"
+  L["Legacy perks"] = "Ventajas de Legacy"
+  L["Try other ranks"] = "Probar otros rangos"
+  L["Every calculation uses the ranks below instead of those read from this character (Recipes to resell, shopping " ..
+    "lists and tooltips too), to see whether spending the points pays. Off: the ranks read again."] =
+    "Todos los cálculos usan los rangos de abajo en lugar de los leídos de este personaje (también Para revender, las " ..
+    "listas de compras y los tooltips), para ver si compensa gastar los puntos. Apagado: otra vez los rangos leídos."
+  L["Master Chef"] = "Master Chef"
+  L["The Master Chef rank to try: a 10% chance per rank that a Cooking craft makes one more. Counts while Try other " ..
+    "ranks is on."] =
+    "El rango de Master Chef que probar: un 10% de probabilidad por rango de que una fabricación de Cocina haga una " ..
+    "más. Cuenta mientras Probar otros rangos está encendido."
+  L["Bartering"] = "Bartering"
+  L["The Bartering rank to try: vendors' gold prices 5% lower per rank. Counts while Try other ranks is on."] =
+    "El rango de Bartering que probar: los precios en oro de los vendedores un 5% más bajos por rango. Cuenta " ..
+    "mientras Probar otros rangos está encendido."
+  L["%d, read"] = "%d, leído"
   L["Shopping list: skip what you hold"] = "Lista de compras: sin lo que tienes"
   L["Shopping lists made"] = "Listas de compras creadas"
   L["TiboCraftProfit's lists"] = "Listas de TiboCraftProfit"
@@ -485,26 +579,26 @@ if ns.Spanish then
     "cada receta, también «Profit: <receta>». Las tuyas y las de otros addons se quedan. No se puede deshacer."
   L["|cffffd100TiboCraftProfit:|r there are no shopping lists of its own to delete."] =
     "|cffffd100TiboCraftProfit:|r no hay listas de compras suyas que borrar."
-  L["Selling pace (with AHledger)"] = "Ritmo de venta (con AHledger)"
+  L["Selling pace (with %s)"] = "Ritmo de venta (con %s)"
   L["Stock colors, in days"] = "Colores de Stock, días"
-  L["The Stock column: days for what's listed of an item, plus your batch, to sell at AHledger's estimated sales: " ..
+  L["The Stock column: days for what's listed of an item, plus your batch, to sell at %s's estimated sales: " ..
     "green under the first, white under the second, yellow under the third, grey beyond. Sell: Safe counts the AH " ..
     "only for green."] =
     "La columna Stock: días para que se venda lo que hay en venta de un objeto, más tu lote, según las ventas " ..
-    "estimadas de AHledger: verde por debajo del primero, blanco del segundo, amarillo del tercero, gris por " ..
+    "estimadas de %s: verde por debajo del primero, blanco del segundo, amarillo del tercero, gris por " ..
     "encima. Venta: segura solo cuenta la subasta en verde."
   L["Usual price over 30 days"] = "Precio habitual de 30 días"
-  L["AHledger's median over 30 days instead of 7: steadier, but slower to follow a real change in price."] =
-    "La mediana de AHledger de 30 días en vez de 7: más estable, pero más lenta en seguir un cambio real de precio."
+  L["%s's median over 30 days instead of 7: steadier, but slower to follow a real change in price."] =
+    "La mediana de %s de 30 días en vez de 7: más estable, pero más lenta en seguir un cambio real de precio."
   L["Inflated price, % above usual"] = "Precio inflado, % sobre el habitual"
-  L["An auction price this far above AHledger's usual one gets a red ^, Sell: Safe counts the vendor, and Best " ..
+  L["An auction price this far above %s's usual one gets a red ^, Sell: Safe counts the vendor, and Best " ..
     "batch counts the sale at no more than it."] =
-    "Un precio de subasta así de por encima del habitual de AHledger lleva un ^ rojo, Venta: segura cuenta el " ..
+    "Un precio de subasta así de por encima del habitual de %s lleva un ^ rojo, Venta: segura cuenta el " ..
     "vendedor, y Mejor lote cuenta la venta como mucho a ese precio."
   L["Safe price"] = "Precio seguro"
-  L["The most Sell: Safe counts for an item that sells fast, when Auctionator's price is higher: lower ones are " ..
+  L["The most Sell: Safe counts for an item that sells fast, when %s's price is higher: lower ones are " ..
     "safer against a price that swings."] =
-    "Lo máximo que cuenta Venta: segura para un objeto que se vende rápido, cuando el precio de Auctionator es " ..
+    "Lo máximo que cuenta Venta: segura para un objeto que se vende rápido, cuando el precio de %s es " ..
     "mayor: los más bajos son más seguros ante un precio que oscila."
   L["Whether the Crafts and Disenchant tabs show this column. A hidden column's room goes to the recipe's name, " ..
     "which always shows. Cost, Sells for and Time start hidden: a recipe's details give them."] =
@@ -524,18 +618,23 @@ if ns.Spanish then
   L["Recipe details"] = "Detalles de la receta"
   L["%s. Optional: without it, or switched off here, TiboCraftProfit leaves that out."] =
     "%s. Opcional: sin él, o desactivado aquí, TiboCraftProfit deja eso fuera."
+  L["Switching it off also stops its auction prices."] = "Desactivarlo también deja fuera sus precios de subasta."
+  L["Another say on whether an item sells, beside Stock: in Confidence, a recipe's details and Sell: Safe"] =
+    "Otra opinión sobre si un objeto se vende, junto al Stock: en Confianza, los detalles de una receta y Venta: segura"
   L["not installed"] = "no instalado"
   L["Window"] = "Ventana"
   L["Minimap button"] = "Botón del minimapa"
   L["The button on the minimap's edge: a click opens the window, a right-click these settings. On all your " ..
     "characters."] =
     "El botón del borde del minimapa: un clic abre la ventana, un clic derecho estos ajustes. En todos tus personajes."
-  L["Craft and disenchant value in tooltips"] = "Coste y desencantamiento en los tooltips"
-  L["Craft cost and disenchant value in item tooltips; hold Shift for each disenchant material with its chance and " ..
-    "price. On all your characters."] =
-    "Coste de fabricación y valor de desencantamiento en los tooltips de objetos; mantén Mayús para ver cada " ..
-    "material de desencantamiento con su probabilidad y precio. En todos tus personajes."
+  L["Craft, disenchant and recipes in tooltips"] = "Coste, desencantar y recetas en tooltips"
+  L["Craft cost and disenchant value in item tooltips, and where a recipe is had and at what price; hold Shift for " ..
+    "each disenchant material with its chance and price, and every vendor of a recipe. On all your characters."] =
+    "Coste de fabricación y valor de desencantamiento en los tooltips de objetos, y dónde se consigue una receta y a " ..
+    "qué precio; mantén Mayús para ver cada material de desencantamiento con su probabilidad y precio, y cada " ..
+    "vendedor de una receta. En todos tus personajes."
   L["Other addons"] = "Otros addons"
+  L["Credits"] = "Créditos"
   L["What's new"] = "Novedades"
   L["The release notes, newest first. Also /tcp changelog."] =
     "Las notas de versión, la más nueva primero. También /tcp changelog."
@@ -558,21 +657,21 @@ if ns.Spanish then
   L["%d %s (%d from your disenchants)"] = "%d %s (%d de tus desencantamientos)"
   L["uses %s"] = "usa %s"
   L["Left over from disenchanting: ~%s (sell or keep)"] = "Sobra de desencantar: ~%s (véndelo o guárdalo)"
-  L["SkillUp Forever gives the first %d recipes of a route: type /tcp path again once you're past these."] =
-    "SkillUp Forever da las primeras %d recetas de una ruta: vuelve a escribir /tcp path cuando las hayas pasado."
-  L["TiboCraftProfit: /tcp path needs SkillUp Forever, which plans each profession's route."] =
-    "TiboCraftProfit: /tcp path necesita SkillUp Forever, que planea la ruta de cada profesión."
-  L["TiboCraftProfit: SkillUp Forever is still loading, try again in a moment."] =
-    "TiboCraftProfit: SkillUp Forever aún se está cargando, inténtalo de nuevo en un momento."
-  L["TiboCraftProfit: SkillUp Forever didn't give its routes."] = "TiboCraftProfit: SkillUp Forever no dio sus rutas."
+  L["%s gives the first %d recipes of a route: type /tcp path again once you're past these."] =
+    "%s da las primeras %d recetas de una ruta: vuelve a escribir /tcp path cuando las hayas pasado."
+  L["TiboCraftProfit: /tcp path needs %s, which plans each profession's route."] =
+    "TiboCraftProfit: /tcp path necesita %s, que planea la ruta de cada profesión."
+  L["TiboCraftProfit: %s is still loading, try again in a moment."] =
+    "TiboCraftProfit: %s aún se está cargando, inténtalo de nuevo en un momento."
+  L["TiboCraftProfit: %s didn't give its routes."] = "TiboCraftProfit: %s no dio sus rutas."
   L["TiboCraftProfit: /tcp path is for a character with Enchanting and a profession that crafts gear."] =
     "TiboCraftProfit: /tcp path es para un personaje con Encantamiento y una profesión que fabrica equipo."
   L["%s %d to %d, Enchanting %d to %d"] = "%s de %d a %d, Encantamiento de %d a %d"
   L["Profession path"] = "Ruta de profesiones"
-  L["%s. SkillUp Forever's routes to the targets on its route page, crossed by TiboCraftProfit with today's prices " ..
-    "each time you type /tcp path or SkillUp's routes change. Not counting what you hold."] =
-    "%s. Las rutas de SkillUp Forever a los objetivos de su página de rutas, cruzadas por TiboCraftProfit con los " ..
-    "precios de hoy al escribir /tcp path o cuando cambian las rutas de SkillUp. Sin contar lo que tienes."
+  L["%s. %s's routes to the targets on its route page, crossed by TiboCraftProfit with today's prices " ..
+    "each time you type /tcp path or %s's routes change. Not counting what you hold."] =
+    "%s. Las rutas de %s a los objetivos de su página de rutas, cruzadas por TiboCraftProfit con los " ..
+    "precios de hoy al escribir /tcp path o cuando cambian las rutas de %s. Sin contar lo que tienes."
   L["(train it first)"] = "(apréndela antes)"
 
   -- Record.lua
@@ -593,11 +692,19 @@ if ns.Spanish then
   L["Craft cost |cff808080(not known)|r"] = "Coste de fabricación |cff808080(receta no conocida)|r"
   L["makes %d"] = "da %d"
   L["  Profit (auction house)"] = "  Beneficio (casa de subastas)"
-  L["TiboCraftProfit: disenchant values and craft costs in item tooltips on"] =
-    "TiboCraftProfit: valores de desencantamiento y costes de fabricación en los tooltips de objetos activados"
-  L["TiboCraftProfit: disenchant values and craft costs in item tooltips off; /tcp tooltip to turn it back on"] =
-    "TiboCraftProfit: valores de desencantamiento y costes de fabricación en los tooltips de objetos desactivados; " ..
-    "/tcp tooltip para volver a activarlos"
+  L["TiboCraftProfit: disenchant values, craft costs and recipe sources in item tooltips on"] =
+    "TiboCraftProfit: valores de desencantamiento, costes de fabricación y origen de recetas en los tooltips de " ..
+    "objetos activados"
+  L["TiboCraftProfit: disenchant values, craft costs and recipe sources in item tooltips off; /tcp tooltip to turn " ..
+    "it back on"] =
+    "TiboCraftProfit: valores de desencantamiento, costes de fabricación y origen de recetas en los tooltips de " ..
+    "objetos desactivados; /tcp tooltip para volver a activarlos"
+  L["Buy recipe: %s"] = "Comprar receta: %s"
+  L["Buy recipe (limited): %s"] = "Comprar receta (limitada): %s"
+  L["Buy recipe"] = "Comprar receta"
+  L["Buy recipe (limited)"] = "Comprar receta (limitada)"
+  L["Recipe from"] = "La receta sale de"
+  L["Auction house: dearer than the vendor"] = "Subasta: más cara que el vendedor"
 
   -- UI.lua
   L["Favorites"] = "Favoritas"
@@ -617,12 +724,30 @@ if ns.Spanish then
     "  No estaba a la venta en tu visita del %s: lo más probable es que estuviera agotada. Vuelve al cabo de un tiempo."
   L["  No limit on your visit of %s."] = "  Sin límite en tu visita del %s."
   L["  Limited: %d left on your visit of %s."] = "  Limitada: quedaban %d en tu visita del %s."
-  L["  No visit recorded yet: its stock is unknown."] = "  Aún sin visita registrada: no se sabe cuántas tiene."
-  L["  No visit recorded yet: vendors have few of it, how many is unknown."] =
-    "  Aún sin visita registrada: los vendedores tienen pocas, no se sabe cuántas."
-  L["  Friendly to neither faction at first: it may want reputation."] =
-    "  De entrada no es amistoso con ninguna facción: puede que pida reputación."
   L["Install %s for where each vendor stands."] = "Instala %s para saber dónde está cada vendedor."
+  L["Profit each"] = "Beneficio por una"
+  L["Vendor price"] = "Precio del vendedor"
+  L["Lowest auction"] = "Subasta más barata"
+  L["%d left"] = "quedan %d"
+  L["visited %s"] = "visitado el %s"
+  L["not visited"] = "sin visitar"
+  L["vendors have few of it"] = "los vendedores tienen pocas"
+  L["Friendly to neither faction at first: it may want reputation."] =
+    "De entrada no es amistoso con ninguna facción: puede que pida reputación."
+  L["Auction price"] = "Precio en subasta"
+  L["Listed when last seen"] = "A la venta la última vez"
+  L["Deposit"] = "Depósito"
+  L["Reputation"] = "Reputación"
+  L["Your standing"] = "Tu reputación"
+  L["Profit each is after the cut, at the lower of the lowest auction and the usual price."] =
+    "El beneficio por una es tras la comisión, al menor de los dos precios: la subasta más barata y el habitual."
+  L["Usual price: the median of its sales over %d days, by %s."] =
+    "Precio habitual: la mediana de sus ventas en %d días, según %s."
+  L["Usual price: the middle of its lowest price on each of %d days."] =
+    "Precio habitual: la mediana de su precio más bajo de cada uno de %d días."
+  L["The deposit is lost if it doesn't sell."] = "El depósito se pierde si no se vende."
+  L["Sold out: most likely; it comes back after a while."] =
+    "Agotada: lo más probable; vuelve al cabo de un tiempo."
   L["Show on the map"] = "Ver en el mapa"
   L["Marks %s with the game's waypoint (%s), in place of the one you have, and opens the map there. With several " ..
     "vendors, the first on the list above that your faction can buy from."] =
@@ -632,12 +757,14 @@ if ns.Spanish then
     "Ningún vendedor al que tu facción pueda comprar tiene un punto conocido en el mapa."
   L["How long each vendor takes to reach and a route through the ones you pick, in Recipes to resell"] =
     "Cuánto se tarda en llegar a cada vendedor y una ruta por los que elijas, en Para revender"
+  L["Its count of the materials you and your other characters hold, in place of TiboCraftProfit's own"] =
+    "Su recuento de los materiales que tienen tú y tus otros personajes, en lugar del de TiboCraftProfit"
   L["Trip"] = "Viaje"
-  L["About how long it takes to get there from where you are, by Shortest Path Forever: on foot, by the flights you " ..
+  L["About how long it takes to get there from where you are, by %s: on foot, by the flights you " ..
     "know, boats and zeppelins, or with your hearthstone when it's ready. It walks everywhere until you open a " ..
     "flight master's map, once on each continent: that's how it learns your flights. ?: it can't say now (in combat, " ..
     "on a flight). -: it knows no way."] =
-    "Más o menos lo que se tarda en llegar desde donde estás, según Shortest Path Forever: a pie, con los vuelos que " ..
+    "Más o menos lo que se tarda en llegar desde donde estás, según %s: a pie, con los vuelos que " ..
     "conoces, barcos y zepelines, o con tu piedra de hogar si está lista. Irá siempre " ..
     "a pie hasta que abras el mapa de un maestro de vuelo, una vez en cada continente: así aprende tus vuelos. ?: " ..
     "ahora no puede decirlo (en combate, en un vuelo). -: no conoce ningún camino."
@@ -647,10 +774,10 @@ if ns.Spanish then
   L["Route (%d)"] = "Ruta (%d)"
   L["Planning..."] = "Calculando..."
   L["Route"] = "Ruta"
-  L["Guides you with Shortest Path Forever, in place of any journey under way, through the vendors of the recipes " ..
+  L["Guides you with %s, in place of any journey under way, through the vendors of the recipes " ..
     "with a tick, in the quickest order; with none, to the selected one's. Right-click a recipe to tick it or not. " ..
     "Up to %d vendors. If it walks where you have a flight, open a flight master's map once on that continent."] =
-    "Te guía con Shortest Path Forever, en lugar del viaje que tengas en marcha, por los vendedores de las recetas " ..
+    "Te guía con %s, en lugar del viaje que tengas en marcha, por los vendedores de las recetas " ..
     "marcadas, en el orden más rápido; si no hay ninguna, hasta el de la seleccionada. Haz clic derecho en una receta " ..
     "para marcarla o quitarle la marca. Hasta %d vendedores. Si va a pie donde tienes un vuelo, abre una vez el mapa " ..
     "de un maestro de vuelo de ese continente."
@@ -665,6 +792,11 @@ if ns.Spanish then
     "Ahora no se puede calcular una ruta: estás en un vuelo o en una mazmorra, o aún se cargan los mapas."
   L["%s didn't take the route: look whether its journeys are on."] =
     "%s no aceptó la ruta: mira si tiene activados los viajes."
+  L["%s didn't take the route."] = "%s no aceptó la ruta."
+  L["Route: %s puts these vendors in its quickest order and starts once it has planned it; its window shows the " ..
+    "order."] =
+    "Ruta: %s pone estos vendedores en su orden más rápido y empieza en cuanto la tiene calculada; su ventana " ..
+    "muestra el orden."
   L["Route: %s"] = "Ruta: %s"
   L["To buy them all: %s"] = "Comprarlas todas: %s"
   L["Profit if they sell: %s"] = "Beneficio si se venden: %s"
@@ -678,9 +810,9 @@ if ns.Spanish then
     "Las recetas que se muestran, se avisan y se marcan: las que dan al menos esto cada una, tras la comisión."
   L["Oldest auction price, in days"] = "Precio de subasta más antiguo, en días"
   L["Listed column"] = "Columna En venta"
-  L["How many are listed of each, and with AHledger about how many days those and one of yours take to sell. Off " ..
+  L["How many are listed of each, and with %s about how many days those and one of yours take to sell. Off " ..
     "at first: the vendor's name and place get less room."] =
-    "Cuántas hay a la venta de cada una y, con AHledger, más o menos cuántos días tardan en venderse esas y una tuya. " ..
+    "Cuántas hay a la venta de cada una y, con %s, más o menos cuántos días tardan en venderse esas y una tuya. " ..
     "Apagada al principio: el nombre y el lugar del vendedor tienen menos sitio."
   L["The recipes to list, alert of and mark: the ones whose lowest auction was seen at most this many days ago. An " ..
     "older price says little of today's."] =
@@ -706,15 +838,6 @@ if ns.Spanish then
     "El juego no aceptó la marca de %s: %s."
   L["Needs reputation: %s"] = "Necesita reputación: %s"
   L["Needs reputation: %s. Yours: %s"] = "Necesita reputación: %s. La tuya: %s"
-  L["Vendor's price: %s"] = "Precio del vendedor: %s"
-  L["Lowest auction: %s (%s)"] = "Subasta más barata: %s (%s)"
-  L["Usual price: %s (the middle of %d days)"] = "Precio habitual: %s (la mediana de %d días)"
-  L["Usual price: %s (the median of its sales over %d days, by %s)"] =
-    "Precio habitual: %s (la mediana de sus ventas en %d días, según %s)"
-  L["Listed when last seen: %d"] = "A la venta la última vez: %d"
-  L["Profit each: %s, after the cut, at the lower of the two prices"] =
-    "Beneficio por una: %s, tras la comisión, al menor de los dos precios"
-  L["Deposit, lost if it doesn't sell: %s (%d h)"] = "Depósito, que se pierde si no se vende: %s (%d h)"
   L["The lowest auction is an asking price, the usual one is from sales: few buyers look for a recipe, so list one " ..
     "at a time."] =
     "La subasta más barata es un precio pedido, el habitual sale de ventas: pocos compradores buscan una receta, así " ..
@@ -743,18 +866,18 @@ if ns.Spanish then
   L["The vendor's price."] = "El precio del vendedor."
   L["Today"] = "Hoy"
   L["%dd"] = "%dd"
-  L["Its lowest auction when Auctionator last saw it; 2d: two days ago. Red v: well under the usual price."] =
-    "Su subasta más barata la última vez que Auctionator la vio; 2d: hace dos días. v roja: muy por debajo del " ..
+  L["Its lowest auction when %s last saw it; 2d: two days ago. Red v: well under the usual price."] =
+    "Su subasta más barata la última vez que %s la vio; 2d: hace dos días. v roja: muy por debajo del " ..
     "precio habitual."
   L["Usual"] = "Habitual"
-  L["With AHledger, the middle one of its sales; else of its lowest prices of each day Auctionator saw it: one dear " ..
+  L["With %s, the middle one of its sales; else of its lowest prices of each day %s saw it: one dear " ..
     "or cheap day doesn't move it. Its details say which."] =
-    "Con AHledger, la mediana de sus ventas; si no, la de sus precios más bajos de cada día que Auctionator la vio: " ..
+    "Con %s, la mediana de sus ventas; si no, la de sus precios más bajos de cada día que %s la vio: " ..
     "un día caro o barato no la mueve. Sus detalles dicen cuál."
   L["Listed"] = "En venta"
-  L["How many were listed when Auctionator last saw it. ~3d: with AHledger, about how many days those and one of " ..
+  L["How many were listed when %s last saw it. ~3d: with %s, about how many days those and one of " ..
     "yours take to sell."] =
-    "Cuántas había a la venta la última vez que Auctionator la vio. ~3d: con AHledger, más o menos cuántos días " ..
+    "Cuántas había a la venta la última vez que %s la vio. ~3d: con %s, más o menos cuántos días " ..
     "tardan en venderse esas y una tuya."
   L["What one makes at the lower of today's price and the usual one, after the auction house's cut. Today's is an " ..
     "asking price: it may take days to sell."] =
@@ -785,9 +908,9 @@ if ns.Spanish then
     "lo que pierdes si no. Verde (7 o más) es apuesta segura, rojo una apuesta arriesgada. Selecciona la receta " ..
     "para ver por qué."
   L["Stock"] = "Stock"
-  L["Days for what's listed of the item, plus your batch, to sell, from AHledger's sales. Green: fast. White: " ..
+  L["Days for what's listed of the item, plus your batch, to sell, from %s's sales. Green: fast. White: " ..
     "steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold."] =
-    "Días para que se venda lo que hay en venta del objeto, más tu lote, según las ventas de AHledger. Verde: " ..
+    "Días para que se venda lo que hay en venta del objeto, más tu lote, según las ventas de %s. Verde: " ..
     "rápido. Blanco: a buen ritmo. Amarillo: despacio. Gris: apenas se vende. Rojo: su precio está muy por encima " ..
     "del habitual, así que ese ritmo puede no mantenerse."
   L["How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select the " ..
@@ -821,11 +944,11 @@ if ns.Spanish then
     "la receta para ver quién. En esta pestaña Stock y Conf son del material principal que da al desencantarlo."
   L["Skill"] = "Habilidad"
   L["\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is enough " ..
-    "to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in Auctionator's " ..
+    "to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in %s's " ..
     "last full scan (dim: only seen before). With Known by my characters, who knows it."] =
     "\"conocida\", o dónde aprenderla y la habilidad que pide: instructor 40, receta 15. Un libro: tu habilidad " ..
     "basta para aprenderla de su instructor (atenuado: aún no). Una moneda: su receta estaba en la casa de subastas " ..
-    "en el último escaneo completo de Auctionator (atenuada: solo se vio antes). Con De mis personajes, quién la " ..
+    "en el último escaneo completo de %s (atenuada: solo se vio antes). Con De mis personajes, quién la " ..
     "conoce."
   L["Cost"] = "Coste"
   L["Buy for"] = "Comprar por"
@@ -834,10 +957,10 @@ if ns.Spanish then
     "Lo que cuestan los materiales: los de subasta según las subastas más baratas vistas, los de vendedor a su precio."
   L["Sells for"] = "Venta"
   L["What the crafted items sell for, after the auction house's cut. Red v: a vendor pays more. Red ^: over %s%% " ..
-    "above what it usually sells for (with AHledger). (vendor): counted as sold to a vendor. (DE): disenchanted, " ..
+    "above what it usually sells for (with %s). (vendor): counted as sold to a vendor. (DE): disenchanted, " ..
     "and its materials sold."] =
     "Lo que se sacan los objetos fabricados, tras la comisión de la casa de subastas. v rojo: un vendedor paga más. " ..
-    "^ rojo: más de un %s%% por encima de lo que suele venderse (con AHledger). (vendedor): contado como vendido a " ..
+    "^ rojo: más de un %s%% por encima de lo que suele venderse (con %s). (vendedor): contado como vendido a " ..
     "un vendedor. (des.): desencantado, y sus materiales vendidos."
   L["Favorite star"] = "Estrella de favorita"
   L["Conf (how sure the profit is)"] = "Conf (lo seguro que es el beneficio)"
@@ -926,8 +1049,7 @@ if ns.Spanish then
     "flujo deja fuera, y lo que sacaste tú, para meterlo."
   L["taken out of the flow"] = "sacado del flujo"
   L["not in the flow"] = "fuera del flujo"
-  L["Bought %d for %s."] = "Comprados %d por %s."
-  L["Sold %d for %s, after the auction house's cut."] = "Vendidos %d por %s, tras la comisión de la casa de subastas."
+  L["Sold, after the cut"] = "Vendidos, netos"
   L["%s logged it by its name only, so it can't be put in the flow from here."] =
     "%s lo registró solo por su nombre, así que no se puede meter en el flujo desde aquí."
   L["You took it out of the flow: its purchases and sales aren't counted, and it has no row. Put it in to count " ..
@@ -1046,6 +1168,7 @@ if ns.Spanish then
     "tu último escaneo tenía en venta los materiales para %d fabricaciones"
   L["your last scan didn't list the materials for one craft"] =
     "tu último escaneo no tenía en venta los materiales para una fabricación"
+  L["it can be made once every %s"] = "se puede hacer una vez cada %s"
   L["Can't make %d crafts: %s."] = "No se pueden hacer %d fabricaciones: %s."
   L["not one craft's worth sells in %s days"] = "ni lo de una fabricación se vende en %s días"
   L["one craft makes under %s%% on its cost"] = "una fabricación gana menos de un %s%% sobre su coste"
@@ -1073,16 +1196,16 @@ if ns.Spanish then
   L["Profession"] = "Profesión"
   L["Sell (Crafts tab)"] = "Venta (Fabricaciones)"
   L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. Vendor: " ..
-    "to a vendor. Highest: whichever pays more. Safe (with AHledger): the auction house only for items that sell " ..
+    "to a vendor. Highest: whichever pays more. Safe (with %s): the auction house only for items that sell " ..
     "fast, at no more than their usual price; else the vendor."] =
     "Dónde se venden los objetos fabricados, para Venta y Beneficio. Subasta: a la subasta más barata, tras la " ..
-    "comisión. Vendedor: a un vendedor. Mejor: el que pague más. Segura (con AHledger): la casa de subastas solo " ..
+    "comisión. Vendedor: a un vendedor. Mejor: el que pague más. Segura (con %s): la casa de subastas solo " ..
     "para objetos que se venden rápido, como mucho a su precio habitual; si no, el vendedor."
   L["Sell (Disenchant tab)"] = "Venta (Desencantar)"
   L["What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. Safe (with " ..
-    "AHledger): the auction house only when they sell fast, at no more than their usual price; else the vendor."] =
+    "%s): the auction house only when they sell fast, at no more than their usual price; else the vendor."] =
     "Por cuánto cuentan los materiales que da cada fabricación al desencantarla. Subasta: su subasta más barata, " ..
-    "tras la comisión. Segura (con AHledger): la casa de subastas solo cuando se venden rápido, como mucho a su " ..
+    "tras la comisión. Segura (con %s): la casa de subastas solo cuando se venden rápido, como mucho a su " ..
     "precio habitual; si no, el vendedor."
   L["Craft materials"] = "Hacer materiales"
   L["Materials you can make. Cheapest: made when that costs less than buying, for the most profit. Best gold/h: " ..
@@ -1098,12 +1221,12 @@ if ns.Spanish then
     "or Best batch: where to stop buying, the first of: one more craft costing %d%% more than the one before (a " ..
     "price jump), the next craft making under %d%% of the first craft's margin or %d%% (all set in Settings, " ..
     "Prices), your gold, the listed materials, and on the auction house what sells in the Stock's steady days (with " ..
-    "AHledger). A recipe's details say which, and where its materials get dearer."] =
+    "%s). A recipe's details say which, and where its materials get dearer."] =
     "Lo grande que es el lote de cada receta: un número de fabricaciones, tantas como compre cierto oro, las menos " ..
     "que ganen cierto oro, o Mejor lote: dónde dejar de comprar, lo primero de: una fabricación más que cueste un " ..
     "%d%% más que la anterior (un salto de precio), la siguiente fabricación ganando menos del %d%% del margen de " ..
     "la primera o un %d%% (todo se ajusta en Ajustes, Precios), tu oro, los materiales en venta, y en la casa de " ..
-    "subastas lo que se vende en los días de buen ritmo de Stock (con AHledger). Los detalles de una receta dicen " ..
+    "subastas lo que se vende en los días de buen ritmo de Stock (con %s). Los detalles de una receta dicen " ..
     "cuál, y dónde se encarecen sus materiales."
   L["Profitable only"] = "Solo rentables"
   L["Skill-ups only"] = "Solo suben habilidad"
@@ -1117,11 +1240,13 @@ if ns.Spanish then
   L["world"] = "mundo"
   L["known"] = "conocida"
   L["learn"] = "aprender"
-  L["No auction price addon is loaded: install Auctionator, which TiboCraftProfit takes every price from."] =
-    "No hay ningún addon de precios de subasta cargado: instala Auctionator, del que TiboCraftProfit saca todos " ..
+  L["No auction price addon is loaded: install %s, which TiboCraftProfit takes every price from."] =
+    "No hay ningún addon de precios de subasta cargado: instala %s, del que TiboCraftProfit saca todos " ..
     "los precios."
-  L["Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."] =
-    "Abre la casa de subastas y haz un escaneo con Auctionator: TiboCraftProfit saca de él todos los precios."
+  L["Open the auction house and run a scan with %s: TiboCraftProfit takes every price from it."] =
+    "Abre la casa de subastas y haz un escaneo con %s: TiboCraftProfit saca de él todos los precios."
+  L["%s has no price for any material yet: TiboCraftProfit takes every price from it."] =
+    "%s aún no tiene precio para ningún material: TiboCraftProfit saca de él todos los precios."
   L["Open one of your profession windows, so TiboCraftProfit knows your recipes, or choose All recipes beside the " ..
     "search."] =
     "Abre una de tus ventanas de profesión, para que TiboCraftProfit conozca tus recetas, o elige Todas las recetas " ..
@@ -1134,10 +1259,9 @@ if ns.Spanish then
   L["Open your %s window once, so TiboCraftProfit knows your recipes."] =
     "Abre una vez tu ventana de %s, para que TiboCraftProfit conozca tus recetas."
   L["To get started"] = "Para empezar"
-  L["Each row is a recipe: what its materials cost, what it sells for and the profit left, at your last Auctionator " ..
-    "scan's prices."] =
+  L["Each row is a recipe: what its materials cost, what it sells for and the profit left, at %s's prices."] =
     "Cada fila es una receta: lo que cuestan sus materiales, por cuánto se vende y el beneficio que queda, a los " ..
-    "precios de tu último escaneo de Auctionator."
+    "precios de %s."
   L["- Click a recipe for its materials, where to learn it and whether it's likely to sell. One you know also opens " ..
     "in your profession window."] =
     "- Haz clic en una receta para ver sus materiales, dónde aprenderla y si es probable que se venda. Una que " ..
@@ -1152,9 +1276,9 @@ if ns.Spanish then
   L["Shopping list x%d"] = "Compras x%d"
   L["Shopping list"] = "Lista de compras"
   L["%s These details are for 1 craft."] = "%s Estos detalles son de 1 fabricación."
-  L["Gear on the auction house worth more disenchanted than its price, from your last Auctionator scan. Select an " ..
+  L["Gear on the auction house worth more disenchanted than its price, from your last %s scan. Select an " ..
     "item for what it disenchants into; with the auction house open, clicking it also searches for it."] =
-    "Equipo de la casa de subastas que vale más desencantado que su precio, según tu último escaneo de Auctionator. " ..
+    "Equipo de la casa de subastas que vale más desencantado que su precio, según tu último escaneo de %s. " ..
     "Selecciona un objeto para ver lo que da al desencantarlo; con la casa de subastas abierta, hacer clic en él " ..
     "también lo busca."
   L["Stop (%d/%d)"] = "Parar (%d/%d)"
@@ -1168,8 +1292,8 @@ if ns.Spanish then
   L["%d items worth more disenchanted than their auction price, %s%s.%s"] =
     "%d objetos que valen más desencantados que su precio en subasta, %s%s.%s"
   L[" (%d more need more Enchanting skill)"] = " (%d más necesitan más habilidad de Encantamiento)"
-  L[" Gives: green, your SkillUp Forever Enchanting route still needs it."] =
-    " Resultado: en verde, tu ruta de Encantamiento de SkillUp Forever aún lo necesita."
+  L[" Gives: green, your %s Enchanting route still needs it."] =
+    " Resultado: en verde, tu ruta de Encantamiento de %s aún lo necesita."
   L["No favorites yet: point at a recipe and click the star on its left."] =
     "Aún no hay favoritas: pasa el ratón por una receta y haz clic en la estrella de su izquierda."
   L["%d recipes, %d with a profitable batch: each at the size that makes the most, from the auctions seen of its " ..
@@ -1184,6 +1308,7 @@ if ns.Spanish then
     "para ver por qué).%s"
   L["%d recipes, %d fully priced%s%s.%s"] = "%d recetas, %d con todos sus precios%s%s.%s"
   L[", %d without the materials listed for %d crafts"] = ", %d sin los materiales en venta para %d fabricaciones"
+  L[", %d with a cooldown (one craft at a time)"] = ", %d con tiempo de reutilización (una fabricación cada vez)"
   L["Other characters: %s (log in on one to add it). %s"] = "Otros personajes: %s (entra con uno para añadirlo). %s"
   L["No other characters yet (log in on one to add it). %s"] =
     "Aún no hay otros personajes (entra con uno para añadirlo). %s"
@@ -1202,10 +1327,10 @@ if ns.Spanish then
   L["Add to favorites"] = "Añadir a favoritas"
   L["Couldn't create the shopping list: %s"] =
     "No se pudo crear la lista de compras: %s"
-  L["Create an Auctionator shopping list with the materials for this recipe's batch. Materials you can make are " ..
+  L["Create a shopping list in %s with the materials for this recipe's batch. Materials you can make are " ..
     "replaced by what they're made from when making that many costs less than buying them. It also searches the " ..
     "crafted item and, on the Disenchant tab, what it disenchants into, to refresh their prices."] =
-    "Crea una lista de compras de Auctionator con los materiales para el lote de esta receta. Los materiales que " ..
+    "Crea una lista de compras en %s con los materiales para el lote de esta receta. Los materiales que " ..
     "puedes hacer se cambian por aquello de lo que se hacen cuando hacer tantos cuesta menos que comprarlos. También " ..
     "busca el objeto fabricado y, en la pestaña Desencantar, lo que da al desencantarlo, para actualizar sus precios."
   L["Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of each recipe as its " ..
@@ -1220,10 +1345,10 @@ if ns.Spanish then
     "es lo que tarda el lote y Oro/h su beneficio por hora; la lista de compras compra para él."
   L["With the auction house open, search every auction material of the recipes in the list (and of the materials " ..
     "you can make) for all its auctions, so batches are priced from them. Faster than a full scan; searching in " ..
-    "Auctionator meanwhile skips a material."] =
+    "%s meanwhile skips a material."] =
     "Con la casa de subastas abierta, busca todas las subastas de cada material de subasta de las recetas de la " ..
     "lista (y de los materiales que puedes hacer), para valorar los lotes con ellas. Más rápido que un escaneo " ..
-    "completo; buscar en Auctionator mientras tanto se salta un material."
+    "completo; buscar en %s mientras tanto se salta un material."
   L["Only recipes that make a profit, with a batch the auctions in your last scan have the materials for."] =
     "Solo recetas que dan beneficio, con un lote para el que tienen materiales las subastas de tu último escaneo."
   L["Only recipes that can still give a skill point (orange, yellow or green) to whoever crafts them: you, or with " ..

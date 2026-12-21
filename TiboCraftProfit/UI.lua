@@ -8,9 +8,13 @@ local addonName, ns = ...
 --   control line one line on every tab (LINE): the search, what the tab lists and how it's priced, Scan materials;
 --                at its right end Reset and Filters, which opens the settings panel on its Filters page, where the
 --                tab's other filters are (CONTROLS' page), and says how many of those aren't as they start
---   list         sortable columns, LIST_WIDTH wide: the name first, with what the fitted columns leave
---   details      the selected row's card, right of the list: a recipe's figures (ns.RecipeDetails' summary), the rest
---                as text, and its buttons (on Flow: taking an item out of the flow or putting it in, writing off)
+--   list         sortable columns, as wide as the window leaves beside the details and as many rows as its height
+--                holds (FitList): the name first, with what the fitted columns leave
+--   details      the selected row's card, right of the list (ShowDetail, drawn by DrawDetails): the shape
+--                ns.RecipeDetails gives, for every row (ns.FlowDetails, ns.VendorRecipeDetails, ns.DisenchantDetails,
+--                OutDetails too): a verdict band, alerts, figure tiles (a wide one, the best batch size, on a line of
+--                its own), sections of rows and More detail; and its buttons
+--                (on Flow: taking an item out of the flow or putting it in, writing off)
 --   status bar   what the list holds (on Flow, the stock and the period's totals), and what a new player still has to
 --                do
 -- and the copyable text window (/tcp export, /tcp debug), the kit's.
@@ -20,16 +24,25 @@ local Market = ns.Adapters.Market -- the auction addon's shopping lists and sear
 local MUTED = string.format("|cff%02x%02x%02x", math.floor(Kit.C_MUTED[1] * 255 + 0.5),
   math.floor(Kit.C_MUTED[2] * 255 + 0.5), math.floor(Kit.C_MUTED[3] * 255 + 0.5)) -- the kit's grey, in text
 
-local ROWS, ROW_HEIGHT = 18, 22
+local ROWS, ROW_HEIGHT = 18, 22 -- the list's rows at the window's base size
+local MIN_ROWS = 10 -- the fewest, at its least height: the details' card still holds its head and Flow's buttons
 local ICON = ROW_HEIGHT - 4 -- a row's icon, left of its name
 local PAD = 12 -- the window's margin
 local BAR_HEIGHT = 34 -- the control line's card
 local STATUS = Kit.FOOTER_TALL -- the status bar: two lines of text
-local LIST_WIDTH, DETAIL_WIDTH = 810, 320
+local LIST_WIDTH, DETAIL_WIDTH = 810, 320 -- the list's at the base size, and the details' at any
 local WIDTH = PAD + LIST_WIDTH + 12 + 12 + DETAIL_WIDTH + PAD -- the list, its scroll bar's room, the details
 local LIST_TOP = ns.BAND_HEIGHT + 9 + BAR_HEIGHT + 8 -- how far under the window's top the list starts, on every tab
 local HEIGHT = LIST_TOP + 18 + ROWS * ROW_HEIGHT + 10 + STATUS
-local SUMMARY_ROW = 17 -- a row of a recipe's figures, in its details
+-- The window's base size, WIDTH by HEIGHT, is the least width: the control line fits it at its widest. Taller, the
+-- list shows more rows; wider, the list widens and its name column takes the room.
+local MIN_HEIGHT = HEIGHT - (ROWS - MIN_ROWS) * ROW_HEIGHT
+local DETAIL_ROW = 16 -- a row of a section, in a row's details
+local NOTE_INDENT = 10 -- a row's note, under it
+local TILE_HEIGHT, TILE_GAP = 34, 6 -- a figure's tile, in a row's details, and the room between two
+-- A verdict's tone (ns.VerdictColors) in the kit's colors, read when painted. "care" is the Confidence column's orange:
+-- the kit has no amber, and its gold means selected.
+local TONES = { good = Kit.C_BOUND, care = { 1, 0.5, 0 }, bad = Kit.C_EMPTY }
 local MIN_NAME = 170 -- the least the name column keeps, however wide the fitted columns get: they're cut instead
 local MIN_TEXT = 60 -- the least a fitted column of words is cut to before the figures are
 local FLOW_BUTTONS = 62 -- the details' room for the Flow tab's two lines of buttons
@@ -69,7 +82,7 @@ local TimeText -- defined below
 local SkillText -- defined below
 -- key, title, width, justify, title in "Disenchant from AH" ("" hides the column). fit: as wide as the widest
 -- value in the list (width is the most it takes; 0: as wide as it needs); the "name" column takes what the others
--- leave of LIST_WIDTH. In the order they show, but for the tabs in ORDER.
+-- leave of the list's width. In the order they show, but for the tabs in ORDER.
 -- text(e) is the cell's text. batch: money for the row's whole batch (Total), or per craft (right-click
 -- the title, see Each); the title says which, and sorting follows what's shown (e["t_" .. key]).
 -- tip: what the column is, in its title's tooltip on the Crafts and Disenchant tabs (text, or a function giving it).
@@ -84,10 +97,14 @@ local COLUMNS = {
   -- profit as a share of the cost (ns.Evaluate's margin): what each gold spent brings back
   { "margin", "%", 60, "RIGHT", "", fit = true, text = function(e) return MarginText(e) end,
     tip = L["Profit as a share of what the materials cost. 50%: each gold spent comes back as 1g 50s."] },
-  -- gold per hour for a batch of state.crafts (ns.PerHour); "!" when the last scan listed too few materials
+  -- gold per hour for a batch of state.crafts (ns.PerHour); "!" when the last scan listed too few materials; how
+  -- often for a recipe with a cooldown
   { "perHour", L["Gold/h"], 110, "RIGHT", "", fit = true, text = function(e) return PerHourText(e) end,
-    tip = L["Profit per hour of crafting: the batch's profit over the time it takes to craft. A red ! means your " ..
-      "last scan listed fewer materials than the batch needs."] },
+    tip = function()
+      return L["Profit per hour of crafting: the batch's profit over the time it takes to craft. A red ! means your " ..
+        "last scan listed fewer materials than the batch needs."] .. " "
+        .. L["A recipe with a cooldown shows how often it can be made instead: 1 / 23 h, once every 23 hours."]
+    end },
   -- each row's crafts, when spending or earning gold (the title is "" otherwise, and the column takes no room); its
   -- numbers are short, but its title is longer in Spanish
   { "crafts", L["Crafts"], 100, "RIGHT", "", fit = true, text = function(e) return CraftsText(e) end,
@@ -100,8 +117,11 @@ local COLUMNS = {
       "you lose if it doesn't. Green (7 or more) is a safe bet, red a gamble. Select the recipe for why."] },
   -- days for what's listed of the item plus the batch to sell, from the sales addon (ns.Pace); "" without it
   { "stock", L["Stock"], 50, "RIGHT", "", fit = true, text = function(e) return StockText(e) end,
-    tip = L["Days for what's listed of the item, plus your batch, to sell, from AHledger's sales. Green: fast. " ..
-      "White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold."] },
+    tip = function()
+      return string.format(L["Days for what's listed of the item, plus your batch, to sell, from %s's sales. Green: " ..
+        "fast. White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace " ..
+        "may not hold."], ns.ProviderName("sales"))
+    end },
   -- what an item disenchants into (Disenchant from AH only), green what SkillUp Forever's Enchanting route still needs
   { "gives", "", 0, "LEFT", L["Gives"], fit = true, text = function(e) return e.gives or "" end },
   -- the Disenchant tab's: BoP or BoE, green when one of your characters can (ns.WhoDisenchants), after the Enchanting
@@ -117,9 +137,12 @@ local COLUMNS = {
   -- keeps the rest in Spanish too
   { "yellow", L["Skill"], 110, "LEFT", L["Skill"], fit = true,
     text = function(e) return e.itemID and (e.skill or "?") or SkillText(e) end,
-    tip = L["\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is " ..
-      "enough to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in " ..
-      "Auctionator's last full scan (dim: only seen before). With Known by my characters, who knows it."] },
+    tip = function()
+      return string.format(L["\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A " ..
+        "book: your skill is enough to learn it from its trainer (dim: not yet). A coin: its pattern was on the " ..
+        "auction house in %s's last full scan (dim: only seen before). With Known by my characters, who knows it."],
+        ns.ProviderName("auctionhouse"))
+    end },
   { "cost", L["Cost"], 110, "RIGHT", L["Buy for"], fit = true, batch = true,
     text = function(e) return Money(Total(e, e.cost, "cost")) end,
     tip = L["What the materials cost: auction materials from the cheapest auctions seen, vendor materials at the " ..
@@ -128,8 +151,9 @@ local COLUMNS = {
     text = function(e) return RevenueText(e) end,
     tip = function()
       return string.format(L["What the crafted items sell for, after the auction house's cut. Red v: a vendor pays " ..
-        "more. Red ^: over %s%% above what it usually sells for (with AHledger). (vendor): counted as sold to a " ..
-        "vendor. (DE): disenchanted, and its materials sold."], TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE)
+        "more. Red ^: over %s%% above what it usually sells for (with %s). (vendor): counted as sold to a " ..
+        "vendor. (DE): disenchanted, and its materials sold."], TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE,
+        ns.ProviderName("sales"))
     end },
   -- how long the batch takes (ns.Batch's seconds)
   { "seconds", L["Time"], 60, "RIGHT", "", fit = true, text = function(e) return TimeText(e) end,
@@ -164,9 +188,10 @@ local function Signed(copper)
   if not copper then return MUTED .. "-|r" end
   return Kit.Hex(copper < 0 and Kit.C_EMPTY or Kit.C_BOUND) .. ns.FormatMoney(copper) .. "|r"
 end
-local LEDGER = ns.Adapters.Ledger.provider.name -- the ledger addon, named even while it isn't loaded
+-- The ledger addon's name: the one TiboHub.Ledger reads from when asked, named even while it isn't loaded.
+local function LedgerName() return ns.Adapters.Ledger.provider.name end
 -- Money in the Flow tab's list: to the silver from a gold on, to the gold from a thousand, so its six columns of money
--- fit LIST_WIDTH in Spanish too (the details give it to the copper); `up` rounds up, for a price not to go under.
+-- fit the list in Spanish too (the details give it to the copper); `up` rounds up, for a price not to go under.
 local SMALL_PARTS = { " 0|TInterface\\MoneyFrame\\UI%-CopperIcon[^|]*|t$", -- ns.FormatMoney's "0c", then "0s"
   " 0|TInterface\\MoneyFrame\\UI%-SilverIcon[^|]*|t$" }
 local function ListMoney(copper, up)
@@ -180,7 +205,7 @@ local ESTIMATED = " " .. MUTED .. "~|r" -- part of the cost is an estimate
 -- The Flow tab's columns (ns.Flow's rows, one per item, its money per unit but Profit): COLUMNS key -> { title,
 -- text(e) }, or the row's own field; the other columns are empty there. tip: what the column is, in its title's
 -- tooltip; sort(e): what it sorts by, when that isn't the row's field of its key (ns.Flow's rows are kept a minute
--- and read by ns.FlowLines: Update puts it under s_sort); justify and width: its side and its widest, when not
+-- and read by ns.FlowDetails: Update puts it under s_sort); justify and width: its side and its widest, when not
 -- COLUMNS'. each: a right-click on its title switches it between all sold and each (state.flowEach).
 local FLOW_COLUMNS = {
   name = { L["Item"], tip = L["What you sold or still have. Click one for its details and what you can do with it; " ..
@@ -229,8 +254,10 @@ local FLOW_COLUMNS = {
 -- Show: Not in the flow lists what the ledger addon logged bought or sold that the flow leaves out (ns.FlowUntracked),
 -- and every item taken out: its own columns, the same way.
 local FLOW_OUT_COLUMNS = {
-  name = { L["Item"], tip = string.format(L["Bought or sold (as %s logged it) but not in the flow: no recipe or " ..
-    "disenchant uses it, or you took it out. Right-click one to put it in."], LEDGER) },
+  name = { L["Item"], tip = function()
+    return string.format(L["Bought or sold (as %s logged it) but not in the flow: no recipe or disenchant uses it, " ..
+      "or you took it out. Right-click one to put it in."], LedgerName())
+  end },
   gives = { L["Why"], tip = L["Not used: no recipe or disenchant uses it. Taken out: you took it out of the flow."] },
   crafts = { L["Bought"], function(e) return e.bought > 0 and tostring(e.bought) or "" end,
     tip = L["How many you bought in the period."] },
@@ -273,19 +300,26 @@ local RESELL_COLUMNS = {
     when = function() return not ns.Uses("travel") end },
   seconds = { L["Trip"], function(e)
     return e.seconds and ns.TripText(e.seconds) or ns.Trip(e.stop) == false and "-" or MUTED .. "?|r"
-  end, when = function() return ns.Uses("travel") end, tip = L["About how long it takes to get there from where you " ..
-    "are, by Shortest Path Forever: on foot, by the flights you know, boats and zeppelins, or with your hearthstone " ..
-    "when it's ready. It walks everywhere until you open a flight master's map, once on each continent: that's how " ..
-    "it learns your flights. ?: it can't say now (in combat, on a flight). -: it knows no way."] },
+  end, when = function() return ns.Uses("travel") end, tip = function()
+    return string.format(L["About how long it takes to get there from where you are, by %s: on foot, by the " ..
+      "flights you know, boats and zeppelins, or with your hearthstone when it's ready. It walks everywhere until " ..
+      "you open a flight master's map, once on each continent: that's how it learns your flights. ?: it can't say " ..
+      "now (in combat, on a flight). -: it knows no way."], ns.ProviderName("travel"))
+  end },
   revenue = { L["Today"], function(e)
     local low = e.usual and e.today < e.usual * WELL_UNDER
     return ListMoney(e.today) .. (e.age > 0 and " " .. MUTED .. string.format(L["%dd"], e.age) .. "|r" or "")
       .. (low and " " .. Kit.Hex(Kit.C_EMPTY) .. "v|r" or "")
-  end, tip = L["Its lowest auction when Auctionator last saw it; 2d: two days ago. Red v: well under the usual " ..
-    "price."] },
+  end, tip = function()
+    return string.format(L["Its lowest auction when %s last saw it; 2d: two days ago. Red v: well under the usual " ..
+      "price."], ns.ProviderName("prices"))
+  end },
   perHour = { L["Usual"], function(e) return e.usual and ListMoney(e.usual) or "" end,
-    tip = L["With AHledger, the middle one of its sales; else of its lowest prices of each day Auctionator saw it: " ..
-      "one dear or cheap day doesn't move it. Its details say which."] },
+    tip = function()
+      return string.format(L["With %s, the middle one of its sales; else of its lowest prices of each day %s saw " ..
+        "it: one dear or cheap day doesn't move it. Its details say which."], ns.ProviderName("sales"),
+        ns.ProviderName("prices"))
+    end },
   -- how many are listed (ns.Listed), and with AHledger the days for those and one of yours to sell (ns.Pace); only
   -- when Options shows it (TiboCraftProfitDB.resellListed): there's no room for it beside the others
   crafts = { L["Listed"], when = function() return TiboCraftProfitDB.resellListed == true end, function(e)
@@ -294,8 +328,10 @@ local RESELL_COLUMNS = {
     return tostring(e.listed) .. (days and " " .. MUTED .. (days >= 100 and ">99d"
       or string.format(days < 10 and "~%.1fd" or "~%dd", days < 10 and days or math.floor(days))) .. "|r" or "")
   end, sort = function(e) return e.listed end, width = 90, justify = "RIGHT",
-    tip = L["How many were listed when Auctionator last saw it. ~3d: with AHledger, about how many days those and " ..
-      "one of yours take to sell."] },
+    tip = function()
+      return string.format(L["How many were listed when %s last saw it. ~3d: with %s, about how many days those and " ..
+        "one of yours take to sell."], ns.ProviderName("prices"), ns.ProviderName("sales"))
+    end },
   profit = { L["Profit"], function(e) return Kit.Hex(Kit.C_BOUND) .. ListMoney(e.profit) .. "|r" end,
     tip = L["What one makes at the lower of today's price and the usual one, after the auction house's cut. Today's " ..
       "is an asking price: it may take days to sell."] },
@@ -349,6 +385,7 @@ local function LoadState()
   if state.flowDays ~= 7 and state.flowDays ~= 30 then state.flowDays = false end
 end
 local rows, window, Update = {}
+local listWidth, listRows = LIST_WIDTH, ROWS -- the list's width and its rows in view, at the window's size (FitList)
 local stateLoaded = false -- LoadState once, by the window or Options, whichever comes first
 local function EnsureState()
   if not stateLoaded then LoadState() stateLoaded = true end
@@ -453,7 +490,8 @@ local function HeaderTip(header)
   local col, title = header.col, header.text:GetText() or ""
   local own = TabColumns() and TabColumns()[col[1]]
   local tip = own and own.tip
-  if not own then tip = type(col.tip) == "function" and col.tip() or col.tip end
+  if not own then tip = col.tip end
+  if type(tip) == "function" then tip = tip() end
   if title == "" or (own and not tip) or (not own and (ItemList() or not (tip or col.batch))) then
     header.tipTitle, header.tipText = nil, nil
     return
@@ -475,7 +513,8 @@ function CraftsText(e)
   return NoBatchMark(e.noBatch == "max")
 end
 
--- Why a recipe has no batch for the gold to spend or earn (ns.CraftsFor), for its details.
+-- Why a recipe has no batch for the gold to spend or earn (ns.CraftsFor), for its details. "cooldown" is only gold
+-- to earn that one craft doesn't make: a set number of crafts is cut to one instead (ns.Rank).
 local NO_BATCH = {
   price = L["a material or the crafted item has no price"],
   budget = L["one craft costs more than that"],
@@ -492,6 +531,8 @@ local function NoBatchText(e)
     why = (e.mostCrafts or 0) > 0 and string.format(e.mostCrafts == 1 and L["your last scan listed the materials " ..
       "for %d craft"] or L["your last scan listed the materials for %d crafts"], e.mostCrafts)
       or L["your last scan didn't list the materials for one craft"]
+  elseif e.noBatch == "cooldown" then
+    why = string.format(L["it can be made once every %s"], ns.CooldownText((ns.Cooldown(e.key))))
   end
   if state.batchMode == "crafts" then return string.format(L["Can't make %d crafts: %s."], state.crafts, why) end
   if state.batchMode == "best" then
@@ -513,9 +554,10 @@ local function BatchSpec()
   return { mode = state.batchMode, amount = state.batchMode == "best" and 0 or math.floor(state.amount * 10000 + 0.5) }
 end
 
--- The selected recipe's crafts: its row's, or worked out when the list doesn't show it. nil when none fits.
+-- The selected recipe's crafts: its row's, or worked out when the list doesn't show it. nil when none fits. A set
+-- number of crafts is 1 for a recipe with a cooldown (ns.Cooldown).
 local function SelectedCrafts()
-  if state.batchMode == "crafts" then return state.crafts end
+  if state.batchMode == "crafts" then return ns.Cooldown(state.selected) and 1 or state.crafts end
   for _, e in ipairs(state.list or {}) do
     if e.key == state.selected then return e.crafts end
   end
@@ -552,7 +594,10 @@ function MarginText(e)
   return string.format("%s%d%%|r", e.margin < 0 and "|cffff4040" or "|cff40c040", math.floor(e.margin + 0.5))
 end
 
+-- A recipe with a cooldown has no gold per hour (ns.PerHour): how often it can be made instead, muted ("1 / 23 h").
 function PerHourText(e)
+  local cooldown = not e.perHour and not e.itemID and e.key and ns.Cooldown(e.key)
+  if cooldown then return Kit.Hex(Kit.C_MUTED) .. string.format(L["1 / %s"], ns.CooldownText(cooldown, true)) .. "|r" end
   return Money(e.perHour, true) .. (e.short and " |cffff4040!|r" or "")
 end
 
@@ -667,15 +712,20 @@ local CONTROLS = {
     set = function(value) state.profession, state.offset = value, 0 end },
   { key = "sell", field = "sellDropdown", label = L["Sell (Crafts tab)"], choices = SellChoices,
     get = function() return state.sellTo end, text = SellLabel, set = function(value) state.sellTo = value end,
-    tip = L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. " ..
-      "Vendor: to a vendor. Highest: whichever pays more. Safe (with AHledger): the auction house only for items " ..
-      "that sell fast, at no more than their usual price; else the vendor."] },
+    tip = function()
+      return string.format(L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest " ..
+        "auction, after the cut. Vendor: to a vendor. Highest: whichever pays more. Safe (with %s): the auction " ..
+        "house only for items that sell fast, at no more than their usual price; else the vendor."],
+        ns.ProviderName("sales"))
+    end },
   { key = "deSell", field = "deSellDropdown", label = L["Sell (Disenchant tab)"], choices = DeSellChoices,
     get = function() return state.deSellTo end, text = function() return Label(DE_SELL_TO, state.deSellTo) end,
     set = function(value) state.deSellTo = value end,
-    tip = L["What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. " ..
-      "Safe (with AHledger): the auction house only when they sell fast, at no more than their usual price; else " ..
-      "the vendor."] },
+    tip = function()
+      return string.format(L["What the materials each craft disenchants into count for. AH: their lowest auction, " ..
+        "after the cut. Safe (with %s): the auction house only when they sell fast, at no more than their usual " ..
+        "price; else the vendor."], ns.ProviderName("sales"))
+    end },
   -- How the materials you can make are handled: a setting, the same on every character, not a filter.
   { key = "craftMode", label = L["Craft materials"], choices = function() return ns.CraftModes end,
     get = ns.CraftSetting,
@@ -695,8 +745,8 @@ local CONTROLS = {
         "fewest that earn some gold, or Best batch: where to stop buying, the first of: one more craft costing " ..
         "%d%% more than the one before (a price jump), the next craft making under %d%% of the first craft's " ..
         "margin or %d%% (all set in Settings, Prices), your gold, the listed materials, and on the auction house " ..
-        "what sells in the Stock's steady days (with AHledger). A recipe's details say which, and where its " ..
-        "materials get dearer."], ns.JumpPct(), ns.KeepMarginPct(), ns.MinMarginPct())
+        "what sells in the Stock's steady days (with %s). A recipe's details say which, and where its " ..
+        "materials get dearer."], ns.JumpPct(), ns.KeepMarginPct(), ns.MinMarginPct(), ns.ProviderName("sales"))
     end },
   { key = "flowDays", field = "flowDaysDropdown", label = L["Period"], choices = function() return FLOW_PERIODS end,
     reset = true, text = function() return Label(FLOW_PERIODS, state.flowDays) end,
@@ -788,10 +838,19 @@ end
 -- empty or unpriced for; the details say both until a recipe is selected.
 local function ScanHint()
   if not TiboHub.Prices.Ok() then
-    return L["No auction price addon is loaded: install Auctionator, which TiboCraftProfit takes every price from."]
+    return string.format(L["No auction price addon is loaded: install %s, which TiboCraftProfit takes every price " ..
+      "from."], ns.ProviderName("prices"))
   end
-  return not ns.HasPrices()
-    and L["Open the auction house and run an Auctionator scan: TiboCraftProfit takes every price from it."] or nil
+  if ns.HasPrices() then return nil end
+  -- (a scan fills only a price addon that is also the auction addon loaded; another, whose prices come from
+  -- elsewhere, just has none yet)
+  local prices, market = TiboHub.Prices.Provider(), Market.provider
+  if Market.Ok() and prices and market and prices.key == market.key then
+    return string.format(L["Open the auction house and run a scan with %s: TiboCraftProfit takes every price " ..
+      "from it."], ns.ProviderName("prices"))
+  end
+  return string.format(L["%s has no price for any material yet: TiboCraftProfit takes every price from it."],
+    ns.ProviderName("prices"))
 end
 local function ProfessionHint()
   if not next(TiboCraftProfitCharDB.skills) then
@@ -821,8 +880,8 @@ local function StartText()
     table.insert(lines, Kit.Hex(Kit.C_MUTED) .. old .. "|r")
     table.insert(lines, "")
   end
-  table.insert(lines, L["Each row is a recipe: what its materials cost, what it sells for and the profit left, at " ..
-    "your last Auctionator scan's prices."])
+  table.insert(lines, string.format(L["Each row is a recipe: what its materials cost, what it sells for and the " ..
+    "profit left, at %s's prices."], ns.PriceNames()))
   table.insert(lines, "")
   table.insert(lines, L["- Click a recipe for its materials, where to learn it and whether it's likely to sell. One " ..
     "you know also opens in your profession window."])
@@ -872,25 +931,25 @@ local function ItemStock(itemID)
   return n
 end
 
--- An item left out of the flow's details: its title first, as ns.FlowLines'.
-local function OutLines(e)
-  local lines = { e.name .. MUTED .. ", " .. (e.out and L["taken out of the flow"] or L["not in the flow"]) .. "|r" }
-  if e.bought > 0 then table.insert(lines, string.format(L["Bought %d for %s."], e.bought, Money(e.spent))) end
-  if e.sold > 0 then
-    table.insert(lines, string.format(L["Sold %d for %s, after the auction house's cut."], e.sold, Money(e.got)))
-  end
-  if #lines > 1 then table.insert(lines, "") end
+-- An item left out of the flow's details, in the shape ns.RecipeDetails gives (Core.lua): what was bought and sold of it
+-- in the period, and why it's out; why it can't be put in, as an alert, when its button can't.
+local function OutDetails(e)
+  local C = ns.DetailColors
+  local function Traded(n, copper) return n > 0 and n .. " · " .. Money(copper) or C.grey("-") end
+  local d = { title = e.name .. MUTED .. ", " .. (e.out and L["taken out of the flow"] or L["not in the flow"]) .. "|r",
+    alerts = {}, figures = { { L["Bought"], Traded(e.bought, e.spent) }, { L["Sold, after the cut"], Traded(e.sold, e.got) } },
+    sections = {}, lines = {} }
   if not e.itemID then
-    table.insert(lines, string.format(L["%s logged it by its name only, so it can't be put in the flow from here."],
-      LEDGER))
+    table.insert(d.alerts, string.format(L["%s logged it by its name only, so it can't be put in the flow from here."],
+      LedgerName()))
   elseif e.out then
-    table.insert(lines, L["You took it out of the flow: its purchases and sales aren't counted, and it has no row. " ..
+    table.insert(d.lines, L["You took it out of the flow: its purchases and sales aren't counted, and it has no row. " ..
       "Put it in to count them again."])
   else
-    table.insert(lines, L["No recipe or disenchant uses it, so the flow leaves it out. Put it in to count what it " ..
+    table.insert(d.lines, L["No recipe or disenchant uses it, so the flow leaves it out. Put it in to count what it " ..
       "makes: what you buy of it goes into your stock at its price, and its sales take from that."])
   end
-  return lines
+  return d
 end
 
 -- The details with no row selected: what the last action did, what's missing, then what the tab is.
@@ -901,9 +960,9 @@ local function FlowIdleText()
   if not ledger then
     Head(Kit.C_GOLD, L["Not recording yet"], L["Recording starts at your next login."])
   elseif not ledger.source then
-    Head(Kit.C_EMPTY, string.format(L["%s isn't loaded"], LEDGER), string.format(L["Without it the flow sees no " ..
-      "purchases, sales or deposits: only your crafts and disenchants are recorded, and nothing counts as sold. " ..
-      "Install %s, or turn it back on in Settings, General."], LEDGER))
+    Head(Kit.C_EMPTY, string.format(L["%s isn't loaded"], LedgerName()), string.format(L["Without it the flow sees " ..
+      "no purchases, sales or deposits: only your crafts and disenchants are recorded, and nothing counts as " ..
+      "sold. Install %s, or turn it back on in Settings, General."], LedgerName()))
   elseif ledger.got == 0 then
     Head(Kit.C_GOLD, state.flowDays and string.format(L["Nothing sold in the last %d days"], state.flowDays)
       or L["Nothing sold yet"], L["Sales show here once you open their mail."])
@@ -920,7 +979,7 @@ local function FlowIdleText()
     "item, its money for one of it but Profit (right-click its title for each one): what one cost you on " ..
     "average, what one sells for today, the lowest price not to lose, the last sale and return. The status bar " ..
     "sums up your stock and the period. Point at a column's title for what it means. Not counted: Cooking's extra " ..
-    "items."], LEDGER))
+    "items."], LedgerName()))
   return table.concat(lines, "\n")
 end
 
@@ -948,7 +1007,7 @@ local function DrawFlowButtons(row)
     Kit.SetState(f.flowMark, row.itemID and "normal" or "disabled")
     f.flowMark.tipTitle, f.flowMark.tipText = L["Put in the flow"], row.itemID and L["Count this item's purchases " ..
       "and sales in the flow from now on, those since recording began included."] or
-      string.format(L["%s logged it by its name only, so it can't be put in the flow from here."], LEDGER)
+      string.format(L["%s logged it by its name only, so it can't be put in the flow from here."], LedgerName())
   else
     f.flowMark:SetPoint("LEFT", f.card, "CENTER", 3, 0)
     f.flowMark.text:SetText(L["Take out of the flow"])
@@ -1032,6 +1091,148 @@ local function ToggleFlowMark(e)
   end
 end
 
+-- Draws a row's details on the card, under its head (ShowDetail), and returns their height. `d` is the shape
+-- ns.RecipeDetails gives (Core.lua), as every row's details are: its verdict in a band tinted its tone, its alerts, its
+-- figures as tiles two abreast (a `wide` one alone on its line, as wide as the card), each section a title over a rule
+-- and one line a row (the label cut with "..." left of the value, or the value on a second line when it leaves the
+-- label too little; its note muted and wrapped under it), then its lines under `more`; or { lines } alone, for text only (a route, nothing selected). Rows, tiles and titles
+-- come from pools, as many shown as `d` needs.
+local function DrawDetails(d)
+  local f, parent, pools = window, window.detailChild, window.detailPools
+  local width, y = parent:GetWidth(), 0
+  local function Place(region, x, top)
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", x, -top)
+  end
+  local v, band = d.verdict, f.verdict
+  for _, piece in pairs(band) do piece:SetShown(v ~= nil) end
+  if v then
+    local color = TONES[v.tone] or Kit.C_MUTED
+    Kit.Color(band.band, color, 0.14)
+    Kit.Color(band.bar, color)
+    for _, text in ipairs({ band.text, band.score }) do text:SetTextColor(color[1], color[2], color[3]) end
+    band.text:SetText(v.text)
+    band.score:SetText(v.score and string.format("%d/10", v.score) or "")
+    band.reason:SetText(v.reason or "")
+    Place(band.text, 10, y + 7)
+    band.score:ClearAllPoints()
+    band.score:SetPoint("TOPRIGHT", -8, -(y + 7))
+    Place(band.reason, 10, y + 24)
+    local height = 28 + ((v.reason or "") ~= "" and band.reason:GetStringHeight() + 2 or 0)
+    for _, texture in ipairs({ band.band, band.bar }) do
+      Place(texture, 0, y)
+      texture:SetSize(texture == band.bar and 3 or width, height)
+    end
+    y = y + height + 8
+  end
+  local alerts = table.concat(d.alerts or {}, "\n")
+  f.detailAlerts:SetText(alerts)
+  f.detailAlerts:SetShown(alerts ~= "")
+  if alerts ~= "" then
+    Place(f.detailAlerts, 0, y)
+    y = y + f.detailAlerts:GetStringHeight() + 8
+  end
+  local figures, half = d.figures or {}, (width - TILE_GAP) / 2
+  local column, line = 0, 0 -- where the next tile goes: 0 or 1 across, the line of tiles down
+  for i, figure in ipairs(figures) do
+    pools.tiles[i] = pools.tiles[i] or { bg = parent:CreateTexture(nil, "BACKGROUND"),
+      label = Kit.Text(parent, "GameFontHighlightSmall", Kit.C_MUTED), value = Kit.Text(parent, "GameFontHighlight") }
+    local tile = pools.tiles[i]
+    if figure.wide and column > 0 then column, line = 0, line + 1 end -- a wide one starts a line of its own
+    local tileWidth = figure.wide and width or half
+    local x, top = column * (half + TILE_GAP), y + line * (TILE_HEIGHT + TILE_GAP)
+    if figure.wide or column == 1 then column, line = 0, line + 1 else column = 1 end
+    Kit.Color(tile.bg, Kit.C_CONTROL, 0.7)
+    Place(tile.bg, x, top)
+    tile.bg:SetSize(tileWidth, TILE_HEIGHT)
+    for _, text in ipairs({ tile.label, tile.value }) do
+      text:SetWidth(tileWidth - 12)
+      text:SetJustifyH("LEFT")
+      text:SetWordWrap(false)
+    end
+    Place(tile.label, x + 6, top + 5)
+    Place(tile.value, x + 6, top + 18)
+    tile.label:SetText(figure[1])
+    tile.value:SetText(figure[2])
+  end
+  for i, tile in ipairs(pools.tiles) do
+    for _, piece in pairs(tile) do piece:SetShown(i <= #figures) end
+  end
+  y = y + (line + column) * (TILE_HEIGHT + TILE_GAP) -- a half line left open counts as one
+  local titles, rows = 0, 0
+  local function Title(text)
+    titles = titles + 1
+    pools.titles[titles] = pools.titles[titles] or { rule = parent:CreateTexture(nil, "ARTWORK"),
+      text = Kit.Text(parent, "GameFontNormalSmall", Kit.C_GOLD) }
+    local title = pools.titles[titles]
+    y = y + 6
+    title.rule:ClearAllPoints()
+    if f.card.look then
+      Kit.Divider(title.rule, "TOP", 0, -y)
+    else
+      Kit.Color(title.rule, Kit.C_EDGE)
+      title.rule:SetPoint("TOPLEFT", 0, -y)
+      title.rule:SetPoint("TOPRIGHT", 0, -y)
+      title.rule:SetHeight(1)
+    end
+    Place(title.text, 0, y + 6)
+    title.text:SetText(text)
+    y = y + 22
+  end
+  for _, section in ipairs(d.sections or {}) do
+    Title(section.title)
+    for _, line in ipairs(section.rows) do
+      rows = rows + 1
+      if not pools.rows[rows] then
+        local label, value = Kit.Text(parent, "GameFontHighlightSmall", Kit.C_MUTED), Kit.Text(parent)
+        local note = Kit.Text(parent, "GameFontHighlightSmall", Kit.C_MUTED)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
+        value:SetJustifyH("RIGHT")
+        value:SetWordWrap(false)
+        note:SetJustifyH("LEFT")
+        note:SetWidth(width - NOTE_INDENT)
+        pools.rows[rows] = { label = label, value = value, note = note }
+      end
+      local row = pools.rows[rows]
+      row.label:SetText(line[1])
+      row.value:SetText(line[2])
+      -- The label keeps a third of the row at least: a value that leaves it less, when the label needs more, goes on a
+      -- line of its own under it.
+      f.measure:SetText(line[1])
+      local room = width - (row.value:GetStringWidth() or 0) - 8
+      local apart = room < width / 3 and (f.measure:GetStringWidth() or 0) > room
+      row.value:ClearAllPoints()
+      row.value:SetPoint("TOPRIGHT", 0, -(apart and y + DETAIL_ROW or y))
+      Place(row.label, 0, y)
+      if apart then row.label:SetPoint("TOPRIGHT", 0, -y) else row.label:SetPoint("RIGHT", row.value, "LEFT", -8, 0) end
+      y = y + (apart and 2 or 1) * DETAIL_ROW
+      row.note:SetText(line[3] or "")
+      if line[3] then
+        Place(row.note, NOTE_INDENT, y - 2)
+        y = y + row.note:GetStringHeight() + 2
+      end
+    end
+  end
+  local text = table.concat(d.lines or {}, "\n")
+  f.detail:SetText(text)
+  f.detail:SetShown(text ~= "")
+  if text ~= "" then
+    if d.more then Title(d.more) end
+    local color = d.more and Kit.C_MUTED or Kit.C_TEXT
+    f.detail:SetTextColor(color[1], color[2], color[3])
+    Place(f.detail, 0, y)
+    y = y + f.detail:GetStringHeight()
+  end
+  for i, title in ipairs(pools.titles) do
+    for _, piece in pairs(title) do piece:SetShown(i <= titles) end
+  end
+  for i, row in ipairs(pools.rows) do
+    for key, piece in pairs(row) do piece:SetShown(i <= rows and (key ~= "note" or (piece:GetText() or "") ~= "")) end
+  end
+  return y
+end
+
 -- key is a recipe's spell ID, or "item:<id>" for an item in Disenchant from AH, in Recipes to resell and on Flow
 -- (Flow's "name:<name>" for what the ledger addon logged by its name only).
 local function ShowDetail(key)
@@ -1051,11 +1252,12 @@ local function ShowDetail(key)
   local row
   for _, e in ipairs(not RecipeTab() and state.list or {}) do if e.key == key then row = e end end
   if writeOff and not (row and row.itemID == writeOff.itemID) then writeOff = nil end
-  local route = ResellMode() and routeNote -- in place of the selected recipe's
-  local lines = route and { false, route } or row and (row.untracked and OutLines(row) or ns.FlowLines(row))
-    or itemID and ResellMode() and ns.VendorRecipeLines(itemID)
-    or itemID and RecipeTab() and ns.DisenchantLines(itemID) or nil
-  local title, summary = lines and table.remove(lines, 1) or nil, {} -- (a route has no title)
+  local route = ResellMode() and routeNote -- in place of the selected recipe's, without a title
+  local details = route and { lines = { route } }
+    or row and (row.untracked and OutDetails(row) or ns.FlowDetails(row, state.flowDays))
+    or itemID and ResellMode() and ns.VendorRecipeDetails(itemID)
+    or itemID and RecipeTab() and ns.DisenchantDetails(itemID) or nil
+  local title = details and details.title
   if recipeKey and not row then
     -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
     local why
@@ -1064,10 +1266,11 @@ local function ShowDetail(key)
         why = crafts and NoBatchText(e) or string.format(L["%s These details are for 1 craft."], NoBatchText(e))
       end
     end
-    local details = ns.RecipeDetails(key, SellFor(), crafts or 1, why)
-    title, summary, lines = details.title, details.summary, details.lines
+    details = ns.RecipeDetails(key, SellFor(), crafts or 1, why)
+    title = details.title
   end
-  if note and lines and not route then table.insert(lines, 1, note .. "\n") end
+  -- What the last action did goes first, with the alerts, under the verdict.
+  if note and details and not route then table.insert(details.alerts, 1, note) end
   -- The card's head: the item's icon beside the first line, its name, as tall as that wraps; the rest scrolls under
   -- it. With nothing selected there's no head.
   window.detailIcon:SetShown(title ~= nil)
@@ -1084,21 +1287,13 @@ local function ShowDetail(key)
     head = head + 8
   end
   window.detailScroll:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - head)
-  -- A recipe's figures, a row each, then the text under them.
-  for i, line in ipairs(window.summary) do
-    line.label:SetText(summary[i] and summary[i][1] or "")
-    line.value:SetText(summary[i] and summary[i][2] or "")
-  end
-  local under = #summary > 0 and #summary * SUMMARY_ROW + 8 or 0
-  window.detail:SetPoint("TOPLEFT", 0, -under)
-  window.detail:SetText(lines and table.concat(lines, "\n") or FlowTab() and
-    FlowIdleText() or DisenchantMode() and
-    L["Gear on the auction house worth more disenchanted than its price, from your last Auctionator " ..
+  local height = DrawDetails(details or { lines = { FlowTab() and FlowIdleText() or DisenchantMode() and
+    string.format(L["Gear on the auction house worth more disenchanted than its price, from your last %s " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
-    "also searches for it."] or ResellMode() and
+    "also searches for it."], ns.ScanName()) or ResellMode() and
     L["Recipes a vendor sells for gold that go for much more on the auction house: the vendor is far, or keeps few. " ..
     "Nobody needs the profession to buy or sell one. Select one for every vendor that sells it, with its zone and " ..
-    "coordinates; TiboCraftProfit records what each one has when you open its window."] or StartText())
+    "coordinates; TiboCraftProfit records what each one has when you open its window."] or StartText() } })
   -- The buttons at the card's bottom: one line of them, two for Flow's.
   local buttons = DrawFlowButtons(FlowTab() and row or nil)
   local resell = ResellMode() and itemID
@@ -1114,7 +1309,7 @@ local function ShowDetail(key)
   window.detailScroll:SetPoint("BOTTOMRIGHT", window.card, "BOTTOMRIGHT", -18, buttons)
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:Fit(0) end
-  window.detailScroll:Fit(under + window.detail:GetStringHeight())
+  window.detailScroll:Fit(height)
   window.detailKey = key
 end
 
@@ -1137,7 +1332,11 @@ local function CellText(col, e)
   end
   if col[1] ~= "name" then return col.text(e) end
   local code = e.color and ns.ColorCodes[e.color]
-  return code and ("|c" .. code .. e.name .. "|r") or e.name
+  -- A recipe with a cooldown (ns.Cooldown) has a clock before its name, where cutting the name doesn't hide it: the
+  -- pocket watch icon, which ForeverFishing and OpenMap show on this client. Not tested in game here.
+  local clock = not e.itemID and e.key and ns.Cooldown(e.key)
+    and "|TInterface\\Icons\\INV_Misc_PocketWatch_01:0:0:0:0:64:64:5:59:5:59|t " or ""
+  return clock .. (code and ("|c" .. code .. e.name .. "|r") or e.name)
 end
 
 -- Takes up to `over` pixels from the fitted columns, always from the widest; with `words`, only from the columns of
@@ -1158,10 +1357,12 @@ local function Shrink(widths, over, words)
 end
 
 -- Column widths for this list: fitted columns as wide as their widest text, "name" takes the rest. When that's under
--- MIN_NAME the fitted ones give way, so no row runs past LIST_WIDTH.
+-- MIN_NAME the fitted ones give way, so no row runs past the list's width. Without `list`, those of the list measured
+-- last, at the list's width now: a resize measures no text.
+local measured = {} -- the columns' widths for the list measured last, before they give way: [key] = width
 local function ColumnWidths(list)
   local widths, others = {}, 0
-  for _, col in ipairs(COLUMNS) do
+  for _, col in ipairs(list and COLUMNS or {}) do
     local width = 0
     if col[1] == "favorite" then
       width = Hidden("favorite") and 0 or col[3]
@@ -1175,11 +1376,12 @@ local function ColumnWidths(list)
       end
       width = math.min(MaxWidth(col) > 0 and MaxWidth(col) or math.huge, math.ceil(widest) + 12)
     end
-    widths[col[1]], others = width, others + width
+    measured[col[1]] = width
   end
-  local over = others + MIN_NAME - LIST_WIDTH
+  for key, width in pairs(measured) do widths[key], others = width, others + width end
+  local over = others + MIN_NAME - listWidth
   Shrink(widths, Shrink(widths, over, true))
-  widths.name = math.max(MIN_NAME, LIST_WIDTH - others)
+  widths.name = math.max(MIN_NAME, listWidth - others)
   return widths
 end
 
@@ -1226,7 +1428,7 @@ end
 -- The visible rows of state.list from state.offset; scrolling only needs this.
 local function DrawRows()
   for i, row in ipairs(rows) do
-    local e = state.list and state.list[state.offset + i] or nil
+    local e = i <= listRows and state.list and state.list[state.offset + i] or nil
     row.e = e
     if e then
       SetRow(row, e)
@@ -1235,6 +1437,37 @@ local function DrawRows()
     else
       row:Hide()
     end
+  end
+end
+
+-- The scroll bar for state.list in listRows rows, the offset kept within it, and the rows drawn.
+local function FitScroll()
+  local maxOffset = math.max(0, #state.list - listRows)
+  state.offset = math.min(state.offset, maxOffset)
+  window.scroll:SetHeight(listRows * ROW_HEIGHT)
+  window.scroll:SetMinMaxValues(0, maxOffset)
+  window.scroll:SetValue(state.offset)
+  if maxOffset > 0 then window.scroll:Show() else window.scroll:Hide() end
+  DrawRows()
+end
+
+-- The list at window `f`'s `width` and `height`: as wide as the details leave, as many rows as fit (made as first
+-- needed, f.MakeRow), its scroll bar beside it. Update and Resized lay its columns out and draw its rows.
+local function FitList(f, width, height)
+  listWidth = width - (WIDTH - LIST_WIDTH)
+  listRows = math.max(MIN_ROWS, math.floor((height - (HEIGHT - ROWS * ROW_HEIGHT)) / ROW_HEIGHT))
+  for i = #rows + 1, listRows do f.MakeRow(i) end
+  for _, row in ipairs(rows) do row:SetWidth(listWidth) end
+  f.scroll:ClearAllPoints()
+  f.scroll:SetPoint("TOPLEFT", PAD + listWidth + 4, -LIST_TOP - 18)
+end
+
+-- The window's onResize (the kit's): the list follows its new size.
+local function Resized(f, width, height)
+  FitList(f, width, height)
+  if state.list then
+    Layout(ColumnWidths())
+    FitScroll()
   end
 end
 
@@ -1318,13 +1551,14 @@ end
 
 function Update()
   if not window then return end
+  ns.PricePass(true) -- each item's price asked once in this draw (Core.lua's AuctionPrice), until its end below
   -- Materials made when cheaper (ns.CraftMode): with gold to earn, or the most profit, "goldh" would leap.
   ns.SetEarning(state.batchMode == "earn" or state.batchMode == "best")
   -- Tabs: Disenchant while disenchanting is shown.
   local shownTab = { crafts = true, disenchant = ns.ShowDisenchant(),
     flow = ns.Flow ~= nil } -- nil when an update added Flow.lua while the game was running: it takes a restart
   if not shownTab[state.tab] then
-    if state.tab ~= "crafts" then SelectTab("crafts") return end
+    if state.tab ~= "crafts" then ns.PricePass(false) SelectTab("crafts") return end
   end
   local count = 0
   for i in ipairs(window.tabs) do if shownTab[TABS[i][1]] then count = count + 1 end end
@@ -1472,13 +1706,7 @@ function Update()
     if not found then state.selected = nil end
   end
 
-  local maxOffset = math.max(0, #list - ROWS)
-  state.offset = math.min(state.offset, maxOffset)
-  window.scroll:SetHeight(ROWS * ROW_HEIGHT)
-  window.scroll:SetMinMaxValues(0, maxOffset)
-  window.scroll:SetValue(state.offset)
-  if maxOffset > 0 then window.scroll:Show() else window.scroll:Hide() end
-  DrawRows()
+  FitScroll()
 
   local priced = 0
   for _, e in ipairs(list) do if e.profit then priced = priced + 1 end end
@@ -1510,14 +1738,15 @@ function Update()
     end
     if ledger and not ledger.source then
       text = text .. " " .. Kit.Hex(Kit.C_EMPTY) .. string.format(L["Purchases and sales come from %s, which isn't " ..
-        "loaded."], LEDGER) .. "|r"
+        "loaded."], LedgerName()) .. "|r"
     end
     window.status:SetText(text)
   elseif deMode then
     window.status:SetText(string.format(L["%d items worth more disenchanted than their auction price, %s%s.%s"],
       #list, fromScan,
       tooHigh > 0 and string.format(L[" (%d more need more Enchanting skill)"], tooHigh) or "",
-      ns.Uses("crafting") and L[" Gives: green, your SkillUp Forever Enchanting route still needs it."] or ""))
+      ns.Uses("crafting") and string.format(L[" Gives: green, your %s Enchanting route still needs it."],
+        ns.ProviderName("crafting")) or ""))
   elseif ResellMode() then
     window.status:SetText(priced == 0 and ScanHint() and Kit.Hex(Kit.C_GOLD) .. ScanHint() .. "|r"
       or string.format(L["%d recipes that make %s or more each, bought from a vendor and sold at the auction house.%s"],
@@ -1545,10 +1774,13 @@ function Update()
       hidden and string.format(L[" (%d more hidden by the filters)"], hidden) or "", NoBatchMark(true), NoBatchMark(),
       craftLabel))
   else
-    local without = 0
-    for _, e in ipairs(list) do if not e.crafts then without = without + 1 end end
-    window.status:SetText(string.format(L["%d recipes, %d fully priced%s%s.%s"], #list, priced, without > 0
-      and string.format(L[", %d without the materials listed for %d crafts"], without, state.crafts) or "",
+    local without, once = 0, 0
+    for _, e in ipairs(list) do
+      if e.cooldownCut then once = once + 1 elseif not e.crafts then without = without + 1 end
+    end
+    window.status:SetText(string.format(L["%d recipes, %d fully priced%s%s.%s"], #list, priced, (without > 0
+      and string.format(L[", %d without the materials listed for %d crafts"], without, state.crafts) or "")
+      .. (once > 0 and string.format(L[", %d with a cooldown (one craft at a time)"], once) or ""),
       hidden and string.format(L[" (%d more hidden by the filters)"], hidden) or "", craftLabel))
   end
   -- Other characters are saved when they log in (their own saved variables can't be read from here), so say
@@ -1562,6 +1794,7 @@ function Update()
       or string.format(L["No other characters yet (log in on one to add it). %s"], window.status:GetText()))
   end
   ShowDetail(state.selected) -- with none selected too: its first steps go as they're done
+  ns.PricePass(false)
 end
 
 -- After a control's choice changed (CONTROLS): redraw the window, or just save it.
@@ -1577,9 +1810,10 @@ function ns.ControlSet(key, value) EnsureState() CONTROL[key].set(value) Apply()
 local function CreateWindow()
   EnsureState()
   -- Opens a little left of the middle, for the settings panel's room (no further than keeps it whole on a screen 1366
-  -- wide at full size; the kit moves it over for the panel when that needs more).
+  -- wide at full size; the kit moves it over for the panel when that needs more). Resizable with the kit's grip: the
+  -- list follows its size (Resized).
   local f = ns.Window("TiboCraftProfitWindow", WIDTH, HEIGHT, "TiboCraftProfit", "HIGH", { "CENTER", "CENTER", -60, 0 },
-    "tall")
+    "tall", { minWidth = WIDTH, minHeight = MIN_HEIGHT, maxWidth = 4000, maxHeight = 4000, onResize = Resized })
 
   -- A control's tip, the kit's: its name and what it does.
   local function Tip(frame, title, text)
@@ -1696,8 +1930,9 @@ local function CreateWindow()
     TickAll()
     self:GetScript("OnEnter")(self) -- refresh the tooltip
   end)
-  for i = 1, ROWS do
-    local row = Kit.ListRow(f, LIST_WIDTH, ROW_HEIGHT)
+  -- Row `i` of the list, made as the window's height first needs it (FitList).
+  function f.MakeRow(i)
+    local row = Kit.ListRow(f, LIST_WIDTH, ROW_HEIGHT) -- (FitList gives it the list's width)
     row:SetPoint("TOPLEFT", PAD, -LIST_TOP - 18 - (i - 1) * ROW_HEIGHT)
     row.cells = {}
     for _, col in ipairs(COLUMNS) do
@@ -1740,9 +1975,26 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    -- In Flow, the item's tooltip, and what a right-click does to it.
+    -- In Flow, the item's tooltip, and what a right-click does to it. A recipe with a cooldown: how long, and whether
+    -- other recipes share it (Data/Recipes.lua's cg).
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
+      local e = self.e
+      local cooldown = RecipeTab() and e and not e.itemID and ns.Cooldown(e.key)
+      if cooldown then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(string.format(L["Cooldown: %s"], ns.CooldownText(cooldown)))
+        local group, others = ns.Recipes[e.key].cg, -1
+        for _, r in pairs(group and ns.Recipes or {}) do if r.cg == group then others = others + 1 end end
+        if others > 0 then
+          local c = Kit.C_MUTED
+          GameTooltip:AddLine(string.format(L["Shared with %d other recipes: making any of them starts it for all."],
+            others), c[1], c[2], c[3], true)
+        end
+        GameTooltip:Show()
+        self.cooldownTip = true
+        return
+      end
       if not (not RecipeTab() and self.e and self.e.itemID) then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetHyperlink("item:" .. self.e.itemID)
@@ -1755,7 +2007,8 @@ local function CreateWindow()
     end)
     row:SetScript("OnLeave", function(self)
       UpdateStar(self)
-      if not RecipeTab() then GameTooltip:Hide() end
+      if not RecipeTab() or self.cooldownTip then GameTooltip:Hide() end
+      self.cooldownTip = nil
     end)
     -- Click shows the breakdown, and opens the game's profession window at recipes you know, or
     -- searches the auction house (through the auction addon, when it's open) for an item: to disenchant, to resell, or
@@ -1800,20 +2053,20 @@ local function CreateWindow()
   local scroll = Kit.ListScrollBar(f, ROWS * ROW_HEIGHT, function(value)
     if value ~= state.offset then state.offset = value DrawRows() end
   end)
-  scroll:SetPoint("TOPLEFT", PAD + LIST_WIDTH + 4, -LIST_TOP - 18)
   f.scroll = scroll
+  FitList(f, f:GetWidth(), f:GetHeight()) -- the size the kit gave it: the base, or the player's
   f:EnableMouseWheel(true)
   f:SetScript("OnMouseWheel", function(_, delta)
     local low, high = scroll:GetMinMaxValues()
     scroll:SetValue(math.max(low, math.min(high, state.offset - delta * 3)))
   end)
 
-  -- The details' card, right of the list: the selected row's icon and name (ShowDetail), a recipe's figures, its
-  -- details, and its buttons at the bottom. The figures and details scroll when they're longer than their pane; the
-  -- scroll bar sits in the 18px to the right of the text, and hides when everything fits.
+  -- The details' card, right of the list: the selected row's icon and name (ShowDetail), its details (DrawDetails), and
+  -- its buttons at the bottom. The details scroll when they're longer than their pane; the scroll bar sits in the 18px
+  -- to the right of them, and hides when everything fits.
   local card = Kit.Card(f, 1, 1)
   card:ClearAllPoints()
-  card:SetPoint("TOPLEFT", PAD + LIST_WIDTH + 24, -LIST_TOP)
+  card:SetPoint("TOPLEFT", f, "TOPRIGHT", -(PAD + DETAIL_WIDTH), -LIST_TOP) -- DETAIL_WIDTH wide at any size
   card:SetPoint("BOTTOMRIGHT", -PAD, STATUS + 10)
   f.card = card
   f.detailIcon = card:CreateTexture(nil, "ARTWORK")
@@ -1829,23 +2082,25 @@ local function CreateWindow()
   local detailChild = detailScroll.content
   detailChild:SetWidth(DETAIL_WIDTH - 8 - 18) -- the card, less its margin and its scroll bar's room
   f.detailTitle:SetWidth(detailChild:GetWidth() - 40) -- the text's width, less the icon
-  f.summary = {}
-  for i = 1, 5 do -- ns.RecipeDetails' summary has no more
-    local label, value = Kit.Text(detailChild, "GameFontHighlightSmall", Kit.C_MUTED), Kit.Text(detailChild)
-    value:SetPoint("TOPRIGHT", 0, -(i - 1) * SUMMARY_ROW)
-    value:SetJustifyH("RIGHT")
-    label:SetPoint("TOPLEFT", 0, -(i - 1) * SUMMARY_ROW)
-    label:SetPoint("RIGHT", value, "LEFT", -8, 0)
-    label:SetJustifyH("LEFT")
-    label:SetWordWrap(false)
-    f.summary[i] = { label = label, value = value }
+  f.detailChild = detailChild
+  local function Prose(width, inset) -- wrapped text, `width` wide
+    local text = Kit.Text(detailChild)
+    text:SetPoint("TOPLEFT", inset or 0, 0)
+    text:SetWidth(width)
+    text:SetJustifyH("LEFT")
+    text:SetJustifyV("TOP")
+    text:SetSpacing(2)
+    return text
   end
-  local detail = Kit.Text(detailChild)
-  detail:SetPoint("TOPLEFT")
-  detail:SetWidth(detailChild:GetWidth())
-  detail:SetJustifyH("LEFT")
-  detail:SetJustifyV("TOP")
-  detail:SetSpacing(2)
+  -- The verdict's band (DrawDetails paints it in its tone): a flat tint, a bar at its left, its words and score on
+  -- one line, its reason under them.
+  f.verdict = { band = detailChild:CreateTexture(nil, "BACKGROUND"), bar = detailChild:CreateTexture(nil, "BORDER"),
+    text = Kit.Text(detailChild, "GameFontNormal"), score = Kit.Text(detailChild, "GameFontNormal"),
+    reason = Prose(detailChild:GetWidth() - 20, 10) }
+  f.verdict.score:SetJustifyH("RIGHT")
+  f.detailAlerts = Prose(detailChild:GetWidth()) -- what changes the decision, under the verdict
+  f.detailPools = { tiles = {}, titles = {}, rows = {} } -- made as a row's details need more (DrawDetails)
+  local detail = Prose(detailChild:GetWidth()) -- the details' text: their More detail, or a route's lines
   f.detail, f.detailScroll = detail, detailScroll
 
   local favorite = Kit.FlatButton(card, 90, L["Favorite"], function()
@@ -1881,10 +2136,10 @@ local function CreateWindow()
     if SetBatchText(text) then Update() end
   end)
   crafts:SetMaxLetters(6)
-  Tip(shopping, L["Shopping list"], L["Create an Auctionator shopping list with the materials for this recipe's " ..
-    "batch. Materials you can make are replaced by what they're made from when making that many costs less than " ..
-    "buying them. It also searches the crafted item and, on the Disenchant tab, what it disenchants into, to " ..
-    "refresh their prices."])
+  Tip(shopping, L["Shopping list"], string.format(L["Create a shopping list in %s with the materials for this " ..
+    "recipe's batch. Materials you can make are replaced by what they're made from when making that many costs " ..
+    "less than buying them. It also searches the crafted item and, on the Disenchant tab, what it disenchants into, " ..
+    "to refresh their prices."], ns.ProviderName("auctionhouse")))
   Tip(crafts, L["Batch"], L["Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of " ..
     "each recipe as its materials fit in this much gold. Gold to earn: the fewest crafts of each recipe that make " ..
     "this much profit. Materials cost what buying that many would. Profit, Cost, Sells for and Disenchant " ..
@@ -1919,10 +2174,10 @@ local function CreateWindow()
   f.route:SetHeight(22)
   f.route:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 6)
   f.route:SetPoint("LEFT", card, "CENTER", 3, 0)
-  Tip(f.route, L["Route"], string.format(L["Guides you with Shortest Path Forever, in place of any journey under " ..
+  Tip(f.route, L["Route"], string.format(L["Guides you with %s, in place of any journey under " ..
     "way, through the vendors of the recipes with a tick, in the quickest order; with none, to the selected one's. " ..
     "Right-click a recipe to tick it or not. Up to %d vendors. If it walks where you have a flight, open a flight " ..
-    "master's map once on that continent."], ns.MAX_STOPS))
+    "master's map once on that continent."], ns.ProviderName("travel"), ns.MAX_STOPS))
   f.flowMark = Kit.FlatButton(card, 140, "", function() ToggleFlowMark(SelectedRow()) end)
   f.flowMark:SetHeight(22)
   f.flowWriteOff = Kit.FlatButton(card, 140, L["Write off..."], function()
@@ -1989,9 +2244,10 @@ local function CreateWindow()
     for _, e in ipairs(state.list or {}) do table.insert(spellIDs, e.key) end
     ns.ScanMaterials(spellIDs)
   end)
-  Tip(scanButton, L["Scan materials"], L["With the auction house open, search every auction material of the " ..
-    "recipes in the list (and of the materials you can make) for all its auctions, so batches are priced from " ..
-    "them. Faster than a full scan; searching in Auctionator meanwhile skips a material."])
+  Tip(scanButton, L["Scan materials"], string.format(L["With the auction house open, search every auction " ..
+    "material of the recipes in the list (and of the materials you can make) for all its auctions, so batches are " ..
+    "priced from them. Faster than a full scan; searching in %s meanwhile skips a material."],
+    ns.ProviderName("auctionhouse")))
   f.scanButton = scanButton
 
   -- Opens the settings panel on its Filters page, or closes it there (ns.PaintPanelButtons draws it).

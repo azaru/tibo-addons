@@ -1,12 +1,20 @@
 local addonName, ns = ...
 
--- Item tooltips: the expected disenchant value of gear that can be disenchanted and the cost of
--- crafting items a recipe makes. With Shift held, what it disenchants into, the craft's reagents and
--- its profit. Turned off with /tcp tooltip (TiboCraftProfitDB.tooltip = false).
+-- Item tooltips: the expected disenchant value of gear that can be disenchanted, the cost of crafting items a recipe
+-- makes, and where a recipe item is had (ns.RecipeSource), each line naming itself ("Buy recipe", "Recipe from") as
+-- other addons' lines sit beside ours: a vendor that sells it for gold and its price, the reputation it wants, a red
+-- line when the auction house asks more than a vendor the character can buy from (not when only the other faction's
+-- sell it, or its reputation is known to be too low), else up to three of the data's sources (drop, quest, a vendor
+-- that takes a currency). With Shift held, what it disenchants into, the craft's
+-- reagents and its profit, and every vendor of the recipe with its place and stock and every source. Turned off with
+-- /tcp tooltip (TiboCraftProfitDB.tooltip = false).
 -- License: GPL-3.0-or-later.
 
 local L = ns.L
 local GOLD, WHITE, GREY = TiboKit.C_GOLD, TiboKit.C_TEXT, TiboKit.C_MUTED
+local RED = { 1, 0.25, 0.25 } -- as a loss below
+local OTHER_FACTION = "|cffff4040" .. L[" (other faction)"] .. "|r"
+local SHORT_SOURCES = 3 -- the data's sources shown without Shift
 
 local function Line(tooltip, left, right, l, r)
   tooltip:AddDoubleLine(left, right, l[1], l[2], l[3], r[1], r[2], r[3])
@@ -43,11 +51,59 @@ local function AddCraft(tooltip, itemID, shift)
   end
 end
 
+-- How a vendor stood when last visited (ns.RecipeVendors' stock and seen), as the Recipes to resell details say it.
+local function StockText(v)
+  local day = date(ns.DAY_FORMAT, v.seen)
+  if v.stock == 0 then
+    return string.format(L["  Not on sale on your visit of %s: sold out, most likely. It comes back after a while."], day)
+  end
+  if v.stock == true then return string.format(L["  No limit on your visit of %s."], day) end
+  return string.format(L["  Limited: %d left on your visit of %s."], v.stock, day)
+end
+
+-- The data's sources of a recipe (ns.RecipeSource's where), at most `most` (nil: all), the label on the first only so
+-- the right column lines them up; `indent` before the label.
+local function AddSources(tooltip, where, most, indent, l, r)
+  for i, line in ipairs(where) do
+    if most and i > most then break end
+    Line(tooltip, indent .. (i == 1 and L["Recipe from"] or " "), line, l, r)
+  end
+end
+
+-- Where a recipe item is had (ns.RecipeSource). Its lines showing on a recipe item's tooltip through the hook: seen in
+-- game (2026-12-20); the rest, not tested in game.
+local function AddRecipeSource(tooltip, itemID, shift)
+  local source = ns.RecipeSource(itemID)
+  if not source then return end
+  if source.price then
+    local first, who = source.vendors[1], nil -- the first is the other faction's only when all are
+    if first then
+      who = first.name .. (first.usable == false and OTHER_FACTION or "") .. (first.zone and ", " .. first.zone or "")
+    end
+    local label = who and string.format(source.limited and L["Buy recipe (limited): %s"] or L["Buy recipe: %s"], who)
+      or source.limited and L["Buy recipe (limited)"] or L["Buy recipe"]
+    Line(tooltip, label, ns.FormatMoney(source.price), GOLD, WHITE)
+  end
+  if source.reputation then Line(tooltip, source.reputation, " ", WHITE, WHITE) end
+  if source.auction and source.price and source.auction > source.price then
+    Line(tooltip, L["Auction house: dearer than the vendor"], ns.FormatMoney(source.auction), RED, RED)
+  end
+  if not source.price then AddSources(tooltip, source.where, not shift and SHORT_SOURCES or nil, "", GOLD, WHITE) end
+  if not (shift and source.price) then return end
+  for _, v in ipairs(source.vendors) do
+    Line(tooltip, "  " .. v.name .. (v.usable == false and OTHER_FACTION or ""),
+      ns.VendorPlace(v) or L["place unknown"], GREY, GREY)
+    if v.seen then Line(tooltip, "  " .. StockText(v), " ", GREY, GREY) end
+  end
+  AddSources(tooltip, source.where, nil, "  ", GREY, GREY)
+end
+
 local function AddLines(tooltip, itemID)
   if not itemID or (TiboCraftProfitDB and TiboCraftProfitDB.tooltip == false) then return end
   local shift = IsShiftKeyDown()
   AddDisenchant(tooltip, itemID, shift)
   AddCraft(tooltip, itemID, shift)
+  AddRecipeSource(tooltip, itemID, shift)
 end
 
 -- Modern clients pass tooltip data to post-calls; older ones fire OnTooltipSetItem.
@@ -70,6 +126,8 @@ end
 function ns.ToggleTooltip(quiet)
   TiboCraftProfitDB.tooltip = TiboCraftProfitDB.tooltip == false
   if quiet then return end
-  print(TiboCraftProfitDB.tooltip and L["TiboCraftProfit: disenchant values and craft costs in item tooltips on"]
-    or L["TiboCraftProfit: disenchant values and craft costs in item tooltips off; /tcp tooltip to turn it back on"])
+  print(TiboCraftProfitDB.tooltip
+    and L["TiboCraftProfit: disenchant values, craft costs and recipe sources in item tooltips on"]
+    or L["TiboCraftProfit: disenchant values, craft costs and recipe sources in item tooltips off; /tcp tooltip to " ..
+      "turn it back on"])
 end

@@ -21,6 +21,7 @@ Core.lua
 Path.lua
 Record.lua
 Known.lua
+Hub.lua
 Flow.lua
 Theme.lua
 UI.lua

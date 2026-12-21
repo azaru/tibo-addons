@@ -4,7 +4,9 @@ The client's ItemDisenchantLoot table gives the brackets (item class, quality, i
 this gives what each bracket yields. Keyed by (quality, item class, bracket MinLevel) as in
 ItemDisenchantLoot; each result is (chance %, min count, max count, item name).
 Source: warcraft.wiki.gg/wiki/Disenchanting_tables (Classic rows), and Wowhead Forever's observed results
-(the "Disenchanted from" lists of each material) where Forever differs. Its low rare brackets are still a guess.
+(the "Disenchanted from" lists of each material) where Forever differs. Of the low rare brackets, armor 5-15 and
+weapons 16-20 were observed there; armor 16-20 is still a guess, and so is a quarter of weapons 16-20.
+SPLITS gives some items of a client bracket results of their own, which the client's brackets can't tell apart.
 """
 
 UNCOMMON, RARE, EPIC = 2, 3, 4
@@ -58,14 +60,37 @@ for cls in (WEAPON, ARMOR):
                          (31, "Small Glowing Shard"), (36, "Large Glowing Shard"), (41, "Small Radiant Shard"),
                          (46, "Large Radiant Shard"), (51, "Small Brilliant Shard")]:
         TABLE[(RARE, cls, level)] = [(100, 1, 1, shard)]
+    # Forever: no Nexus Crystal, not Classic's 0.5% (Wowhead Forever: none in 10,857 armor disenchants of 199 items,
+    # where 0.5% would give about 54; weapons barely recorded, taken as the same).
     for level in (56, 61):
-        TABLE[(RARE, cls, level)] = [(99.5, 1, 1, "Large Brilliant Shard"), (0.5, 1, 1, "Nexus Crystal")]
+        TABLE[(RARE, cls, level)] = [(100, 1, 1, "Large Brilliant Shard")]
 
     TABLE[(EPIC, cls, 40)] = [(100, 2, 4, "Small Radiant Shard")]
     TABLE[(EPIC, cls, 46)] = [(100, 2, 4, "Large Radiant Shard")]
     TABLE[(EPIC, cls, 51)] = [(100, 2, 4, "Small Brilliant Shard")]
     TABLE[(EPIC, cls, 56)] = [(100, 1, 1, "Nexus Crystal")]
-    TABLE[(EPIC, cls, 61)] = [(100, 1, 2, "Nexus Crystal")]
+    # Forever: 1 crystal, not Classic's 1-2 (Wowhead Forever: 1 in all 265 disenchants of 28 epics of item level
+    # 61 to 70; Classic Era's rows are half 1 and half 2). Not seen in game.
+    TABLE[(EPIC, cls, 61)] = [(100, 1, 1, "Nexus Crystal")]
 
 # Forever's own bracket, for its new low rares: no shard (Wowhead Forever: 78% and 22% of 768 disenchants).
 TABLE[(RARE, ARMOR, 5)] = [(80, 2, 3, "Strange Dust"), (20, 2, 3, "Lesser Magic Essence")]
+# Forever: no shard here either. Weapons: Greater Magic Essence in 75.4% of 1,771 disenchants of 19 items, 2 or 3
+# half and half (Wowhead Forever); the other quarter wasn't listed, so Strange Dust 2-3 is a guess by armor 5-15's.
+TABLE[(RARE, WEAPON, 16)] = [(75, 2, 3, "Greater Magic Essence"), (25, 2, 3, "Strange Dust")]
+# Armor: a guess. No Forever row in Small Glimmering Shard's list (which isn't cut) and nothing else observed, so
+# mostly dust, as armor 5-15 is and the mirror of weapons 16-20.
+TABLE[(RARE, ARMOR, 16)] = [(75, 2, 3, "Strange Dust"), (25, 2, 3, "Greater Magic Essence")]
+
+# Splits: (quality, item class, min item level, min item ID, results). The items of the client bracket of at least
+# that item level and that item ID disenchant this way instead, but not crafts (build_recipes.py keeps any item a
+# recipe makes on its client bracket).
+# Forever's own epic armor drops of item level 65 and up give both a crystal and an essence, each always 1 (Wowhead
+# Forever: each in 176 of 200 disenchants of 24 items, all drops, IDs 278203-278992 and 279511-279515, item levels
+# 65-70; some gave only one). The essence's description says it comes from disenchanting items from Hyjal Summit or
+# Barrow Deeps, and no crafted epic of 65 was recorded, so crafts keep the plain crystal. The client data lists none
+# of those drops, so the split's item list is empty: it acts in game, on items matched by level and ID.
+# The chances are each material's own, so they sum over 100: the addon counts each chance times its count. Older
+# epics (item level 61-62, Classic's and Forever's) gave the crystal in 89 of 89 and never the essence; none of 63-64
+# or an old Classic epic of 65+ was recorded, so those keep the plain bracket's crystal. Not seen in game.
+SPLITS = [(EPIC, ARMOR, 65, 200001, [(88, 1, 1, "Nexus Crystal"), (88, 1, 1, "Malleable Essence of Nature")])]

@@ -135,8 +135,8 @@ local function Cross(ench, craft, craftName)
   local left = List(stock)
   if left ~= "" then table.insert(notes, string.format(L["Left over from disenchanting: ~%s (sell or keep)"], left)) end
   if #E >= ROUTE_RECIPES or #C >= ROUTE_RECIPES then
-    table.insert(notes, string.format(L["SkillUp Forever gives the first %d recipes of a route: type /tcp path " ..
-      "again once you're past these."], ROUTE_RECIPES))
+    table.insert(notes, string.format(L["%s gives the first %d recipes of a route: type /tcp path again once " ..
+      "you're past these."], ns.ProviderName("crafting"), ROUTE_RECIPES))
   end
   return steps, notes, cEnd, eEnd
 end
@@ -144,13 +144,15 @@ end
 -- The path, { title, steps, notes } (see Cross), or nil and why not.
 function ns.Path()
   if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then
-    return nil, L["TiboCraftProfit: /tcp path needs SkillUp Forever, which plans each profession's route."]
+    return nil, string.format(L["TiboCraftProfit: /tcp path needs %s, which plans each profession's route."],
+      ns.ProviderName("crafting"))
   end
   ns.FollowCrafting()
   local ok, list, reason = pcall(Crafting.Professions, { recipes = ROUTE_RECIPES })
   if not ok or type(list) ~= "table" then
-    return nil, reason == "loading" and L["TiboCraftProfit: SkillUp Forever is still loading, try again in a moment."]
-      or L["TiboCraftProfit: SkillUp Forever didn't give its routes."]
+    return nil, string.format(reason == "loading"
+      and L["TiboCraftProfit: %s is still loading, try again in a moment."]
+      or L["TiboCraftProfit: %s didn't give its routes."], ns.ProviderName("crafting"))
   end
   -- By skill line: SkillUp names a profession in the client's language.
   local ench, craft, craftName
@@ -172,26 +174,32 @@ function ns.Path()
 end
 
 -- The path's window: one row per step, the profession, its skill range and what to craft, with the details under
--- it in grey. Draw fills it with `path` (ns.Path's).
+-- it in grey. Draw fills it with `path` (ns.Path's), at the window's width; resized with the kit's grip, it draws the
+-- last path again. Its base width is the least: the help under the title has room for three lines there.
 local COLORS = { Enchanting = "|cffb48cff" }
-local window
+local WIDTH = 620
+local window, shown
 local function Draw(path)
+  shown = path
   if not window then
     -- A short title: the route, which a title would lose past the X, starts the help under it (room for three lines).
-    local f = ns.Window("TiboCraftProfitPathWindow", 620, 460 + ns.BAND_HEIGHT - 10, L["Profession path"], "DIALOG")
+    local f = ns.Window("TiboCraftProfitPathWindow", WIDTH, 460 + ns.BAND_HEIGHT - 10, L["Profession path"], "DIALOG",
+      nil, nil, { minWidth = WIDTH, minHeight = 300, maxWidth = 4000, maxHeight = 4000,
+        onResize = function() if shown then Draw(shown) end end })
     f.help = TiboKit.Text(f, "GameFontNormalSmall", TiboKit.C_MUTED)
     f.help:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 6))
     f.help:SetPoint("TOPRIGHT", -14, -(ns.BAND_HEIGHT + 6))
     f.help:SetJustifyH("LEFT")
     f.scroll = TiboKit.Scroll(f, 60)
     f.scroll:SetPoint("TOPLEFT", 14, -(ns.BAND_HEIGHT + 52))
-    f.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
+    f.scroll:SetPoint("BOTTOMRIGHT", -24, 22) -- (its bar above the grip's corner)
     f.content = f.scroll.content
-    f.content:SetWidth(560)
     f.rows = {}
     window = f
   end
   local content, y = window.content, 0
+  local width = window:GetWidth() - 60 -- the scroll's, less its bar's room
+  content:SetWidth(width)
   local function Row(k)
     local row = window.rows[k]
     if not row then
@@ -217,7 +225,7 @@ local function Draw(path)
     row.profession:SetPoint("TOPLEFT", 0, -y)
     row.range:SetPoint("TOPLEFT", 100, -y)
     row.text:SetPoint("TOPLEFT", 160, -y)
-    row.text:SetWidth(400)
+    row.text:SetWidth(width - 160)
     row.profession:SetText((COLORS[step.profession] or TiboKit.Hex(TiboKit.C_GOLD))
       .. ns.ProfessionText(step.profession) .. "|r")
     row.range:SetText(step.from .. "-" .. step.to)
@@ -235,7 +243,7 @@ local function Draw(path)
     row.profession:SetText("")
     row.range:SetText("")
     row.text:SetPoint("TOPLEFT", 0, -y)
-    row.text:SetWidth(560)
+    row.text:SetWidth(width)
     row.text:SetText(TiboKit.Hex(TiboKit.C_GOLD) .. note .. "|r")
     y = y + row.text:GetStringHeight() + 8
   end
@@ -243,9 +251,10 @@ local function Draw(path)
     for _, key in ipairs({ "profession", "range", "text" }) do window.rows[extra][key]:Hide() end
   end
   window.scroll:Fit(y)
-  window.help:SetText(string.format(L["%s. SkillUp Forever's routes to the targets on its route page, crossed by " ..
-    "TiboCraftProfit with today's prices each time you type /tcp path or SkillUp's routes change. Not counting " ..
-    "what you hold."], path.title))
+  local crafting = ns.ProviderName("crafting")
+  window.help:SetText(string.format(L["%s. %s's routes to the targets on its route page, crossed by " ..
+    "TiboCraftProfit with today's prices each time you type /tcp path or %s's routes change. Not counting " ..
+    "what you hold."], path.title, crafting, crafting))
 end
 
 function ns.ShowPath()

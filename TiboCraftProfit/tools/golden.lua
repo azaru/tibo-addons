@@ -5,12 +5,14 @@
 --   luajit tools/golden.lua esES > /dev/null   the same in a client's language (Locale.lua): no comparison, but a
 --                                               text whose format fails stops it with an error
 -- Only the data and logic files are loaded (no windows): TiboHub's surfaces and providers (which read the
--- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Core, Path, Record, Known
+-- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Core, Path, Record, Known, Hub
 -- and Flow.
 -- License: GPL-3.0-or-later.
 local S = dofile("tools/stubs.lua")
 local LOCALE = arg[1] or "enUS"
 GetLocale = function() return LOCALE end
+-- The kit is not loaded here: its language as with nothing chosen, the client's (Locale.lua reads it).
+TiboKit = { Language = GetLocale }
 for line in io.lines("../TiboHub/TiboHub.toc") do
   if line:match("%.lua$") then assert(loadfile("../TiboHub/" .. line))("TiboHub", {}) end
 end
@@ -18,7 +20,7 @@ local ns = {}
 S.ns = ns
 S.Load("", "TiboCraftProfit.toc", "TiboCraftProfit", ns, { ["Locale.lua"] = true, ["Data/Items.lua"] = true,
   ["Data/Recipes.lua"] = true, ["Data/Disenchant.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true,
-  ["Record.lua"] = true, ["Known.lua"] = true, ["Flow.lua"] = true })
+  ["Record.lua"] = true, ["Known.lua"] = true, ["Hub.lua"] = true, ["Flow.lua"] = true })
 S.Setup(ns)
 S.Login("TiboCraftProfit")
 -- An Auctionator full scan with several auctions of the known recipes' first materials, for batches priced from
@@ -84,7 +86,7 @@ local function ByKey(rows)
   return sorted
 end
 
-local ROW_FIELDS = { "name", "crafts", "noBatch", "mostCrafts", "cost", "revenue", "soldTo", "profit", "margin",
+local ROW_FIELDS = { "name", "crafts", "cooldownCut", "noBatch", "mostCrafts", "cost", "revenue", "soldTo", "profit", "margin",
   "perHour", "seconds", "short", "stock", "confidence", "color", "known", "canLearn", "crafter", "belowVendor",
   "overUsual", "ahRevenue", "vendorValue", "deValue", "deProfit", "deCan", "enchanting", "deBop" }
 local function Rows(title, rows)
@@ -154,7 +156,9 @@ for _, search in ipairs({ "", "linen" }) do
       V(e.deValue), V(e.profit), V(e.skill), V(e.gives)))
   end
   if search == "" then
-    for k = 1, math.min(2, #rows) do Lines("lines " .. ByKey(rows)[k].key, ns.DisenchantLines(ByKey(rows)[k].itemID)) end
+    for k = 1, math.min(2, #rows) do
+      Lines("lines " .. ByKey(rows)[k].key, ns.DetailLines(ns.DisenchantDetails(ByKey(rows)[k].itemID)))
+    end
   end
 end
 
@@ -211,7 +215,7 @@ local function FlowDump(flow, short)
         Line(string.format("  sale t=%s n=%s money=%s cost=%s vendor=%s", V(s.t), V(s.n), V(s.money), V(s.cost),
           V(s.vendor)))
       end
-      Lines("lines", ns.FlowLines(row))
+      Lines("lines", ns.DetailLines(ns.FlowDetails(row, flow.days)))
     end
     local stock, stockCost, sold, got = 0, 0, 0, 0
     for _, k in ipairs(row.kinds) do
@@ -379,6 +383,54 @@ Perks("Master Chef a 3-rank node, Bartering 0")
 nodes[110289] = { activeRank = 0, maxRanks = 5 }
 S.Fire("TRAIT_CONFIG_UPDATED")
 Perks("Master Chef 0, read on the event")
+-- Other ranks tried (Options): they win while on, a reading meanwhile is kept apart, off goes back to the ones read.
+-- /tcp debug keeps saying the ranks read, and those tried beside them.
+local function Tried(label)
+  local changed = ns.ReadLegacy()
+  local try, read = TiboCraftProfitCharDB.legacyTry or {}, TiboCraftProfitCharDB.legacy or {}
+  Line(string.format("%s: changed %s; trying %s (Master Chef %s, Bartering %s), read Master Chef %s, Bartering %s; " ..
+    "used Master Chef %d, Bartering %d; %d makes %s; %d costs %s", label, V(changed), V(ns.TryingPerks()),
+    V(try.masterChef), V(try.bartering), V(read.masterChef), V(read.bartering), ns.MasterChefRanks(),
+    ns.BarteringRanks(), cooking, V(ns.Yield(ns.Recipes[cooking])), vendorItem, V(ns.BuyPrice(vendorItem))))
+end
+local function DebugPerks()
+  local show, text = ns.ShowText, nil
+  ns.ShowText = function(_, _, shown) text = shown end
+  SlashCmdList.TIBOCRAFTPROFIT("debug")
+  ns.ShowText = show
+  for line in text:gmatch("[^\n]+") do if line:find("^Legacy perks") then Line("  debug: " .. line) end end
+end
+-- The Cooking recipe's details say Master Chef's rank, and whether it's tried.
+local function ChefLine()
+  for _, line in ipairs(ns.BreakdownLines(cooking, "auction", 1)) do
+    if line:find("Master Chef") then Line("  details: " .. line) end
+  end
+end
+nodes[110289], nodes[110286] = { activeRank = 2, maxRanks = 5 }, { activeRank = 1, maxRanks = 2 }
+Tried("read Master Chef 2, Bartering 1, nothing tried")
+ns.TryPerks(true)
+Tried("trying, no rank picked")
+ns.SetPerkTry("masterChef", 5)
+ns.SetPerkTry("bartering", 0)
+Tried("trying Master Chef 5, Bartering 0")
+DebugPerks()
+ChefLine()
+ns.SetPerkTry("masterChef", 9)
+ns.SetPerkTry("bartering", -1)
+ns.SetPerkTry("unknown", 1)
+Tried("ranks out of bounds")
+nodes[110289], nodes[110286] = { activeRank = 3, maxRanks = 5 }, { activeRank = 2, maxRanks = 2 }
+Tried("read Master Chef 3, Bartering 2 while trying")
+ns.TryPerks(false)
+Tried("off")
+DebugPerks()
+ChefLine()
+ns.TryPerks(true)
+Tried("on again")
+ns.TryPerks(false)
+TiboCraftProfitCharDB.legacyTry = nil
+nodes[110289], nodes[110286] = { activeRank = 0, maxRanks = 5 }, { activeRank = 0, maxRanks = 2 }
+Tried("off, read 0")
 C_Traits = nil
 
 Line("# ns.VendorRecipes")
@@ -412,7 +464,7 @@ ns.IntegrationChanged()
 local resell = Resell("never visited")
 for _, e in ipairs(resell) do -- the details of the first vendors have few of, by a vendor not visited yet
   if e.vendor.npc and e.vendor.stock == nil and ns.VendorSupply(e.itemID) == "limited" then
-    Lines("lines " .. e.key .. ", few and not visited", ns.VendorRecipeLines(e.itemID))
+    Lines("lines " .. e.key .. ", few and not visited", ns.DetailLines(ns.VendorRecipeDetails(e.itemID)))
     break
   end
 end
@@ -429,13 +481,13 @@ GetNumFactions = function() return 2 end
 GetFactionInfo = function(i) return ({ "Argent Dawn", "Thorium Brotherhood" })[i], "", ({ 8, 5 })[i] end
 local rows, _, lacking = ns.VendorRecipes()
 Line(string.format("reputation Friendly: %s, %d lacking", Listed(rows, THORIUM), lacking))
-Lines("lines item:" .. THORIUM, ns.VendorRecipeLines(THORIUM))
+Lines("lines item:" .. THORIUM, ns.DetailLines(ns.VendorRecipeDetails(THORIUM)))
 GetNumFactions, GetFactionInfo = nil, nil
 C_Reputation = { GetNumFactions = function() return 1 end,
   GetFactionDataByIndex = function() return { name = "Thorium Brotherhood", reaction = 6 } end }
 rows, _, lacking = ns.VendorRecipes()
 Line(string.format("reputation Honored: %s, %d lacking", Listed(rows, THORIUM), lacking))
-Lines("lines item:" .. THORIUM, ns.VendorRecipeLines(THORIUM))
+Lines("lines item:" .. THORIUM, ns.DetailLines(ns.VendorRecipeDetails(THORIUM)))
 C_Reputation.GetFactionDataByIndex = function() return { name = "Argent Dawn", reaction = 4 } end
 rows, _, lacking = ns.VendorRecipes()
 Line(string.format("reputation not known: %s, %d lacking", Listed(rows, THORIUM), lacking))
@@ -456,7 +508,7 @@ resell = Resell("after a visit to each")
 local shown = {}
 for _, e in ipairs(resell) do -- the details of the first with each kind of stock, limited, none, no limit, unknown
   local stock = V(e.vendors[1].stock)
-  if not shown[stock] then Lines("lines " .. e.key, ns.VendorRecipeLines(e.itemID)) end
+  if not shown[stock] then Lines("lines " .. e.key, ns.DetailLines(ns.VendorRecipeDetails(e.itemID))) end
   shown[stock] = true
 end
 -- Marked on the map: a place on one, a zone that takes no mark, and in combat.
@@ -533,11 +585,11 @@ RaidWarningFrame, ChatTypeInfo, RaidNotice_AddMessage = nil, nil, nil
 -- The usual price is kept until the price addon says its prices changed.
 local history = Auctionator.Database.db[tostring(one)].h
 Auctionator.Database.db[tostring(one)].h = { ["300"] = 1 }
-for _, line in ipairs(ns.VendorRecipeLines(one)) do
+for _, line in ipairs(ns.DetailLines(ns.VendorRecipeDetails(one))) do
   if line:find("^Usual") then Line("  before: " .. line) end
 end
 S.dbUpdate()
-for _, line in ipairs(ns.VendorRecipeLines(one)) do
+for _, line in ipairs(ns.DetailLines(ns.VendorRecipeDetails(one))) do
   if line:find("^Usual") then Line("  after it says so: " .. line) end
 end
 Auctionator.Database.db[tostring(one)].h = history
@@ -545,25 +597,121 @@ S.dbUpdate()
 -- A recipe item the data has no vendor's price for, at the price a vendor's window showed (Record.lua).
 local SCARLET = 238316
 local function Priced(lines)
-  for _, line in ipairs(lines) do if line:find("^Vendor's price") then return "priced" end end
+  for _, line in ipairs(lines) do if line:find("^Vendor price") then return "priced" end end
   return "not priced"
 end
-Line("no vendor's price in the data, none recorded: " .. Priced(ns.VendorRecipeLines(SCARLET)))
+Line("no vendor's price in the data, none recorded: " .. Priced(ns.DetailLines(ns.VendorRecipeDetails(SCARLET))))
 S.Visit(999, { SCARLET, 500, -1 })
-Lines("lines item:" .. SCARLET .. ", after a vendor showed it for 5s", ns.VendorRecipeLines(SCARLET))
+Lines("lines item:" .. SCARLET .. ", after a vendor showed it for 5s", ns.DetailLines(ns.VendorRecipeDetails(SCARLET)))
 -- With the sales addon: its median as the usual price, and how fast it sells.
 TiboCraftProfitDB.off = { SkillUpForever = true }
 ns.IntegrationChanged()
 resell = Resell("with the sales addon")
-Lines("lines " .. resell[1].key, ns.VendorRecipeLines(resell[1].itemID))
+Lines("lines " .. resell[1].key, ns.DetailLines(ns.VendorRecipeDetails(resell[1].itemID)))
 -- One it has no sales of (none listed has none, making less): Auctionator's usual price.
-Lines("lines item:728, no sales", ns.VendorRecipeLines(728))
+Lines("lines item:728, no sales", ns.DetailLines(ns.VendorRecipeDetails(728)))
 TiboCraftProfitDB.off = { SkillUpForever = true, QuestieDB = true, AHledger = true }
 ns.IntegrationChanged()
 resell = Resell("without the NPC database")
-Lines("lines " .. resell[1].key, ns.VendorRecipeLines(resell[1].itemID))
+Lines("lines " .. resell[1].key, ns.DetailLines(ns.VendorRecipeDetails(resell[1].itemID)))
 TiboCraftProfitDB.off = nil
 ns.IntegrationChanged()
+
+-- Recipes with a cooldown (Data/Recipes.lua's cd and cg): the transmutes share one (group 310), Iron to Gold and
+-- Mithril to Truesilver have one each. Known for this part only, with recipes that take what they make: Massive Iron
+-- Axe (4 Gold Bars), Inlaid Mithril Cylinder (a Gold Bar and a Truesilver Bar), Robe of the Archmage (8 Essence of
+-- Fire, Air, Earth and Water) and Enchant Weapon - Spell Power (4 Essence of Fire, Water and Air; no item made).
+Line("# Cooldowns")
+local known = TiboCraftProfitCharDB.known
+local WATER_TO_AIR, AIR_TO_FIRE, AXE, CYLINDER, ROBE, ENCHANT = 17562, 17559, 3498, 11454, 18457, 22749
+known.Alchemy = { [17561] = true, [WATER_TO_AIR] = true, [AIR_TO_FIRE] = true, [11479] = true, [11480] = true }
+known.Blacksmithing = { [AXE] = true, [CYLINDER] = true }
+known.Tailoring[ROBE], known.Enchanting[ENCHANT] = true, true
+ns.ClearCraftsCache()
+for _, spellID in ipairs({ WATER_TO_AIR, 11479, 25146, 18560, 1317279, AXE }) do
+  local seconds, key = ns.Cooldown(spellID)
+  Line(spellID, ns.Recipes[spellID].n, V(seconds), V(key), seconds and ns.CooldownText(seconds) or "-")
+end
+-- One craft at most, whatever Batch is set to; no gold per hour.
+Rows("known Alchemy, 5 crafts", ns.Rank("known", "Alchemy", "", "auction", 5))
+Rows("known Alchemy, 1 craft", ns.Rank("known", "Alchemy", "", "auction", 1))
+Rows("known Alchemy, gold to spend 5g", ns.Rank("known", "Alchemy", "", "auction", { mode = "spend", amount = 50000 }))
+Rows("known Alchemy, gold to earn 2g", ns.Rank("known", "Alchemy", "", "auction", { mode = "earn", amount = 20000 }))
+Rows("known Alchemy, gold to earn 5s", ns.Rank("known", "Alchemy", "", "auction", { mode = "earn", amount = 500 }))
+Rows("known Alchemy, best batch", ns.Rank("known", "Alchemy", "", "auction", { mode = "best", amount = 0 }))
+Lines(WATER_TO_AIR .. " default", ns.BreakdownLines(WATER_TO_AIR))
+-- The cooldown alert: its own (Iron to Gold); a shared one, the best use of it of those known that make a profit
+-- (Water to Air), beaten (Air to Fire), losing (Earth to Water), and the only one known (nothing compared).
+local function Best(title)
+  for _, spellID in ipairs({ WATER_TO_AIR, AIR_TO_FIRE, 17561, 11479 }) do
+    local best, perDay = ns.CooldownBest(spellID, "auction")
+    local each = {}
+    for id, copper in pairs(perDay) do each[#each + 1] = id .. "=" .. string.format("%.1f", copper) end
+    table.sort(each)
+    Line(title, "CooldownBest", spellID, V(best), table.concat(each, " "))
+  end
+end
+local function Alerts(spellID)
+  Line("## alerts", spellID, ns.Recipes[spellID].n)
+  for _, alert in ipairs(ns.RecipeDetails(spellID, "auction", 1).alerts) do Line(" ", alert) end
+end
+Best("known Alchemy")
+for _, spellID in ipairs({ 11479, WATER_TO_AIR, AIR_TO_FIRE, 17561 }) do Alerts(spellID) end
+known.Alchemy = { [WATER_TO_AIR] = true }
+Best("only Water to Air")
+Alerts(WATER_TO_AIR)
+known.Alchemy = { [17561] = true, [WATER_TO_AIR] = true, [AIR_TO_FIRE] = true, [11479] = true, [11480] = true }
+-- As a material: one cast in the craft or the batch, the rest bought, and no other material of the same group cast.
+local function Tree(node, indent)
+  Line(string.format("%s%d x%s cost=%s%s%s%s", indent, node.itemID, V(node.count), V(node.cost),
+    node.spellID and string.format(" made by %d x%d", node.spellID, node.times) or "",
+    node.rest and " rest=" .. V(node.rest) or "", node.bought and " (the rest, bought)" or ""))
+  for _, child in ipairs(node.children or {}) do Tree(child, indent .. "  ") end
+end
+-- Stormshroud Pants: Essence of Water first, whose transmute (from Earth) is dearer than buying it, so that option is
+-- dropped and the group stays free for its Essence of Air. Goblin Rocket Helmet: a Goblin Construction Helmet made,
+-- whose 4 Elemental Fire are one transmute (3) and one bought, a level down.
+local PANTS, HELMET = 19067, 12758
+known.Leatherworking, known.Engineering = { [PANTS] = true }, { [12718] = true, [HELMET] = true }
+known.Alchemy[25146], known.Alchemy[11456] = true, true -- Transmute: Elemental Fire, Goblin Rocket Fuel
+for _, spellID in ipairs({ AXE, CYLINDER, ROBE, PANTS, HELMET }) do
+  for _, crafts in ipairs({ 1, 3 }) do
+    local batch = ns.Batch(spellID, crafts)
+    local buys = {}
+    for _, m in ipairs(batch.auction) do buys[#buys + 1] = m.itemID .. "x" .. m.count end
+    Line(string.format("## %d %s, %d crafts: cost=%s seconds=%s auction %s", spellID, ns.Recipes[spellID].n, crafts,
+      V(batch.cost), V(batch.seconds), table.concat(buys, " ")))
+    for _, node in ipairs(batch.nodes) do Tree(node, "  ") end
+  end
+end
+Rows("known Blacksmithing, 3 crafts", ns.Rank("known", "Blacksmithing", "", "auction", 3))
+Lines(AXE .. " default, 3 crafts", ns.BreakdownLines(AXE, "auction", 3))
+Lines(HELMET .. " default", ns.BreakdownLines(HELMET))
+for _, spellID in ipairs({ AXE, PANTS, ENCHANT }) do
+  Line(string.format("## %d %s, one craft", spellID, ns.Recipes[spellID].n))
+  Dump(ns.Evaluate(spellID, "auction", 1).reagents, "  ", 1)
+end
+Lines(ENCHANT .. " default", ns.BreakdownLines(ENCHANT))
+-- Per item: Air to Fire's Essence of Air bought (not transmuted from Water: the same group); a Gold Bar in the tooltip.
+Line("craft cost: Air to Fire " .. V(TiboHub.CraftCost.Recipe(AIR_TO_FIRE)) .. ", Massive Iron Axe "
+  .. V(TiboHub.CraftCost.Recipe(AXE)) .. ", Inlaid Mithril Cylinder " .. V(TiboHub.CraftCost.Recipe(CYLINDER)))
+local info = ns.CraftInfo(ns.Recipes[AXE].m[1])
+local parts = {}
+for _, r in ipairs(info.reagents) do parts[#parts + 1] = r.itemID .. "x" .. r.count .. "@" .. V(r.price) end
+Line("craft info: Massive Iron Axe cost " .. V(info.cost) .. ": " .. table.concat(parts, " "))
+known.Alchemy, known.Blacksmithing, known.Tailoring[ROBE], known.Enchanting[ENCHANT] = nil, nil, nil, nil
+known.Leatherworking, known.Engineering = nil, nil
+ns.ClearCraftsCache()
+
+-- What Hub.lua answers TiboHub.CraftCost with: the per-item cost of the crafts' own pricing, in whole copper; nil
+-- for an enchant (no item made) and a recipe not in the data.
+Line("# TiboHub.CraftCost")
+for k = 1, 4 do
+  local spellID = S.tailoring[k]
+  local info = ns.CraftInfo(ns.Recipes[spellID].m[1])
+  Line(spellID, V(TiboHub.CraftCost.Recipe(spellID)), "craft info", V(info and info.spellID == spellID and info.cost))
+end
+Line("enchant", S.enchanting[1], V(TiboHub.CraftCost.Recipe(S.enchanting[1])), "unknown", V(TiboHub.CraftCost.Recipe(1)))
 
 Line("# Printed after loading")
 for _, line in ipairs(S.printed) do Line("  " .. line) end

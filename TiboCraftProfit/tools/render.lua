@@ -1,6 +1,7 @@
 -- Development tool, not part of the addon: draws TiboCraftProfit's windows for the render tool (tools/render.sh at
 -- the repository root), with the fixed data of tools/stubs.lua: the window on each tab, with a recipe
--- selected (for a set number of crafts, and for gold to spend), on Flow with an item selected, its write-off asked,
+-- selected (for a set number of crafts, and for gold to spend), Recipes to resell and Disenchant from AH with one
+-- selected, resized with its grip larger and to its least, on Flow with an item selected, its write-off asked,
 -- made (with its undo) and the items not in the flow, with its settings docked beside it on
 -- each page and its Filters page on Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
 -- `small`, only the window with its settings on a 1366 by 768 screen, at the scale the kit fits them to. Loads the
@@ -133,8 +134,26 @@ Shot("main-resell", crafts, "Recipes to resell, one selected", { main })
 SpanishClient(true)
 Shot("main-resell-es", crafts, "Recipes to resell, in Spanish", { main })
 SpanishClient(false)
+ns.ControlSet("filter", 6)
+Select()
+Shot("main-deals", crafts, "Disenchant from AH, one selected", { main })
 ns.ControlSet("filter", 2)
 ns.ControlSet("batch", "crafts")
+-- Resized with its grip: larger, then at its least; then back to its base size (a double click on the grip).
+local function Drag(width, height) -- as tools/ui_smoke.lua drags it
+  local grip = main.grip
+  grip._scripts.OnMouseDown(grip, "LeftButton")
+  main:SetSize(width, height)
+  main._scripts.OnSizeChanged(main, width, height)
+  grip._scripts.OnUpdate(grip, 0.016)
+  grip._scripts.OnMouseUp(grip, "LeftButton")
+end
+Drag(1500, 900)
+Select()
+Shot("main-larger", crafts, "Resized larger, 1500 x 900", { main })
+Drag(1, 1)
+Shot("main-least", crafts, "Resized to its least", { main })
+main.grip._scripts.OnDoubleClick(main.grip, "LeftButton")
 
 -- Its settings beside it, on each page: Filters with two of them changed, then on the tabs with other filters or none.
 SlashCmdList.TIBOCRAFTPROFIT("config")

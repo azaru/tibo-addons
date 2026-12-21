@@ -17,11 +17,11 @@ local addonName, ns = ...
 -- License: GPL-3.0-or-later.
 
 -- Ledger addons TiboCraftProfit can read, the first one in use (ns.Uses(use)) wins: two would count everything twice. key:
--- the addon's. read(since) -> { { t time, kind ("buy", "sell", "post" or "return"), vendor (a vendor trade, else the
--- auction house's), id itemID or nil, name, n count, money (buy, sell: copper paid or received, a sale's after the
--- auction house's cut), gross (an auction sale: its money before the cut), deposit (post: copper paid for its n
--- items), price (post: one unit's buyout, nil without one), how (return: "expired", "cancelled"...), character (whose
--- entry, nil when unknown) } }.
+-- the addon's, the one its surface reads from when asked. read(since) -> { { t time, kind ("buy", "sell", "post" or
+-- "return"), vendor (a vendor trade, else the auction house's), id itemID or nil, name, n count, money (buy, sell:
+-- copper paid or received, a sale's after the auction house's cut), gross (an auction sale: its money before the
+-- cut), deposit (post: copper paid for its n items), price (post: one unit's buyout, nil without one), how (return:
+-- "expired", "cancelled"...), character (whose entry, nil when unknown) } }.
 -- Deposits, and a posting's buyout as one unit's price, as TiboHub.Ledger's and its Journalator provider's headers
 -- describe them: not tested in game.
 local Ledger = ns.Adapters.Ledger
@@ -29,7 +29,7 @@ local L = ns.L
 local AUCTION_KINDS = { buy = "buy", sell = "sell", post = "post", ["return"] = "return", vendorBuy = "buy",
   vendorSell = "sell" }
 ns.FlowSources = {
-  { key = Ledger.provider.key, use = "ledger", read = function(since)
+  setmetatable({ use = "ledger", read = function(since)
     local list = {}
     for _, e in ipairs(Ledger.Log(since)) do
       local kind = AUCTION_KINDS[e.kind]
@@ -44,7 +44,7 @@ ns.FlowSources = {
       end
     end
     return list
-  end },
+  end }, { __index = function(_, field) if field == "key" then return Ledger.provider.key end end }),
 }
 local function Source()
   for _, source in ipairs(ns.FlowSources) do
@@ -87,9 +87,9 @@ local VIA = { bought = L["bought"], crafted = L["crafted"], decrafted = L["disen
 local KINDS = { "bought", "crafted", "decrafted", "debought", "deheld", "unknown" }
 
 -- One item's auction price today, before the cut, as the price addon gives it (what ns.AuctionNet takes the cut
--- from); nil without one.
+-- from), leaving out the addons switched off (ns.PriceSkip); nil without one.
 local function AuctionGross(itemID)
-  local ok, price = pcall(TiboHub.Prices.Price, addonName, itemID)
+  local ok, price = pcall(TiboHub.Prices.Price, addonName, itemID, ns.PriceSkip())
   return ok and price or nil
 end
 -- The share of a listing price the seller keeps after the auction house's cut, measured from ns.AuctionNet on an
@@ -549,102 +549,129 @@ function ns.FlowUntracked(opts)
   return list
 end
 
--- A row's details, for the window: first what you have and what to do with it (its average cost, today's price and
--- margin, the lowest price not to lose, the last sale and the last return), then the period's sales, what they cost and
--- made, deposits and what was lost, the same by the kind of lots, and the latest sales.
+-- A row's details, in the shape ns.RecipeDetails gives (Core.lua): a verdict when it has stock and a price today
+-- (whether selling at that price loses), what you have as figures (stock, average cost, today's price, margin), how to
+-- sell it (the break-even price, the last sale and return), the period's sales (`days` its days, nil: since recording
+-- began), the same by origin, the latest sales, and under More detail what explains them. "~" after a cost: part of it
+-- is an estimate.
 local HOW = { expired = L["expired"], cancelled = L["cancelled"] }
-function ns.FlowLines(row)
-  local money, day, lines = ns.FormatMoney, ns.DAY_FORMAT, { row.name }
-  local function Add(text, ...) table.insert(lines, string.format(text, ...)) end
-  local function Gap() if lines[#lines] ~= "" then table.insert(lines, "") end end -- between parts that have lines
-  if row.avgCost then
-    Add(L["You have %d, which cost %s each on average%s."], row.stock, money(row.avgCost),
-      row.stockEst and L[", part of it estimated"] or "")
+function ns.FlowDetails(row, days)
+  local money, day, C = ns.FormatMoney, ns.DAY_FORMAT, ns.DetailColors
+  local d = { title = row.name, alerts = {}, figures = {}, sections = {}, lines = {}, more = L["More detail"] }
+  local function Note(text, ...) table.insert(d.lines, string.format(text, ...)) end
+  local rows
+  local function Section(title) rows = {} table.insert(d.sections, { title = title, rows = rows }) end
+  local function Row(label, value, note) table.insert(rows, { label, value, note }) end
+  local function Est(text, est) return est and text .. " " .. C.grey("~") or text end
+  local function Pct(fraction) return string.format("%d%%", math.floor(fraction * 100 + 0.5)) end
+  local NONE = C.grey("-")
+  -- Selling at today's price loses when it pays less than the stock cost (a margin under 0); at 0, no verdict.
+  local priced = row.stock > 0 and row.margin and row.todayNet and row.avgCost
+  local loses = priced and row.margin < 0
+  if loses then
+    d.verdict = { text = L["Don't sell at today's price"], tone = "bad", reason = row.minPrice
+      and string.format(L["list at %s or more not to lose"], money(row.minPrice)) or "" }
+  elseif priced and row.margin > 0 then
+    d.verdict = { text = L["Sells at a profit today"], tone = "good", reason = "" } -- (the margin is a figure)
   end
-  if row.today then
-    Add(L["Today one sells for %s on the auction house, %s after the cut."], money(row.today), money(row.todayNet))
-    if row.margin then
-      Add(L["Sold at that, each makes %s: a margin of %d%%."], money(row.todayNet - row.avgCost),
-        math.floor(row.margin * 100 + 0.5))
-    end
-  else
-    table.insert(lines, L["No auction price today."])
+  local margin = row.todayNet and row.avgCost and row.todayNet - row.avgCost
+  -- (without stock, no cost each nor margin: only today's price)
+  d.figures = { { L["Stock"], tostring(row.stock) },
+    { L["Today, after the cut"], row.todayNet and money(row.todayNet) or C.grey(L["no price"]) } }
+  if row.stock > 0 then
+    table.insert(d.figures, 2, { L["Cost each"], row.avgCost and Est(money(row.avgCost), row.stockEst) or NONE })
+    table.insert(d.figures, { L["Margin each"], margin and ns.SignedMoney(margin)
+      .. (row.margin and "  " .. Pct(row.margin) or "") or NONE })
   end
-  if row.minPrice then Add(L["List at %s or more each not to lose, after the cut."], money(row.minPrice)) end
+  if row.today then Note(L["Today's price is after the auction house's cut: it lists at %s."], money(row.today)) end
+
+  Section(L["Sell"])
+  if row.minPrice and not loses then
+    Row(L["Break-even price"], money(row.minPrice))
+    Note("%s", L["Break-even price: the lowest price that pays back what one cost, after the cut."])
+  end
   if row.lastSold then
-    Add(L["Last sold at %s each on %s."], money(row.lastSold.price), date(day, row.lastSold.t))
+    Row(L["Last sale"], money(row.lastSold.price) .. (row.lastSold.t and " · " .. date(day, row.lastSold.t) or ""))
   end
   local back = row.lastReturned
-  if back and HOW[back.how] then
-    Add(L["Last came back unsold at %s each on %s, %s."], money(back.price), date(day, back.t), HOW[back.how])
-  elseif back then
-    Add(L["Last came back unsold at %s each on %s."], money(back.price), date(day, back.t))
+  if back then
+    Row(L["Last return"], money(back.price) .. (back.t and " · " .. date(day, back.t) or "")
+      .. (HOW[back.how] and " · " .. HOW[back.how] or ""))
   end
-  Gap()
+
+  Section(days and string.format(L["Last %d days"], days) or L["Since recording began"])
   local ahSold, ahGot = row.sold - row.vendorSold, row.got - row.vendorGot
-  if ahSold > 0 then
-    Add(L["Sold %d for %s, after the auction house's cut (%s each)."], ahSold, money(ahGot), money(ahGot / ahSold))
-  end
-  if row.vendorSold > 0 then
-    Add(L["Sold %d to vendors for %s (%s each)."], row.vendorSold, money(row.vendorGot),
-      money(row.vendorGot / row.vendorSold))
-  end
+  local function Sold(n, got) return n .. " · " .. money(got) .. (n > 1 and " " .. C.grey(string.format(L["(%s each)"],
+    money(got / n))) or "") end
+  if ahSold > 0 then Row(L["Sold"], Sold(ahSold, ahGot)) end
+  if row.vendorSold > 0 then Row(L["To vendors"], Sold(row.vendorSold, row.vendorGot)) end
+  if ahSold > 0 then Note("%s", L["Sold: what came after the auction house's cut."]) end
   if row.cost then
     local known = row.sold - row.unknownSold
-    Add(L["They cost %s (%s each), oldest first%s."], money(row.cost), money(row.cost / known),
-      row.est and L[", part of it estimated"] or "")
+    Row(L["Cost"], Est(money(row.cost), row.est) .. (known > 1 and " " .. C.grey(string.format(L["(%s each)"],
+      money(row.cost / known))) or ""))
+    Note("%s", L["Cost: what the ones sold cost, the oldest first."])
     if row.unknownSold > 0 then
-      Add(L["%d more had no known cost: Profit leaves out the %s they sold for."], row.unknownSold, money(row.unknown))
+      Row(L["No known cost"], row.unknownSold .. " · " .. money(row.unknown))
+      Note("%s", L["No known cost: not seen bought or made since recording began, so Profit leaves out what they " ..
+        "sold for."])
     end
-    Add("%s: %s%s", row.profit < 0 and L["Loss"] or L["Profit"], money(row.profit),
-      row.profitMargin and string.format(L[", %d%% of what they cost"], math.floor(row.profitMargin * 100 + 0.5)) or "")
+    Row(row.profit < 0 and L["Loss"] or L["Profit"], ns.SignedMoney(row.profit)
+      .. (row.profitMargin and "  " .. Pct(row.profitMargin) or ""))
   elseif row.sold > 0 then
-    table.insert(lines, L["No cost known: TiboCraftProfit didn't see these bought or made since it began recording."])
+    Row(L["Cost"], C.grey(L["not known"]))
+    Note("%s", L["No cost known: TiboCraftProfit didn't see these bought or made since it began recording."])
   end
-  -- A red "!" on what was lost: the list doesn't show it (read at each call, the theme being switchable; golden.lua
-  -- runs without the kit).
-  local Kit = TiboKit
-  local mark = (Kit and Kit.Hex and Kit.Hex(Kit.C_EMPTY) or "|cffe05854") .. "!|r "
-  if row.deposits > 0 then Add(mark .. L["Deposits lost on auctions that came back: %s."], money(row.deposits)) end
-  if row.writtenOff > 0 then Add(mark .. L["Written off: %d."], row.writtenOff) end
+  if row.deposits > 0 then Row(L["Deposits lost"], C.red(money(row.deposits))) end
+  if row.writtenOff > 0 then Row(L["Written off"], C.red(tostring(row.writtenOff))) end
   if row.lost > 0 then
-    Add(mark .. L["Lost: %s, the cost of what was written off or disenchanted for nothing%s."], money(row.lost),
-      row.lostEst and L[", part of it estimated"] or "")
+    Row(L["Lost"], C.red(Est(money(row.lost), row.lostEst)))
+    Note("%s", L["Lost: the cost of what was written off or disenchanted for nothing."])
   end
-  if #row.kinds > 0 then
-    Gap()
-    table.insert(lines, L["By origin:"])
-    for _, part in ipairs(row.kinds) do
-      local parts = {}
-      if part.stock > 0 then
-        table.insert(parts, string.format(L["%d left at %s each"], part.stock, money(part.stockCost / part.stock)))
-      end
-      if part.sold > 0 then
-        table.insert(parts, part.profit and string.format(L["sold %d, profit %s"], part.sold, money(part.profit))
-          or string.format(L["sold %d"], part.sold))
-      end
-      if #part.sources > 0 then
-        local names = {}
-        for _, source in ipairs(part.sources) do
-          table.insert(names, string.format("%s (%d)", Name(source.itemID), source.n))
-        end
-        table.insert(parts, string.format(L["from %s"], table.concat(names, ", ")))
-      end
-      table.insert(lines, "  " .. part.via .. ": " .. table.concat(parts, "; "))
+  if row.deposits > 0 then Note("%s", L["Deposits lost: on auctions that came back unsold."]) end
+
+  -- By origin: one row a kind of lot, what it has left (else what it sold) as its value, the rest under it, where
+  -- disenchanted ones came from included: a kind's name is long, its value has little room. With one kind, only which,
+  -- under More detail: the rest is the figures' and the period's.
+  Section(L["By origin"])
+  for _, part in ipairs(row.kinds) do
+    local parts = {}
+    if part.stock > 0 then
+      table.insert(parts, string.format(L["%d left at %s"], part.stock, money(part.stockCost / part.stock)))
+    end
+    if part.sold > 0 then
+      table.insert(parts, string.format(L["sold %d"], part.sold) .. (part.profit and " · "
+        .. ns.SignedMoney(part.profit) or ""))
+    end
+    local names = {}
+    for _, source in ipairs(part.sources) do
+      table.insert(names, string.format("%s (%d)", Name(source.itemID), source.n))
+    end
+    local from = #names > 0 and string.format(L["from %s"], table.concat(names, ", ")) or nil
+    if #row.kinds > 1 then
+      local under = { parts[2] }
+      table.insert(under, from)
+      Row(part.via, parts[1] or "", #under > 0 and table.concat(under, " · ") or nil)
+    else
+      Note(L["Origin: %s."], part.via .. (from and ", " .. from or ""))
     end
   end
+
   if #row.sales > 0 then
-    Gap()
-    Add(L["Sold from %s to %s; the latest:"], date(day, row.first), date(day, row.last))
+    local first, last = date(day, row.first), date(day, row.last)
+    Section(first == last and string.format(L["Sales, %s"], first) or string.format(L["Sales, %s to %s"], first, last))
     for i = 1, math.min(5, #row.sales) do
       local sale = row.sales[i]
-      Add("  %s: %d, %s%s", date(day, sale.t), sale.n, money(sale.money), sale.vendor and " " .. L["(vendor)"] or "")
+      Row(date(day, sale.t), sale.n .. " · " .. money(sale.money) .. (sale.vendor and " " .. C.grey(L["(vendor)"])
+        or ""))
     end
   end
   if row.est or row.stockEst or row.lostEst then
-    table.insert(lines, L["|cffa0a0a0Estimated: some materials weren't seen bought, so they count at their price " ..
-      "when you crafted.|r"])
+    Note("%s", L["~: estimated, as some materials weren't seen bought: they count at their price when you crafted."])
   end
-  if lines[#lines] == "" then table.remove(lines) end
-  return lines
+  for i = #d.sections, 1, -1 do
+    if #d.sections[i].rows == 0 then table.remove(d.sections, i) end
+  end
+  return d
 end
+
