@@ -28,7 +28,8 @@ local Hub = TiboHub
 local Ledger = {}
 Hub.Ledger = Ledger
 
--- (also Ledger.Status(need), Ledger.Ok(need), Ledger.Version(): Registry.Surface)
+-- (also Ledger.Status(need), Ledger.Ok(need), Ledger.Version(), Ledger.Statuses(need),
+-- Ledger.Provider(name): Registry.Surface)
 local Live = Hub.Registry.Surface("ledger", Ledger)
 
 -- The log on this character's realm and faction from `since` (Unix time) on,
@@ -36,7 +37,7 @@ local Live = Hub.Registry.Surface("ledger", Ledger)
 -- returned), then vendor trades, each in the log's order. Anything else
 -- isn't listed.
 function Ledger.Log(since)
-    local p = Live()
+    local p = Live("Log")
     if not p then return {} end
     return p.Log(since)
 end
@@ -49,8 +50,8 @@ end
 -- every character (so not what Log gives); lastSold is the latest sale's
 -- price for one, before the house's cut, or nil. `itemName` as the log has it.
 function Ledger.Totals(caller, itemName)
-    local p = Live()
-    return p and p.Totals and p.Totals(caller, itemName) or nil
+    local p = Live("Totals")
+    return p and p.Totals(caller, itemName) or nil
 end
 
 -- Calls `func()` after the ledger addon logs new entries, so a caller can
@@ -59,6 +60,6 @@ end
 -- func is kept once however often it is given; an error in it goes to the
 -- game's error handler.
 function Ledger.OnChange(func)
-    local p = Live()
-    return p and p.OnChange and p.OnChange(func) or false
+    local p = Live("OnChange")
+    return p and p.OnChange(func) or false
 end

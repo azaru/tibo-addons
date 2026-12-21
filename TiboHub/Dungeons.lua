@@ -1,7 +1,8 @@
 -- TiboHub: dungeon loot, dungeon quests and the list of dungeons, and the
--- same for raids and for quest chains, from a dungeon database addon
+-- same for raids and for quest chains, and which quests are a dungeon's or
+-- lead to one (QuestIndex), from a dungeon database addon
 -- (Providers/DungeonJournal.lua today).
--- Journal, Raids and Chains ask the registered provider whether its addon is loaded
+-- Journal, Raids, Chains and QuestIndex ask the registered provider whether its addon is loaded
 -- or not: they answer the empty shape without it. Errors of the provider's
 -- API are not caught: a caller that wants them caught wraps the call in pcall.
 -- Dungeons.provider is the provider registered for it (set by that
@@ -12,7 +13,8 @@ local Hub = TiboHub
 local Dungeons = {}
 Hub.Dungeons = Dungeons
 
--- (also Dungeons.Status(need), Dungeons.Ok(need), Dungeons.Version(): Registry.Surface)
+-- (also Dungeons.Status(need), Dungeons.Ok(need), Dungeons.Version(), Dungeons.Statuses(need),
+-- Dungeons.Provider(name): Registry.Surface)
 Hub.Registry.Surface("dungeons", Dungeons)
 
 -- Whether a provider is loaded.
@@ -58,4 +60,27 @@ function Dungeons.Chains()
     local p = Hub.Registry.Pick("dungeons")
     if not (p and p.Chains) then return Empty() end
     return p.Chains()
+end
+
+local function EmptyIndex() return { dungeon = {}, raid = {}, hidden = {}, leadsTo = {} } end
+
+-- Which quests are a dungeon's, or lead to one, by quest ID, read once a
+-- session by the provider (shared: not to be changed). Empty without its
+-- addon, or a provider that has none.
+--   dungeon[quest] = the dungeon whose page lists it, with or without rewards
+--   raid[quest]    = the same for a raid
+--   hidden[quest]  = the dungeon or raid whose page has it but keeps it off its
+--                    list (not in dungeon nor raid): a breadcrumb, a step of a
+--                    chain, an optional first quest
+--   leadsTo[quest] = { { quest (a quest in dungeon, raid or hidden), name (its
+--     name), dungeon (the dungeon's or raid's name), raid (true: a raid's),
+--     optional (true: a breadcrumb or an optional step, not needed) } }, by
+--     quest ID: the pages' quests whose chain of quests before has it, or
+--     whose breadcrumb it is
+-- A quest listed by several pages is given the one that shows it, then the
+-- lowest, then by name. Quest chains' own pages (see Chains) are not in it.
+function Dungeons.QuestIndex()
+    local p = Hub.Registry.Pick("dungeons")
+    if not (p and p.QuestIndex) then return EmptyIndex() end
+    return p.QuestIndex()
 end

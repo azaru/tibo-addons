@@ -1,8 +1,10 @@
 -- TiboHub: professions and recipes, from a profession-planning addon
--- (Providers/SkillUpForever.lua today). Each function answers what the
+-- (Providers/SkillUpForever.lua today; for RecipeSources, also
+-- Providers/WhatsTraining.lua after it). Each function answers what the
 -- provider does, every value it returns (often a value and the reason there
--- is none: "loading", "none"); nil while no provider is loaded or when it
--- lacks that function. Errors of the provider's API are not caught: a caller
+-- is none: "loading", "none"); nil while no provider loaded has that
+-- function. RecipeSources alone asks the next provider when one has no
+-- answer ("none"). Errors of the provider's API are not caught: a caller
 -- that wants them caught wraps the call in pcall.
 -- License: GPL-3.0-or-later.
 local Hub = TiboHub
@@ -10,18 +12,18 @@ local Hub = TiboHub
 local Crafting = {}
 Hub.Crafting = Crafting
 
--- (also Crafting.Status(need), Crafting.Ok(need), Crafting.Version(): Registry.Surface)
-local Live = Hub.Registry.Surface("crafting", Crafting)
+-- (also Crafting.Status(need), Crafting.Ok(need), Crafting.Version(), Crafting.Statuses(need),
+-- Crafting.Provider(name): Registry.Surface)
+local Live, Each = Hub.Registry.Surface("crafting", Crafting)
 
--- Whether the provider loaded now has function `name` (one of this file's).
+-- Whether a provider loaded now has function `name` (one of this file's).
 function Crafting.Supports(name)
-    local p = Live()
-    return p and p.Supports(name) or false
+    return Live(name) and true or false
 end
 
 local function Call(name, ...)
-    local p = Live()
-    if not (p and p.Supports(name)) then return nil end
+    local p = Live(name)
+    if not p then return nil end
     return p[name](...)
 end
 
@@ -62,7 +64,23 @@ function Crafting.RecipeRequirement(recipeID) return Call("RecipeRequirement", r
 function Crafting.RecipeSkill(recipeID) return Call("RecipeSkill", recipeID) end
 
 -- Where recipe `recipeID`'s pattern comes from: { itemID, vendors, quests, drops, world }, reason.
-function Crafting.RecipeSources(recipeID) return Call("RecipeSources", recipeID) end
+-- The first provider's answer; when it has none and says why not ("none":
+-- it doesn't know the recipe, or knows no source), the next one's (which
+-- may lack itemID). Never past "loading": the first may answer soon, and a
+-- caller keeps what it gets. With no answer, the first provider's reason.
+-- Third value, with an answer: who gave it, a new { key, name } (to name it
+-- beside what it says).
+-- Not tested in game.
+function Crafting.RecipeSources(recipeID)
+    local why
+    for p in Each("RecipeSources") do
+        local answer, reason = p.RecipeSources(recipeID)
+        if answer ~= nil then return answer, reason, { key = p.key, name = p.name } end
+        if reason == "loading" then return nil, reason end
+        if why == nil then why = reason end
+    end
+    return nil, why
+end
 
 -- The crafts that make recipe `recipeID`'s materials for `crafts` crafts, deepest first, reason.
 function Crafting.SubComponents(recipeID, crafts) return Call("SubComponents", recipeID, crafts) end

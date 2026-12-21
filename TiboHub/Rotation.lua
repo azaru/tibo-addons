@@ -21,8 +21,9 @@ Hub.Rotation = Rotation
 -- The display ids, in this order.
 Rotation.DISPLAYS = { "Primary", "Defensives", "Interrupts" }
 
--- (also Rotation.Status(need), Rotation.Ok(need), Rotation.Version():
--- Registry.Surface. Ok() is whether a helper can be listened to now.)
+-- (also Rotation.Status(need), Rotation.Ok(need), Rotation.Version(),
+-- Rotation.Statuses(need), Rotation.Provider(name): Registry.Surface. Ok() is
+-- whether a helper can be listened to now.)
 local Live = Hub.Registry.Surface("rotation", Rotation)
 
 -- The provider it reads, else its first one even while that addon is not
@@ -38,7 +39,7 @@ end
 -- player hides its own (so no update is missed, at the cost of its work);
 -- one that cannot reports them only while they are shown.
 function Rotation.Subscribe(fn)
-    local p = Live()
+    local p = Live("Subscribe")
     if not p then return false end
     return p.Subscribe(fn)
 end
@@ -94,10 +95,10 @@ end
 -- `name` again replaces its scan. True when the helper took it; false when it
 -- refused it or none is loaded; nil when the loaded helper takes no buttons.
 function Rotation.RegisterButtons(name, scan)
-    local p = Live()
-    if not p then return false end
-    if not p.RegisterButtons then return nil end
-    return p.RegisterButtons(name, scan)
+    local p = Live("RegisterButtons")
+    if p then return p.RegisterButtons(name, scan) end
+    if Live() then return nil end
+    return false
 end
 
 -- Takes source `name` away from the helper.
@@ -109,6 +110,6 @@ end
 -- Tells the helper a source's buttons or keys changed: it scans them again
 -- soon (many calls in a burst cost one scan).
 function Rotation.ButtonsChanged()
-    local p = Live()
-    if p and p.ButtonsChanged then p.ButtonsChanged() end
+    local p = Live("ButtonsChanged")
+    if p then p.ButtonsChanged() end
 end

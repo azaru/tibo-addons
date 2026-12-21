@@ -24,6 +24,12 @@ function P.ApiVersion(api)
     return api.version
 end
 
+-- Seconds from any place ("legs"); routes only in the order given (no "tour").
+function P.Capable(name)
+    if name == "legs" then return true end
+    return false, "no " .. tostring(name)
+end
+
 function P.Seconds(from, to)
     local api = P.Api()
     if not from then return api.Estimate("player", nil, nil, to.map, to.x / 100, to.y / 100) end

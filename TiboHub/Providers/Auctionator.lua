@@ -289,8 +289,9 @@ local function Exists(path)
     return value ~= nil
 end
 
--- (not Has: the registry's Has(api, need) means something else)
-function H.Supports(name)
+-- Whether capability `name` (AuctionHouse.lua) is there; else false and the
+-- paths missing. (Not Has nor Supports: the registry's mean something else.)
+function H.Capable(name)
     local absent = {}
     for _, path in ipairs(NEEDS[name]) do
         if not Exists(path) then table.insert(absent, path) end
@@ -359,14 +360,14 @@ end
 -- (its API makes lists but neither names nor deletes them: its own list
 -- manager, as its Shopping tab does)
 function H.ListNames()
-    if not H.Supports("deleteLists") then return nil end
+    if not H.Capable("deleteLists") then return nil end
     local manager, names = Auctionator.Shopping.ListManager, {}
     for i = 1, manager:GetCount() do names[i] = manager:GetByIndex(i):GetName() end
     return names
 end
 
 function H.DeleteList(name)
-    if not H.Supports("deleteLists") then return end
+    if not H.Capable("deleteLists") then return end
     local manager = Auctionator.Shopping.ListManager
     if manager:GetIndexForName(name) then manager:Delete(name) end
 end

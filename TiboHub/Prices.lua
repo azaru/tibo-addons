@@ -1,7 +1,14 @@
 -- TiboHub: auction house prices, as an auction addon's scans saw them, and
--- an item's disenchant value at them (Providers/Auctionator.lua today).
--- Not live: as fresh as the player's last scan. Every function answers nil
--- (or empty) while no provider is loaded. Calls that name a caller pass the
+-- an item's disenchant value at them (Providers/Auctionator.lua; then, for
+-- Price alone, TradeSkillMaster.lua and AHledger.lua, in that order).
+-- Not live: as fresh as the player's last scan, or the provider's last
+-- data. Every function answers nil (or empty) while no provider is loaded.
+-- Price, Listed and History ask each provider in turn until one knows the
+-- item; Age, Source and Credit ask only the provider whose price Price
+-- answers; the others answer from the first that has the function. Price,
+-- Age, Source and Credit take an optional `skip`, a set of provider keys
+-- (skip[key] true) to leave out, for a caller whose player switched an addon
+-- off. Calls that name a caller pass the
 -- calling addon's own name on, as the provider's API asks. Errors of the
 -- provider's API are not caught (LinkPrice's provider may catch its own to
 -- answer another way): a caller that wants them caught wraps the call in
@@ -12,31 +19,93 @@ local Hub = TiboHub
 local Prices = {}
 Hub.Prices = Prices
 
--- (also Prices.Status(need), Prices.Ok(need), Prices.Version(): Registry.Surface)
-local Live = Hub.Registry.Surface("prices", Prices)
+-- (also Prices.Status(need), Prices.Ok(need), Prices.Version(), Prices.Statuses(need),
+-- Prices.Provider(name): Registry.Surface)
+local Live, Each = Hub.Registry.Surface("prices", Prices)
+
+-- The first answer other than nil to function `name` among the providers that
+-- have it, in order: one may know an item another has never seen. Not for Age:
+-- another provider's age would date a price it did not give.
+-- Not tested in game.
+local function First(name, ...)
+    for p in Each(name) do
+        local answer = p[name](...)
+        if answer ~= nil then return answer end
+    end
+    return nil
+end
+
+-- The provider whose price Prices.Price answers for item `itemID`, for
+-- `caller`, and that price; nil when none has one. Providers whose key is in
+-- set `skip` (optional) are left out. (Price, Age, Source and Credit share
+-- it, so they can't disagree.)
+local function Giver(caller, itemID, skip)
+    for p in Each("Price") do
+        if not (skip and skip[p.key]) then
+            local price = p.Price(caller, itemID)
+            if price ~= nil then return p, price end
+        end
+    end
+    return nil
+end
 
 -- The lowest price item `itemID` was seen at (copper), for addon `caller`;
 -- nil when never seen. Under a plain item ID an item with random suffixes
--- has the cheapest of its suffixes' prices.
-function Prices.Price(caller, itemID)
-    local p = Live()
-    if not p then return nil end
-    return p.Price(caller, itemID)
+-- has the cheapest of its suffixes' prices. `skip` (optional): a set of
+-- provider keys to leave out.
+function Prices.Price(caller, itemID, skip)
+    local _, price = Giver(caller, itemID, skip)
+    return price
+end
+
+-- Whether provider `p` dates its prices (has Age).
+local function Dates(p)
+    if p.Supports then return p.Supports("Age") and true or false end
+    return type(p.Age) == "function"
 end
 
 -- How many days ago item `itemID` was last seen (0: today), for `caller`;
--- nil when never, or longer ago than the provider keeps.
-function Prices.Age(caller, itemID)
-    local p = Live()
+-- nil when never, or longer ago than the provider keeps. Asked only of the
+-- provider whose price Prices.Price answers: nil when that one has no Age,
+-- never another's. `skip` as Price's.
+-- Not tested in game.
+function Prices.Age(caller, itemID, skip)
+    local p = Giver(caller, itemID, skip)
+    if p and Dates(p) then return p.Age(caller, itemID) end
+    return nil
+end
+
+-- Who gives the price Prices.Price answers for item `itemID`, for `caller`:
+-- a new table { key (its addon's folder name), name (its name for players),
+-- dated (true when it dates its prices: Prices.Age may still answer nil for
+-- one too old), bundled (true when this price is from data shipped with its
+-- addon, older than what it fetches since; a provider says so with an
+-- optional Bundled(caller, itemID)) }, nil when no provider has a price.
+-- For a caller that shows the price to say whose it is: one addon's own
+-- scans and another's shared table differ. `skip` as Price's.
+-- Not tested in game.
+function Prices.Source(caller, itemID, skip)
+    local p = Giver(caller, itemID, skip)
     if not p then return nil end
-    return p.Age(caller, itemID)
+    local bundled = type(p.Bundled) == "function" and p.Bundled(caller, itemID) == true or nil
+    return { key = p.key, name = p.name, dated = Dates(p), bundled = bundled }
+end
+
+-- The credit line the provider that gives item `itemID`'s price asks to be
+-- shown beside its prices (its terms), for `caller`; nil when no provider
+-- has a price, or the one that has asks for none. `skip` as Price's.
+-- Not tested in game.
+function Prices.Credit(caller, itemID, skip)
+    local p = Giver(caller, itemID, skip)
+    if not (p and type(p.Credit) == "function") then return nil end
+    return p.Credit()
 end
 
 -- Calls func() whenever the provider has new prices (after a scan), for
 -- `caller`. Several addons may subscribe. True if subscribed (a provider is
 -- loaded and can tell): subscribe at PLAYER_LOGIN or later.
 function Prices.OnChanged(caller, func)
-    local p = Live()
+    local p = Live("OnChanged")
     return p and p.OnChanged(caller, func) or false
 end
 
@@ -44,7 +113,7 @@ end
 -- the provider's data can't be read that way. tick() (optional) is called for
 -- each entry read, and may yield.
 function Prices.ItemIds(tick)
-    local p = Live()
+    local p = Live("ItemIds")
     if not p then return nil end
     return p.ItemIds(tick or function() end)
 end
@@ -52,9 +121,7 @@ end
 -- How many of item `itemID` were listed in the last scan that saw it (its
 -- highest count that day); nil when unknown.
 function Prices.Listed(itemID)
-    local p = Live()
-    if not p then return nil end
-    return p.Listed(itemID)
+    return First("Listed", itemID)
 end
 
 -- Item `itemID`'s lowest price on each day it was seen, for as many days as
@@ -64,15 +131,13 @@ end
 -- unknown.
 -- Not tested in game.
 function Prices.History(itemID)
-    local p = Live()
-    if not (p and p.History) then return nil end
-    return p.History(itemID)
+    return First("History", itemID)
 end
 
 -- The last time (Unix time) the provider scanned the whole auction house;
 -- 0 when unknown.
 function Prices.LastScan()
-    local p = Live()
+    local p = Live("LastScan")
     if not p then return 0 end
     return p.LastScan()
 end
@@ -84,7 +149,7 @@ end
 -- yield. Second value: { items, variants, unreadable } (unreadable: no
 -- provider, or one whose data has no suffixes this way).
 function Prices.Variants(tick)
-    local p = Live()
+    local p = Live("Variants")
     if not p then return {}, { items = 0, variants = 0, unreadable = true } end
     return p.Variants(tick or function() end)
 end
@@ -92,7 +157,7 @@ end
 -- The price and age of item `itemID` with random suffix `suffix` (a bonus
 -- ID); nil when never seen.
 function Prices.VariantPrice(itemID, suffix)
-    local p = Live()
+    local p = Live("VariantPrice")
     if not p then return nil end
     return p.VariantPrice(itemID, suffix)
 end
@@ -100,7 +165,7 @@ end
 -- The words random suffix `suffix` (a bonus ID) adds to a name ("of the
 -- Bear"), as the provider knows them; nil when it doesn't.
 function Prices.SuffixLabel(suffix)
-    local p = Live()
+    local p = Live("SuffixLabel")
     if not p then return nil end
     return p.SuffixLabel(suffix)
 end
@@ -110,8 +175,8 @@ end
 -- suffixes with the same words apart), `suffix` first. Not to be changed: the
 -- provider may keep the list.
 function Prices.SuffixBonuses(suffix)
-    local p = Live()
-    if not (p and p.SuffixBonuses) then return { suffix } end
+    local p = Live("SuffixBonuses")
+    if not p then return { suffix } end
     return p.SuffixBonuses(suffix)
 end
 
@@ -122,8 +187,8 @@ end
 -- loaded the item the provider may answer the plain item's price and age.
 -- Not tested in game.
 function Prices.LinkPrice(caller, link)
-    local p = Live()
-    if not (p and p.LinkPrice) then return nil end
+    local p = Live("LinkPrice")
+    if not p then return nil end
     return p.LinkPrice(caller, link)
 end
 
@@ -135,8 +200,8 @@ end
 -- can't tell.
 -- Not tested in game.
 function Prices.DisenchantPrice(caller, itemID)
-    local p = Live()
-    if not (p and p.DisenchantPrice) then return nil end
+    local p = Live("DisenchantPrice")
+    if not p then return nil end
     return p.DisenchantPrice(caller, itemID)
 end
 

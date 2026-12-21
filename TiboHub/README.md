@@ -10,20 +10,23 @@ It has no window, no commands and no settings. Players only install it when an a
 
 | Surface | Gives | Read today from |
 |---|---|---|
-| `TiboHub.Prices` | auction house prices and when they were seen, by item or by link, item variants with random suffixes, its prices day by day, and what an item is worth disenchanted | Auctionator |
-| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades, wish lists, and how close their gear is to best in slot | Forever Leveling BiS |
-| `TiboHub.Crafting` | professions, recipes, their skill-up colours, what they need and where their patterns come from, and shopping lists | SkillUp Forever |
-| `TiboHub.Items` | the game's items: their IDs, names and required levels, who drops them, and the quest or spell an item gives | QuestieDB |
-| `TiboHub.Quests` | the quests that give an item, what each asks for and the quests it needs first | QuestieDB |
+| `TiboHub.Prices` | auction house prices and when they were seen, by item or by link, item variants with random suffixes, its prices day by day, and what an item is worth disenchanted; who gave an item's price (and whether it dates its prices, or it is from the addon's bundled table), and the credit line it asks for | Auctionator; for an item's price alone, then TradeSkillMaster (with its desktop app's data) and AHledger |
+| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades, wish lists, and how close their gear is to best in slot | Forever Leveling BiS; while it is not loaded, Pawn (its visible scales as spec lines and an item's score on each, no main spec, weapon setup, weights or gains) |
+| `TiboHub.Crafting` | professions, recipes, their skill-up colours, what they need and where their patterns come from, and shopping lists | SkillUp Forever; where patterns come from also What's Training?'s recipe sources, for a recipe SkillUp has no answer for |
+| `TiboHub.Items` | the game's items: their IDs, names and required levels, who drops them, the quest or spell an item gives, and the quests that use it (and whether that knows every quest) | QuestieDB |
+| `TiboHub.Quests` | the quests that give an item, what each asks for, the quests it needs first and those that need it, and its kind (class, profession, holiday) | QuestieDB |
 | `TiboHub.Vendors` | the NPCs that sell an item, who they are, where they stand and what they do (vendor, trainer...) | QuestieDB |
-| `TiboHub.Dungeons` | dungeon loot, dungeon quests and the list of dungeons, and the same for raids and quest chains | Dungeon Journal |
+| `TiboHub.Dungeons` | dungeon loot, dungeon quests and the list of dungeons, the same for raids and quest chains, and which quests are a dungeon's or lead to one | Dungeon Journal |
 | `TiboHub.Rotation` | the spell a rotation helper recommends now, in three displays (`"Primary"`, `"Defensives"`, `"Interrupts"`), the talent tree it settled on, and the buttons your addon gives it, whose keys it shows | Hekili Forever |
 | `TiboHub.Skins` | skins for your buttons and icons, in a group of yours the player sets up in the skinning addon | Masque |
 | `TiboHub.AuctionHouse` | what an auction addon does beyond prices: its auction duration, its scans' auctions, searching an item through its queue, shopping lists and its own search, each asked with `Has(capability)` | Auctionator |
-| `TiboHub.Sales` | how fast an item sells and what it usually goes for (medians over 7 and 30 days), and the addon's credit line | AHledger |
+| `TiboHub.Sales` | how fast an item sells on this auction house and what it usually goes for (medians over 7 and 30 days), and the addon's credit line; and `Evidence`: every sales addon's numbers for an item at once (sold a day, sale rate, listed, each labelled with its addon and whether it is this auction house's, the region's (per auction house, averaged over the region's) or the player's own auctions') | AHledger; `Evidence` also TradeSkillMaster (the region's, with its desktop app's data, and the player's own share sold over 180 days) |
 | `TiboHub.Ledger` | the player's auction house and vendor trades on this realm, as one log, a call when it grows, and an item's all-time totals | Journalator (the totals with Journalator_Statistics) |
 | `TiboHub.Glow` | highlight marks around a frame (`"pixel"` dashes, the `"glow"` of spell alerts, a `"proc"` burst), under your addon's name | LibCustomGlow-1.0, when an addon has loaded it |
-| `TiboHub.Travel` | how long it takes to get somewhere, and guidance through a list of places | Shortest Path Forever |
+| `TiboHub.Travel` | how long it takes to get somewhere, and guidance through a list of places, in their order or, with `Has("tour")`, in the quickest; `Has("legs")` says whether it measures from any place or only from where the player stands | Shortest Path Forever; while it is not loaded, Mapzeroth (only from where the player stands, and orders a tour itself) |
+| `TiboHub.Inventory` | how many of an item each of the account's characters holds, in its bags, bank, mailbox, auctions and worn (whichever the addon counts), on this realm and faction or the whole account, by one character key whichever addon answers, and a call when the counts change | Syndicator; while it is not loaded, DataStore (bags, mail, auctions and worn items, each with its module; no bank) |
+| `TiboHub.CraftCost` | what one item made by a recipe costs in materials | an addon that prices crafts and registers itself |
+| `TiboHub.GearPlan` | who plans to wear an item, and at what level; the planned items a quest rewards | an addon that plans gear and registers itself |
 
 Each function is described in its file's comments (`Prices.lua`, ...). While none of a surface's addons is
 installed, its functions answer nil, or empty. Every surface also has:
@@ -32,6 +35,9 @@ installed, its functions answer nil, or empty. Every surface also has:
   being `"ok"`, `"old"`, `"disabled"` or `"absent"`; nil when it has no provider.
 - `Ok(need)`: whether that addon is there and serves `need` (`{ minVersion = n }`, its API's version).
 - `Version()`: that addon's version, as its `.toc` gives it.
+- `Statuses(need)`: the same as `Status` for each of the surface's addons, in the order they are asked; empty when it has none.
+- `Provider(name)`: the provider that answers function `name` now (read its `key` and `name`), or nil; with no
+  `name`, the one `Status` describes.
 
 ## Using it from an addon
 
@@ -52,7 +58,8 @@ end
 
 Calls that name a caller, like `Prices.Price`, `AuctionHouse.MakeList` or `Glow.Start`, take your addon's own name. `Rotation.Subscribe` keeps one
 subscriber at a time: a second one takes the place of the first. Errors of the addon behind a surface are
-not caught: wrap a call in `pcall` if you want them caught.
+not caught: wrap a call in `pcall` if you want them caught. `Sales.Evidence` is the exception: it skips an addon
+that errors, so that the others' numbers still come.
 
 ## Adding a provider
 
@@ -60,7 +67,22 @@ A provider is one file, `Providers/<Addon>.lua`, the only one that names that ad
 `key` (the addon's folder name), `name` (its name for players), `Api()` (its API, or nil while it is not loaded)
 and, optionally, `Has`, `Old` and `ApiVersion` (see `Registry.lua`), plus the surface's functions over that API.
 It ends with `TiboHub.Registry.Add("<surface>", provider)` and is listed in `TiboHub.toc` after the surfaces. A
-surface reads from the first of its providers, in `.toc` order, whose addon is loaded.
+provider may fill only some of the surface's functions, and say which with `Supports(name)`; with `priority` (a
+number, default 0) it is tried before the providers with a lower one. Each function reads from the first provider,
+by priority and then in `.toc` order, whose addon is loaded and that has that function; `Glow` reads its first
+loaded provider whatever it has. `Prices.Price`, `Listed` and `History` also ask the next one when that one
+does not know the item, and `Crafting.RecipeSources` when that one answers nil with `"none"` (never past
+`"loading"`); `Prices.Age` asks only the provider whose price `Prices.Price` answers (nil when that one
+has no age), and so do `Prices.Source` (its `key` and `name`, whether it has `Age`, and its `Bundled(caller,
+itemID)`, if it has one: true for a price from data shipped with its addon) and `Prices.Credit` (its `Credit()`, if it has one). An auction house provider answers `AuctionHouse.Has` with `Capable(capability)`: true, or false and
+what is missing; without it every capability is missing. `Sales.Credit` is the credit of the provider that gives
+`Sales.Row`, if it has one. `Sales.Evidence` asks every loaded sales provider: its `Evidence(itemID)` (the shape
+in `Sales.lua`), or else its row; a provider whose numbers are not this auction house's gives only `Evidence`.
+
+An addon that has a surface's data can also register itself, from its own files: the same table and the same
+`TiboHub.Registry.Add`, with its own folder name as `key`, and no file here. `CraftCost` and `GearPlan` are filled
+only that way. Add your table once your addon loads (TiboHub is then loaded, if you depend on it), and answer nil
+from `Api()` until your data is ready.
 
 ## License
 

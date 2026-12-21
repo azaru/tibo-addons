@@ -1,7 +1,9 @@
 -- TiboHub: QuestieDB as the provider of three surfaces, one provider table
 -- each (they share key, name and Api):
---   Items   (Items.lua)    the game's items: their IDs, names, required levels, drops
---   Quests  (Quests.lua)   the quests that give an item, and what each asks for
+--   Items   (Items.lua)    the game's items: their IDs, names, required levels, drops,
+--                          the quests that use them
+--   Quests  (Quests.lua)   the quests that give an item, what each asks for, its kind,
+--                          the quests after it
 --   Vendors (Vendors.lua)  the NPCs that sell an item, and who they are
 -- Each surface's `provider` is set here to its table. Every function
 -- answers nil (or false) without the addon.
@@ -14,11 +16,20 @@
 -- GetLibQuestieDB and its refusal, the drop, quest-start and spell fields of
 -- items, the levels, ranks and spawns of NPCs, objects, the quests' prerequisite and
 -- maximum fields, and npcFlags with Enum.npcFlags.
+-- Read in QuestieDB 1.1.15's code, not tested in game: Quest.GetAllIds (the
+-- view's own list, shared), the item group of objectives (the third of six,
+-- { { item ID, text, count }, ... }), sourceItemId, requiredSourceItems,
+-- items' relatedQuests, zoneOrSort with Enum.sortKeys (one flat table of
+-- names; the groups below are only comments there), and childQuests, which
+-- its one correction pairs with parentQuest ("must be active for this quest
+-- to be available"), so Followups leaves it out. The index QuestUses and
+-- Followups share is built once a session (the quest index, below).
 -- License: GPL-3.0-or-later.
 local Hub = TiboHub
 local Registry = Hub.Registry
 
 local band = bit.band
+local abs = math.abs
 
 local KEY, NAME = "QuestieDB", "QuestieDB"
 local CONTRACT = 6
@@ -186,6 +197,133 @@ function Q.RaceMask(raceId)
     local enum = Enum()
     local masks = enum and enum.raceMaskById
     return masks and masks[raceId]
+end
+
+-- Enum.sortKeys names by group, as its source's comments group them; their
+-- numbers are read from the Enum.
+local SORT_GROUPS = {
+    class = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID",
+        "DEATHKNIGHT", "MONK" },
+    profession = { "ALCHEMY", "BLACKSMITHING", "ENGINEERING", "LEATHERWORKING", "TAILORING", "HERBALISM",
+        "FISHING", "COOKING", "FIRST_AID", "JEWELCRAFTING", "INSCRIPTION", "ARCHAEOLOGY", "RIDING" },
+    event = { "WINTER_VEIL", "HARVEST_FESTIVAL", "CHILDRENS_WEEK", "LOVE_IS_IN_THE_AIR", "PILGRIMS_BOUNTY",
+        "NOBLEGARDEN", "BREWFEST", "MIDSUMMER", "LUNAR_FESTIVAL", "DARKMOON_FAIRE", "DAY_OF_THE_DEAD",
+        "SEASONAL", "HALLOWS_END" },
+}
+local groupOf = {}
+for group, names in pairs(SORT_GROUPS) do
+    for _, name in ipairs(names) do groupOf[name] = group end
+end
+
+-- sort number -> Enum.sortKeys name, made on the first negative sort asked.
+local sortNames
+
+function Q.Sort(quest)
+    local QuestDB = Entity("Quest")
+    if not (QuestDB.zoneOrSort and QuestDB.Exists(quest)) then return nil end
+    local sort = QuestDB.zoneOrSort(quest)
+    if type(sort) ~= "number" or sort >= 0 then return sort end
+    if not sortNames then
+        local enum = Enum()
+        local keys = enum and enum.sortKeys
+        sortNames = {}
+        for name, value in pairs(type(keys) == "table" and keys or {}) do sortNames[value] = name end
+    end
+    local name = sortNames[sort]
+    return sort, name and groupOf[name], name
+end
+
+-- The quest index ------------------------------------------------------------
+
+-- Built on the first QuestUses or Followups call, by one walk of every quest:
+--   uses[item] = { [quest] = { objective = true, provided = true, needed = true } }
+--   follow[quest] = { [quest that needs it first] = true }
+-- false when the data has no list of every quest (Quest.GetAllIds).
+local index
+
+local function Walk()
+    if index ~= nil then return index end
+    local Quest = Entity("Quest")
+    local ids = Quest.GetAllIds and Quest.GetAllIds()
+    if type(ids) ~= "table" then
+        index = false
+        return index
+    end
+    local uses, follow = {}, {}
+    local function Use(item, quest, role)
+        if type(item) ~= "number" or item <= 0 then return end
+        uses[item] = uses[item] or {}
+        uses[item][quest] = uses[item][quest] or {}
+        uses[item][quest][role] = true
+    end
+    for _, quest in ipairs(ids) do
+        local objectives = List(Quest, "objectives", quest)
+        for _, o in ipairs(objectives and type(objectives[3]) == "table" and objectives[3] or {}) do
+            Use(type(o) == "table" and o[1], quest, "objective")
+        end
+        Use(Quest.sourceItemId and Quest.sourceItemId(quest), quest, "provided")
+        for _, item in ipairs(List(Quest, "requiredSourceItems", quest) or {}) do Use(item, quest, "needed") end
+        for _, field in ipairs({ "preQuestGroup", "preQuestSingle" }) do
+            for _, before in ipairs(List(Quest, field, quest) or {}) do
+                -- (a negative ID in preQuestGroup is still the quest before)
+                before = type(before) == "number" and abs(before) or 0
+                if before > 0 then
+                    follow[before] = follow[before] or {}
+                    follow[before][quest] = true
+                end
+            end
+        end
+    end
+    index = { uses = uses, follow = follow }
+    return index
+end
+
+local ROLES = { "objective", "provided", "needed", "starts", "related" }
+
+function I.QuestUses(id)
+    local roles = {} -- quest -> role -> true
+    local found = Walk()
+    for quest, r in pairs(found and found.uses[id] or {}) do
+        roles[quest] = {}
+        for role in pairs(r) do roles[quest][role] = true end
+    end
+    local starts = I.StartQuest(id)
+    if starts then
+        roles[starts] = roles[starts] or {}
+        roles[starts].starts = true
+    end
+    local related = ItemField("relatedQuests", id)
+    for _, quest in ipairs(type(related) == "table" and related or {}) do
+        roles[quest] = roles[quest] or { related = true }
+    end
+    local quests = {}
+    for quest in pairs(roles) do quests[#quests + 1] = quest end
+    if not quests[1] then return nil end
+    table.sort(quests)
+    local out = {}
+    for _, quest in ipairs(quests) do
+        for _, role in ipairs(ROLES) do
+            if roles[quest][role] then out[#out + 1] = { quest = quest, role = role } end
+        end
+    end
+    return out
+end
+
+-- (from Quest.GetAllIds being there, without walking: false too once a
+-- walk found it gave no list)
+function I.QuestUsesComplete()
+    local Quest = Entity("Quest")
+    return index ~= false and Quest ~= nil and type(Quest.GetAllIds) == "function"
+end
+
+function Q.Followups(quest)
+    local found = Walk()
+    local later = found and found.follow[quest]
+    if not later then return nil end
+    local out = {}
+    for q in pairs(later) do out[#out + 1] = q end
+    table.sort(out)
+    return out
 end
 
 -- Vendors --------------------------------------------------------------------

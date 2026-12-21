@@ -1,5 +1,7 @@
 -- TiboHub: item scores for the player's specs, from a gear-scoring addon
--- (Providers/ForeverLevelingBiS.lua today). Every function answers nil
+-- (Providers/ForeverLevelingBiS.lua; Pawn.lua below it, read only while it
+-- is not loaded, for SpecLines, Score and Signature alone, with no main spec
+-- and no weapon setup: its header). Every function answers nil
 -- while no provider is loaded, and passes the provider's answers on whole
 -- (every value it returns). Errors of the provider's API are not caught: a
 -- caller that wants them caught wraps the call in pcall.
@@ -24,21 +26,22 @@ local Hub = TiboHub
 local Scores = {}
 Hub.Scores = Scores
 
--- (also Scores.Status(need), Scores.Ok(need), Scores.Version(): Registry.Surface;
--- need = { minVersion = n }, n the provider API's version)
+-- (also Scores.Status(need), Scores.Ok(need), Scores.Version(), Scores.Statuses(need),
+-- Scores.Provider(name): Registry.Surface; need = { minVersion = n }, n the
+-- provider API's version)
 local Live = Hub.Registry.Surface("scores", Scores)
 
 -- The provider API's version number, or nil (none loaded, or it has none).
 function Scores.ApiVersion()
     local p = Live()
-    if not p then return nil end
+    if not (p and p.ApiVersion) then return nil end
     return p.ApiVersion(p.Api())
 end
 
 -- The main spec: spec, weapon setup ("twohand", "dualwield", "shield",
 -- "held", "onehand"), class file.
 function Scores.Spec()
-    local p = Live()
+    local p = Live("Spec")
     if not p then return nil end
     return p.Spec()
 end
@@ -46,7 +49,7 @@ end
 -- The spec lines: { { spec, setup, weights (their name), label, ... } }, main
 -- spec first; nil before the provider knows the player.
 function Scores.SpecLines()
-    local p = Live()
+    local p = Live("SpecLines")
     if not p then return nil end
     return p.SpecLines()
 end
@@ -54,7 +57,7 @@ end
 -- Stat weights of `spec` with `setup` at `level` (nil: the player's), and
 -- what they are: weights ({ stat = weight }), info ({ toLevel, hitCaps, ... }).
 function Scores.Weights(classFile, spec, level, setup)
-    local p = Live()
+    local p = Live("Weights")
     if not p then return nil end
     return p.Weights(classFile, spec, level, setup)
 end
@@ -63,7 +66,7 @@ end
 -- gain, loading. gain nil: not an upgrade it can use; loading true: the game
 -- is still loading the item. opts: the provider's (e.g. { later = true }).
 function Scores.Gain(item, line, opts)
-    local p = Live()
+    local p = Live("Gain")
     if not p then return nil end
     return p.Gain(item, line, opts)
 end
@@ -73,7 +76,7 @@ end
 -- game has the item; without loading: it can't be scored (not gear the line
 -- uses).
 function Scores.Score(item, offHand, line)
-    local p = Live()
+    local p = Live("Score")
     if not p then return nil end
     return p.Score(item, offHand, line)
 end
@@ -82,14 +85,14 @@ end
 -- weights). Several addons may subscribe. True if subscribed (a provider is
 -- loaded and can tell): subscribe at PLAYER_LOGIN or later.
 function Scores.OnChanged(func)
-    local p = Live()
+    local p = Live("OnChanged")
     return p and p.OnChanged(func) or false
 end
 
 -- Whether GainAnyArmor can score both ways (the provider has an armor
 -- filter it can flip for the player now).
 function Scores.BothArmorTypes()
-    local p = Live()
+    local p = Live("BothArmorTypes")
     return p and p.BothArmorTypes() or false
 end
 
@@ -99,7 +102,7 @@ end
 -- player set it to, the player's setting put back right after (errors
 -- caught, so that it always is).
 function Scores.GainAnyArmor(item)
-    local p = Live()
+    local p = Live("GainAnyArmor")
     if not p then return nil, false, false end
     return p.GainAnyArmor(item)
 end
@@ -109,7 +112,7 @@ end
 -- type, its blacklist, typed talent hit and defense); nil when they can't be
 -- read. Build it once per pass, not per item.
 function Scores.Signature()
-    local p = Live()
+    local p = Live("Signature")
     if not p then return nil end
     return p.Signature()
 end
@@ -117,7 +120,7 @@ end
 -- The open wish list's items (shape in the header); nil before the provider
 -- knows the player, or from a provider without wish lists.
 function Scores.WishList()
-    local p = Live()
+    local p = Live("WishList")
     if not p then return nil end
     return p.WishList()
 end
@@ -125,7 +128,7 @@ end
 -- Every wish list the character sees (shape in the header); nil as
 -- WishList.
 function Scores.WishLists()
-    local p = Live()
+    local p = Live("WishLists")
     if not p then return nil end
     return p.WishLists()
 end
@@ -134,7 +137,7 @@ end
 -- got; a list made, renamed, deleted or switched to; lines reordered).
 -- True if subscribed, as OnChanged.
 function Scores.OnWishListChanged(func)
-    local p = Live()
+    local p = Live("OnWishListChanged")
     return p and p.OnWishListChanged(func) or false
 end
 
@@ -146,7 +149,7 @@ end
 -- or from a provider without totals. It ranks every item: ask when
 -- OnChanged fires, not per item.
 function Scores.Totals(line)
-    local p = Live()
+    local p = Live("Totals")
     if not p then return nil end
     return p.Totals(line)
 end

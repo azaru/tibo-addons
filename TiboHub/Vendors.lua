@@ -10,14 +10,15 @@ local Hub = TiboHub
 local Vendors = {}
 Hub.Vendors = Vendors
 
--- (also Vendors.Status(need), Vendors.Ok(need), Vendors.Version(): Registry.Surface)
+-- (also Vendors.Status(need), Vendors.Ok(need), Vendors.Version(), Vendors.Statuses(need),
+-- Vendors.Provider(name): Registry.Surface)
 local Live = Hub.Registry.Surface("vendors", Vendors)
 
 -- Whether a provider is loaded.
 function Vendors.Available() return Vendors.Ok() end
 
 local function Call(name, ...)
-    local p = Live()
+    local p = Live(name)
     if not p then return nil end
     return p[name](...)
 end

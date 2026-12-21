@@ -8,7 +8,8 @@ local Hub = TiboHub
 local Skins = {}
 Hub.Skins = Skins
 
--- (also Skins.Status(need), Skins.Ok(need), Skins.Version(): Registry.Surface)
+-- (also Skins.Status(need), Skins.Ok(need), Skins.Version(), Skins.Statuses(need),
+-- Skins.Provider(name): Registry.Surface)
 local Live = Hub.Registry.Surface("skins", Skins)
 
 -- Skins `button` (a Button or a plain Frame) as a plain icon, in group
@@ -17,7 +18,7 @@ local Live = Hub.Registry.Surface("skins", Skins)
 -- cooldown frame }; only these are touched. True when handed to the skinning
 -- addon; false while none is loaded or it has no such group.
 function Skins.AddButton(owner, group, button, regions)
-    local p = Live()
+    local p = Live("AddButton")
     if not p then return false end
     return p.AddButton(owner, group, button, regions)
 end
