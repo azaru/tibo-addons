@@ -3,11 +3,19 @@
 -- themselves, each with its answers, and a way to discard the priority's
 -- edits; the kit's status bar says how many edits wait. It opens by itself
 -- when there is something new (out of combat) and with /tibo hekili.
+-- Resizable on both axes with the kit's grip (`resize`): WIDTH by HEIGHT until
+-- the player drags it, never under MIN_W by MIN_H, the size kept by the kit;
+-- the column of cards takes the window's width (drawn again when it changes)
+-- and scrolls in its height.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local Kit, L = TiboKit, ns.L
 local WIDTH, HEIGHT, PAD = 640, 480, 14
-local COLUMN = WIDTH - 2 * PAD - 14 -- the cards' width, clear of the scroll bar
+-- The least size: Spanish's widest pair of answer buttons on one row, and the
+-- status bar's count beside its notice; the cards scroll under it.
+local MIN_W, MIN_H = 400, 300
+local MAX = 4000 -- past any screen: the kit keeps the window within it
+local column = WIDTH - 2 * PAD - 14 -- the cards' width, clear of the scroll bar (Refresh's, from the window's)
 local INSET, TOP = 14, 42 -- a card's side margin, and where its lines start under its title
 local LONGEST = 260 -- characters of a line shown
 
@@ -68,12 +76,18 @@ local function Build()
         title = L["Hekili priorities"],
         icon = "Interface\\Icons\\INV_Misc_Book_09",
         status = true,
+        resize = { minWidth = MIN_W, minHeight = MIN_H, maxWidth = MAX, maxHeight = MAX,
+            -- (the scroll follows the height by its anchors; a new width wraps the cards' lines anew)
+            onResize = function(_, width)
+                if width - 2 * PAD - 14 ~= column then
+                    Refresh()
+                end
+            end },
     })
     frame.line, frame.notice = frame.statusLine, frame.statusNotice
     local scroll = Kit.Scroll(frame, 48)
     scroll:SetPoint("TOPLEFT", PAD, -Kit.HEADER - PAD)
     scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, Kit.FOOTER + PAD)
-    scroll.content:SetWidth(COLUMN)
     frame.scroll = scroll
     frame.empty = Kit.Text(frame, "GameFontHighlight", Kit.C_MUTED)
     frame.empty:SetPoint("CENTER", scroll, "CENTER")
@@ -99,13 +113,14 @@ end
 local function Card(index)
     local card = frame.cards[index]
     if not card then
-        card = Kit.Card(frame.scroll.content, COLUMN, 60, " ")
+        card = Kit.Card(frame.scroll.content, column, 60, " ")
         card.texts, card.buttons = {}, {}
         frame.cards[index] = card
     end
     for _, text in ipairs(card.texts) do text:Hide() end
     for _, button in ipairs(card.buttons) do button:Hide() end
     card.usedTexts, card.usedButtons, card.y = 0, 0, TOP
+    card:SetWidth(column)
     card:Show()
     return card
 end
@@ -125,7 +140,7 @@ local function Write(card, line, color, indent)
     text:SetTextColor(color[1], color[2], color[3])
     text:ClearAllPoints()
     text:SetPoint("TOPLEFT", indent, -card.y)
-    text:SetWidth(COLUMN - indent - INSET)
+    text:SetWidth(column - indent - INSET)
     text:SetText(line)
     text:Show()
     card.y = card.y + (text:GetStringHeight() or 12) + 5
@@ -150,6 +165,8 @@ local function Button(card, label, x, kind, tip, onClick)
 end
 
 Refresh = function()
+    column = frame:GetWidth() - 2 * PAD - 14
+    frame.scroll.content:SetWidth(column)
     for _, card in ipairs(frame.cards) do card:Hide() end
     local profile, store, class, specs = ns.Context()
     local status = profile and ns.Status(profile, store, class, specs) or {}

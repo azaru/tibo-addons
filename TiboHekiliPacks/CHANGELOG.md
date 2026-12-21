@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- The window's texts follow the language chosen on TiboKit's Look card for every Tibo addon: Automatic (the game's, the default), English or Español, after the reload it offers. Not tested in game.
 - Keeps personal Hekili Forever priorities (rogue PvP lists, solo gates for tanks) rebuilt on top of the priorities Hekili ships, whenever Hekili's change. Needs Hekili Forever and TiboKit.
 - The two Subtlety priorities, against anything but an enemy player: no Slice and Dice; Eviscerate at three combo points or more on a target with 6 seconds or less to live, ahead of everything else but never from Stealth (Death Mark pays only when its 6 seconds end); Rupture before Death Mark on a target with more than 14 seconds to live. From WoWSims simulations of a level 42 Subtlety rogue and its combat logs. Not tested in game.
 - The rogue priorities, against anything but an enemy player: Preparation only on a boss; with "Start in Stealth" on, Premeditation before the pull waits for Stealth. Not tested in game.
@@ -11,5 +12,6 @@
 - A Hekili priority that already has the name of one of these, and that TiboHekiliPacks did not build, is kept as `<name> (before TiboHekiliPacks)` rather than replaced, and the window says so: delete it in Hekili's options once you have compared. Not tested in game.
 - `/tibo hekili` opens the window, which also opens by itself, out of combat, when a rebuild has something to say.
 - The window fits the screen, follows `/tibo scale` and opens again where you left it. Not tested in game.
+- The window is resizable in width and height from its bottom right corner, and opens again at the size you gave it (a double click on the corner goes back to the default size). Not tested in game.
 - English and Spanish.
 - Saves your character's class, race, level, talents, gear and spells on login and logout, for an offline simulation of it in WoWSims. Seen working on a rogue.

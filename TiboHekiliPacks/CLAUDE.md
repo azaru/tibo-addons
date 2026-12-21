@@ -18,7 +18,9 @@ rebuild has something to say. The repository's rules and map are in [../CLAUDE.m
 - `Immune.lua`: the targets seen immune to a bleed, per spell, in `TiboHekiliPacksImmune`, and the conditions
   `tibo_immune_<spell>` it registers in Hekili for the recipes' PvE bleed lines. The pairing of casts with the
   target's feedback is its first half, with no game calls (the offline test runs it); the events are not tested in game.
-- `UI.lua`: the window, on TiboKit's widgets. `Locale.lua`: English as written in the code, Spanish on top.
+- `UI.lua`: the window, on TiboKit's widgets, resizable on both axes with the kit's grip (`resize`, no `auto`): 640
+  by 480 until the player drags it, never under 400 by 300, the size kept by the kit; the cards are drawn again at
+  each new width and scroll in the height. `Locale.lua`: English as written in the code, Spanish on top.
 - Hekili and TiboKit are required. This addon writes into Hekili's profile, so it follows Hekili's own tables:
   when Hekili updates, read its installed code ([../docs/game.md](../docs/game.md)) before trusting a field name.
 - Player-facing changes go into `CHANGELOG.md`.

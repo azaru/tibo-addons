@@ -75,6 +75,7 @@ do
         return { RegisterEvent = function() end, SetScript = function() end }
     end
     GetLocale = function() return "enUS" end
+    TiboKit = { Language = GetLocale } -- the kit's language, nothing chosen: the client's
     for _, file in ipairs({ "Locale.lua", "Recipes.lua", "Edits.lua", "Core.lua", "Immune.lua" }) do
         assert(loadfile(file))("TiboHekiliPacks", ns)
     end

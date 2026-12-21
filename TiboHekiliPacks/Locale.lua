@@ -1,10 +1,11 @@
--- The window's texts: English as written in the code, Spanish for esES and esMX.
+-- The window's texts: English as written in the code, Spanish when the language of the Tibo addons
+-- (TiboKit.Language: the player's choice, else the client's) is esES or esMX.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = setmetatable({}, { __index = function(_, key) return key end })
 ns.L = L
 
-local locale = GetLocale()
+local locale = TiboKit.Language()
 if locale == "esES" or locale == "esMX" then
     L["Hekili priorities"] = "Prioridades de Hekili"
     L["Shows the Hekili priorities TiboHekiliPacks keeps up to date"] = "Muestra las prioridades de Hekili que TiboHekiliPacks mantiene al día"

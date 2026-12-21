@@ -2,7 +2,11 @@
 -- against the widget mock of TiboRoleBind's preview tool, with a stand-in for
 -- Hekili holding the priorities the installed Hekili Forever ships. It opens
 -- the window with a report, an edit waiting for an answer and edits to
--- discard, and clicks every button. Exits non-zero if anything raised an error.
+-- discard, and clicks every button; drags its grip on both axes (its base size
+-- on any screen first, the cards following, the least size, the size saved and
+-- taken when the window is made again). Exits non-zero if anything raised an
+-- error, a size or a layout is not as expected, or the window's title is not in
+-- the run's language.
 -- Usage (from the addon's folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/ui_smoke.lua "<path to Interface/AddOns>" [esES]
 -- License: GPL-3.0-or-later.
@@ -109,6 +113,62 @@ Send("PLAYER_ENTERING_WORLD")
 InCombatLockdown = function() return false end
 Send("PLAYER_REGEN_ENABLED")
 assert(#TiboHekiliPacksDB.Default[NAME].pending == 2, "expected two edits waiting")
+
+-- The window's size: its base until the player drags the grip, on any screen; a
+-- drag on both axes saved, the cards laid out at the new width; at the least
+-- width every row of answer buttons still inside its card.
+TiboKitDB = TiboKitDB or {}
+-- Whether `w` is `width` by `height` with its column of cards, their lines and
+-- their buttons at that width (a card's lines and buttons end INSET, 14, in).
+local function Sized(w, width, height)
+    local column = width - 42
+    local ok = w:GetWidth() == width and w:GetHeight() == height and w.scroll.content:GetWidth() == column
+    for _, card in ipairs(w.cards) do
+        if card._shown then
+            ok = ok and card:GetWidth() == column
+            for _, part in ipairs(card.texts) do
+                ok = ok and (not part._shown or part._points[1].x + part:GetWidth() == column - 14)
+            end
+            for _, part in ipairs(card.buttons) do
+                ok = ok and (not part._shown or part._points[1].x + part:GetWidth() <= column - 14)
+            end
+        end
+    end
+    return ok
+end
+local window = TiboHekiliPacksFrame
+-- (the mock's Show runs no OnShow, where the kit sizes the window and starts telling onResize)
+window._scripts.OnShow(window)
+assert(Sized(window, 640, 480), "the window does not open at its base size, 640 by 480")
+UIParent._w, UIParent._h = 2838, 1200
+window:Fit()
+assert(Sized(window, 640, 480), "a big screen gave the window another size than its base")
+local list = {}
+for _, p in ipairs(window.scroll._points) do list[p.point] = p.rel == window end
+assert(list.TOPLEFT and list.BOTTOMRIGHT, "the list does not follow the window's edges")
+window.GetLeft, window.GetTop = function() return 100 end, function() return 1000 end -- (the mock places nothing)
+-- The player drags the grip to `width` by `height` and lets go.
+local function Drag(width, height)
+    local grip = window.grip
+    grip._scripts.OnMouseDown(grip, "LeftButton")
+    window:SetSize(width, height) -- (the game sizing it, and its OnSizeChanged)
+    window._scripts.OnSizeChanged(window, width, height)
+    grip._scripts.OnUpdate(grip, 0.016)
+    grip._scripts.OnMouseUp(grip, "LeftButton")
+end
+local function SavedAt(width, height)
+    local size = TiboKitDB.sizes and TiboKitDB.sizes.TiboHekiliPacksFrame
+    return size and size[1] == width and size[2] == height
+end
+Drag(1000, 700)
+assert(Sized(window, 1000, 700) and SavedAt(1000, 700), "a drag to 1000 by 700 did not lay out or save the window")
+Drag(300, 200)
+assert(Sized(window, 400, 300) and SavedAt(400, 300), "a drag under the least size did not stop at 400 by 300,"
+    .. " its buttons inside the cards")
+Drag(800, 560)
+assert(Sized(window, 800, 560) and SavedAt(800, 560), "a drag to 800 by 560 did not lay out or save the window")
+window.GetLeft, window.GetTop = nil, nil
+UIParent._w, UIParent._h = 1366, 768
 local shown = 0
 for _, f in ipairs(frames) do
     if f._kind == "Button" and f._shown and f._scripts.OnClick then shown = shown + 1 end
@@ -122,4 +182,21 @@ assert(total > 0, "no button was clicked")
 assert(#TiboHekiliPacksDB.Default[NAME].pending == 0, "the answers were not taken")
 assert(not TiboHekiliPacksImmune.garrote.Skeleton, "the immune target was not forgotten")
 SlashCmdList.TIBO("hekili")
+-- The window drawn in the client's language (none chosen in TiboKitDB).
+local title = LOCALE == "esES" and "Prioridades de Hekili" or "Hekili priorities"
+local titled = false
+for _, w in ipairs(PREVIEW_MOCK.all) do
+    titled = titled or w._kind == "FontString" and w._text == title
+end
+assert(titled, "the window's title is not " .. title)
+-- Made again, as after a reload: the size the player saved.
+local again = {}
+for line in io.lines("TiboHekiliPacks.toc") do
+    if line:match("%.lua$") then assert(loadfile(line))("TiboHekiliPacks", again) end
+end
+SlashCmdList.TIBO("hekili")
+assert(TiboHekiliPacksFrame ~= window, "the window was not made again")
+window = TiboHekiliPacksFrame
+window._scripts.OnShow(window)
+assert(Sized(window, 800, 560), "made again, the window does not take its saved size, 800 by 560")
 io.write(("ok: %d clicks, %s\n"):format(total, LOCALE))
