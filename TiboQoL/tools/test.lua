@@ -19,15 +19,39 @@
 -- none) or the copy locked, a stale slot looked for again, nothing changed in combat, a click holding
 -- an item, a right click, Shift-drag, its key taken from the next key
 -- pressed (a modifier alone not, Esc, combat) and bound while it shows,
--- turned off in combat); fast loot against stand-ins for the loot window,
+-- a gear plan's warning in its tooltip (no TiboHub, one without GearPlan,
+-- no provider, an item planned, one not, not read in combat), turned off
+-- in combat); fast loot against stand-ins for the loot window,
 -- the auto loot setting and its key (every slot, the last first, once per
 -- window, the key switching it, turned off); the undercut panel against
 -- stand-ins for the game's two sell frames and its search results (loaded
 -- late, the three prices, the boxes typed in, a cut bigger than the price,
 -- the player's own auction, a bait price skipped, another suffix or only a
 -- bid left out, the vendor's warning, posting with
--- the click, hidden, turned off); then the
--- settings window: its list (General and
+-- the click, hidden, turned off); the quest leftovers against stand-ins for
+-- the bags, the cursor, C_QuestLog, the items' class, vendor price and Use
+-- effect, the game's delete dialogs, tooltip and recipe requirements
+-- (C_TradeSkillUI), and a small fake TiboHub with crafting data (missing, too old, no quest data, quest data that
+-- cannot list every quest, no quest flags; the four groups, a reward, a
+-- repeatable quest, a quest in the log; leftovers only of a quest's items
+-- (game class Quest, never a zero vendor price), the rest of a done
+-- quest's doubtful; a row's tooltip; a reagent or a tool of the
+-- character's professions left out;
+-- deleting with its checks, through the game's dialog or its own; the keep
+-- list; nothing deleted but by a click; turned off, /tibo qol items then
+-- opening its page); the quest types against stand-ins for C_QuestLog's
+-- log, tags, completion, selection and abandoning (and the older log
+-- calls), a log quest's rewards, the game's dialog and another small fake
+-- TiboHub (missing, too old, no quest data, no quest log; the seven groups
+-- in order, a quest that fits two, the tags, no dungeon data; keep marked
+-- and unmarked; abandoning only in the dialog's accept, each quest checked
+-- again: left the log, changed group, kept, combat, a selection that does
+-- not take, CanAbandonQuest, a target read back as another quest, the
+-- window hidden, completion not known, more than the dialog names; select,
+-- set and abandon from one API family, no read-back; a gear plan (none,
+-- no provider, one quest planned: its tag and tip, its row's dialog, left
+-- out of Abandon all, planned before the accept); turned off, /tibo qol quests then opening its
+-- page); then the settings window: its list (General and
 -- the modules, their summaries and switches), selecting a row and its page,
 -- a module turned off and on from its row and from its page, the
 -- nameplates line, the bar's Move button, the minimap button, the selection
@@ -35,7 +59,13 @@
 -- and a page taller than the window scrolling; the window's height, the
 -- kit's: 65% of a tall screen, its base on a short one, its grip dragged to
 -- 800 and to 400 (the rows in view, the selected one, the pages, the size
--- saved) and double-clicked back to automatic; last, XP and gold against
+-- saved) and double-clicked back to automatic, its width dragged (the
+-- list kept, every page, its description, cards and their rows wider, a
+-- hidden page shown after at that width, its bounds kept, made again at
+-- the size saved); the quest leftovers' and the quest types'
+-- windows dragged on both axes (the list and its rows following, the
+-- bounds, the size saved, made again at it after a reload, a double click
+-- back to the base); last, XP and gold against
 -- stand-ins for UnitXP, UnitXPMax, UnitLevel and GetMoney (the top level,
 -- a login, XP and a level gained, money looted and not, the pace an hour
 -- and the time to the level, its settings, a reload, a loading screen,
@@ -219,6 +249,21 @@ local function Check(ok, what)
     end
 end
 local function Near(a, b) return type(a) == "number" and math.abs(a - b) < 0.01 end
+
+-- Resizable windows: drags `frame`'s grip to `width` by `height` and lets
+-- go, as the game would (the mock places nothing and runs no OnSizeChanged
+-- of its own).
+local function DragGrip(frame, width, height)
+    local grip = frame.grip
+    frame.GetLeft, frame.GetTop = function() return 100 end, function() return 740 end
+    grip._scripts.OnMouseDown(grip, "LeftButton")
+    frame:SetSize(width, height)
+    frame._scripts.OnSizeChanged(frame, width, height)
+    grip._scripts.OnUpdate(grip, 0.016)
+    grip._scripts.OnMouseUp(grip, "LeftButton")
+    frame.GetLeft, frame.GetTop = nil, nil
+end
+
 
 Send("ADDON_LOADED", "TiboKit")
 Send("ADDON_LOADED", "TiboQoL")
@@ -407,6 +452,89 @@ local function Reload()
     Send("ADDON_LOADED", "TiboQoL")
     Send("PLAYER_LOGIN")
     bar = module.bar or { _shown = false } -- (no bar while the module is off)
+end
+
+-- The quest leftovers' and the quest types' windows, resizable: module
+-- `key`'s window, `name` its global name (saved size), MIN_HEIGHT its least
+-- height.
+local QUEST_MIN_HEIGHT = 320
+local function QuestWindow(key)
+    for _, m in ipairs(ns.modules) do
+        if m.key == key then return m.window end
+    end
+end
+-- Whether module `key`'s window is `width` by `height`, its list laid out at
+-- that size: the scroll, its content and texts, the cards, their notes and
+-- every row made (at least one with `rows`).
+local function QuestLaid(key, width, height, rows)
+    local window = QuestWindow(key)
+    local column = width - 2 * 14 - 10
+    local ok = window:GetWidth() == width and window:GetHeight() == height and window.scroll._w == column
+        and window.scroll._h == height - (TiboKit.HEADER + 10) - TiboKit.FOOTER - 10
+        and window.scroll.content._w == column and window.empty._w == column - 12
+        and window.missing._w == column - 12
+    local made = 0
+    for _, card in ipairs(window.cards) do
+        ok = ok and card._w == column and card.note._w == column - 28
+        for _, row in ipairs(card.rows) do
+            made = made + 1
+            ok = ok and row._w == column - 16
+        end
+    end
+    return ok and (made > 0 or not rows)
+end
+local function QuestSaved(name, width, height)
+    local size = TiboKitDB.sizes and TiboKitDB.sizes[name]
+    if width == nil then return size == nil end
+    return size ~= nil and size[1] == width and size[2] == height
+end
+-- Opens module `key`'s window with `/tibo qol <word>` and runs its OnShow,
+-- where the kit tells it its size (the mock's Show runs none).
+local function QuestOpen(key, word)
+    SlashCmdList.TIBO("qol " .. word)
+    local window = QuestWindow(key)
+    window._scripts.OnShow(window)
+    return window
+end
+-- Hides it, and runs its OnHide (the mock's Hide runs none).
+local function QuestClose(key)
+    local window = QuestWindow(key)
+    window:Hide()
+    window._scripts.OnHide(window)
+end
+-- Its sizes, `what` starting each case's line: at its base size
+-- (`baseWidth` by `baseHeight`) with none saved, its grip dragged wider and
+-- taller, narrower than its base and under its least size (`minWidth`),
+-- the list and its rows following each time and the size saved; left saved
+-- at its least size, for QuestSizesAgain.
+local function QuestSizes(what, key, word, name, baseWidth, baseHeight, minWidth)
+    local window = QuestOpen(key, word)
+    Check(QuestLaid(key, baseWidth, baseHeight, true) and QuestSaved(name, nil),
+        ("%s: opens at its base size, %dx%d, with none saved"):format(what, baseWidth, baseHeight))
+    DragGrip(window, baseWidth + 200, baseHeight + 140)
+    Check(QuestLaid(key, baseWidth + 200, baseHeight + 140, true) and QuestSaved(name, baseWidth + 200,
+        baseHeight + 140), what .. ": dragged wider and taller, the list and its rows follow, the size saved")
+    DragGrip(window, minWidth + 10, QUEST_MIN_HEIGHT + 10)
+    Check(QuestLaid(key, minWidth + 10, QUEST_MIN_HEIGHT + 10, true)
+        and QuestSaved(name, minWidth + 10, QUEST_MIN_HEIGHT + 10),
+        what .. ": dragged narrower and shorter than its base, the list and its rows follow")
+    DragGrip(window, 200, 200)
+    Check(QuestLaid(key, minWidth, QUEST_MIN_HEIGHT, true) and QuestSaved(name, minWidth, QUEST_MIN_HEIGHT),
+        ("%s: dragged under its least size, kept at %dx%d"):format(what, minWidth, QUEST_MIN_HEIGHT))
+    QuestClose(key)
+end
+-- After a reload: made again at the size QuestSizes left saved, then a
+-- double click on its grip back to its base size.
+local function QuestSizesAgain(what, key, word, name, baseWidth, baseHeight, minWidth)
+    Check(QuestWindow(key) == nil, what .. ": not made before it opens again")
+    SlashCmdList.TIBO("qol " .. word)
+    Check(QuestLaid(key, minWidth, QUEST_MIN_HEIGHT), what .. ": made again at the size saved, laid out")
+    local window = QuestOpen(key, word)
+    Check(QuestLaid(key, minWidth, QUEST_MIN_HEIGHT), what .. ": shown at the size saved")
+    window.grip._scripts.OnDoubleClick(window.grip, "LeftButton")
+    Check(QuestLaid(key, baseWidth, baseHeight) and QuestSaved(name, nil),
+        what .. ": a double click, back to its base size")
+    QuestClose(key)
 end
 do
     local saved = Fly(2)
@@ -888,6 +1016,40 @@ do
     Check(Bound() == "G", "disenchant key: bound again with the module on")
     removeRow[4]()
 
+    -- A gear plan: its tooltip warns, first, who wears the item chosen and
+    -- from which level; no TiboHub, an older one, or no provider, nothing.
+    -- The click is not blocked.
+    TiboQoLCharDB.disenchant, bags[0][1] = 100, 100
+    local base = L["%d left in your bags."]:format(1) .. "\n"
+    local planCalls = 0
+    local gearPlan = { Item = function(id)
+        planCalls = planCalls + 1
+        return id == 100 and { { character = "Alice", level = 40 }, { character = "Bob" } } or {}
+    end }
+    for _, case in ipairs({ { nil, "no TiboHub" }, { {}, "a TiboHub without a gear plan" },
+            { { GearPlan = { Item = function() end } }, "a gear plan without a provider" } }) do
+        TiboHub = case[1]
+        Send("BAG_UPDATE_DELAYED")
+        Check(button.tipText:sub(1, #base) == base and Uses(0, 1), "disenchant plan: " .. case[2] .. ", no warning")
+    end
+    TiboHub = { GearPlan = gearPlan }
+    Send("BAG_UPDATE_DELAYED")
+    local red = TiboKit.Hex(TiboKit.C_EMPTY)
+    local warning = red .. L["In a gear plan: %s wears it from level %d."]:format("Alice", 40)
+        .. "|r\n" .. red .. L["In a gear plan: %s wears it."]:format("Bob") .. "|r\n"
+    Check(button.tipText:sub(1, #warning + #base) == warning .. base and Click("LeftButton") == Text(0, 1),
+        "disenchant plan: the item in a gear plan warned in its tooltip, the click still runs")
+    TiboQoLCharDB.disenchant, bags[1][1] = 500, 500
+    Send("BAG_UPDATE_DELAYED")
+    Check(button.tipText:sub(1, #base) == base, "disenchant plan: an item nobody plans, no warning")
+    TiboQoLCharDB.disenchant, bags[0][1] = nil, 500
+    inCombat, planCalls = true, 0
+    Send("BAG_UPDATE_DELAYED")
+    Check(planCalls == 0, "disenchant plan: not read in combat")
+    inCombat = false
+    Send("PLAYER_REGEN_ENABLED")
+    TiboHub = nil
+
     -- Off in combat: hidden when combat ends, then no longer refreshed.
     inCombat = true
     ns.SetEnabled(de, false)
@@ -1131,6 +1293,1010 @@ do
     AuctionHouseFrame, C_AuctionHouse = nil, nil
 end
 
+-- Quest leftovers ----------------------------------------------------------------
+-- The bags (bag -> slot -> { id, count, locked, quality }, eight slots in
+-- bags 0 and 1), the cursor, the quest flags (done, in the log), each
+-- item's game class, vendor price and Use effect, the game's delete dialogs
+-- and a small TiboHub: the quests that use or give each item, the quests
+-- themselves (classes as masks, the rogue's bit 8) and auction prices, and
+-- for their own cases the character's professions, their recipes'
+-- reagents and the game's requirements of each, and GameTooltip's lines.
+do
+    local qi
+    for _, m in ipairs(ns.modules) do
+        if m.key == "questItems" then qi = m end
+    end
+    local slots, picks, lastPick, pickupGives, deleted = { [0] = {}, [1] = {} }, 0, nil, nil, {}
+    local oldContainer = C_Container
+    C_Container = {
+        GetContainerNumSlots = function(bag) return slots[bag] and 8 or 0 end,
+        GetContainerItemID = function(bag, slot) local s = slots[bag] and slots[bag][slot] return s and s.id end,
+        GetContainerItemInfo = function(bag, slot)
+            local s = slots[bag] and slots[bag][slot]
+            if s then
+                return { stackCount = s.count or 1, isLocked = s.locked or false, quality = s.quality or 1,
+                    iconFileID = s.id }
+            end
+        end,
+        PickupContainerItem = function(bag, slot)
+            picks, lastPick = picks + 1, { bag, slot }
+            local s = slots[bag][slot]
+            cursor = pickupGives or (s and s.id)
+        end,
+    }
+    DeleteCursorItem = function()
+        deleted[#deleted + 1] = cursor
+        if lastPick and slots[lastPick[1]][lastPick[2]] and slots[lastPick[1]][lastPick[2]].id == cursor then
+            slots[lastPick[1]][lastPick[2]] = nil
+        end
+        cursor = nil
+    end
+    local done, inLog = {}, {}
+    C_QuestLog = {
+        IsQuestFlaggedCompleted = function(quest) return done[quest] or false end,
+        IsOnQuest = function(quest) return inLog[quest] or false end,
+    }
+    local class, sell, spell, teaches = {}, {}, {}, {}
+    local oldItem = { C_Item.GetItemInfoInstant, C_Item.GetItemInfo, C_Item.GetItemSpell }
+    C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, class[id] or 2, 0 end
+    -- (a vendor price of false: not known yet)
+    C_Item.GetItemInfo = function(id)
+        local price = sell[id]
+        if price == nil then price = 0 elseif price == false then price = nil end
+        return "Item " .. id, "item:" .. id, 1, 1, 1, "", "", 1, "", 1, price
+    end
+    C_Item.GetItemSpell = function(id) return spell[id] end
+    local oldClass = UnitClass
+    UnitClass = function() return "Rogue", "ROGUE", 4 end
+    UnitRace = function() return "Human", "Human", 1 end
+    local uses, rewards, quests, prices = {}, {}, {}, {}
+    local useCalls, questData, allQuests = 0, true, true
+    local hub = {
+        Items = {
+            Available = function() return true end,
+            QuestUsesComplete = function() return allQuests end,
+            QuestUses = function(id)
+                useCalls = useCalls + 1
+                if uses[id] == "error" then error("the data failed") end
+                return uses[id]
+            end,
+            TeachesSpell = function(id) return teaches[id] end,
+        },
+        Quests = {
+            Available = function() return questData end,
+            Status = function() return { name = "QuestDB" } end,
+            Rewarding = function(id) return rewards[id] end,
+            Get = function(quest) return quests[quest] end,
+            RaceMask = function(race) return 2 ^ (race - 1) end,
+            MaskAllows = function(mask, value)
+                if not mask or mask == 0 then return true end
+                return mask % (2 * value) >= value
+            end,
+        },
+        Prices = { Ok = function() return true end, Price = function(_, id) return prices[id] end },
+    }
+    local shownDialog
+    StaticPopupDialogs = {
+        DELETE_ITEM = { OnAccept = function() DeleteCursorItem() end, OnCancel = function() ClearCursor() end },
+        DELETE_QUEST_ITEM = { OnAccept = function() DeleteCursorItem() end, OnCancel = function() ClearCursor() end },
+    }
+    StaticPopup_Show = function(which, text, _, data)
+        shownDialog = { which = which, text = text, data = data }
+        return {}
+    end
+    local function Use(quest, role) return { quest = quest, role = role or "objective" } end
+    local function Put(bag, slot, id, fields)
+        local s = fields or {}
+        s.id = id
+        slots[bag][slot] = s
+    end
+    -- 1001 a leftover (two stacks), 1002 also a reward, 1003 a repeatable
+    -- quest's, 1004 two quests not done (one for rogues, one for warriors
+    -- only), 1005 starts a quest, 1006 a quest in the log, 1007 a quest item
+    -- of no use, 1008 an odd rare with no price, 1009 sold to vendors, 1010 a
+    -- Use effect, 1011 an auction price, 1012 a reward only, 1013 a done
+    -- quest not in the data, 1014 a weapon, 1015 data that fails.
+    uses[1001], uses[1002], uses[1003] = { Use(10) }, { Use(11) }, { Use(13) }
+    uses[1004], uses[1005], uses[1006] = { Use(14), Use(15) }, { Use(16, "starts") }, { Use(17), Use(10) }
+    uses[1013], uses[1015] = { Use(18) }, "error"
+    rewards[1002], rewards[1012] = { 12 }, { 19 }
+    done[10], done[11], done[13], done[18] = true, true, true, true
+    inLog[17] = true
+    quests[10] = { name = "The First" }
+    quests[11] = { name = "The Second" }
+    quests[12] = { name = "The Reward" }
+    quests[13] = { name = "Again", repeatable = true }
+    quests[14] = { name = "For Rogues", classes = 8 }
+    quests[15] = { name = "For Warriors", classes = 1 }
+    quests[16] = { name = "The Start" }
+    quests[17] = { name = "In the Log" }
+    for _, id in ipairs({ 1001, 1003, 1005, 1007, 1010, 1011, 1013 }) do class[id] = 12 end
+    class[1008], class[1009] = 15, 15
+    sell[1009], spell[1010], prices[1011] = 50, "Use", 500
+    Put(0, 1, 1001, { count = 3 })
+    Put(0, 2, 1002)
+    Put(0, 3, 1003)
+    Put(0, 4, 1004)
+    Put(0, 5, 1005)
+    Put(0, 6, 1006)
+    Put(0, 7, 1012)
+    Put(0, 8, 1013)
+    Put(1, 1, 1007)
+    Put(1, 2, 1001, { count = 2 })
+    Put(1, 3, 1008, { quality = 3 })
+    Put(1, 4, 1009)
+    Put(1, 5, 1010)
+    Put(1, 6, 1011)
+    Put(1, 7, 1014)
+    Put(1, 8, 1015)
+
+    -- The ids each group's card lists, in order ("" when the card is hidden).
+    local function Listed(group)
+        local card, ids = qi.window.cards[group], {}
+        if not Visible(card) then return "" end
+        for _, row in ipairs(card.rows) do
+            if row._shown and row.entry then ids[#ids + 1] = tostring(row.entry.id) end
+        end
+        return table.concat(ids, " ")
+    end
+    local function RowOf(id)
+        for _, card in ipairs(qi.window.cards) do
+            for _, row in ipairs(card.rows) do
+                if row._shown and row.entry and row.entry.id == id and Visible(row) then return row end
+            end
+        end
+    end
+    -- A row's reasons, one per line.
+    local function Why(id) return table.concat(RowOf(id).entry.reasons, "\n") end
+    local function Click(button) button._scripts.OnClick(button) end
+    local function Status() return qi.window.statusLine:GetText() end
+    local function Missing() return Visible(qi.window.missing) and qi.window.missing:GetText() or nil end
+    local function NoCards()
+        for group = 1, 4 do
+            if Listed(group) ~= "" then return false end
+        end
+        return true
+    end
+
+    Check(qi and qi.window == nil and useCalls == 0, "quest leftovers: nothing built or read at load")
+    -- TiboHub missing, too old, without quest data; the game's flags missing.
+    TiboHub = nil
+    SlashCmdList.TIBO("qol items")
+    Check(qi.window and qi.window._shown and Missing() == L["TiboHub is missing: install and enable it to see what "
+        .. "old quests left in your bags."] and NoCards() and not Visible(qi.window.empty),
+        "quest leftovers: without TiboHub, one line and nothing else")
+    TiboHub = { Items = {}, Quests = {} }
+    Send("BAG_UPDATE_DELAYED")
+    Check(Missing() == L["This TiboHub is too old: update it to see what old quests left in your bags."] and NoCards(),
+        "quest leftovers: an older TiboHub, one line")
+    TiboHub, questData = hub, false
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == L["TiboHub has no quest data: install and enable %s to see what old quests left in your bags."]
+        :format("QuestDB") and NoCards() and useCalls == 0, "quest leftovers: no quest data, one line naming it")
+    questData = true
+    -- Quest data that cannot list every quest (an older database), or a
+    -- hub that cannot say: one line, nothing sorted on partial data.
+    for _, answer in ipairs({ false, "error" }) do
+        allQuests = answer
+        if answer == "error" then hub.Items.QuestUsesComplete = function() error("failed") end end
+        Send("QUEST_LOG_UPDATE")
+        Check(Missing() == L["This quest data cannot list every quest: update %s to see what old quests left in your "
+            .. "bags."]:format("QuestDB") and NoCards() and useCalls == 0,
+            "quest leftovers: quest data that cannot list every quest (" .. tostring(answer) .. "), one line")
+    end
+    hub.Items.QuestUsesComplete = nil
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == L["This TiboHub is too old: update it to see what old quests left in your bags."]
+        and useCalls == 0, "quest leftovers: a TiboHub that cannot say whether it lists every quest, too old")
+    hub.Items.QuestUsesComplete, allQuests = function() return allQuests end, true
+    C_QuestLog = nil
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == L["The game does not say which quests are done or in your log: nothing can be sorted."]
+        and NoCards() and useCalls == 0, "quest leftovers: without the game's quest flags, one line")
+    C_QuestLog = {
+        IsQuestFlaggedCompleted = function(quest) return done[quest] or false end,
+        IsOnQuest = function(quest) return inLog[quest] or false end,
+    }
+
+    -- The four groups.
+    Send("BAG_UPDATE_DELAYED")
+    Check(Missing() == nil and Listed(1) == "1001" and Listed(2) == "1002 1003 1004 1013" and Listed(3) == "1005"
+        and Listed(4) == "1007 1008", ("quest leftovers: the groups, got [%s] [%s] [%s] [%s]"):format(Listed(1),
+        Listed(2), Listed(3), Listed(4)))
+    local row = RowOf(1001)
+    Check(row and row.count:GetText() == "5" and row.name:GetText() == "Item 1001"
+        and row.reason:GetText() == L["Done: %s"]:format("The First"), "quest leftovers: a leftover's count and quest")
+    Check(Why(1002):find(L["A quest gives it: %s"]:format("The Reward"), 1, true)
+        and Why(1003) == L["%s: %s"]:format("Again", L["can be repeated"]),
+        "quest leftovers: a reward and a repeatable quest, doubtful")
+    Check(Why(1004) == L["%s: %s"]:format("For Rogues", L["not done, open to you"])
+        .. "\n" .. L["%s: %s"]:format("For Warriors", L["not done, not for your class or race"])
+        and Why(1013) == L["%s: %s"]:format(L["Quest %d"]:format(18), L["not in the quest data"]),
+        "quest leftovers: quests not done, for the class or not, and one not in the data")
+    Check(RowOf(1005).reason:GetText() == L["Begins %s"]:format("The Start") and RowOf(1005).delete == nil
+        and RowOf(1005).keep, "quest leftovers: an item that starts a quest, no delete")
+    Check(qi.window.cards[1].next and not qi.window.cards[2].next and not qi.window.cards[4].next,
+        "quest leftovers: a bulk button only on the leftovers")
+    -- Leftovers only when the item is a quest's: its class Quest and no
+    -- auction price; a vendor price is never asked (food, drink and tools
+    -- may read 0). In a third bag, all of a done quest's:
+    -- 1016 a trade good vendors buy, 1017 one whose price is not known yet,
+    -- 1018 one with no vendor price but an auction price, 1019 a quest item
+    -- vendors buy, 1020 a drink with a Use effect, no vendor price and no
+    -- auction price (as Sweet Nectar would be if its vendor price read 0).
+    slots[2] = {}
+    for _, id in ipairs({ 1016, 1017, 1018, 1019, 1020 }) do uses[id] = { Use(10) } end
+    class[1016], class[1017], class[1018], class[1019], class[1020] = 7, 7, 7, 12, 0
+    sell[1016], sell[1017], sell[1019], prices[1018], spell[1020] = 20, false, 10, 300, "Drink"
+    Put(2, 1, 1016)
+    Put(2, 2, 1017)
+    Put(2, 3, 1018)
+    Put(2, 4, 1019)
+    Put(2, 5, 1020)
+    Send("BAG_UPDATE_DELAYED")
+    local ordinary = L["%s: %s"]:format("The First", L["done"]) .. "\n"
+        .. L["It may be an ordinary item, one that can be sold or used."]
+    Check(Listed(1) == "1001 1019" and Listed(2) == "1002 1003 1004 1013 1016 1017 1018 1020",
+        ("quest leftovers: only a quest's items are leftovers, got [%s] [%s]"):format(Listed(1), Listed(2)))
+    Check(Why(1016) == ordinary, "quest leftovers: a trade good of a done quest, doubtful, said why")
+    Check(Why(1017) == ordinary, "quest leftovers: a vendor price not known, doubtful")
+    Check(Why(1018) == ordinary, "quest leftovers: no vendor price but an auction price, doubtful")
+    Check(RowOf(1020) and Why(1020) == ordinary,
+        "quest leftovers: a drink with no vendor or auction price, doubtful, not a leftover")
+    Check(RowOf(1019).reason:GetText() == L["Done: %s"]:format("The First"),
+        "quest leftovers: a quest item vendors buy, still a leftover")
+    shownDialog = nil
+    Click(RowOf(1016).delete)
+    Check(#deleted == 0 and cursor == 1016 and shownDialog and shownDialog.which == "DELETE_ITEM",
+        "quest leftovers: a trade good's delete asks the game first, nothing deleted")
+    if shownDialog then StaticPopupDialogs[shownDialog.which].OnCancel() end
+    shownDialog = nil
+    -- The drink: its delete asks the game (not in Leftovers, Delete next never reaches it).
+    Click(RowOf(1020).delete)
+    Check(#deleted == 0 and cursor == 1020 and shownDialog and shownDialog.which == "DELETE_ITEM",
+        "quest leftovers: a drink's delete asks the game first, nothing deleted")
+    if shownDialog then StaticPopupDialogs[shownDialog.which].OnCancel() end
+    shownDialog = nil
+    hub.Prices.Ok = function() return false end
+    Send("BAG_UPDATE_DELAYED")
+    Check(Listed(1) == "1001 1019" and Listed(2):find("1018 1020", 1, true),
+        "quest leftovers: without prices, a vendor price of 0 is not enough, got [" .. Listed(1) .. "] ["
+        .. Listed(2) .. "]")
+    hub.Prices.Ok = function() error("prices failed") end
+    Send("BAG_UPDATE_DELAYED")
+    Check(Listed(1) == "", "quest leftovers: whether prices are on cannot be read, no leftovers, got " .. Listed(1))
+    hub.Prices.Ok = function() return true end
+    slots[2] = nil
+    Send("BAG_UPDATE_DELAYED")
+
+    -- A row's tooltip: the game's own for the bag slot (else the link, else
+    -- the name), then why, every quest that uses it with its level, role and
+    -- state, the quests that give it, the prices as read and the count.
+    local tip, tipOwner, tipSlot, tipLink, tipShown = {}, nil, nil, nil, false
+    GameTooltip.SetOwner = function(_, owner) tipOwner = owner end
+    GameTooltip.SetBagItem = function(_, bag, slot) tipSlot = bag .. "/" .. slot end
+    GameTooltip.SetHyperlink = function(_, link) tipLink = link end
+    GameTooltip.AddLine = function(_, line) tip[#tip + 1] = line end
+    GameTooltip.Show = function() tipShown = true end
+    local function Hover(id)
+        tip, tipOwner, tipSlot, tipLink, tipShown = {}, nil, nil, nil, false
+        local hovered = RowOf(id)
+        hovered._scripts.OnEnter(hovered)
+        return table.concat(tip, "\n"), hovered
+    end
+    local function Has(text, line) return ("\n" .. text .. "\n"):find("\n" .. line .. "\n", 1, true) ~= nil end
+    local copper = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+    quests[10].questLevel = 12
+    Send("BAG_UPDATE_DELAYED")
+    local text, hovered = Hover(1001)
+    Check(tipOwner == hovered and tipSlot == "0/1" and tipLink == nil and tip[1] == " " and tipShown
+        and Has(text, L["Every quest that uses it is done and none can be repeated; it is a quest item with no "
+            .. "auction price, and no quest gives it."])
+        and Has(text, L["Quests that use it:"])
+        and Has(text, L["%s: %s; %s"]:format(L["%s (level %d)"]:format("The First", 12), L["needed as an objective"],
+            L["done"]))
+        and not Has(text, L["Quests that give it:"])
+        and Has(text, L["Vendor price: %s"]:format("0" .. copper))
+        and Has(text, L["Auction price: %s"]:format(L["not known"]))
+        and Has(text, L["In your bags: %d"]:format(5)),
+        "quest leftovers: a leftover's tooltip, the game's for its slot and then ours, got\n" .. text)
+    -- Five quests, each listed (no "and more"), a quest in the log that
+    -- gives it, both prices unknown.
+    slots[2] = {}
+    uses[1021] = { Use(10), Use(11, "provided"), Use(13, "needed"), Use(14), Use(16, "related") }
+    rewards[1021], inLog[12], sell[1021] = { 12 }, true, false
+    Put(2, 1, 1021, { count = 2 })
+    Send("BAG_UPDATE_DELAYED")
+    text = Hover(1021)
+    Check(tipSlot == "2/1" and Has(text, L["A quest that uses it is not done, can be repeated or is not in the "
+            .. "quest data."] .. " " .. L["A quest gives it as a reward."])
+        and Has(text, L["%s: %s; %s"]:format(L["%s (level %d)"]:format("The First", 12), L["needed as an objective"],
+            L["done"]))
+        and Has(text, L["%s: %s; %s"]:format("The Second", L["given by the quest"], L["done"]))
+        and Has(text, L["%s: %s; %s"]:format("Again", L["needed for the quest"], L["can be repeated"]))
+        and Has(text, L["%s: %s; %s"]:format("For Rogues", L["needed as an objective"], L["not done, open to you"]))
+        and Has(text, L["%s: %s; %s"]:format("The Start", L["related"], L["not done, open to you"]))
+        and Has(text, L["Quests that give it:"]) and Has(text, L["%s: %s"]:format("The Reward", L["in your log"]))
+        and Has(text, L["Vendor price: %s"]:format(L["not known"]))
+        and Has(text, L["Auction price: %s"]:format(L["not known"]))
+        and Has(text, L["In your bags: %d"]:format(2)),
+        "quest leftovers: every quest listed, a reward quest in the log, prices unknown, got\n" .. text)
+    slots[2], inLog[12] = nil, nil
+    -- An auction price, with the coins.
+    prices[1003] = 12345
+    Send("BAG_UPDATE_DELAYED")
+    text = Hover(1003)
+    Check(Has(text, L["Auction price: %s"]:format("1|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 23"
+        .. "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 45" .. copper)),
+        "quest leftovers: an auction price in the tooltip, got\n" .. text)
+    prices[1003] = nil
+    Send("BAG_UPDATE_DELAYED")
+    -- A stale slot looked for again; no SetBagItem, the link; neither, the name.
+    local stale = slots[0][1]
+    slots[0][1] = nil
+    Hover(1001)
+    Check(tipSlot == "1/2", "quest leftovers: a tooltip on a stale slot, the item's other slot, got "
+        .. tostring(tipSlot))
+    slots[0][1] = stale
+    GameTooltip.SetBagItem = false
+    text = Hover(1001)
+    Check(tipSlot == nil and tipLink == "item:1001" and tip[1] == " " and Has(text, L["In your bags: %d"]:format(5)),
+        "quest leftovers: without SetBagItem, the item's link and our lines")
+    GameTooltip.SetHyperlink = false
+    text = Hover(1001)
+    Check(tip[1] == "Item 1001" and Has(text, L["In your bags: %d"]:format(5)),
+        "quest leftovers: without either, the item's name and our lines")
+    local leave = RowOf(1001)
+    local hidden = false
+    GameTooltip.Hide = function() hidden = true end
+    leave._scripts.OnLeave(leave)
+    Check(hidden, "quest leftovers: the tooltip goes as the mouse leaves")
+    GameTooltip.SetOwner, GameTooltip.SetBagItem, GameTooltip.SetHyperlink = nil, nil, nil
+    GameTooltip.AddLine, GameTooltip.Show, GameTooltip.Hide = nil, nil, nil
+    quests[10].questLevel = nil
+
+    -- A reagent or a tool of a recipe of a profession this character has is
+    -- not listed (1004 an engineering reagent, 1013 a tool its recipe needs,
+    -- named by C_TradeSkillUI.GetRecipeRequirements); a reagent and a tool of
+    -- a profession it lacks still are (1007, 1003: alchemy's); without
+    -- crafting data, loading or failing, or without the game's requirements,
+    -- as before; an item whose profession came after the list was drawn is
+    -- not deleted.
+    local professions = { { skillLineID = 202 } }
+    local recipesOf = { [202] = { 501 }, [171] = { 502 } }
+    local recipeData = { [501] = { reagents = { { itemID = 1004, quantity = 2 } } },
+        [502] = { reagents = { { itemID = 1007, quantity = 1 } } } }
+    local TOTEM, STATION = 1, 2
+    Enum = { RecipeRequirementType = { Totem = TOTEM, SpellFocus = STATION } }
+    local requirements = {
+        [501] = { { type = TOTEM, name = "Item 1013", met = true }, { type = STATION, name = "Item 1002" } },
+        [502] = { { type = TOTEM, name = "Item 1003", met = false } },
+    }
+    C_TradeSkillUI = { GetRecipeRequirements = function(recipe) return requirements[recipe] end }
+    hub.Crafting = {
+        Professions = function() return professions end,
+        Recipes = function(line) return line and recipesOf[line] end,
+        Recipe = function(id) return recipeData[id] end,
+    }
+    Send("BAG_UPDATE_DELAYED")
+    Check(RowOf(1004) == nil and RowOf(1013) == nil and Listed(2) == "1002 1003" and Listed(4) == "1007 1008",
+        "quest leftovers: a reagent and a tool of your profession not listed, another's listed, got [" .. Listed(2)
+        .. "] [" .. Listed(4) .. "]")
+    C_TradeSkillUI = nil
+    Send("BAG_UPDATE_DELAYED")
+    Check(RowOf(1004) == nil and RowOf(1013) ~= nil,
+        "quest leftovers: without the game's recipe requirements, its tools listed as before, reagents not")
+    C_TradeSkillUI = { GetRecipeRequirements = function(recipe) return requirements[recipe] end }
+    for _, case in ipairs({ { "loading", function() return nil, "loading" end },
+            { "failing", function() error("crafting failed") end } }) do
+        hub.Crafting.Professions = case[2]
+        Send("BAG_UPDATE_DELAYED")
+        Check(RowOf(1004) ~= nil and RowOf(1013) ~= nil,
+            "quest leftovers: crafting data " .. case[1] .. ", listed as before")
+    end
+    -- Listed while loading, then the data comes before any event: the click
+    -- deletes nothing.
+    hub.Crafting.Professions = function() return professions end
+    shownDialog = nil
+    Click(RowOf(1004).delete)
+    Check(#deleted == 0 and shownDialog == nil and cursor == nil,
+        "quest leftovers: a reagent of your profession known only at the click, nothing picked up or deleted")
+    hub.Crafting, C_TradeSkillUI, Enum = nil, nil, nil
+    Send("BAG_UPDATE_DELAYED")
+    Check(Listed(2) == "1002 1003 1004 1013", "quest leftovers: without crafting data, listed as before")
+    -- Refreshed only while shown.
+    qi.window:Hide()
+    qi.window._scripts.OnHide(qi.window)
+    local calls = useCalls
+    Send("BAG_UPDATE_DELAYED")
+    Send("QUEST_LOG_UPDATE")
+    Check(useCalls == calls, "quest leftovers: hidden, no bag or quest event reads anything")
+    qi.Rows()[1][4]()
+    Check(qi.window._shown and useCalls > calls, "quest leftovers: the page's row opens the window")
+
+    -- Delete next: one stack, at once.
+    Click(qi.window.cards[1].next)
+    Check(#deleted == 1 and deleted[1] == 1001 and lastPick[1] == 0 and lastPick[2] == 1 and cursor == nil
+        and Status() == L["Deleted %s."]:format("Item 1001"), "quest leftovers: Delete next deletes one stack")
+    Send("BAG_UPDATE_DELAYED")
+    Check(Listed(1) == "1001" and RowOf(1001).count:GetText() == "2",
+        "quest leftovers: the other stack still listed")
+    -- A stale slot is looked for again.
+    slots[1][2], slots[0][1] = nil, { id = 1001, count = 2 }
+    Click(RowOf(1001).delete)
+    Check(#deleted == 2 and lastPick[1] == 0 and lastPick[2] == 1, "quest leftovers: a stale slot looked for again")
+    Put(1, 2, 1001, { count = 2 })
+    Send("BAG_UPDATE_DELAYED")
+    -- A locked slot, a cursor holding something, a spell awaiting its
+    -- target, another item picked up: nothing deleted.
+    slots[1][2].locked = true
+    picks = 0
+    Click(RowOf(1001).delete)
+    Check(#deleted == 2 and picks == 0 and Status() == L["%s is busy: try again in a moment. Nothing deleted."]
+        :format("Item 1001"), "quest leftovers: a locked slot, nothing picked up or deleted")
+    slots[1][2].locked = false
+    cursor = 999
+    Click(qi.window.cards[1].next)
+    Check(#deleted == 2 and picks == 0 and cursor == 999, "quest leftovers: the cursor holding something, nothing done")
+    cursor = nil
+    SpellIsTargeting = function() return true end
+    Click(qi.window.cards[1].next)
+    Check(#deleted == 2 and picks == 0, "quest leftovers: a spell awaiting its target, nothing done")
+    SpellIsTargeting = nil
+    pickupGives = 777
+    Click(qi.window.cards[1].next)
+    Check(#deleted == 2 and picks == 1 and cursor == nil
+        and Status() == L["%s could not be picked up: nothing deleted."]:format("Item 1001"),
+        "quest leftovers: another item on the cursor after the pickup, put back, nothing deleted")
+    pickupGives = nil
+    -- Its quest taken again before any event: no longer a leftover.
+    inLog[10] = true
+    Click(qi.window.cards[1].next)
+    Check(#deleted == 2 and Listed(1) == "" and RowOf(1001) == nil, "quest leftovers: a quest now in the log, kept")
+    inLog[10] = nil
+    Send("QUEST_LOG_UPDATE")
+    Check(Listed(1) == "1001", "quest leftovers: a quest event redraws the list")
+
+    -- Groups 2 and 4: the game's confirmation, its Yes deletes.
+    Click(RowOf(1003).delete)
+    Check(#deleted == 2 and cursor == 1003 and shownDialog and shownDialog.which == "DELETE_QUEST_ITEM"
+        and shownDialog.text == "Item 1003" and Status() == L["Confirm in the game's dialog to delete %s."]
+        :format("Item 1003"), "quest leftovers: a doubtful quest item picked up, the game's quest dialog")
+    StaticPopupDialogs[shownDialog.which].OnAccept()
+    Check(#deleted == 3 and deleted[3] == 1003, "quest leftovers: the dialog's Yes deletes it")
+    shownDialog = nil
+    Click(RowOf(1004).delete)
+    Check(shownDialog and shownDialog.which == "DELETE_ITEM" and cursor == 1004, "quest leftovers: DELETE_ITEM otherwise")
+    StaticPopupDialogs[shownDialog.which].OnCancel()
+    Check(#deleted == 3 and cursor == nil and slots[0][4], "quest leftovers: its No deletes nothing")
+    -- A rare with no DELETE_GOOD_ITEM on this client: this module's dialog.
+    shownDialog = nil
+    Click(RowOf(1008).delete)
+    local own = shownDialog and StaticPopupDialogs[shownDialog.which]
+    Check(own and shownDialog.which == "TIBOQOL_DELETE_ITEM" and shownDialog.data.id == 1008
+        and shownDialog.text == "Item 1008", "quest leftovers: without the game's dialog, its own, naming the item")
+    cursor = 555
+    own.OnAccept(nil, shownDialog.data)
+    Check(#deleted == 3 and cursor == nil, "quest leftovers: its own Yes with another item on the cursor deletes nothing")
+    StaticPopupDialogs.DELETE_GOOD_ITEM = { OnAccept = function() DeleteCursorItem() end }
+    Click(RowOf(1008).delete)
+    Check(shownDialog.which == "DELETE_GOOD_ITEM", "quest leftovers: a rare, DELETE_GOOD_ITEM as the game picks")
+    StaticPopupDialogs.DELETE_GOOD_ITEM.OnAccept()
+    Check(#deleted == 4 and deleted[4] == 1008, "quest leftovers: a group 4 item deleted through the dialog")
+    -- The dialog not shown: the item put back.
+    StaticPopup_Show = function() return nil end
+    Click(RowOf(1007).delete)
+    Check(#deleted == 4 and cursor == nil, "quest leftovers: the dialog not shown, the item put back")
+    StaticPopup_Show = function(which, text, _, data) shownDialog = { which = which, text = text, data = data } return {} end
+
+    -- The keep list, and its row on the page.
+    Click(RowOf(1004).keep)
+    Check(TiboQoLCharDB.questItemsKeep[1004] and RowOf(1004) == nil, "quest leftovers: a kept item no longer listed")
+    local keptRow = qi.Rows()[2]
+    Check(keptRow[3]() == L["Forget %d"]:format(1), "quest leftovers: the page counts the kept items")
+    keptRow[4]()
+    Check(RowOf(1004) and keptRow[3]() == L["None"], "quest leftovers: forgotten, listed again")
+
+    -- Nothing deleted but by a click.
+    local before = #deleted
+    Send("BAG_UPDATE_DELAYED")
+    Send("QUEST_LOG_UPDATE")
+    Send("QUEST_TURNED_IN", 10)
+    Pump(2)
+    Check(#deleted == before, "quest leftovers: events and time delete nothing")
+
+    -- Off: hidden, its events gone; /tibo qol items says so and shows its page.
+    ns.SetEnabled(qi, false)
+    local listening = false
+    for _, f in ipairs(frames) do
+        if f._events.QUEST_REMOVED then listening = true end
+    end
+    Check(not qi.window._shown and not listening, "quest leftovers: off, hidden and its events unregistered")
+    SlashCmdList.TIBO("qol items")
+    Check(not qi.window._shown and TiboQoLFrame and TiboQoLFrame._shown and TiboQoLDB.selected == "questItems",
+        "quest leftovers: off, /tibo qol items opens its page instead")
+    TiboQoLFrame:Hide()
+    TiboQoLDB.selected = nil
+    ns.SetEnabled(qi, true)
+
+    QuestSizes("quest leftovers", "questItems", "items", "TiboQoLQuestItemsFrame", 560, 560, 420)
+
+    C_Container, C_QuestLog, DeleteCursorItem, TiboHub = oldContainer, nil, nil, nil
+    C_Item.GetItemInfoInstant, C_Item.GetItemInfo, C_Item.GetItemSpell = oldItem[1], oldItem[2], oldItem[3]
+    UnitClass, UnitRace, StaticPopupDialogs, StaticPopup_Show, cursor = oldClass, nil, nil, nil, nil
+end
+
+-- Quest types --------------------------------------------------------------------
+-- The quest log (entries in order, a header among them; complete quests,
+-- the game's tags, the selection and what abandoning did), the game's
+-- dialogs, the rewards the game gives for a log quest, and a small TiboHub:
+-- the quests' data, kinds and followups, the dungeon index and a gain.
+do
+    local qt
+    for _, m in ipairs(ns.modules) do
+        if m.key == "questTypes" then qt = m end
+    end
+    local log, complete, tags, stuck, abandoned = {}, {}, {}, {}, {}
+    local selected, target, selectWorks, canAbandon = nil, nil, true, {}
+    local wrongTarget -- (a quest SetAbandonQuest marks in place of the one selected)
+    local function Entry(id, title, level) return { questID = id, title = title, level = level } end
+    local function Remove(id)
+        for i, e in ipairs(log) do
+            if e.questID == id then table.remove(log, i) return end
+        end
+    end
+    local function Log()
+        return {
+            GetNumQuestLogEntries = function() return #log end,
+            GetInfo = function(i) return log[i] end,
+            GetQuestTagInfo = function(id) return tags[id] and { tagID = tags[id], tagName = "tag" } or nil end,
+            IsComplete = function(id) return complete[id] or false end,
+            GetSelectedQuest = function() return selected end,
+            SetSelectedQuest = function(id) if selectWorks then selected = id end end,
+            CanAbandonQuest = function(id) return canAbandon[id] ~= false end,
+            SetAbandonQuest = function() target = wrongTarget or selected end,
+            GetAbandonQuest = function() return target end,
+            AbandonQuest = function()
+                abandoned[#abandoned + 1] = target
+                if not stuck[target] then Remove(target) end
+                target = nil
+            end,
+        }
+    end
+    C_QuestLog = Log()
+    SetAbandonQuest, AbandonQuest = nil, nil
+    local rewards, gains = {}, {}
+    GetNumQuestLogChoices = function(id) return rewards[id] and #rewards[id] or 0 end
+    GetQuestLogChoiceInfo = function(i, id) return "Reward", 1, 1, 1, true, rewards[id][i] end
+    GetNumQuestLogRewards = function() return 0 end
+    local shownDialog, hides = nil, 0
+    StaticPopupDialogs = {}
+    StaticPopup_Show = function(which, text, _, data)
+        shownDialog = { which = which, text = text, data = data }
+        return {}
+    end
+    StaticPopup_Hide = function(which) if which == "TIBOQOL_ABANDON_QUESTS" then hides = hides + 1 end end
+    local data, sorts, followups, index, dungeonsOn, questData = {}, {}, {}, nil, true, true
+    local hubCalls = 0
+    local hub = {
+        Quests = {
+            Available = function() return questData end,
+            Status = function() return { name = "QuestDB" } end,
+            Get = function(q) hubCalls = hubCalls + 1 return data[q] end,
+            Sort = function(q) hubCalls = hubCalls + 1 return 12, sorts[q] end,
+            Followups = function(q) hubCalls = hubCalls + 1 return followups[q] end,
+        },
+        Dungeons = {
+            Available = function() return dungeonsOn end,
+            Status = function() return { name = "DungeonDB" } end,
+            QuestIndex = function() return index end,
+        },
+        Scores = { Gain = function(item, line) return line == 1 and gains[item] or nil end },
+    }
+    -- 101 kept (also a dungeon's), 102 a dungeon's, 103 a raid's, 104
+    -- tagged dungeon, 105 leads to 102, 106 an optional lead, 107 class by
+    -- kind, 108 class by mask, 109 profession by kind, 110 by skill, 111
+    -- with a followup (112), 113 after an earlier quest, 114 elite and
+    -- complete, 115 an event, 116 PvP, 117 a dungeon's and a class's, 118 a
+    -- reward that is an upgrade, 119 hidden on a dungeon's page, 120 tagged
+    -- raid, 121 tagged class.
+    log = { { title = "Elwynn Forest", isHeader = true }, Entry(101, "Kept One", 20), Entry(102, "Into the Mines", 18),
+        Entry(103, "Molten Attunement", 60), Entry(104, "Tagged Dungeon", 30), Entry(105, "Toward the Mines", 16),
+        Entry(106, "Optional Errand", 15), Entry(107, "Warrior Trial", 10), Entry(108, "Rogue Mask", 16),
+        Entry(109, "Herb Lore", 10), Entry(110, "Cooking Skill", 10), Entry(111, "First Step", 12),
+        Entry(113, "After Something", 14), Entry(114, "Wolves", 12), Entry(115, "Hallow", 10), Entry(116, "Arena", 20),
+        Entry(117, "Mines Trial", 18), Entry(118, "Shiny Reward", 12), Entry(119, "Hidden Step", 15),
+        Entry(120, "Tagged Raid", 60), Entry(121, "Tagged Class", 10) }
+    tags[104], tags[114], tags[116], tags[120], tags[121] = 81, 1, 41, 62, 21
+    complete[114] = true
+    sorts[107], sorts[109], sorts[115], sorts[117] = "class", "profession", "event", "class"
+    data[108] = { name = "Rogue Mask", classes = 8 }
+    data[110] = { name = "Cooking Skill", skill = { 185, 1 } }
+    data[112] = { name = "Second Step" }
+    data[113] = { name = "After Something", preQuestSingle = { 99 } }
+    followups[111] = { 112 }
+    rewards[118], gains[5001] = { 5000, 5001 }, 3
+    index = { dungeon = { [101] = "The Deadmines", [102] = "The Deadmines", [117] = "The Deadmines" },
+        raid = { [103] = "Molten Core" }, hidden = { [119] = "Wailing Caverns" },
+        leadsTo = { [105] = { { quest = 102, name = "Into the Mines", dungeon = "The Deadmines" } },
+            [106] = { { quest = 102, name = "Into the Mines", dungeon = "The Deadmines", optional = true } } } }
+    TiboQoLCharDB.questTypesKeep = { [101] = true }
+
+    -- The quest IDs each group's card lists, in order ("" when the card is hidden).
+    local function Listed(group)
+        local card, ids = qt.window.cards[group], {}
+        if not Visible(card) then return "" end
+        for _, row in ipairs(card.rows) do
+            if row._shown and row.entry then ids[#ids + 1] = tostring(row.entry.id) end
+        end
+        return table.concat(ids, " ")
+    end
+    local function All()
+        local out = {}
+        for group = 1, 7 do out[group] = Listed(group) end
+        return table.concat(out, " | ")
+    end
+    local function RowOf(id)
+        for _, card in ipairs(qt.window.cards) do
+            for _, row in ipairs(card.rows) do
+                if row._shown and row.entry and row.entry.id == id and Visible(row) then return row end
+            end
+        end
+    end
+    -- A row's reasons, one per line.
+    local function Why(id) return table.concat(RowOf(id).entry.reasons, "\n") end
+    local function Click(button) button._scripts.OnClick(button) end
+    local function Status() return qt.window.statusLine:GetText() end
+    local function Missing() return Visible(qt.window.missing) and qt.window.missing:GetText() or nil end
+    local function Accept() StaticPopupDialogs[shownDialog.which].OnAccept(nil, shownDialog.data) end
+    local function InLog(id)
+        for _, e in ipairs(log) do
+            if e.questID == id then return true end
+        end
+        return false
+    end
+
+    Check(qt and qt.window == nil and hubCalls == 0, "quest types: nothing built or read at load")
+    -- TiboHub missing, too old, without quest data; the game's log missing.
+    TiboHub = nil
+    SlashCmdList.TIBO("qol quests")
+    Check(qt.window and qt.window._shown and Missing() == L["TiboHub is missing: install and enable it to sort your "
+        .. "quests."] and All() == " |  |  |  |  |  | ", "quest types: without TiboHub, one line and nothing else")
+    TiboHub = { Quests = { Get = function() end } }
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == L["This TiboHub is too old: update it to sort your quests."], "quest types: an older TiboHub")
+    TiboHub, questData = hub, false
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == L["TiboHub has no quest data: install and enable %s to sort your quests."]:format("QuestDB")
+        and hubCalls == 0, "quest types: no quest data, one line naming it")
+    questData = true
+    C_QuestLog = {}
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == L["The game does not show your quest log to this addon: nothing can be sorted."]
+        and All() == " |  |  |  |  |  | " and hubCalls == 0, "quest types: without the game's quest log, one line")
+    C_QuestLog = Log()
+
+    -- Each group's rule, in order; a quest that fits two goes in the first.
+    Send("QUEST_LOG_UPDATE")
+    Check(Missing() == nil
+        and All() == "101 | 102 103 104 117 120 | 105 106 119 | 107 108 121 | 109 110 | 111 113 | 114 115 116 118"
+        and not Visible(qt.window.quiet), "quest types: the groups, got " .. All())
+    Check(RowOf(102).name:GetText() == L["[%d] %s"]:format(18, "Into the Mines")
+        and RowOf(102).detail:GetText() == "The Deadmines"
+        and RowOf(103).detail:GetText() == L["Raid: %s"]:format("Molten Core")
+        and RowOf(104).detail:GetText() == L["A dungeon quest (the game's tag)"]
+        and RowOf(120).detail:GetText() == L["A raid quest (the game's tag)"]
+        and RowOf(119).detail:GetText() == L["A step toward %s"]:format("Wailing Caverns"),
+        "quest types: a dungeon's and a raid's quest name their place, tagged ones and a hidden step say so")
+    Check(RowOf(105).detail:GetText() == L["Leads to %s"]:format(L["%s (%s)"]:format("Into the Mines", "The Deadmines"))
+        and RowOf(106).detail:GetText() == L["%s, optional"]:format(L["Leads to %s"]:format(L["%s (%s)"]
+        :format("Into the Mines", "The Deadmines"))), "quest types: leads to a dungeon, optional when every lead is")
+    Check(RowOf(111).detail:GetText() == L["Next: %s"]:format("Second Step")
+        and RowOf(113).detail:GetText() == L["Follows an earlier quest"], "quest types: a chain names the next quest")
+    Check(RowOf(114).detail:GetText() == L["elite"] .. " · " .. L["complete"]
+        and RowOf(115).detail:GetText() == L["event"] and RowOf(116).detail:GetText() == L["PvP"]
+        and RowOf(118).detail:GetText() == L["upgrade reward"] and RowOf(117).detail:GetText() == "The Deadmines",
+        "quest types: the tags (elite, complete, event, PvP, upgrade reward)")
+    Check(RowOf(101).keep.on and RowOf(101).abandon == nil and not qt.window.cards[1].all and qt.window.cards[7].all
+        and RowOf(102).abandon and not RowOf(102).keep.on, "quest types: kept quests have no Abandon, nor their group")
+
+    -- Without dungeon data: groups 2 and 3 from the game's tag alone, a quiet line.
+    dungeonsOn = false
+    Send("QUEST_LOG_UPDATE")
+    Check(All() == "101 | 104 120 |  | 107 108 117 121 | 109 110 | 111 113 | 102 103 105 106 114 115 116 118 119"
+        and Visible(qt.window.quiet) and qt.window.quiet:GetText():find("DungeonDB", 1, true) and Missing() == nil,
+        "quest types: without dungeon data, by the game's tag and a quiet line, got " .. All())
+    dungeonsOn = true
+    Send("QUEST_LOG_UPDATE")
+
+    -- Keep: marked, moved, its Abandon gone; unmarked, back.
+    Click(RowOf(114).keep)
+    Check(TiboQoLCharDB.questTypesKeep[114] and Listed(1) == "101 114" and RowOf(114).abandon == nil,
+        "quest types: a quest kept moves to Keep for later")
+    Click(RowOf(114).keep)
+    Check(not TiboQoLCharDB.questTypesKeep[114] and Listed(7) == "114 115 116 118",
+        "quest types: unkept, back in its group")
+    local keptRow = qt.Rows()[2]
+    local calls = hubCalls
+    Check(keptRow[3]() == L["Forget %d"]:format(1) and hubCalls == calls, "quest types: the page counts kept quests")
+
+    -- Hidden: no event reads anything.
+    qt.window:Hide()
+    qt.window._scripts.OnHide(qt.window)
+    Send("QUEST_LOG_UPDATE")
+    Check(hubCalls == calls, "quest types: hidden, no log event reads anything")
+    qt.Rows()[1][4]()
+    Check(qt.window._shown and hubCalls > calls, "quest types: the page's row opens the window")
+
+    -- Abandon one: a dialog naming it; abandoned only by its accept.
+    selected = 109
+    Click(RowOf(116).abandon)
+    Check(shownDialog and shownDialog.text:find("[20] Arena", 1, true) and #shownDialog.data.quests == 1
+        and #abandoned == 0, "quest types: Abandon asks first, naming the quest")
+    Send("QUEST_LOG_UPDATE")
+    Pump(2)
+    Check(#abandoned == 0, "quest types: events and time abandon nothing")
+    Accept()
+    Check(#abandoned == 1 and abandoned[1] == 116 and not InLog(116) and selected == 109
+        and Status() == L["Abandoned %d."]:format(1), "quest types: its accept abandons it, the selection put back")
+    Send("QUEST_LOG_UPDATE")
+    Check(Status() == L["Abandoned %d: %d still in your log."]:format(1, 0) and RowOf(116) == nil,
+        "quest types: the next log event says how many are still in the log")
+
+    -- Abandon all: the complete quest left out and named, one kept before the accept untouched.
+    Click(qt.window.cards[7].all)
+    local named = shownDialog.data.quests
+    Check(#named == 2 and named[1] == 115 and named[2] == 118 and shownDialog.text:find(L["Left out, ready to hand "
+        .. "in or not known: %s"]:format("[12] Wolves"), 1, true), "quest types: Abandon all names the quests, a complete one left out")
+    Click(RowOf(118).keep)
+    Accept()
+    Check(#abandoned == 2 and abandoned[2] == 115 and InLog(118) and InLog(114) and InLog(101),
+        "quest types: Abandon all abandons only the named ones not kept since; complete and kept untouched")
+    Check(Status() == L["Abandoned %d of %d: the others had left the log or that group, were kept, or could not be "
+        .. "abandoned."]:format(1, 2), "quest types: the status says how many of those named")
+    TiboQoLCharDB.questTypesKeep[118] = nil
+    Send("QUEST_LOG_UPDATE")
+    -- The game not saying which quests are complete: Abandon all leaves them all out.
+    local isComplete = C_QuestLog.IsComplete
+    C_QuestLog.IsComplete, shownDialog = nil, nil
+    Send("QUEST_LOG_UPDATE")
+    Click(qt.window.cards[7].all)
+    Check(shownDialog == nil and RowOf(114).detail:GetText() == L["elite"] and Status() == L["Every quest of this "
+        .. "group is ready to hand in, rewards planned gear, or the game does not say: nothing to abandon."],
+        "quest types: completion not known, Abandon all asks nothing")
+    C_QuestLog.IsComplete = isComplete
+    Send("QUEST_LOG_UPDATE")
+
+    -- A quest that left the log, or changed group, between the dialog and the accept.
+    Click(RowOf(113).abandon)
+    Remove(113)
+    Accept()
+    Check(#abandoned == 2, "quest types: a quest no longer in the log, nothing abandoned")
+    Send("QUEST_LOG_UPDATE")
+    Check(Status() == L["Abandoned %d of %d: the others had left the log or that group, were kept, or could not be "
+        .. "abandoned."]:format(0, 1), "quest types: nothing abandoned, the next log event leaves the reason")
+    Click(RowOf(111).abandon)
+    followups[111] = nil
+    Accept()
+    Check(#abandoned == 2 and InLog(111), "quest types: a quest that changed group, nothing abandoned")
+    followups[111] = { 112 }
+    Send("QUEST_LOG_UPDATE")
+    -- Combat, a selection that does not take, a quest the game will not let go.
+    Click(RowOf(110).abandon)
+    inCombat = true
+    Accept()
+    Check(#abandoned == 2 and Status() == L["In combat: nothing abandoned."], "quest types: in combat, nothing")
+    inCombat = false
+    selectWorks = false
+    Accept()
+    Check(#abandoned == 2 and InLog(110), "quest types: the selection did not take, nothing abandoned")
+    selectWorks, canAbandon[110] = true, false
+    Accept()
+    Check(#abandoned == 2 and InLog(110), "quest types: CanAbandonQuest false, nothing abandoned")
+    canAbandon[110] = nil
+    -- The target read back as another quest: this one skipped, counted, and
+    -- the other untouched.
+    wrongTarget = 109
+    Accept()
+    Check(#abandoned == 2 and InLog(110) and InLog(109) and Status() == L["Abandoned %d of %d: the others had left "
+        .. "the log or that group, were kept, or could not be abandoned."]:format(0, 1),
+        "quest types: the abandon target read back as another quest, nothing abandoned, counted as not")
+    wrongTarget = nil
+    -- Hidden, then the accept: nothing.
+    hides = 0
+    qt.window:Hide()
+    qt.window._scripts.OnHide(qt.window)
+    Accept()
+    Check(#abandoned == 2 and hides == 1, "quest types: the window hidden, its dialog hidden and its accept abandons "
+        .. "nothing")
+    SlashCmdList.TIBO("qol quests")
+
+    -- More than the dialog names: only those named go.
+    for id = 201, 214 do
+        log[#log + 1] = Entry(id, "Filler " .. id, 5)
+    end
+    stuck[201] = true
+    Send("QUEST_LOG_UPDATE")
+    Click(qt.window.cards[7].all)
+    named = shownDialog.data.quests
+    Check(#named == 12 and shownDialog.text:find(L["%d more are not abandoned now: abandon them in another click."]
+        :format(3), 1, true), "quest types: a long group, twelve named and how many more")
+    Accept()
+    local gone = {}
+    for i = 3, #abandoned do gone[abandoned[i]] = true end
+    local onlyNamed = #abandoned == 14
+    for _, id in ipairs(named) do onlyNamed = onlyNamed and gone[id] end
+    Check(onlyNamed and InLog(213) and InLog(214), "quest types: only the twelve named abandoned")
+    Send("QUEST_LOG_UPDATE")
+    Check(Status() == L["Abandoned %d: %d still in your log."]:format(12, 1), "quest types: one still in the log, said")
+
+    -- One API family for a quest: selected through C_QuestLog, set and
+    -- abandoned through C_QuestLog with the globals there but not called;
+    -- with C_QuestLog's pair incomplete, both from the globals; with no
+    -- read-back on the client, abandoned on the selection alone.
+    log[#log + 1], log[#log + 2], log[#log + 3] = Entry(301, "Spare One", 5), Entry(302, "Spare Two", 5),
+        Entry(303, "Spare Three", 5)
+    Send("QUEST_LOG_UPDATE")
+    local globalCalls, count = 0, #abandoned
+    SetAbandonQuest = function() globalCalls = globalCalls + 1 end
+    AbandonQuest = function() globalCalls = globalCalls + 1 end
+    Click(RowOf(301).abandon)
+    Accept()
+    Check(#abandoned == count + 1 and abandoned[count + 1] == 301 and globalCalls == 0,
+        "quest types: selected through C_QuestLog, set and abandoned through C_QuestLog, not the globals")
+    local ownSet, ownCalls = C_QuestLog.SetAbandonQuest, 0
+    C_QuestLog.SetAbandonQuest = function() ownCalls = ownCalls + 1 ownSet() end
+    C_QuestLog.AbandonQuest = nil
+    SetAbandonQuest = function() globalCalls = globalCalls + 1 target = selected end
+    AbandonQuest = function() globalCalls = globalCalls + 1 abandoned[#abandoned + 1] = target Remove(target) end
+    Send("QUEST_LOG_UPDATE")
+    Click(RowOf(302).abandon)
+    Accept()
+    Check(#abandoned == count + 2 and abandoned[count + 2] == 302 and globalCalls == 2 and ownCalls == 0,
+        "quest types: C_QuestLog without AbandonQuest, both from the globals, never one of each")
+    C_QuestLog = Log()
+    C_QuestLog.GetAbandonQuest = nil
+    SetAbandonQuest, AbandonQuest = nil, nil
+    Send("QUEST_LOG_UPDATE")
+    Click(RowOf(303).abandon)
+    Accept()
+    Check(#abandoned == count + 3 and abandoned[count + 3] == 303 and not InLog(303),
+        "quest types: no read-back on the client, abandoned as the selection says")
+    -- C_QuestLog's pair with the global GetAbandonQuestName read back (no
+    -- GetAbandonQuest): another quest's name, an error and nil skip it; its
+    -- own name abandons it; a log title that is not a string cannot match.
+    local nameAnswer -- (nil: the target's title; false: nil; "error": an error; else that name)
+    GetAbandonQuestName = function()
+        if nameAnswer == "error" then error("failed") end
+        if nameAnswer == false then return nil end
+        if nameAnswer then return nameAnswer end
+        for _, e in ipairs(log) do
+            if e.questID == target then return e.title end
+        end
+    end
+    log[#log + 1], log[#log + 2] = Entry(304, "Spare Four", 5), Entry(305, nil, 5)
+    C_QuestLog = Log()
+    C_QuestLog.GetAbandonQuest = nil
+    Send("QUEST_LOG_UPDATE")
+    count = #abandoned
+    Click(RowOf(304).abandon)
+    for _, answer in ipairs({ "Spare Three", "error", false }) do
+        nameAnswer = answer
+        Accept()
+        Check(#abandoned == count and InLog(304) and Status() == L["Abandoned %d of %d: the others had left the log or "
+            .. "that group, were kept, or could not be abandoned."]:format(0, 1),
+            "quest types: GetAbandonQuestName answering " .. tostring(answer) .. ", nothing abandoned, counted as not")
+    end
+    nameAnswer = nil
+    Accept()
+    Check(#abandoned == count + 1 and abandoned[count + 1] == 304 and not InLog(304),
+        "quest types: C_QuestLog's pair, GetAbandonQuestName read back as the quest's title, abandoned")
+    Click(RowOf(305).abandon)
+    Accept()
+    Check(#abandoned == count + 1 and InLog(305),
+        "quest types: a log title that is not a string cannot be read back by name, nothing abandoned")
+    Remove(305)
+    GetAbandonQuestName = nil
+    C_QuestLog = Log()
+
+    -- The older log calls: GetQuestLogTitle (its 8th answer the ID), by index;
+    -- C_QuestLog's set and abandon there but not called, the name read back.
+    local logIndex, ownCalls2, abandonName = nil, 0, nil
+    C_QuestLog = { IsComplete = function() return false end,
+        SetAbandonQuest = function() ownCalls2 = ownCalls2 + 1 end,
+        AbandonQuest = function() ownCalls2 = ownCalls2 + 1 end }
+    GetAbandonQuestName = function()
+        if abandonName then return abandonName end
+        for _, e in ipairs(log) do
+            if e.questID == target then return e.title end
+        end
+    end
+    GetNumQuestLogEntries = function() return #log end
+    GetQuestLogTitle = function(i)
+        local e = log[i]
+        if e then return e.title, e.level, nil, e.isHeader, false, complete[e.questID] and 1 or nil, 0, e.questID end
+    end
+    SelectQuestLogEntry = function(i) logIndex = i selected = log[i] and log[i].questID end
+    GetQuestLogSelection = function() return logIndex or 0 end
+    SetAbandonQuest = function() target = selected end
+    AbandonQuest = function() abandoned[#abandoned + 1] = target Remove(target) end
+    Send("QUEST_LOG_UPDATE")
+    Check(Listed(4) == "107 108" and Listed(5) == "109 110", "quest types: the older log calls read")
+    local before = #abandoned
+    Click(RowOf(110).abandon)
+    abandonName = "Herb Lore"
+    Accept()
+    Check(#abandoned == before and InLog(110),
+        "quest types: GetAbandonQuestName naming another quest, nothing abandoned")
+    abandonName = nil
+    Accept()
+    Check(#abandoned == before + 1 and abandoned[#abandoned] == 110 and not InLog(110) and ownCalls2 == 0,
+        "quest types: abandoned through SelectQuestLogEntry and the global pair, its name read back")
+    GetNumQuestLogEntries, GetQuestLogTitle, SelectQuestLogEntry, GetQuestLogSelection = nil, nil, nil, nil
+    SetAbandonQuest, AbandonQuest, GetAbandonQuestName = nil, nil, nil
+    C_QuestLog = Log()
+
+    -- A gear plan: none on this hub, then one with no provider (nil), then
+    -- one answering for quest 401 (Alice wears its item 7001 from level 30).
+    log[#log + 1], log[#log + 2] = Entry(401, "Planned One", 20), Entry(402, "Plain One", 20)
+    sorts[401], sorts[402] = "profession", "profession"
+    local oldItem = C_Item
+    C_Item = { GetItemNameByID = function(id) return id == 7001 and "Test Gloves" or nil end }
+    local plannedFor = { [401] = { { character = "Alice", item = 7001, level = 30 } } }
+    Send("QUEST_LOG_UPDATE")
+    Check(Listed(5) == "109 401 402" and RowOf(401).detail:GetText() == "" and not RowOf(401).entry.planned,
+        "quest types: a TiboHub without a gear plan, no tag")
+    hub.GearPlan = { Quest = function() end }
+    Send("QUEST_LOG_UPDATE")
+    Check(RowOf(401).detail:GetText() == "" and not RowOf(401).entry.planned,
+        "quest types: a gear plan with no provider, no tag")
+    hub.GearPlan.Quest = function(q) return plannedFor[q] or {} end
+    Send("QUEST_LOG_UPDATE")
+    Check(Listed(5) == "109 401 402" and RowOf(401).detail:GetText() == L["gear planned for %s"]:format("Alice")
+        and RowOf(401).tipText:find(L["%s plans to wear %s from level %d."]:format("Alice", "Test Gloves", 30), 1, true)
+        and RowOf(402).detail:GetText() == "", "quest types: a reward in a gear plan tagged, who and which in its tip")
+    shownDialog = nil
+    Click(RowOf(401).abandon)
+    Check(shownDialog and shownDialog.text:find(L["%s: rewards gear planned for %s"]:format(L["[%d] %s"]
+        :format(20, "Planned One"), "Alice"), 1, true), "quest types: Abandon on it says whose gear it rewards")
+    Click(qt.window.cards[5].all)
+    named = shownDialog.data.quests
+    local namesPlanned = false
+    for _, id in ipairs(named) do namesPlanned = namesPlanned or id == 401 end
+    local leftOut = L["%s (%s)"]:format(L["[%d] %s"]:format(20, "Planned One"), "Alice")
+    Check(not namesPlanned and named[#named] == 402 and shownDialog.text:find(L["Left out, rewarding gear planned "
+        .. "for a character: %s"]:format(leftOut), 1, true), "quest types: Abandon all leaves it out, naming it and whose")
+    plannedFor[402] = { { character = "Bob", item = 7002, level = 25 } }
+    Accept()
+    Check(InLog(401) and InLog(402), "quest types: Abandon all, a quest planned before the accept untouched")
+    hub.GearPlan, sorts[401], sorts[402], C_Item = nil, nil, nil, oldItem
+    Remove(401)
+    Remove(402)
+    Send("QUEST_LOG_UPDATE")
+
+    -- Off: hidden, its events gone; /tibo qol quests says so and shows its page.
+    keptRow[4]()
+    Check(next(TiboQoLCharDB.questTypesKeep or {}) == nil and Listed(1) == "",
+        "quest types: the page forgets kept quests")
+    ns.SetEnabled(qt, false)
+    local listening = false
+    for _, f in ipairs(frames) do
+        if f._events.QUEST_REMOVED then listening = true end
+    end
+    Check(not qt.window._shown and not listening, "quest types: off, hidden and its events unregistered")
+    SlashCmdList.TIBO("qol quests")
+    Check(not qt.window._shown and TiboQoLFrame and TiboQoLFrame._shown and TiboQoLDB.selected == "questTypes",
+        "quest types: off, /tibo qol quests opens its page instead")
+    TiboQoLFrame:Hide()
+    TiboQoLDB.selected = nil
+    ns.SetEnabled(qt, true)
+
+    QuestSizes("quest types", "questTypes", "quests", "TiboQoLQuestTypesFrame", 600, 580, 440)
+
+    C_QuestLog, TiboHub, StaticPopupDialogs, StaticPopup_Show, StaticPopup_Hide = nil, nil, nil, nil, nil
+    GetNumQuestLogChoices, GetQuestLogChoiceInfo, GetNumQuestLogRewards = nil, nil, nil
+end
+
 -- The settings window ---------------------------------------------------------------
 -- The button under TiboQoLFrame whose tip is `title` (a settings row's
 -- controls carry their row's label), shown.
@@ -1208,12 +2374,12 @@ do
     -- summary and its switch; no scroll bar for so few.
     local flight, alert = Row("flightBar"), Row("pvpAlert")
     Check(Row("general") and flight and alert and Row("disenchant") and Row("fastLoot") and Row("xpGold")
-        and Row("undercut") and #TiboQoLFrame.rows == 6 and TiboQoLFrame.rows[1] == flight,
-        "the list: General, then the six modules in their order")
+        and Row("undercut") and Row("questItems") and Row("questTypes") and #TiboQoLFrame.rows == 8
+        and TiboQoLFrame.rows[1] == flight, "the list: General, then the eight modules in their order")
     Check(flight.title:GetText() == L["Flight bar"] and flight.summary:GetText() == L["Time left on a flight"]
         and alert.summary:GetText() == L["Enemy players nearby"] and flight.switch and alert.switch
         and not Row("general").switch, "the list: titles, summaries and switches, in " .. LOCALE)
-    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for seven entries")
+    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for nine entries")
     Check(Shows("general") and HasText(L["Minimap button"]) and HasText(kitNs.L["Look"]),
         "General is shown at first, with the minimap button and the Look card")
     if LOCALE == "esES" then
@@ -1537,8 +2703,104 @@ do
     UIParent._w, UIParent._h = 1366, 768
     Open()
     Check(Tall(540) and #rows == 10, "a short screen again: the base height, 10 rows")
-    frame:Hide()
     frame.GetLeft, frame.GetTop = nil, nil
+
+    -- The window's width: the grip's drag, from the base up to the screen;
+    -- the list keeps its width, every page (hidden ones too) takes what is
+    -- past the base, its description and its settings cards and their rows
+    -- following, the cards stacked under the description as built.
+    local function CardRows(card)
+        local list = {}
+        for _, f in ipairs(frames) do
+            if f._parent == card and f._kind == "Frame" then list[#list + 1] = f end
+        end
+        return list
+    end
+    -- Whether page `key` and its cards are laid out `column` wide.
+    local function PageAt(key, column)
+        local page = frame.pages[key]
+        local ok = page._w == column + 10 and page.scroll._w == column and page.scroll.content._w == column
+            and page.help._w == column - 28 and #page._points == 1 and page._points[1].x == 268
+        local y = 28 + 12 + 14 -- (the mock measures a description one line)
+        for index, card in ipairs(page.cards) do
+            ok = ok and card._w == column and #card._points == 1 and card._points[1].x == 0
+                and card._points[1].y == -y
+            for _, cardRow in ipairs(CardRows(card)) do
+                ok = ok and cardRow._w == column - 12
+            end
+            y = y + card._h + (index < #page.cards and 10 or 0)
+        end
+        return ok
+    end
+    local function Wide(width, height)
+        local column = width - 292
+        local ok = frame:GetWidth() == width and frame:GetHeight() == height and frame.list._w == 240
+            and frame.list._h == height - 80 and frame.generalRow._w == 220
+        for _, made in ipairs(rows) do
+            ok = ok and made._w == 220
+        end
+        for key, page in pairs(frame.pages) do
+            ok = ok and PageAt(key, column) and page._h == height - 90
+        end
+        return ok
+    end
+    Check(Wide(720, 540) and #frame.pages.general.cards == 2 and #CardRows(frame.pages.general.cards[2]) == 3
+        and #CardRows(frame.pages.fake1.cards[1]) == 14 and #frame.pages.fastLoot.cards == 0,
+        "at its base width: the list 240 wide, every page 428, General's two cards and the cards' rows at it")
+    local selected = TiboQoLDB.selected -- (put back below: the cases after a reload read it)
+    TiboQoLDB.selected = "pvpAlert"
+    SlashCmdList.TIBO("qol")
+    DragGrip(frame, 900, 600)
+    size = TiboKitDB.sizes and TiboKitDB.sizes.TiboQoLFrame
+    Check(Wide(900, 600) and #rows == 12 and size and size[1] == 900 and size[2] == 600,
+        ("dragged to 900 by 600: the list kept at 240, every page and its cards 608 wide (%sx%s)")
+        :format(tostring(frame:GetWidth()), tostring(frame:GetHeight())))
+    local pvpCard = frame.pages.pvpAlert.cards[1]
+    Check(pvpCard and pvpCard._w == 608 and CardRows(pvpCard)[1]._w == 596 and Shows("pvpAlert"),
+        "dragged wider: the PvP alert's page shown, its card and rows 608 and 596 wide")
+    -- A page hidden while the window was resized, first shown after.
+    Check(not frame.pages.disenchant._shown and PageAt("disenchant", 608), "a hidden page laid out at the new width")
+    TiboQoLDB.selected = "disenchant"
+    SlashCmdList.TIBO("qol")
+    Check(Shows("disenchant") and PageAt("disenchant", 608), "and shown after the resize, at that width")
+    -- A description measured taller when narrower (the mock measures every
+    -- one a line): its cards move down under it, the scrolling range grows.
+    local pvpPage = frame.pages.pvpAlert
+    pvpPage.help.GetStringHeight = function(self) return self._w < 500 and 36 or 24 end
+    local function Under(lines)
+        local y = 28 + lines + 14
+        return pvpCard._points[1].y == -y and pvpPage.scroll.content._h == y + pvpCard._h
+    end
+    DragGrip(frame, 720, 600)
+    local narrow = Under(36)
+    DragGrip(frame, 900, 600)
+    Check(narrow and Under(24), "a description taking fewer lines wider: its card moved up under it, the range fitted")
+    pvpPage.help.GetStringHeight = nil
+    DragGrip(frame, 2000, 600)
+    Check(Wide(1326, 600), "dragged past the screen: kept within it, 1326 wide (the mock's 1366, less the margins)")
+    DragGrip(frame, 500, 600)
+    Check(Wide(720, 600), "dragged under 720 wide: kept at its base width, the pages at 428")
+    DragGrip(frame, 800, 500)
+    frame:Hide()
+    Reload()
+    SlashCmdList.TIBO("qol")
+    Check(TiboQoLFrame ~= frame, "the settings window made again after a reload")
+    frame, rows = TiboQoLFrame, TiboQoLFrame.rows
+    size = TiboKitDB.sizes and TiboKitDB.sizes.TiboQoLFrame
+    Check(Wide(800, 500) and size and size[1] == 800 and size[2] == 500,
+        "made again at the size saved, 800 by 500: its pages and cards built and laid out 508 wide")
+    frame._scripts.OnShow(frame)
+    frame.grip._scripts.OnDoubleClick(frame.grip, "LeftButton")
+    Check(Wide(720, 540) and TiboKitDB.sizes.TiboQoLFrame == nil, "a double click: back to 720 wide, the pages at 428")
+    TiboQoLDB.selected = selected
+    frame:Hide()
+end
+
+-- The quest windows made again after a reload, at the sizes saved above -------
+do
+    Reload()
+    QuestSizesAgain("quest leftovers", "questItems", "items", "TiboQoLQuestItemsFrame", 560, 560, 420)
+    QuestSizesAgain("quest types", "questTypes", "quests", "TiboQoLQuestTypesFrame", 600, 580, 440)
 end
 
 -- XP and gold ----------------------------------------------------------------------
@@ -1678,6 +2940,34 @@ do
     Send("PLAYER_XP_UPDATE", "player")
     ns.SetEnabled(meter, true)
     Check(Visible(window) and Saved() and Saved().xp == 0, "xp and gold: on again, a session from zero")
+end
+
+-- The language chosen on TiboKit's Look card, not the client's: Español on
+-- an English client (English on a Spanish one), saved, then a reload: the
+-- kit and the addon load again, the kit's ADDON_LOADED first, and the window
+-- opens in the language chosen.
+do
+    local spanish = LOCALE ~= "esES"
+    TiboKitDB = TiboKitDB or {}
+    TiboKitDB.language = spanish and "esES" or "enUS"
+    if TiboQoLFrame then TiboQoLFrame:Hide() end
+    for _, f in ipairs(frames) do
+        f._events, f._scripts.OnUpdate = {}, nil
+    end
+    kitNs = {}
+    for line in io.lines("../TiboKit/TiboKit.toc") do
+        if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. (line:gsub("\\", "/"))))("TiboKit", kitNs) end
+    end
+    LoadAddon()
+    Send("ADDON_LOADED", "TiboKit")
+    Send("ADDON_LOADED", "TiboQoL")
+    Send("PLAYER_LOGIN")
+    SlashCmdList.TIBO("qol")
+    local shown, other = spanish and "Barra de vuelo" or "Flight bar", spanish and "Flight bar" or "Barra de vuelo"
+    Check(TiboKit.Language() == TiboKitDB.language and TiboQoLFrame._shown and HasText(shown) and not HasText(other)
+        and HasText(spanish and "Aspecto" or "Look"), LOCALE .. " client, " .. TiboKitDB.language
+        .. " chosen: the window in the language chosen")
+    TiboKitDB.language = nil
 end
 
 Check(#errors == 0, ("no error reported by a handler, got %d"):format(#errors))

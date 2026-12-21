@@ -1,9 +1,10 @@
 -- Development tool, not part of the addon: draws TiboQoL's settings window,
--- with General, the flight bar, the PvP alert, the disenchant button and
--- XP and gold selected, at its base
+-- with General, the flight bar, the PvP alert, the disenchant button, XP
+-- and gold, the quest leftovers and the quest types selected, at its base
 -- height (540, kept as a size the player saved: on the render screen the
 -- kit would make it 702), and with the PvP alert selected at its smallest
--- and tallest heights (400 and 900); and its flight
+-- and tallest heights (400 and 900) and 1100 wide (its page and card
+-- wider); and its flight
 -- bar for the render tool (tools/render.sh at the repository root), with
 -- fixed data: the bar on a flight resumed from the saved
 -- variables (to Stormwind, a minute and a half flown of three and a half),
@@ -13,7 +14,11 @@
 -- placing them; the disenchant button with an item chosen; and the XP and
 -- gold window, with its page in the settings window, on a session of an
 -- hour and 23 minutes; and the undercut panel: a bait price and a
--- vendor paying more, a price chosen, and the cheapest the player's own.
+-- vendor paying more, a price chosen, and the cheapest the player's own;
+-- and the quest leftovers window with all four groups, against a small
+-- TiboHub of made-up quests, and the same window without TiboHub; and the
+-- quest types window with every group (a quest whose reward is in a gear
+-- plan among them), and without dungeon data.
 -- Loads TiboKit and the addon against TiboRoleBind's game mock
 -- (the top of its tools/preview.lua) and its render engine
 -- (TiboRoleBind/tools/draw.lua).
@@ -123,12 +128,18 @@ Window("settings-pvp-alert", "pvpAlert", L["PvP alert"])
 Window("settings-flight-bar", "flightBar", L["Flight bar"])
 Window("settings-disenchant", "disenchant", L["Disenchant button"])
 Window("settings-xp-gold", "xpGold", L["XP and gold"])
--- Its smallest and tallest heights, the PvP alert's page longest of all.
+Window("settings-quest-items", "questItems", L["Quest leftovers"])
+Window("settings-quest-types", "questTypes", L["Quest types"])
+-- Its smallest and tallest heights, the PvP alert's page longest of all,
+-- and wider than its base: the list as it was, the page and its card wider.
 for _, height in ipairs({ 400, 900 }) do
     TiboKitDB.sizes.TiboQoLFrame = { 720, height }
     TiboQoLFrame:Fit()
     Window("settings-pvp-alert-" .. height, "pvpAlert", L["PvP alert"] .. (", %d high"):format(height))
 end
+TiboKitDB.sizes.TiboQoLFrame = { 1100, 540 }
+TiboQoLFrame:Fit()
+Window("settings-pvp-alert-wide", "pvpAlert", L["PvP alert"] .. ", 1100 wide")
 TiboKitDB.sizes.TiboQoLFrame = { 720, 540 }
 TiboQoLFrame:Fit()
 -- The bar being placed (its sample, not flying).
@@ -249,5 +260,112 @@ sell.PriceInput.GetAmount = function() return 117230 end
 Undercut("undercut", "The percentage chosen, drawn twice as big")
 offers = { { unitPrice = 123400, containsOwnerItem = true } }
 Undercut("undercut-yours", "The cheapest is the player's, drawn twice as big")
+
+-- The quest leftovers window: every group, against a small TiboHub.
+local questItems
+for _, module in ipairs(ns.modules) do
+    if module.key == "questItems" then questItems = module end
+end
+local slots = { [0] = { 2001, 2002, 2003, 2004 }, [1] = { 2005, 2006, 2007, 2008 } }
+local counts = { [2001] = 4, [2004] = 12 }
+C_Container = {
+    GetContainerNumSlots = function(bag) return slots[bag] and 4 or 0 end,
+    GetContainerItemID = function(bag, slot) return slots[bag] and slots[bag][slot] end,
+    GetContainerItemInfo = function(bag, slot)
+        local id = slots[bag] and slots[bag][slot]
+        return id and { stackCount = counts[id] or 1, isLocked = false, quality = 1, iconFileID = id }
+    end,
+}
+local names = { [2001] = "Gnoll Paw", [2002] = "Sealed Letter to the Magistrate",
+    [2003] = "Ironforge Mining Pick", [2004] = "Scorpid Stinger", [2005] = "Torn Journal Page",
+    [2006] = "Rusty Strongbox Key", [2007] = "Unmarked Vial", [2008] = "Whelp Egg Shard" }
+C_Item.GetItemInfo = function(id) return names[id], nil, 1, 1, 1, "", "", 1, "", 1, 0 end
+C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, 12, 0 end
+C_Item.GetItemSpell = function() return nil end
+local done = { [1] = true, [2] = true, [3] = true, [5] = true }
+C_QuestLog = { IsQuestFlaggedCompleted = function(quest) return done[quest] or false end,
+    IsOnQuest = function() return false end }
+UnitRace = function() return "Human", "Human", 1 end
+UnitClass = function() return "Rogue", "ROGUE", 4 end
+local uses = { [2001] = { 1 }, [2002] = { 2, 3 }, [2003] = { 4 }, [2004] = { 5 }, [2005] = { 6, 7 },
+    [2006] = { 8 } }
+local quests = { { name = "Gnolls in the Fields" }, { name = "A Letter Home" }, { name = "The Magistrate's Reply" },
+    { name = "The Lost Pick", classes = 8 }, { name = "Stingers Again", repeatable = true },
+    { name = "The Torn Journal" }, { name = "The Journal's End" }, { name = "The Strongbox" } }
+TiboHub = {
+    Items = { Available = function() return true end, TeachesSpell = function() return nil end,
+        QuestUsesComplete = function() return true end,
+        QuestUses = function(id)
+            local list = {}
+            for _, quest in ipairs(uses[id] or {}) do
+                list[#list + 1] = { quest = quest, role = (id == 2005 and quest == 6) and "starts" or "objective" }
+            end
+            return list[1] and list or nil
+        end },
+    Quests = { Available = function() return true end, Get = function(quest) return quests[quest] end,
+        Rewarding = function(id) return id == 2006 and { 8 } or nil end,
+        RaceMask = function(race) return 2 ^ (race - 1) end,
+        MaskAllows = function(mask, value) return not mask or mask == 0 or mask % (2 * value) >= value end },
+}
+local function QuestItems(file, tab)
+    questItems.Command()
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(file, { window = L["Quest leftovers"] .. " (/tibo qol items)", tab = tab,
+        roots = { questItems.window }, scale = 1 })
+end
+QuestItems("quest-items", "Every group")
+TiboHub = nil
+QuestItems("quest-items-missing", "Without TiboHub")
+
+-- The quest types window: every group, against a small TiboHub; then
+-- without its dungeon data. (The confirmation is the game's dialog box,
+-- which the render does not draw.)
+local questTypes
+for _, module in ipairs(ns.modules) do
+    if module.key == "questTypes" then questTypes = module end
+end
+local log = {}
+for _, quest in ipairs({ { 0, "Westfall" }, { 301, "The Defias Brotherhood", 18 }, { 302, "Attunement to the Core", 60 },
+        { 303, "Red Silk Bandanas", 16 }, { 304, "A Side Errand", 15 }, { 305, "The Shieldsmith", 20 },
+        { 306, "Elixir of Fortitude", 22 }, { 307, "Westfall Stew", 14 }, { 308, "The Killing Fields", 18 },
+        { 309, "Wanted: Gath'Ilzogg", 20 }, { 310, "Hallow's Eve Treats", 12 }, { 311, "Fortune Awaits", 14 } }) do
+    log[#log + 1] = quest[1] == 0 and { title = quest[2], isHeader = true }
+        or { questID = quest[1], title = quest[2], level = quest[3] }
+end
+local questTags, questKinds = { [309] = 1 }, { [305] = "class", [306] = "profession", [310] = "event" }
+C_QuestLog = { GetNumQuestLogEntries = function() return #log end, GetInfo = function(i) return log[i] end,
+    GetQuestTagInfo = function(id) return questTags[id] and { tagID = questTags[id] } end,
+    IsComplete = function(id) return id == 308 end }
+GetNumQuestLogChoices = function(id) return id == 309 and 1 or 0 end
+GetQuestLogChoiceInfo = function() return "Reward", 1, 1, 1, true, 6001 end
+local dungeonsOn = true
+TiboHub = {
+    Quests = { Available = function() return true end,
+        Get = function(quest) return quest == 312 and { name = "Fortune's Second Card" } or nil end,
+        Sort = function(quest) return 12, questKinds[quest] end,
+        Followups = function(quest) return quest == 307 and { 312 } or nil end },
+    Dungeons = { Available = function() return dungeonsOn end, Status = function() return { name = "Dungeon Journal" } end,
+        QuestIndex = function()
+            return { dungeon = { [301] = "The Deadmines" }, raid = { [302] = "Molten Core" }, hidden = {},
+                leadsTo = { [303] = { { quest = 301, name = "The Defias Brotherhood", dungeon = "The Deadmines" } },
+                    [304] = { { quest = 301, name = "The Defias Brotherhood", dungeon = "The Deadmines", optional = true } } } }
+        end },
+    Scores = { Gain = function(item) return item == 6001 and 4.2 or nil end },
+    GearPlan = { Quest = function(quest)
+        return quest == 301 and { { character = "Aldric", item = 6002, level = 20 } } or {}
+    end },
+}
+TiboQoLCharDB.questTypesKeep = { [311] = true }
+local function QuestTypes(file, tab)
+    questTypes.Command()
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(file, { window = L["Quest types"] .. " (/tibo qol quests)", tab = tab,
+        roots = { questTypes.window }, scale = 1 })
+end
+QuestTypes("quest-types", "Every group")
+dungeonsOn = false
+QuestTypes("quest-types-no-dungeons", "Without dungeon data")
 
 Draw.Finish()

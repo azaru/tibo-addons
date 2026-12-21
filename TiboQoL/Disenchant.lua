@@ -19,6 +19,11 @@
 -- its buttons: an override binding (SetOverrideBindingClick), owned by the
 -- module's event frame, made while the button shows and cleared otherwise,
 -- out of combat as the rest.
+-- When a gear plan has a character wear the item chosen (TiboHub.GearPlan.Item,
+-- an optional dependency looked up on each refresh while the button shows),
+-- its tooltip says so first, in red, one line per character and level; the
+-- click is not blocked. Read out of combat only, as the rest of the refresh.
+-- Not tested in game.
 --
 -- Settings, in TiboQoLDB.modules.disenchant (Core.lua):
 --   enabled = whether the module is on (default true)
@@ -154,6 +159,28 @@ end
 
 local function ItemIcon(id)
     return C_Item and Ask(C_Item.GetItemIconByID, id) or Ask(GetItemIcon, id)
+end
+
+-- The lines that warn that item `id` is in a gear plan (who wears it, from
+-- which level), each ending in a line break; "" when nobody, or TiboHub has
+-- no gear plan or no provider.
+local function PlanWarning(id)
+    local hub = TiboHub
+    local plan = id and type(hub) == "table" and hub.GearPlan
+    local wearers = type(plan) == "table" and Ask(plan.Item, id)
+    if type(wearers) ~= "table" then
+        return ""
+    end
+    local lines = {}
+    for _, wearer in ipairs(wearers) do
+        local who = type(wearer) == "table" and wearer.character
+        if type(who) == "string" then
+            local level = tonumber(wearer.level)
+            lines[#lines + 1] = Kit.Hex(Kit.C_EMPTY) .. (level and L["In a gear plan: %s wears it from level %d."]
+                :format(who, level) or L["In a gear plan: %s wears it."]:format(who)) .. "|r\n"
+        end
+    end
+    return table.concat(lines)
 end
 
 -- The button ----------------------------------------------------------------------
@@ -298,7 +325,8 @@ function Refresh()
         button.icon:SetDesaturated(not bag)
         button.count:SetText(id and tostring(count) or "")
         button.tipTitle = id and (ItemName(id) or L["Item %d"]:format(id)) or module.title
-        button.tipText = (id and L["%d left in your bags."]:format(count) or L["No item chosen."]) .. "\n"
+        button.tipText = PlanWarning(id)
+            .. (id and L["%d left in your bags."]:format(count) or L["No item chosen."]) .. "\n"
             .. L["Drop an item on the button to choose it. Left-click: disenchant the next one. Right-click: forget "
             .. "it. Shift-drag: move the button."]
     else

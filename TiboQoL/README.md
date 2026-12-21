@@ -16,16 +16,28 @@ quality-of-life modules, each turned on and off in one settings window:
   this session, how much an hour, and the time to your next level.
 - **Undercut**: with an item in the auction house's Sell tab, a small panel at
   its right sets your price from the cheapest auction in one click.
+- **Quest leftovers**: a window listing what old quests left in your bags, to
+  delete what no quest needs any more.
+- **Quest types**: a window sorting the quests in your log by kind (dungeon,
+  class, profession, chain, open world...), to keep the ones that matter and
+  abandon the rest by group.
 
 Open the settings with `/tibo qol`, its minimap button, or the game's options
-(AddOns, TiboQoL).
+(AddOns, TiboQoL). `/tibo qol items` opens the quest leftovers window,
+`/tibo qol quests` the quest types window.
 
 ## Install
 
 Copy the `TiboQoL` folder into
 `World of Warcraft/_forever_/Interface/AddOns/`, together with the `TiboKit`
 folder (its look and widgets, a required dependency that its zip holds too),
-and enable both in the game's addon list.
+and enable both in the game's addon list. The quest leftovers and quest types
+windows also need the `TiboHub` folder and a quest database addon it reads
+(QuestieDB); the quest types window also reads Dungeon Journal and Forever
+Leveling BiS through it when they are there. The quest types window and the
+disenchant button also read, through TiboHub, the gear your characters plan to
+wear (TiboGearRoute's routes), when it is there. Without TiboHub or QuestieDB a
+window says what is missing, and every other module works as before.
 
 ## Settings
 
@@ -38,9 +50,12 @@ modules than fit, and the window remembers the row you last chose.
 
 The window takes its height from your screen. Drag the grip in its bottom
 right corner to make it taller or shorter (from 400 to 900 pixels at 100%):
-the list shows more or fewer modules and the pages follow, and the window opens
-at that height next time. A double click on the grip goes back to the height
-from the screen.
+the list shows more or fewer modules and the pages follow. Drag it to the
+right to make it wider, as far as your screen allows: the pages and their
+settings get the room, the list keeps its width. The window opens at that size
+next time. A double
+click on the grip goes back to the height from the screen and the first
+width.
 
 Every setting is the same for all the characters of the account.
 
@@ -71,6 +86,9 @@ Every setting is the same for all the characters of the account.
 | XP and gold | Size of the window, % | how big the window is drawn, 50 to 200 (100 at first); it stays where you placed it |
 | XP and gold | Reset the session | starts the session over, as the window's Reset button does |
 | Undercut | on/off switch | turns the undercut panel on or off (on at first); its settings are in the panel itself |
+| Quest leftovers | on/off switch | turns the quest leftovers window on or off (on at first) |
+| Quest leftovers | Quest leftovers | Open opens the window, as `/tibo qol items` does |
+| Quest leftovers | Items kept | how many items you chose to keep; a click forgets them all, so they are listed again (this character only) |
 | General | Look: Window size, %; Theme | the size of every Tibo window and their dark or classic look, from TiboKit |
 
 ## The flight bar
@@ -123,6 +141,9 @@ Every setting is the same for all the characters of the account.
 - It does nothing in combat, and is not changed there: it catches up when
   combat ends. Worn copies of the item are never taken, only those in your
   bags.
+- When one of your characters plans to wear the item (a gear plan, read
+  through TiboHub), the button's tooltip says first, in red, who and from
+  which level. The click still disenchants it.
 
 ## Fast loot
 
@@ -169,10 +190,98 @@ Every setting is the same for all the characters of the account.
 - Gear is compared only with auctions of the same item level and the same random
   suffix (the suffix not tested in game yet), and only those with a buyout.
 
+## Quest leftovers
+
+- The window lists the items in your bags (not the bank, not what you wear)
+  that quests explain, in four groups, each item with the quests behind it.
+  A row's tooltip is the game's own for that item, then why it is in its
+  group, every quest that uses it (its level, what the item is to it, and
+  whether it is done, not done or can be repeated), the quests that give it,
+  its vendor and auction prices as read, and how many you carry:
+  - **Leftovers**: every quest that uses the item is done, none can be
+    repeated, and no quest gives it as a reward; and the item is only a
+    quest's: a quest item with no auction price where Auctionator's prices
+    can be read. Food, drink and tools never land here, even when vendors
+    seem to pay nothing for them. "Delete next" deletes the first
+    one, a row's Delete that one, one stack per click, with no question.
+  - **Doubtful**: a quest that uses it is not done (abandoned or never taken:
+    the game does not say which; the row says whether your class and race can
+    still take it), can be repeated, or gives it as a reward. Keys, totems and
+    attunement items end up here, never in Leftovers. So does an ordinary item
+    a finished quest once asked for (meat, cloth, a potion, a drink): anything
+    but a quest item, or a quest item that sells at auction; the row says it
+    may be sold or used. A row's Delete asks the
+    game's own confirmation first, as when you drag an item out of your bags.
+  - **Starts a quest**: it begins a quest you have not done and do not have.
+    Shown only, no Delete.
+  - **No known use**: no quest uses it or gives it, it is a quest item (or a
+    key or odd item that vendors do not buy), it has no use, teaches nothing,
+    and has no auction price where Auctionator's prices can be read. This only
+    rules out the uses known: the game asks before deleting.
+- Anything whose quest is in your log is never listed, nor any item the addon
+  cannot tell about for sure, nor a reagent or a tool of a recipe of one of
+  your crafting professions (the recipes from SkillUp Forever through
+  TiboHub, the tools as the game names them, an engineer's Gyromatic
+  Micro-Adjustor; without SkillUp Forever, they are listed as before). A
+  tool of your class (a rogue's Thieves' Tools) may still be listed: neither
+  the game nor an addon this one reads says which item that is, so use Keep
+  on it.
+- Keep, on a row, hides that item from now on, on this character; Items kept,
+  on its page, brings them all back.
+- Nothing is deleted except by your click, and only after checking that your
+  cursor holds nothing, that the item is still in that bag slot (or found
+  again) and not busy, and that what was picked up is that item.
+- The list follows your bags and quest log while the window is open.
+- Drag the grip in the window's bottom right corner to make it wider, narrower,
+  taller or shorter: the list and its rows follow, and the window opens at
+  that size next time. A double click on the grip goes back to the first size.
+- It needs TiboHub with its quest data (QuestieDB), one recent enough to list
+  every quest; with an older QuestieDB the window says to update it and lists
+  nothing, since an unfinished quest's item could look unused.
+
+## Quest types
+
+- The window lists the quests in your quest log, each in one group, the first
+  that fits, in this order:
+  - **Keep for later**: the ones you checked Keep on (on this character).
+    These cannot be abandoned until you uncheck them.
+  - **Dungeon and raid**: a dungeon's or a raid's quest, named on its row (from
+    Dungeon Journal, or the game's own dungeon and raid tags).
+  - **Leads to a dungeon**: a step or a breadcrumb toward a dungeon's or a
+    raid's quest, which the row names, and "optional" when it is not needed.
+  - **Class**: your class's quests.
+  - **Profession**: a profession's or a skill's quests.
+  - **Chain**: a quest that leads to another (the row names it) or follows an
+    earlier one.
+  - **Open world**: everything else.
+- Each row may say elite, PvP, event, complete (ready to hand in) and upgrade
+  reward (one of its rewards beats what your main spec wears, by Forever
+  Leveling BiS's scores; any gain counts, where its own arrow waits for 5%)
+  and gear planned for (one of its rewards is in the gear plan of one of your
+  characters; the row's tooltip says who, which item and from which level).
+- Abandon, on a row, and Abandon all, on a group, always ask first in the
+  game's dialog box, which names every quest it will abandon (twelve at most:
+  the rest wait for another click). Abandon all leaves out the quests ready to
+  hand in, and those whose reward is in a gear plan, and says so; Abandon on
+  such a quest's row says in its dialog whose gear it rewards. Nothing is abandoned except by its Abandon button, and
+  only quests still in your log, still in that group and not kept, out of
+  combat.
+- Without Dungeon Journal, dungeon and raid quests come from the game's tags
+  alone and the window says that dungeon chains are not known.
+- Quests under a collapsed header in the game's quest log may not be listed:
+  expand them first (not tested in game).
+- The list follows your quest log while the window is open.
+- Drag the grip in the window's bottom right corner to make it wider, narrower,
+  taller or shorter: the list and its rows follow, and the window opens at
+  that size next time. A double click on the grip goes back to the first size.
+
 ## Where the data comes from
 
 The flight masters and the length of each leg are copied from OpenMap (MIT, see
-[NOTICE](NOTICE)); OpenMap need not be installed.
+[NOTICE](NOTICE)); OpenMap need not be installed. The quests behind each item in
+the quest leftovers window, and the kinds of quests in the quest types window,
+are read through TiboHub as you open them; so are the gear plans, which the
+disenchant button also reads while it shows.
 
 ## License
 
