@@ -450,11 +450,13 @@ core:SetScript("OnEvent", function(_, event, arg1)
             RequestApply()
         end
     elseif SPELL_EVENTS[event] then
+        ns.ForgetTalentTabs()
         spellTrigger = true
         talentTrigger = talentTrigger or TALENT_EVENTS[event] or false
         QueueApply()
     else
         if event == "PLAYER_ENTERING_WORLD" then
+            ns.ForgetTalentTabs() -- the talents may not have been there at login
             quietUntil = GetTime() + 5 -- the spellbook may still be filling in
         end
         RequestApply()

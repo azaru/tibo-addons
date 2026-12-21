@@ -34,6 +34,7 @@ Combate y eventos
 
 Ventana
 - [ ] `/trb` abre la ventana sin errores; Esc y la X la cierran; se puede mover arrastrando.
+- [ ] Tamaño: arrastrar el agarre de la esquina inferior derecha agranda la ventana a lo ancho y a lo alto (no baja de su tamaño por defecto) sin error de Lua; en cada pestaña, el panel de la tecla, la paleta, la tarjeta de Roles y las de Compartir siguen el borde, en Aspecto y General las tarjetas de ajustes se reparten el ancho en dos columnas y los paneles de ayuda (y la tarjeta de atajos del juego de General) llegan al borde derecho, alineados con ellas, y crecen a lo alto, y el teclado y el ratón no se mueven ni se cortan. Tras cerrar y `/trb`, y tras `/reload`, vuelve con ese tamaño; doble clic en el agarre la devuelve al de por defecto. Lo mismo en la bienvenida (`/trb welcome`): sus textos siguen el ancho, y con o sin el bloque de la rueda nunca queda más baja que él; y en `/trb check`, que también puede hacerse más pequeña.
 - [ ] Con el cliente en español los textos salen en español; con otro idioma, en inglés.
 - [ ] El fondo es opaco, los bordes de un píxel se ven nítidos y ningún texto se sale de su caja (anota lo que se corte).
 - [ ] Aspecto nuevo (solo comprobado fuera del juego): la ventana abre sin error de Lua; la cabecera lleva el icono de la llave y la línea dorada, la sombra queda fuera de la ventana y no la oscurece; los textos con tamaño propio (título, nombre de tecla en el panel) se ven.
@@ -194,7 +195,8 @@ Teclas por personaje y deshacer
 - [ ] "En el juego: …" aparece al seleccionar una tecla que tenga atajo propio (rueda arriba: zoom) y el nombre sale en el idioma del cliente. Anota si sale el nombre interno en mayúsculas (p. ej. `CAMERAZOOMIN`).
 
 Árbol de talentos
-- [ ] Con Hekili Forever encendido, el botón dice "automático (Fuego)" o tu rama, la misma que marca `/hekili spec`. Sin Hekili dice "sin detectar". Si con Hekili dice "sin detectar", pega la línea "Hekili tree" de `/trb check`.
+- [ ] Con Hekili Forever encendido, el botón dice "automático (Fuego)" o tu rama, la misma que marca `/hekili spec`. Si con Hekili dice "sin detectar", pega la línea "Hekili tree" de `/trb check`.
+- [ ] Con Hekili apagado en General (o sin Hekili), en cualquier clase, nada más entrar y sin tocar los talentos: el botón dice "automático" con el árbol en el que tienes más puntos. Si nombra otro, o dice "sin detectar" con puntos gastados, pega la línea "talent tabs" de `/trb check` (los puntos de cada pestaña, en el orden en que se emparejan con los árboles).
 - [ ] El orden Arcano / Fuego / Escarcha (Sagrado / Protección / Reprensión) coincide con el de la ventana de talentos.
 - [ ] Mago: forzando Fuego el generador pasa a Fireball; en automático con Arcane Blast aprendido es Arcane Blast; si no, Frostbolt.
 - [ ] Paladín: forzando Protección el `3` lanza Seal of Fury (si lo conoces).
@@ -271,7 +273,7 @@ Atajos tapados, teclados y mascota
 - [ ] Ratón G502 X: el botón de abajo detrás de la rueda aparece en G HUB como G9 (anota el nombre si es otro) y, con F7 asignada, funciona.
 - [ ] Cazador o brujo: la pestaña Roles tiene "Mascota ataca" y "Mascota vuelve", y Teclado y Ratón una fila "Mascota". Asignados a una tecla, la mascota ataca a tu objetivo y vuelve a seguirte. Anota si el icono del visor es el de la barra de mascota o una interrogación. En otra clase esos roles no aparecen.
 - [ ] Sacerdote en Forma de las Sombras: Pánico, Autocura y Libre 5 (Renew) salen de la forma y curan. Anota si `/cancelform` no quita la forma.
-- [ ] En una clase que no sea mago ni paladín, la pestaña Roles tiene el botón "Árbol de talentos" con sus tres árboles y nada tapa la lista ni se sale de la ventana (guerrero: dos botones; cazador y brujo: 27 filas). Al elegir un árbol, el chat confirma el paso a Hekili (con "Mensajes en el chat" visible) y `/hekili spec` lo marca; anota si "automático" detecta el tuyo.
+- [ ] En una clase que no sea mago ni paladín, la pestaña Roles tiene el botón "Árbol de talentos" con sus tres árboles y nada tapa la lista ni se sale de la ventana (guerrero: dos botones; cazador y brujo: 27 filas). Al elegir un árbol, el chat confirma el paso a Hekili (con "Mensajes en el chat" visible) y `/hekili spec` lo marca; anota si "automático" detecta el tuyo, con Hekili encendido y apagado.
 - [ ] Guerrero sin Sweeping Strikes: Libre 5 lanza Thunder Clap. Cazador sin Strider Kick: Libre 2 lanza Raptor Strike.
 
 Comprobación y atajo propio

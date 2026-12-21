@@ -141,3 +141,5 @@ Informe del 2026-11-26: pícaro de nivel 34, cliente 1.60.1 build 71139, en ingl
 - `Hekili tree: combat` y `tree detected: 2`: la detección a través de Hekili funciona.
 - `trait trees: 1111: 54 nodes, 28 points`: los talentos de la clase son un único árbol de `C_Traits`, no uno por pestaña, así que los puntos por pestaña no salen de ahí sin una tabla de talentos. La dependencia de Hekili para "automático" se queda.
 
+**Nota del 2026-12-20.** Sí salen: ese árbol de `C_Traits` está partido en un grupo por pestaña (`C_Traits.GetGroupDisplayInfoByTreeID`, ordenados por `orderIndex`; los `groupIDs` de cada nodo dicen su pestaña), visto en juego en un pícaro el 2026-12-10 (`TiboHekiliPacks/Dump.lua`). Desde entonces, sin respuesta de Hekili, "automático" toma la pestaña con más puntos (`Apply.lua`), y `/trb check` muestra la línea "talent tabs". Sin probar: otras clases.
+

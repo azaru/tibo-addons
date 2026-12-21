@@ -14,6 +14,9 @@ local UI = ns.UI
 -- the rows above Second layer (four, five for a class with an `npcFirst`
 -- spell), in the Addon card the first four, are the group this character can
 -- take as its own; the rows after them are always the whole account's.
+-- At any size of the window the two columns share the page's width, the
+-- keybinds card and the help panel take all of it (its columns of keybinds
+-- their size), and the help panel the rest of its height.
 -- One button per modifier: the one the second layer is on is lit.
 local function LayerToggles()
     local toggles = {}
@@ -45,7 +48,7 @@ end
 
 local function CreateGeneralPage(page)
     local half = (UI.WIDTH - 40 - 12) / 2
-    local left = UI.SettingsCard(page, 0, 0, half, "This character", {
+    local left, character = UI.SettingsCard(page, 0, 0, half, "This character", {
         { "Keybinds", "TiboRoleBind's keys work on this character. Off gives every key back to your own bindings.",
             function() return TiboRoleBindCharDB.enabled and L["On"] or L["Off"], TiboRoleBindCharDB.enabled end,
             function()
@@ -124,8 +127,9 @@ local function CreateGeneralPage(page)
     if npcRow then
         table.insert(keyRows, 5, npcRow) -- last of the group's rows
     end
-    left = left + 12 + UI.SettingsCard(page, 0, left + 12, half, "Keys", keyRows)
-    local right = UI.SettingsCard(page, half + 12, 0, half, "Addon", {
+    local keysHeight, keys = UI.SettingsCard(page, 0, left + 12, half, "Keys", keyRows)
+    left = left + 12 + keysHeight
+    local right, addon = UI.SettingsCard(page, half + 12, 0, half, "Addon", {
         { "Hekili Forever", "The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon.",
             function()
                 -- (a missing addon in the colour of what is missing; the
@@ -159,7 +163,9 @@ local function CreateGeneralPage(page)
                 UI.templateArmed = not UI.templateArmed
             end, action = true },
     })
-    right = right + 12 + UI.LookCard(page, half + 12, right + 12, half)
+    local lookY = right + 12
+    local lookHeight, look = UI.LookCard(page, half + 12, lookY, half)
+    right = lookY + lookHeight
     local y = math.max(left, right) + 12
 
     -- The player's own keybinds that sit on a key TiboRoleBind is using: they do
@@ -170,6 +176,18 @@ local function CreateGeneralPage(page)
     local coveredHeight = 68 + perColumn * 16
     local covered = UI.Card(page, UI.WIDTH - 40, coveredHeight, L["Game keybinds covered by TiboRoleBind"])
     covered:SetPoint("TOPLEFT", 0, -y)
+    UI.resizers[#UI.resizers + 1] = function()
+        local column = (page:GetWidth() - 12) / 2
+        character:SetCardWidth(column)
+        keys:SetCardWidth(column)
+        addon:SetCardWidth(column)
+        addon:ClearAllPoints()
+        addon:SetPoint("TOPLEFT", column + 12, 0)
+        look:SetCardWidth(column)
+        look:ClearAllPoints()
+        look:SetPoint("TOPLEFT", column + 12, -lookY)
+        covered:SetWidth(page:GetWidth())
+    end
     UI.HelpCard(page, "General", y + coveredHeight + 12, (page:GetHeight() or 572) - (y + coveredHeight + 12))
     local summary = UI.Text(covered, "GameFontHighlightSmall", UI.C_MUTED)
     summary:SetPoint("TOPLEFT", 14, -42)

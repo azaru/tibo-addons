@@ -6,7 +6,11 @@ local UI = ns.UI
 
 -- Two cards side by side (UI.SettingsCard). The first two rows are this
 -- character's; the rest are the overlay looks, the account's or this
--- character's own copy (ns.opt, switched in the General tab).
+-- character's own copy (ns.opt, switched in the General tab). At any
+-- size of the window the two columns share the page's width (the sample
+-- card moving and widening with the right one, its drawing its size), and
+-- the help panel under them takes the page's width and the rest of its
+-- height.
 
 -- A swatch for one of the overlay's colours (ns.HUDColor).
 local function ColorOf(name, tip)
@@ -29,7 +33,7 @@ end
 -- with the look being set (spacing, key names, opacity). Three of them wear
 -- the highlight in its colours and in the style in use, animated as on the
 -- overlay, and a fourth repeats the press flash.
-local sample
+local sample, sampleCard
 local SAMPLE_MARKS = { "Primary", "Defensives", "Interrupts", "flash" }
 local FLASH, FLASH_EVERY = 0.3, 1.5 -- seconds the flash lasts, and between two
 
@@ -113,6 +117,7 @@ end
 local function CreateSample(page, x, y, width, height)
     local card = UI.Card(page, width, height, L["On-screen overlay"])
     card:SetPoint("TOPLEFT", x, -y)
+    sampleCard = card
     sample = { cells = {} }
     sample.holder = CreateFrame("Frame", nil, card)
     sample.holder:SetSize(width - 44, 44)
@@ -153,7 +158,7 @@ local function CreateVisualsPage(page)
     local tall = (page:GetHeight() or 572)
     CreateSample(page, half + 12, 284, half, 116)
     UI.HelpCard(page, "Visuals", 412, tall - 412)
-    UI.SettingsCard(page, 0, 0, half, "Overlay", {
+    local _, overlay = UI.SettingsCard(page, 0, 0, half, "Overlay", {
         { "On-screen overlay", "The icons that show what each key casts while you play. This character only.",
             function() return TiboRoleBindCharDB.hud.shown and L["Shown"] or L["Hidden"], TiboRoleBindCharDB.hud.shown end,
             function() ns.ToggleHUD() end },
@@ -202,7 +207,7 @@ local function CreateVisualsPage(page)
             function() return ns.opt.hudHideTitle and L["Hidden"] or L["Shown"], not ns.opt.hudHideTitle end,
             function() ns.SetHUDOption("hudHideTitle", not ns.opt.hudHideTitle or nil) end },
     })
-    UI.SettingsCard(page, half + 12, 0, half, "Icons", {
+    local _, icons = UI.SettingsCard(page, half + 12, 0, half, "Icons", {
         { "Key highlight", "How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings.",
             choices = {
                 function()
@@ -239,5 +244,15 @@ local function CreateVisualsPage(page)
             function() return ns.opt.hudNoRange and L["Off"] or L["On"], not ns.opt.hudNoRange end,
             function() ns.SetHUDOption("hudNoRange", not ns.opt.hudNoRange or nil) end },
     })
+    UI.resizers[#UI.resizers + 1] = function()
+        local column = (page:GetWidth() - 12) / 2
+        overlay:SetCardWidth(column)
+        icons:SetCardWidth(column)
+        icons:ClearAllPoints()
+        icons:SetPoint("TOPLEFT", column + 12, 0)
+        sampleCard:SetWidth(column)
+        sampleCard:ClearAllPoints()
+        sampleCard:SetPoint("TOPLEFT", column + 12, -284)
+    end
 end
 UI.CreateVisualsPage = CreateVisualsPage

@@ -11,13 +11,17 @@ are in [../CLAUDE.md](../CLAUDE.md).
 - `Roles.lua`: the fixed list of roles. `ClassData/<Class>.lua`: the spells each class fills each role with.
   `Template.lua`: the default role -> key layout and how saved layouts differ from it.
 - `Devices/Keyboard/*`, `Devices/Mouse/*`: one file per keyboard layout and mouse.
-- `Apply.lua`: resolves roles to actions and owns every override binding. `Core.lua`: events, the out-of-combat
-  queue and `/trb`.
+- `Apply.lua`: resolves roles to actions and owns every override binding; `ns.DetectSpec` tells the talent tree
+  (the rotation helper's, else the tab with the most points in the game's C_Traits tree). `Core.lua`: events, the
+  out-of-combat queue and `/trb`.
 - `Settings.lua`: the account's settings a character can take as its own copy. A setting of those groups is read
   and written through `ns.opt`, never `TiboRoleBindDB`; the list of keys is there.
 - `HUD.lua`: the overlay. `Recommendations.lua`: what the rotation helper asks for (`TiboHub.Rotation`, kept as
   `ns.Recommender` and `ns.SpecProvider` for the rest of the addon).
-- `UI/`: the window, one file per tab, on TiboKit's widgets (`UI/Common.lua` wires them).
+- `UI/`: the window, one file per tab, on TiboKit's widgets (`UI/Common.lua` wires them). The window and the
+  welcome panel are resizable with the kit's grip (`resize`), from their base size up, the size the kit's to keep:
+  each part that follows the size adds a function to `UI.resizers`, which `UI/Window.lua`'s `Layout` calls; the
+  welcome panel's base height, with or without the wheel block, is set through `frame:SetBaseSize`.
 - `Locales/<code>.lua`, `Locale.lua`: an English sentence is its own key, so `enUS.lua` only holds the keys that
   are not sentences (`role.<id>`, `desc.<id>`); the other languages translate every key.
 - `API.lua`: `TiboRoleBind.API.v1`, for other addons. `Check.lua`: `/trb check`. `Record.lua`: `/trb record`.

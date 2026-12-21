@@ -180,5 +180,11 @@ local function CreateMousePage(page)
     UI.setupText:SetPoint("TOPLEFT", UI.legend, "BOTTOMLEFT", 2, -6)
     UI.setupText:SetWidth(UI.WIDTH - 44)
     UI.setupText:SetJustifyH("LEFT")
+    -- The list as wide as the inspector under it (Binding.lua), the text
+    -- as the window.
+    UI.resizers[#UI.resizers + 1] = function(windowWidth)
+        UI.mouseButton:SetWidth(windowWidth - 40 - AREA_W - 12)
+        UI.setupText:SetWidth(windowWidth - 44)
+    end
 end
 UI.CreateMousePage = CreateMousePage

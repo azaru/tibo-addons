@@ -1,4 +1,5 @@
--- Window texts: English by default, the client language on top of it.
+-- Window texts: English by default, the language of the Tibo addons on top
+-- of it (TiboKit.Language: the player's choice, else the client's).
 -- Each language lives in Locales/<code>.lua and registers ns.LOCALES.<code>.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
@@ -8,7 +9,7 @@ local _, ns = ...
 local L = setmetatable({}, { __index = function(_, key) return key end })
 ns.L = L
 
-local locale = GetLocale()
+local locale = TiboKit.Language()
 if locale == "esMX" then
     locale = "esES" -- the Spanish table serves both
 end

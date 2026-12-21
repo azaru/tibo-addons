@@ -7,13 +7,13 @@ local Kit = TiboKit
 local UI = {}
 ns.UI = UI
 
-local WIDTH, HEIGHT = 960, 680
+local WIDTH, HEIGHT = 960, 680 -- the window's base size, and its smallest
 local HEADER = Kit.HEADER
 local FOOTER = Kit.FOOTER  -- status bar at the bottom of the window
 local UNIT = 46            -- size of a 1u keyboard key
 local GAP = 3
 local AREA_W = 15 * UNIT   -- width of the keyboard / mouse drawing area
-local SIDE_W = WIDTH - 40 - AREA_W - 12 -- inspector width
+local SIDE_W = WIDTH - 40 - AREA_W - 12 -- inspector width, at the base size
 local UNKNOWN_ICON = 134400 -- question mark
 
 local NOT_BINDABLE = {
@@ -59,6 +59,9 @@ UI.keyButtons, UI.mouseButtons, UI.mouseMarks, UI.mouseLines = {}, {}, {}, {}
 UI.keyPool = {} -- every key button ever created; keyButtons holds the ones in use
 UI.chips, UI.layerButtons, UI.roleRows, UI.gridButtons, UI.gearButtons = {}, {}, {}, {}, {}
 UI.settingRows = {} -- one function per settings control: it redraws the control
+-- One function per part of the window that follows its size, called with
+-- the window's width and height (Window.lua's Layout).
+UI.resizers = {}
 UI.layerRoles = {}  -- roles with a key on the layer being edited
 UI.detail = {}
 
@@ -113,10 +116,16 @@ end
 UI.ShowHelp = ShowHelp
 
 -- The help panel of the tab `tab`, across the page at `y`.
+-- `height` at the base size; at any size it takes the page's width, as the
+-- settings cards above it, and the rest of the page down to its foot.
 function UI.HelpCard(page, tab, y, height)
     local card = Kit.HelpCard(page, WIDTH - 40, height, L["Point at a setting to read what it does."])
     card:SetPoint("TOPLEFT", 0, -y)
     UI.helpCards[tab] = card
+    UI.resizers[#UI.resizers + 1] = function()
+        card:SetSize(page:GetWidth(), page:GetHeight() - y)
+        card.body:SetWidth(page:GetWidth() - 32)
+    end
 end
 
 -- Settings cards --------------------------------------------------------------

@@ -19,7 +19,7 @@ You bind keys to *roles* (interrupt, stun, builder, finisher, panic button…) o
 - **A key of your own to open it.** "Open or close TiboRoleBind" appears in the game's Key Bindings screen.
 - **Share a layout** as a single line of text (export / import).
 - **Shows what it covers.** The Share tab lists your own game keybinds that sit under a TiboRoleBind key.
-- English, Spanish (esES, esMX), French and German interface. The French and German texts are machine-made and not reviewed by a native player.
+- English, Spanish (esES, esMX), French and German interface. The language is chosen on the Look card of the General tab, for every Tibo addon: Automatic (the default) follows the game's, or English or Español; French and German show with Automatic on a French or German game. The French and German texts are machine-made and not reviewed by a native player.
 
 ![Keyboard tab](docs/preview/keyboard.png)
 ![Mouse tab](docs/preview/mouse.png)
@@ -91,7 +91,7 @@ The game only sees five mouse buttons by itself. For the extra buttons of the G5
 
 `/trb help`, or any word `/trb` does not know, lists these commands in the chat.
 
-The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how big every Tibo window is drawn; a window shrinks further when the screen has no room for it. The *Look* card at the end of the General tab sets the same size, and the theme of every Tibo window (dark, or classic as the game's own windows).
+The window opens where you left it, at the size you left it: drag the grip in its bottom right corner to make it wider or taller (never smaller than its default size), double-click the grip for the default size again. The welcome panel and the `/trb check` window are resized the same way. `/tibo scale 70-150`, from TiboKit, sets how big every Tibo window is drawn; a window shrinks further when the screen has no room for it. The *Look* card at the end of the General tab sets the same size, and the theme of every Tibo window (dark, or classic as the game's own windows).
 
 ## Known limits
 

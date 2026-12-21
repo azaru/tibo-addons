@@ -1,5 +1,8 @@
 -- First-run welcome panel: what TiboRoleBind changed, keyboard and mouse choice,
--- and a way to keep the mouse wheel for camera zoom.
+-- and a way to keep the mouse wheel for camera zoom. Resizable with the
+-- kit's grip, the size remembered (TiboKitDB.sizes): its texts follow the
+-- width; its base height is with or without the mouse wheel block
+-- (frame:SetBaseSize), never under it.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -126,7 +129,7 @@ function Update()
     local up, down = WheelRole("WHEEL_UP"), WheelRole("WHEEL_DOWN")
     if HasWheelEntries() then
         frame.wheel:Show()
-        frame:SetHeight(BASE_HEIGHT + WHEEL_HEIGHT)
+        frame:SetBaseSize(WIDTH, BASE_HEIGHT + WHEEL_HEIGHT)
         if up and down then
             frame.wheelText:SetText(L["Wheel up now casts %s and wheel down casts %s. To zoom, hold Shift and turn the wheel."]
                 :format(UI.RoleName(up), UI.RoleName(down)))
@@ -137,16 +140,27 @@ function Update()
         SetState(frame.wheelButton, "normal")
     else
         frame.wheel:Hide()
-        frame:SetHeight(BASE_HEIGHT)
+        frame:SetBaseSize(WIDTH, BASE_HEIGHT)
+    end
+end
+
+-- The texts as wide as the window, `width` in its own units; what is under
+-- them hangs from them, and the footer from the bottom.
+local function Layout(width)
+    for _, text in ipairs(frame.wide) do
+        text:SetWidth(width - 2 * PAD)
     end
 end
 
 local function Create()
     -- A kit window with its header and close button, as the main window
     -- (dragged, closed by Esc or its X, kept on the screen and where it was
-    -- left), above the main window.
+    -- left), above the main window. No minimum given: each is the base size
+    -- (Update's), so the wheel block always fits; the dropdowns side by
+    -- side need the base width.
     frame = Kit.Shell("TiboRoleBindWelcomeFrame", { width = WIDTH, height = BASE_HEIGHT + WHEEL_HEIGHT,
-        title = L["Welcome to TiboRoleBind"], icon = UI.ICON, strata = "DIALOG" })
+        title = L["Welcome to TiboRoleBind"], icon = UI.ICON, strata = "DIALOG",
+        resize = { maxWidth = 4000, maxHeight = 4000, onResize = function(_, width) Layout(width) end } })
     -- Any way of closing it counts as seen.
     frame:SetScript("OnHide", function()
         TiboRoleBindDB.welcomed = true
@@ -207,10 +221,13 @@ local function Create()
             ns.ToggleUI()
         end
     end, "primary")
-    open:SetPoint("BOTTOMRIGHT", -PAD, 16)
+    open:SetPoint("BOTTOMRIGHT", -(PAD + 10), 16) -- clear of the grip
     local back = Text(frame, "GameFontHighlightSmall", C_MUTED)
     back:SetPoint("BOTTOMLEFT", PAD, 20)
     back:SetText(L["Type /trb to come back."])
+
+    frame.wide = { intro, pick, frame.notes, wheel, frame.wheelText, note }
+    Layout(frame:GetWidth())
 end
 
 function ns.ShowWelcome()

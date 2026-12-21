@@ -120,5 +120,11 @@ local function CreateKeyboardPage(page)
     -- At the foot of the key panel, which is empty meanwhile.
     UI.calibrateButton = FlatButton(UI.inspector, SIDE_W - 24, L["Finish calibration"], StopCalibration, "primary")
     UI.calibrateButton:SetPoint("BOTTOMLEFT", 12, 12)
+    -- As wide as the inspector under them (Binding.lua).
+    UI.resizers[#UI.resizers + 1] = function(windowWidth)
+        local side = windowWidth - 40 - UI.AREA_W - 12
+        UI.keyboardButton:SetWidth(side)
+        UI.calibrateButton:SetWidth(side - 24)
+    end
 end
 UI.CreateKeyboardPage = CreateKeyboardPage

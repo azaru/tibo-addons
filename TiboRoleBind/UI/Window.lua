@@ -1,4 +1,7 @@
--- Window shell: tabs, redraw, creation, ns.RefreshUI and ns.ToggleUI.
+-- Window shell: tabs, redraw, creation, ns.RefreshUI and ns.ToggleUI. The
+-- window is resizable with the kit's grip, its size remembered
+-- (TiboKitDB.sizes): never under its base size, where the drawings fit;
+-- Layout lays it out at any size.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -98,7 +101,7 @@ local function RefreshNow()
     end
     UI.UpdateBindBar()
     UI.combatNotice:SetText(InCombatLockdown() and L["In combat: key changes apply when combat ends."] or "")
-    UI.hintText:SetWidth(WIDTH - 64 - (InCombatLockdown() and 340 or 0)) -- room for the notice
+    UI.hintText:SetWidth(UI.frame:GetWidth() - 64 - (InCombatLockdown() and 340 or 0)) -- room for the notice
     for _, redraw in ipairs(settingRows) do
         redraw()
     end
@@ -135,13 +138,32 @@ UI.PaintTab = Kit.PaintTab
 -- TiboRoleBind (the welcome panel's, the check box's).
 UI.ICON = ICON
 
+-- Lays the window out at `width` by `height`, in its own units: the pages
+-- but Keyboard's and Mouse's (their drawing a fixed size) fill it, then
+-- each part that follows the size (UI.resizers) is told.
+local function Layout(width, height)
+    for name, page in pairs(pages) do
+        if name ~= "Keyboard" and name ~= "Mouse" then
+            page:SetSize(width - 40, height - HEADER - FOOTER - 28)
+        end
+    end
+    UI.hintText:SetWidth(width - 64 - (InCombatLockdown() and 340 or 0))
+    for _, resize in ipairs(UI.resizers) do
+        resize(width, height)
+    end
+end
+
 local function CreateUI()
     -- Movable, closed by Esc, fades in; the spellbook and bags can sit on
     -- top, to drag spells and items into the Roles tab. The shell draws the
     -- header (icon, title, close) and the status bar; the tabs go in the
     -- header below.
+    -- Resizable from its base size up: the keyboard and mouse drawings and
+    -- the settings cards do not shrink.
     local frame = Kit.Shell("TiboRoleBindFrame", {
         width = WIDTH, height = HEIGHT, title = "TiboRoleBind", icon = ICON, status = true,
+        resize = { minWidth = WIDTH, minHeight = HEIGHT, maxWidth = 4000, maxHeight = 4000,
+            onResize = function(_, width, height) Layout(width, height) end },
     })
     UI.frame = frame
     frame:SetScript("OnHide", function()
@@ -204,6 +226,7 @@ local function CreateUI()
     CreateSharePage(pages.Share)
     CreateGeneralPage(pages.General)
     UI.CreateVisualsPage(pages.Visuals)
+    Layout(frame:GetWidth(), frame:GetHeight()) -- a saved size is already the window's
 end
 
 -- For settings changed from outside the window (minimap button, slash).

@@ -1,4 +1,6 @@
 -- Controls shared by the Keyboard and Mouse tabs: diagram buttons, role palette, inspector.
+-- The drawing area keeps its size; the bar, the palette and the inspector
+-- take the rest of the window's width (UI.resizers).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -584,6 +586,17 @@ local function CreateInspector(parent)
             Edited(false)
         end
     end)
+
+    -- As wide as the window leaves right of the drawing area.
+    UI.resizers[#UI.resizers + 1] = function(windowWidth)
+        local side = windowWidth - 40 - AREA_W - 12
+        inspector:SetWidth(side)
+        for _, region in ipairs({ inspector.title, inspector.key, inspector.game, inspector.body, inspector.choose,
+            inspector.rank, inspector.target, inspector.remove, inspector.account }) do
+            region:SetWidth(side - 24)
+        end
+        inspector.spell:SetWidth(side - 24 - 48)
+    end
 end
 UI.CreateInspector = CreateInspector
 
@@ -783,6 +796,13 @@ local function CreateBindBar(parent)
         text:SetPoint("LEFT", swatch, "RIGHT", 6, 0)
         text:SetText(L[item[2]])
         left = left + 14 + (text:GetStringWidth() or 100) + 18
+    end
+
+    -- Across the window; the chips keep the rows they were given.
+    UI.resizers[#UI.resizers + 1] = function(windowWidth)
+        for _, region in ipairs({ UI.bindBar, UI.palette, UI.legend }) do
+            region:SetWidth(windowWidth - 40)
+        end
     end
 end
 UI.CreateBindBar = CreateBindBar

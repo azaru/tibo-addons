@@ -1,6 +1,7 @@
 -- Resolves roles to actions and applies them as override bindings; keeps
--- the rows the last apply bound (ns.BoundRows), for the rotation helper, and
--- whether its target admitted `npcFirst` spells (ns.NpcFirstChanged).
+-- the rows the last apply bound (ns.BoundRows), for the rotation helper,
+-- whether its target admitted `npcFirst` spells (ns.NpcFirstChanged), and
+-- the talent tree read from the game (until ns.ForgetTalentTabs).
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 
@@ -173,22 +174,126 @@ function ns.HasGear(kind)
     return ns.DetectGear(kind) ~= false
 end
 
+-- `value` when it is a `kind` and not one of the client's secret values.
+local function Plain(value, kind)
+    if type(value) == kind and not (issecretvalue and issecretvalue(value)) then
+        return value
+    end
+end
+
+-- The points spent in each talent tab and the tabs' names, in the tabs'
+-- order, or nil. Seen in game (/trb check, 2026-11-26): the client has one
+-- specialization per class ("Rogue", 0 points), so C_SpecializationInfo
+-- cannot tell the trees apart, and the talents are one C_Traits tree for the
+-- whole class (54 nodes on that rogue). That tree is split into one group
+-- per tab, ordered by orderIndex, and a node's rank counts in the first of
+-- its groups that is a tab: seen in game on a rogue (2026-12-10,
+-- TiboHekiliPacks/Dump.lua's talents: the right tabs and ranks). Not tested
+-- in game: another class. Raises on what it cannot read, since a node it
+-- cannot read would make the sums wrong.
+local function TabPoints()
+    local traits, classTalents, specs = C_Traits, C_ClassTalents, C_SpecializationInfo
+    local config = type(classTalents) == "table" and type(classTalents.GetActiveConfigID) == "function"
+        and Plain(classTalents.GetActiveConfigID(), "number")
+    if not config and type(specs) == "table" and type(specs.GetActiveSpecGroup) == "function"
+        and type(specs.GetCombatConfigIDForSpecGroup) == "function" then
+        local group = Plain(specs.GetActiveSpecGroup(), "number")
+        config = group and Plain(specs.GetCombatConfigIDForSpecGroup(group), "number")
+    end
+    local info = config and traits.GetConfigInfo(config)
+    local tree = type(info) == "table" and type(info.treeIDs) == "table" and Plain(info.treeIDs[1], "number")
+    local groups = tree and traits.GetGroupDisplayInfoByTreeID(tree)
+    local nodes = tree and traits.GetTreeNodes(tree)
+    if type(groups) ~= "table" or type(nodes) ~= "table" then
+        return nil
+    end
+    local tabs, byGroup = {}, {}
+    for _, group in ipairs(groups) do
+        local id = Plain(group.groupID, "number")
+        if id then
+            local tab = { order = Plain(group.orderIndex, "number") or #tabs, points = 0,
+                name = Plain(group.displayName, "string") }
+            tabs[#tabs + 1], byGroup[id] = tab, tab
+        end
+    end
+    table.sort(tabs, function(a, b) return a.order < b.order end)
+    for _, id in ipairs(nodes) do
+        local node = traits.GetNodeInfo(config, id)
+        if type(node) ~= "table" then
+            return nil
+        end
+        if node.isVisible ~= false and type(node.groupIDs) == "table" then
+            for _, group in ipairs(node.groupIDs) do
+                local tab = byGroup[Plain(group, "number") or false]
+                if tab then
+                    local rank = node.activeRank or node.currentRank or node.ranksPurchased or 0
+                    tab.points = tab.points + assert(Plain(rank, "number"), "rank")
+                    break
+                end
+            end
+        end
+    end
+    local points, names = {}, {}
+    for index, tab in ipairs(tabs) do
+        points[index], names[index] = tab.points, tab.name or "?"
+    end
+    return points, names
+end
+
+-- "name points, ..." per tab, or why not, for /trb check.
+function ns.TabPointsText()
+    local ok, points, names = pcall(TabPoints)
+    if not ok or not points then
+        return "none: " .. tostring(points)
+    end
+    local parts = {}
+    for index, spent in ipairs(points) do
+        parts[index] = names[index] .. " " .. spent
+    end
+    return table.concat(parts, ", ")
+end
+
+-- The tab with the most points, or false: no points, a tie for the most, or
+-- not one tab per tree of ClassData `specs` (all nine are in the classic
+-- tabs' order; that orderIndex gives that order is seen on a rogue only).
+-- Kept until ns.ForgetTalentTabs (Core.lua, on every spell or talent event
+-- and on entering the world): ns.Spec() asks it for every candidate.
+local gameSpec
+local function GameSpec(count)
+    if gameSpec == nil then
+        local ok, points = pcall(TabPoints)
+        gameSpec = false
+        if ok and type(points) == "table" and #points == count then
+            local best, most, tie = nil, 0, false
+            for index, spent in ipairs(points) do
+                if spent > most then
+                    best, most, tie = index, spent, false
+                elseif spent == most and most > 0 then
+                    tie = true
+                end
+            end
+            gameSpec = not tie and best or false
+        end
+    end
+    return gameSpec
+end
+
+function ns.ForgetTalentTabs()
+    gameSpec = nil
+end
+
 -- The talent tree (1..3) of the character, or nil when it cannot be told.
--- Seen in game (/trb check, 2026-11-26): the client has one
--- specialization per class ("Rogue"), with 0 points, so
--- C_SpecializationInfo.GetSpecializationInfo cannot tell the trees apart;
--- the talents live in C_Traits as one tree for the whole class (54 nodes
--- on that rogue), where telling a node's talent tab needs a table of every
--- talent. A rotation helper that has that table answers through
--- ns.SpecProvider (Recommendations.lua), so with one installed and switched on its
--- tree is used; without it the tree is chosen by hand in the Roles tab.
+-- A rotation helper installed and switched on answers first, through
+-- ns.SpecProvider (Recommendations.lua); without its answer, the tab with the
+-- most points (GameSpec). Without either the tree is chosen by hand in the
+-- Roles tab.
 function ns.DetectSpec()
     local _, class = UnitClass("player")
     local specs = (TiboRoleBindClassData[class] or {}).specs
-    if not specs or ns.HelperState() ~= "on" then
+    if not specs then
         return nil
     end
-    local key = ns.SpecProvider.CurrentSpecKey()
+    local key = ns.HelperState() == "on" and ns.SpecProvider.CurrentSpecKey()
     if key then
         for index in ipairs(specs) do
             if ns.SpecKey(index) == key then
@@ -196,7 +301,7 @@ function ns.DetectSpec()
             end
         end
     end
-    return nil
+    return GameSpec(#specs) or nil
 end
 
 -- The key of a tree of this class, as the spec provider takes it: the

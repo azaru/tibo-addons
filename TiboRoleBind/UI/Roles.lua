@@ -1,4 +1,6 @@
--- Roles tab: role list, detail card, spell picker and macro box.
+-- Roles tab: role list, detail card, spell picker and macro box. The list
+-- and the picker keep their size; the detail card takes the rest of the
+-- page, its texts and boxes its width.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -430,6 +432,17 @@ local function CreateRolesPage(page)
     macroHelp:SetWidth(width - 170)
     macroHelp:SetJustifyH("LEFT")
     macroHelp:SetText(L["Your macro replaces everything TiboRoleBind writes for this role. Up to 255 characters."])
+
+    UI.resizers[#UI.resizers + 1] = function()
+        local inner = page:GetWidth() - LIST_W - 12 - 32
+        card:SetSize(inner + 32, page:GetHeight())
+        for _, region in ipairs({ detail.desc, detail.note, detail.candidates, detail.macroLabel, detail.macro }) do
+            region:SetWidth(inner)
+        end
+        detail.action:SetWidth(inner - 48)
+        detail.drop:SetWidth(inner - 230)
+        macroHelp:SetWidth(inner - 170)
+    end
 end
 UI.CreateRolesPage = CreateRolesPage
 

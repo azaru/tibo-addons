@@ -55,7 +55,7 @@ ns.Recommender, ns.SpecProvider = Recommender, SpecProvider
 local listening = false
 local giving = false -- the helper took our keys
 local loggedIn = false
-local lastTree -- the tree the helper reported at the last look
+local lastTree -- the tree ns.DetectSpec gave at the last look
 
 -- "on", "off" or "missing" (the helper is not loaded).
 function ns.HelperState()
@@ -67,7 +67,8 @@ end
 
 local function OnRecommendation(display, spellID)
     -- The helper settles its tree a moment after login and when talents
-    -- change: the keys that depend on the tree follow it.
+    -- change: the keys that depend on the tree follow it. (A tree from the
+    -- game changes with talent events, which apply anyway: Core.lua.)
     local tree = ns.DetectSpec()
     if tree ~= lastTree then
         lastTree = tree

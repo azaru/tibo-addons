@@ -1237,7 +1237,7 @@ do
     Check(fake.providers.TiboRoleBind == nil, "switching the helper off left it our keys")
     Check(Shown("Primary") == nil, "a recommendation stayed after switching the helper off")
     fake.State.spec.key = ns.SpecKey(1)
-    Check(ns.DetectSpec() == nil, "a tree is detected with the helper switched off")
+    Check(ns.DetectSpec() == nil, "the switched off helper's tree was taken")
     ns.TellHelperSpec(1)
     Check(#fake.chosen == 0, "a tree was passed to the helper switched off")
     ns.ToggleHelper()
@@ -1353,6 +1353,94 @@ do
     ns.UpdateHUD(ns.Plan())
 end
 
+-- The tree from the game when the helper gives none (Apply.lua's TabPoints):
+-- the class's one C_Traits tree, a group per tab, the tab with the most
+-- points. The stand-ins exist only here; the mock has no C_Traits.
+do
+    local savedTraits, savedClassTalents, savedSecret = C_Traits, C_ClassTalents, issecretvalue
+    local savedState, savedKey, savedPrint = ns.HelperState, ns.SpecProvider.CurrentSpecKey, print
+    local info
+    -- One node per tab with `points[tab]` ranks; the groups come in reverse,
+    -- so only their orderIndex puts the tabs in order.
+    local function Game(points)
+        ns.ForgetTalentTabs()
+        local groups, nodes = {}, {}
+        info = {}
+        for tab = #points, 1, -1 do
+            groups[#groups + 1] = { groupID = 100 + tab, orderIndex = tab - 1, displayName = "Tab " .. tab }
+            nodes[#nodes + 1] = tab
+            info[tab] = { activeRank = points[tab], groupIDs = { 999, 100 + tab } } -- 999: not a tab
+        end
+        C_ClassTalents = { GetActiveConfigID = function() return 7 end }
+        C_Traits = {
+            GetConfigInfo = function(config) return config == 7 and { treeIDs = { 1111 } } or nil end,
+            GetGroupDisplayInfoByTreeID = function() return groups end,
+            GetTreeNodes = function() return nodes end,
+            GetNodeInfo = function(_, id) return info[id] end,
+        }
+    end
+    local key
+    ns.HelperState = function() return "missing" end
+    ns.SpecProvider.CurrentSpecKey = function() return key end
+    print = function() end
+
+    Game({ 0, 5, 2 })
+    Check(ns.DetectSpec() == 2, "the tab with the most points is not the tree: " .. tostring(ns.DetectSpec()))
+    Game({ 4, 4, 1 })
+    Check(ns.DetectSpec() == nil, "a tie for the most points gave a tree")
+    Game({ 0, 0, 0 })
+    Check(ns.DetectSpec() == nil, "no points spent gave a tree")
+    Game({ 0, 5 })
+    Check(ns.DetectSpec() == nil, "two tabs for three trees gave a tree")
+    Game({ 0, 5, 0 })
+    C_Traits.GetNodeInfo = function() error("no node") end
+    Check(ns.DetectSpec() == nil, "a node that raised gave a tree")
+    Game({ 9, 0, 0 })
+    issecretvalue = function(value) return value == 9 end
+    Check(ns.DetectSpec() == nil, "a secret rank was counted")
+    issecretvalue = savedSecret
+    Game({ 0, 5, 0 })
+    C_Traits, C_ClassTalents = nil, nil
+    Check(ns.DetectSpec() == nil, "a tree without C_Traits")
+
+    -- The helper's tree wins; without one, or switched off, the game's.
+    Game({ 0, 0, 7 })
+    key = ns.SpecKey(1)
+    ns.HelperState = function() return "on" end
+    Check(ns.DetectSpec() == 1, "the game's tree won over the helper's")
+    key = nil
+    Check(ns.DetectSpec() == 3, "a helper without a tree hid the game's")
+    key = ns.SpecKey(1)
+    ns.HelperState = function() return "off" end
+    Check(ns.DetectSpec() == 3, "the switched off helper's tree hid the game's")
+    ns.HelperState = function() return "missing" end
+
+    -- Kept until a spell or talent event, then read again.
+    Game({ 0, 5, 0 })
+    Check(ns.DetectSpec() == 2, "the cache test did not start on tree 2")
+    info[1].activeRank, info[2].activeRank = 9, 0
+    Check(ns.DetectSpec() == 2, "the tree was read again without an event")
+    for _, w in ipairs(all) do
+        local handler = w._frame and w._scripts.OnEvent
+        for i = 1, handler and 40 or 0 do
+            local name = debug.getupvalue(handler, i)
+            if not name then break end
+            if name == "ApplyNow" then handler(w, "TRAIT_CONFIG_UPDATED") break end
+        end
+    end
+    Check(ns.DetectSpec() == 1, "a talent event did not have the tree read again")
+
+    -- /trb check gives the points per tab.
+    ns.ShowCheck()
+    local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.edit:GetText() or ""
+    Check(report:find("\ntalent tabs: Tab 1 9, Tab 2 0, Tab 3 0 | specs ", 1, true),
+        "the check report lacks the points per tab")
+
+    C_Traits, C_ClassTalents, print = savedTraits, savedClassTalents, savedPrint
+    ns.HelperState, ns.SpecProvider.CurrentSpecKey = savedState, savedKey
+    ns.ForgetTalentTabs()
+end
+
 -- /trb record times a loss of control on its own clock: the game's
 -- startTime and duration are secret in combat and never read. /trb check
 -- says which fields are secret without showing them.
@@ -1435,6 +1523,8 @@ do
     Check(pcall(ns.ShowCheck) and TiboRoleBindCheckFrame, "the check window failed")
     local report = TiboRoleBindCheckFrame and TiboRoleBindCheckFrame.edit:GetText() or ""
     Check(report:find("class: " .. CLASS, 1, true) and not report:find("check failed", 1, true), "the check report failed")
+    Check(report:find("| locale " .. LOCALE .. " | texts " .. LOCALE .. " (chosen: automatic) |", 1, true),
+        "the check report names the client's language and the texts'")
 end
 
 -- The window, the welcome panel and the check box are kit windows: fitted
@@ -1663,6 +1753,209 @@ do
     GetCursorInfo, ClearCursor, C_MountJournal, GetCompanionInfo, print, ns.RequestApply,
         db.overrides, db.macros, UI.detailRole = unpack(saved, 1, 9)
     UI.Refresh()
+end
+
+-- The window and the welcome panel are resizable with the kit's grip, on
+-- both axes, from their base size up: what follows the size follows a drag
+-- (the Visuals and General tabs' cards and help panels its width too),
+-- every tab redraws at the smallest size and at a larger one, the size is
+-- saved, and the window made again (the UI files loaded afresh) opens at it,
+-- laid out for it; a double click goes back to the base size. Opened as the
+-- game does: the mock's Show runs no OnShow, where the kit first lays a
+-- window out.
+do
+    local saved = { InCombatLockdown, ns.ReportError, TiboRoleBindFrame, TiboRoleBindWelcomeFrame }
+    local errors = {}
+    InCombatLockdown = function() return false end
+    ns.ReportError = function(where, message) errors[#errors + 1] = where .. ": " .. tostring(message) end
+    UIParent._w, UIParent._h = 2838, 1200 -- (room to grow)
+    local function Open(frame)
+        frame:Show()
+        frame._scripts.OnShow(frame)
+    end
+    -- A drag of `frame`'s grip to `width` by `height`, let go; true unless
+    -- its layout failed.
+    local function Drag(frame, width, height)
+        frame.GetLeft, frame.GetTop = function() return 100 end, function() return 1100 end -- (the mock places nothing)
+        local grip = frame.grip
+        local ok, message = pcall(function()
+            grip._scripts.OnMouseDown(grip, "LeftButton")
+            frame:SetSize(width, height) -- (the game sizing it, and its OnSizeChanged)
+            frame._scripts.OnSizeChanged(frame, width, height)
+            grip._scripts.OnUpdate(grip, 0.016)
+            grip._scripts.OnMouseUp(grip, "LeftButton")
+        end)
+        frame.GetLeft, frame.GetTop = nil, nil
+        Check(ok, "a drag of " .. frame:GetName() .. "'s grip failed: " .. tostring(message))
+    end
+    local function Size(name)
+        local size = TiboKitDB.sizes and TiboKitDB.sizes[name]
+        return size and size[1], size and size[2]
+    end
+    -- Whether the cards of the Visuals and General tabs of `UI` share the
+    -- page's width at window width `width`: each ends at the left column's
+    -- right edge or the page's, the right column's start after the left's.
+    local function Columns(UI, width)
+        local page, column = width - 40, (width - 40 - 12) / 2
+        for _, name in ipairs({ "Visuals", "General" }) do
+            local cards, right = 0, 0
+            for _, w in ipairs(all) do
+                local at = w._parent == UI.pages[name] and w._w and w._points[1]
+                if at then
+                    local edge = at.x + w._w
+                    if not (at.x == 0 and (edge == column or edge == page)
+                        or at.x == column + 12 and edge == page) then
+                        return false
+                    end
+                    cards, right = cards + 1, right + (at.x == column + 12 and 1 or 0)
+                end
+            end
+            if cards < 4 or right < 2 then
+                return false
+            end
+        end
+        return true
+    end
+    -- Whether the main window of `UI` is `width` by `height` and laid out for it.
+    local function Fits(UI, width, height)
+        local frame, side, pageHeight = UI.frame, width - 40 - UI.AREA_W - 12, height - UI.HEADER - UI.FOOTER - 28
+        local roles, general = UI.pages.Roles, UI.helpCards.General
+        return frame:GetWidth() == width and frame:GetHeight() == height
+            and UI.bindBar._w == width - 40 and UI.palette._w == width - 40 and UI.legend._w == width - 40
+            and UI.inspector._w == side and UI.inspector.body._w == side - 24 and UI.inspector.choose._w == side - 24
+            and UI.keyboardButton._w == side and UI.mouseButton._w == side and UI.setupText._w == width - 44
+            and UI.pages.Keyboard._w == UI.AREA_W and roles._w == width - 40 and roles._h == pageHeight
+            and UI.detail.card._w == width - 40 - 332 and UI.detail.card._h == pageHeight
+            and UI.detail.macro._w == width - 40 - 364 and UI.shareBox._w == width - 68
+            and general._w == width - 40 and general.body._w == width - 72
+            and general._points[1].y - general._h == -pageHeight -- (down to the page's foot)
+            and UI.helpCards.Visuals._w == width - 40 and UI.helpCards.Visuals._h == pageHeight - 412
+            and Columns(UI, width) and UI.hintText._w == width - 64
+    end
+    -- Every tab of `UI`'s window shown, without an error.
+    local function EveryTab(UI, what)
+        local before = #errors
+        for _, button in ipairs(UI.tabButtons) do
+            button._scripts.OnClick(button, "LeftButton")
+        end
+        Check(#errors == before, "a tab failed " .. what .. ": " .. tostring(errors[before + 1]))
+    end
+
+    local UI, frame = ns.UI, TiboRoleBindFrame
+    TiboKitDB.sizes = TiboKitDB.sizes or {}
+    TiboKitDB.sizes.TiboRoleBindFrame, TiboKitDB.sizes.TiboRoleBindWelcomeFrame = nil, nil
+    Open(frame)
+    Check(Fits(UI, 960, 680) and frame.grip, "the window does not open at its base size, 960 by 680, with a grip")
+    EveryTab(UI, "at 960 by 680")
+    Drag(frame, 1300, 900)
+    local width, height = Size("TiboRoleBindFrame")
+    Check(Fits(UI, 1300, 900) and width == 1300 and height == 900,
+        ("dragged to 1300 by 900: not laid out for it, or not saved (%s by %s)"):format(tostring(width), tostring(height)))
+    EveryTab(UI, "at 1300 by 900")
+    Drag(frame, 700, 500)
+    width, height = Size("TiboRoleBindFrame")
+    Check(Fits(UI, 960, 680) and width == 960 and height == 680, "dragged under the base size: not kept at 960 by 680")
+    Drag(frame, 1300, 900)
+
+    -- The welcome panel: its texts follow the width; its base height has the
+    -- wheel block or not, and is its smallest.
+    ns.ShowWelcome()
+    local welcome = TiboRoleBindWelcomeFrame
+    Open(welcome)
+    local base = welcome.wheel._shown and 535 or 400
+    local function Welcomes(w, h)
+        return welcome:GetWidth() == w and welcome:GetHeight() == h and welcome.notes._w == w - 40
+            and welcome.notes._h == 146 and welcome.wheelText._w == w - 40 and welcome.wheel._w == w - 40
+    end
+    Check(Welcomes(540, base) and welcome.grip, "the welcome panel does not open at its base size, 540 by " .. base)
+    Drag(welcome, 800, 700)
+    width, height = Size("TiboRoleBindWelcomeFrame")
+    Check(Welcomes(800, 700) and width == 800 and height == 700, "the welcome panel dragged to 800 by 700: not laid out or saved")
+    Drag(welcome, 300, 300)
+    Check(Welcomes(540, base), "the welcome panel dragged under its base size: not kept at it")
+    Drag(welcome, 800, 700)
+    -- Its base height follows the wheel block (frame:SetBaseSize), under a
+    -- saved size that still wins.
+    welcome.SetBaseSize(welcome, 540, 400)
+    Check(Welcomes(800, 700), "the welcome panel's base changed under a saved size: the size changed")
+    ns.ShowWelcome()
+    welcome:Hide()
+    frame:Hide()
+
+    -- Made again, as after a reload: at the saved sizes, laid out for them.
+    local again = setmetatable({}, { __index = ns })
+    for line in io.lines("TiboRoleBind.toc") do
+        if line:match("^UI/.+%.lua$") then assert(loadfile(line))("TiboRoleBind", again) end
+    end
+    again.ToggleUI()
+    Check(TiboRoleBindFrame ~= frame and Fits(again.UI, 1300, 900), "made again, the window does not open at 1300 by 900")
+    frame = TiboRoleBindFrame
+    Open(frame)
+    EveryTab(again.UI, "made again at 1300 by 900")
+    again.ShowWelcome()
+    welcome = TiboRoleBindWelcomeFrame
+    Open(welcome)
+    Check(welcome ~= saved[4] and Welcomes(800, 700), "made again, the welcome panel does not open at 800 by 700")
+    -- A double click on the grip forgets the size: the base again.
+    frame.grip._scripts.OnDoubleClick(frame.grip, "LeftButton")
+    welcome.grip._scripts.OnDoubleClick(welcome.grip, "LeftButton")
+    Check(Fits(again.UI, 960, 680) and Welcomes(540, base) and not Size("TiboRoleBindFrame")
+        and not Size("TiboRoleBindWelcomeFrame"), "a double click on the grips: not back to the base sizes")
+    EveryTab(again.UI, "back at 960 by 680")
+    -- No wheel keys: no wheel block, and its base 135 less.
+    local template = ns.Template
+    ns.Template = function() return {} end
+    again.ShowWelcome()
+    Open(welcome) -- (the kit sizes it again as it shows: from its base)
+    Check(Welcomes(540, 400) and not welcome.wheel._shown, "without wheel keys, the welcome panel is not 540 by 400")
+    ns.Template = template
+    again.ShowWelcome()
+    Check(Welcomes(540, base), "with the wheel keys back, the welcome panel is not 540 by " .. base)
+    frame:Hide()
+    welcome:Hide()
+
+    UIParent._w, UIParent._h = 1366, 768
+    InCombatLockdown, ns.ReportError, TiboRoleBindFrame, TiboRoleBindWelcomeFrame = unpack(saved, 1, 4)
+end
+
+-- The language chosen on TiboKit's Look card over the client's: the kit
+-- loaded afresh on a `client` with `chosen` saved in TiboKitDB, and its
+-- ADDON_LOADED, then this addon's texts (Locales/ and Locale.lua) as they
+-- load after it. Returns their ns.L; the kit of the run is put back.
+local function TextsShown(client, chosen)
+    local kit, db, clientLocale = TiboKit, TiboKitDB, GetLocale
+    GetLocale = function() return client end
+    TiboKitDB = { language = chosen }
+    local from, kitNs = #PREVIEW_MOCK.all + 1, {}
+    for line in io.lines("../TiboKit/TiboKit.toc") do
+        if line:match("%.lua$") then assert(loadfile("../TiboKit/" .. line))("TiboKit", kitNs) end
+    end
+    for index = from, #PREVIEW_MOCK.all do
+        local w = PREVIEW_MOCK.all[index]
+        if w._frame and w._scripts.OnEvent and not w._name then w._scripts.OnEvent(w, "ADDON_LOADED", "TiboKit") end
+    end
+    local texts = {}
+    for line in io.lines("TiboRoleBind.toc") do
+        if line:match("^Locales/.+%.lua$") or line == "Locale.lua" then assert(loadfile(line))("TiboRoleBind", texts) end
+    end
+    TiboKit, TiboKitDB, GetLocale = kit, db, clientLocale
+    return texts.L
+end
+-- Whether `L` holds `code`'s text for every key the Spanish has (English:
+-- enUS's, else the key).
+local function In(L, code)
+    for key in pairs(ns.LOCALES.esES) do
+        if L[key] ~= (ns.LOCALES[code] and ns.LOCALES[code][key] or ns.LOCALES.enUS[key] or key) then return false end
+    end
+    return true
+end
+if LOCALE == "enUS" then
+    Check(In(TextsShown("enUS", "esES"), "esES"), "an enUS client with Español chosen is not in Spanish")
+elseif LOCALE == "esES" then
+    Check(In(TextsShown("esES", "enUS"), "enUS"), "an esES client with English chosen is not in English")
+elseif LOCALE == "frFR" then
+    Check(In(TextsShown("frFR", "enUS"), "enUS"), "a frFR client with English chosen is not in English")
+    Check(In(TextsShown("frFR", nil), "frFR"), "a frFR client with nothing chosen is not in French")
 end
 
 return failures

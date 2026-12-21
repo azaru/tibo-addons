@@ -113,6 +113,7 @@ local METHODS = {
     SetAlpha = "a LFGForever/core/filterpanel.lua:1117",
     SetAttribute = "a ForeverLevelingBiS/Widgets.lua:2862",
     SetAutoFocus = "a SkillUpForever/UI/AuctionSearch.lua:493",
+    SetBagItem = "b TiboQoL/QuestItems.lua, seen in game (/tibo check, 2026-12-09: on the game's GameTooltip itself)",
     SetBlendMode = "a ForeverCore/UI/ContextMenu.lua:425",
     SetChecked = "a LFGForever/core/blizzardtab.lua:111",
     SetClampedToScreen = "a SkillUpForever/UI/ShoppingList.lua:292",

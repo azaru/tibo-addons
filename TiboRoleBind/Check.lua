@@ -60,7 +60,9 @@ local function Report()
     local data = TiboRoleBindClassData[class] or {}
 
     Add("TiboRoleBind", (C_AddOns and C_AddOns.GetAddOnMetadata and Try(C_AddOns.GetAddOnMetadata, "TiboRoleBind", "Version")) or "?")
-    Add("client", Try(GetBuildInfo) .. " | locale " .. Try(GetLocale) .. " | project " .. tostring(WOW_PROJECT_ID))
+    local language, chosen = TiboKit.Language() -- the texts', not the client's
+    Add("client", Try(GetBuildInfo) .. " | locale " .. Try(GetLocale) .. " | texts " .. tostring(language)
+        .. " (chosen: " .. tostring(chosen or "automatic") .. ") | project " .. tostring(WOW_PROJECT_ID))
     Add("class", tostring(class) .. " (at load: " .. tostring(classAtLoad) .. ") level " .. Try(UnitLevel, "player"))
     Add("combat", Try(InCombatLockdown))
     Add("keyboard", tostring(TiboRoleBindDB.keyboard) .. " | mouse " .. tostring(TiboRoleBindDB.mouse))
@@ -113,6 +115,9 @@ local function Report()
         end))
     end
     Add(ns.Recommender.NAME .. " tree", ns.SpecProvider.Describe())
+    -- The game's points per tab (Apply.lua), the tabs in the order they are
+    -- matched to ClassData `specs`. Not tested in game.
+    Add("talent tabs", ns.TabPointsText() .. " | specs " .. table.concat(data.specs or {}, ", "))
     Add("tree detected", tostring(ns.DetectSpec()) .. " | forced " .. tostring(TiboRoleBindCharDB.spec))
     Add("talent set", Try(function() return C_SpecializationInfo.GetActiveSpecGroup() end)
         .. " of " .. Try(GetNumSpecGroups) .. " | saved " .. tostring(TiboRoleBindCharDB.talentSet))

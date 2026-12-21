@@ -1,4 +1,6 @@
 -- Share tab: template export and import, and the game keybinds TiboRoleBind covers.
+-- Both cards follow the window's width, the second its height too; the
+-- columns of roles keep their place.
 -- License: GPL-3.0-or-later.
 local _, ns = ...
 local L = ns.L
@@ -107,5 +109,11 @@ local function CreateSharePage(page)
     page:SetScript("OnShow", UpdateRestore)
     UI.UpdateShare = UpdateRestore
     UpdateRestore()
+    UI.resizers[#UI.resizers + 1] = function()
+        local width = page:GetWidth()
+        card:SetWidth(width)
+        UI.shareBox:SetWidth(width - 28)
+        summary:SetSize(width, page:GetHeight() - 248)
+    end
 end
 UI.CreateSharePage = CreateSharePage

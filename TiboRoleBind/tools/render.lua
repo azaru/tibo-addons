@@ -1,8 +1,9 @@
 -- Development tool, not part of the addon: draws TiboRoleBind's windows for
 -- the render tool (tools/render.sh at the repository root): the window on
 -- each tab (a rogue knowing every spell, the E key or the mouse's G7 button
--- selected, as tools/preview.lua draws it), the overlay with a key in each
--- state, the welcome panel and the /trb check box. Loads TiboKit, TiboHub
+-- selected, as tools/preview.lua draws it), the Keyboard and Roles tabs
+-- again at a size a player could drag it to (1280 by 720), the overlay with
+-- a key in each state, the welcome panel and the /trb check box. Loads TiboKit, TiboHub
 -- and the addon against the game mock (the top of tools/preview.lua) and the
 -- render engine (tools/draw.lua).
 -- Usage (from the project root, needs LuaJIT or Lua 5.1):
@@ -81,6 +82,20 @@ for _, tab in ipairs({ "Keyboard", "Mouse", "Roles", "Visuals", "Share", "Genera
     end
     Shot(tab:lower(), tab)
 end
+-- Larger, as saved by the grip, then back to its base size.
+TiboKitDB.sizes = TiboKitDB.sizes or {}
+TiboKitDB.sizes.TiboRoleBindFrame = { 1280, 720 }
+TiboRoleBindFrame:Fit()
+for _, tab in ipairs({ "Keyboard", "Roles" }) do
+    local button = Tab(tab)
+    button._scripts.OnClick(button, "LeftButton")
+    Draw.Pump()
+    Draw.Settle()
+    Draw.Render(tab:lower() .. "-1280", { window = "Main window (/trb)", tab = L[tab] .. ", 1280 by 720",
+        roots = { TiboRoleBindFrame }, scale = 1 })
+end
+TiboKitDB.sizes.TiboRoleBindFrame = nil
+TiboRoleBindFrame:Fit()
 
 -- The overlay, with one icon in each state so the looks can be compared:
 -- cannot be cast, no power, out of range, recommended, just pressed,
