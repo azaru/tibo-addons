@@ -18,13 +18,14 @@ recipes unpriced and says a price addon is needed.
 | What's Training? (its Recipe Sources) | With SkillUp Forever: the pattern sources and vendors of recipes SkillUp knows nothing of (loaded when first needed) |
 | TradeSkillMaster | The share of auctions that sell across the region and how many sell a day per auction house, and your own record of sales (when Journalator has too few of your auctions): another say on whether an item sells, in Confidence and Sell: Safe. The price of an item Auctionator has none for (its desktop app's lowest buyout on your realm) |
 
-## Install (development)
+## Install
 
-Link the repo into the AddOns folder. The link must be named `TiboCraftProfit` to match `TiboCraftProfit.toc`:
+Copy the `TiboCraftProfit` folder into `World of Warcraft/_forever_/Interface/AddOns/`, together with the `TiboKit`
+folder (its look and widgets) and the `TiboHub` folder (how it reads the addons above), both required dependencies
+that its zip holds too, and enable them in the game's addon list.
 
-```sh
-ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboCraftProfit"
-```
+From the repository root, `tools/package.sh TiboCraftProfit` builds that zip in `dist/`, and
+`tools/package.sh install <AddOns folder> TiboCraftProfit` copies the three folders into the game's AddOns folder.
 
 ## Usage
 

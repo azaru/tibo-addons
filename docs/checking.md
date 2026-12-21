@@ -192,7 +192,7 @@ been seen in game. Each step says what to do, what a pass looks like and what to
 Every Tibo window is built by `TiboKit/Window.lua`: what fails here fails in every addon. Every method it calls is
 used by other Forever addons; what is not known is how they behave here.
 
-5. `/tibo`. Pass: the list has `check`, `hekili`, `qol`, `rested` and `scale`. Report: what is missing.
+5. `/tibo`. Pass: the list has `check`, `hekili`, `qol`, `rested`, `scale` and `theme`. Report: what is missing.
 6. `/tibo rested` (TiboQoL's, a window like any other of the kit's). Pass: the window fades in, in the middle of the screen, and looks as before, with a row of
    buttons 0 to 5 above the list, the Well Rested rank set by hand lit (0 when none), their label beside them and a
    tooltip on each. A click on another lights it and redraws the lines (a character not read yet changes its

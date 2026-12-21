@@ -33,11 +33,7 @@ These images are layout previews rendered outside the game: coloured squares sta
 
 ## Install
 
-1. Download the release zip and extract it into the Forever AddOns folder, so that you end up with `…/AddOns/TiboRoleBind/TiboRoleBind.toc`:
-   - Windows: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`
-   - macOS: `/Applications/World of Warcraft/_forever_/Interface/AddOns/`
-
-   TiboRoleBind needs TiboKit, the look and widgets every Tibo addon shares, and TiboHub, through which it reads Hekili Forever and Masque: put them there too (`…/AddOns/TiboKit/TiboKit.toc`, `…/AddOns/TiboHub/TiboHub.toc`).
+1. Copy the `TiboRoleBind` folder into `World of Warcraft/_forever_/Interface/AddOns/`, so that you end up with `…/AddOns/TiboRoleBind/TiboRoleBind.toc`. TiboRoleBind needs TiboKit, the look and widgets every Tibo addon shares, and TiboHub, through which it reads Hekili Forever and Masque: copy their folders there too (`…/AddOns/TiboKit/TiboKit.toc`, `…/AddOns/TiboHub/TiboHub.toc`). Its zip, built as in [Building](#building), holds all three.
 2. Restart the game and enable TiboRoleBind in the addon list.
 3. Type `/trb`, or click the minimap button.
 
@@ -113,7 +109,7 @@ Run `/console scriptErrors 1`, reproduce the problem, and include the report of 
 
 ## Building
 
-From the repository root, `tools/package.sh TiboRoleBind` writes `dist/TiboRoleBind-<version>.zip`: the `TiboRoleBind` folder (its `.toc` and the files it lists, `Bindings.xml`, `LICENSE`, `README.md` and `CHANGELOG.md`) with the TiboKit and TiboHub folders beside it; `tools/package.sh install <AddOns folder> TiboRoleBind` copies the addon, TiboKit and TiboHub into the game. `luajit tools/test.lua` runs the offline tests (every class in every language); they also run on GitHub for each push. `luajit tools/hekili_keys.lua <AddOns folder>` needs Hekili Forever installed and lists the spells its priorities ask for that no key casts in the state they ask for it. Tagged releases are packaged by the BigWigs packager (`.pkgmeta`, `.github/workflows/release.yml`).
+From the repository root, `tools/package.sh TiboRoleBind` writes `dist/TiboRoleBind-<version>.zip`: the `TiboRoleBind` folder (its `.toc` and the files it lists, `Bindings.xml`, `LICENSE`, `README.md` and `CHANGELOG.md`) with the TiboKit and TiboHub folders beside it; `tools/package.sh install <AddOns folder> TiboRoleBind` copies the addon, TiboKit and TiboHub into the game. `luajit tools/test.lua` runs the offline tests (every class in every language). `luajit tools/hekili_keys.lua <AddOns folder>` needs Hekili Forever installed and lists the spells its priorities ask for that no key casts in the state they ask for it.
 
 ## License
 

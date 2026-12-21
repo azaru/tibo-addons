@@ -57,7 +57,7 @@ escapes nothing (seen in game, 2026-12-20) ([../!TiboTips/CLAUDE.md](../!TiboTip
 - **Language** (`Window.lua`): `Kit.Language()`, the language every Tibo addon shows its texts in (the player's
   choice on the Look card, else the client's), which each addon's `Locale.lua` reads as its files load.
 - **`/tibo`** (`Commands.lua`): `Kit.AddCommand(name, usage, help, run)` adds `/tibo <name>`. `Window.lua`
-  adds `scale`, `Check.lua` adds `check` (what the game answers, for the offline checks:
+  adds `scale` and `theme`, `Check.lua` adds `check` (what the game answers, for the offline checks:
   [checking.md](checking.md)), TiboHekiliPacks adds `hekili`, TiboQoL adds `qol` and `rested`.
 
 TiboKit is the look only: it reads no other addon.
@@ -139,7 +139,7 @@ but TiboHub, from its quest leftovers, quest types and disenchant button.
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |
 | TiboRoleBind | `TiboRoleBindDB` | `TiboRoleBindCharDB` (with `ownSettings`: three groups of the account's settings the character may take as its own copy, `Settings.lua`) |
-| TiboHekiliPacks | `TiboHekiliPacksDB` | `TiboHekiliPacksCharDB` (the character dump, `Dump.lua`) |
+| TiboHekiliPacks | `TiboHekiliPacksDB`; `TiboHekiliPacksImmune` (the targets seen immune to a bleed, `[spell][name] = true`, spell `garrote` or `rupture`, never a player, `Immune.lua`) | `TiboHekiliPacksCharDB` (the character dump, `Dump.lua`) |
 | TiboQoL | `TiboQoLDB` (each module's settings, among them every character's rested XP, `Rested.lua`; the minimap button, the entry its window shows) | `TiboQoLCharDB` (the flight in progress, `FlightBar.lua`; the item to disenchant, `Disenchant.lua`; the XP and gold session, `XPGold.lua`; the quest leftovers kept, `QuestItems.lua`; the quests kept for later, `QuestTypes.lua`) |
 | !TiboTips | `TiboTipsDB` (`off`, the addons whose tooltip callbacks are switched off; `offKinds`, those switched off for some kinds of tooltip; `labels`, whether each addon's tooltip lines are signed; `hiddenLines`, each addon's lines hidden, by their text; `colors`, each addon's colour; `minimap`, its minimap button's `shown` and `angle`; `probe`, what the last session saw (`captures`, the tooltips read while the window showed, among it), rewritten at logout, `Core.lua`) | |
 

@@ -3,7 +3,7 @@
 A World of Warcraft addon for the **WoW Forever** client (`## Interface: 16001`: its own flavour, `WOW_PROJECT_ID` 18,
 Classic-style content on the modern client's API; that an addon or a function exists on Classic Era says nothing here)
 that ranks profession crafts by profit using Auctionator prices. README.md covers usage,
-the data pipeline and the recording workflow.
+the data pipeline and the recording workflow. The repository's rules and map are in [../CLAUDE.md](../CLAUDE.md).
 
 ## Layout
 
@@ -256,10 +256,10 @@ TiboCraftProfit gets a CurseForge project of its own, not Profit's (seth's, 1719
 `X-Curse-Project-ID` once it exists. The addon is GPL-3.0-or-later; Profit's
 MIT License asks that its notice, with seth's copyright, stays in the package: it is in `NOTICE`.
 
-`.github/workflows/release.yml` and `.pkgmeta` are from when this addon was its own repository
-(github.com/ExcEssIv3/profit): on a `v*` tag the workflow packaged it with the BigWigs packager and uploaded it to
-CurseForge and GitHub Releases (`beta` or `alpha` in the tag set the release type; `@project-version@` in the .toc
-came from the tag). In this repository the workflow sits in a subfolder, where GitHub doesn't run it, and there is
-no remote: a release from here needs that set up again first. `tools/package.sh TiboCraftProfit`, from the
-repository root, builds the zip: it writes the newest version in `Changelog.lua` (`ns.Changelog`'s first entry) in
-place of `@project-version@` in the packaged `.toc` only, so the release's version is the top entry of the changelog.
+`.pkgmeta` is from when this addon was its own repository (github.com/ExcEssIv3/profit): on a `v*` tag a workflow,
+not kept here, packaged it with the BigWigs packager and uploaded it to CurseForge and GitHub Releases (`beta` or
+`alpha` in the tag set the release type; `@project-version@` in the .toc came from the tag). This repository's
+remote (`origin`, on GitHub, private) has no release workflow: a release from here needs one set up first.
+`tools/package.sh TiboCraftProfit`, from the repository root, builds the zip: it writes the newest version in
+`Changelog.lua` (`ns.Changelog`'s first entry) in place of `@project-version@` in the packaged `.toc` only, so the
+release's version is the top entry of the changelog.

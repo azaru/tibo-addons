@@ -8,16 +8,14 @@ to use it; this page is only the index.
 
 | Addon | What it does | Slash command | Needs |
 |---|---|---|---|
-| [TiboKit](TiboKit/) | The shared look and widgets of the Tibo addons | `/tibo` (lists the Tibo commands) | nothing |
+| [TiboKit](TiboKit/README.md) | The shared look and widgets of the Tibo addons | `/tibo` (lists the Tibo commands) | nothing |
 | [TiboHub](TiboHub/README.md) | One place for addons to read other addons' data; no window, commands or settings | none | nothing |
 | [TiboCraftProfit](TiboCraftProfit/README.md) | Ranks profession crafts by profit, using Auctionator's prices | `/tcp` | TiboKit, TiboHub |
 | [TiboGearRoute](TiboGearRoute/README.md) | Plans a character's gear to the level cap with as few swaps as possible | `/tgr` | TiboKit, TiboHub |
 | [TiboRoleBind](TiboRoleBind/README.md) | Role-based keybinds for every class, and an on-screen overlay of what each key casts | `/trb` | TiboKit, TiboHub |
-| [TiboHekiliPacks](TiboHekiliPacks/) | Keeps personal Hekili Forever priorities rebuilt on top of the ones Hekili ships, with your own edits put back | `/tibo hekili` | TiboKit, Hekili |
+| [TiboHekiliPacks](TiboHekiliPacks/README.md) | Keeps personal Hekili Forever priorities rebuilt on top of the ones Hekili ships, with your own edits put back | `/tibo hekili` | TiboKit, Hekili |
 | [TiboQoL](TiboQoL/README.md) | Small quality-of-life modules under one settings window (flight bar, PvP alert, disenchant button, fast loot, XP and gold, rested XP, undercut, quest windows) | `/tibo qol` | TiboKit; TiboHub for the quest windows |
 | [!TiboTips](!TiboTips/README.md) | Manages what addons add to tooltips: which addon added each line, and each one shown, hidden or behind a key, per kind of tooltip | `/tibotips` | TiboKit |
-
-TiboKit and TiboHekiliPacks have no README of their own yet, so their links go to their folders.
 
 [wow-fight-review](wow-fight-review/README.md) is not an addon: it is a local web viewer, run with Node, of the PvP
 fights in the game's combat logs.

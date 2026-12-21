@@ -9,7 +9,7 @@ game client to run here.
 
 | Folder | What it is | Slash | Its own notes |
 |---|---|---|---|
-| `TiboKit/` | The shared look: theme, widgets, windows. Every other addon depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
+| `TiboKit/` | The shared look: theme, widgets, windows. Every other addon but TiboHub depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
 | `TiboHub/` | One place for any addon to read other addons' data (prices, scores, crafting, items, quests, vendors, dungeons, rotation helper, button skins, auction house, sales, ledger, highlight marks, travel, inventory, and from Tibo addons that register themselves: craft costs, gear plans); the bridge through which Tibo addons read each other; published for addons outside this repository too | | [TiboHub/CLAUDE.md](TiboHub/CLAUDE.md) |
 | `TiboCraftProfit/` | Ranks profession crafts by profit from Auctionator prices | `/tcp` | [TiboCraftProfit/CLAUDE.md](TiboCraftProfit/CLAUDE.md) |
 | `TiboGearRoute/` | Plans a character's gear with as few swaps as possible | `/tgr` | [TiboGearRoute/CLAUDE.md](TiboGearRoute/CLAUDE.md) |
