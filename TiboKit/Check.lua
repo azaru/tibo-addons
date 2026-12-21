@@ -216,11 +216,13 @@ local function ProbeEvents()
     return list
 end
 
--- A kit window made as addons make theirs. Only a drag or
--- frame:StopMovingOrSizing() saves its place, and neither is done here.
+-- A kit window made as addons make theirs, resizable on both axes. Only a
+-- drag or frame:StopMovingOrSizing() saves its place, and neither is done
+-- here; nor is its grip used.
 local function ProbeWindow()
     window = window or Kit.Shell("TiboKitCheckWindow", { width = 400, height = 300, title = "TiboKit check",
-        icon = "Interface\\Icons\\INV_Misc_QuestionMark" })
+        icon = "Interface\\Icons\\INV_Misc_QuestionMark",
+        resize = { minWidth = 300, minHeight = 200, maxWidth = 4000, maxHeight = 4000 } })
     local point, relativeTo, relativePoint, x, y = window:GetPoint(1)
     local meta = getmetatable(window)
     local index = type(meta) == "table" and rawget(meta, "__index") or nil
@@ -298,5 +300,6 @@ local function Run()
 end
 
 Kit.AddCommand("check", "",
-    L["records the game's widget methods and how it places a window, for the offline checks; /reload to save"],
+    function() return L["records the game's widget methods and how it places a window, for the offline checks; /reload"
+        .. " to save"] end,
     Run)

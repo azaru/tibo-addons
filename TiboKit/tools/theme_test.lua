@@ -10,17 +10,25 @@
 -- combat, where no reload is offered. The
 -- pieces every window shares, in both themes: the header's title and tabs
 -- (Kit.PlaceTabs), the status bar's two lines and dot, a settings label
--- kept clear of its controls,
+-- kept clear of its controls, a settings card given a new width
+-- (SetCardWidth: its rows following, their controls in place, its height
+-- kept, folded too),
 -- the text window (Kit.TextWindow), the grip of a resizable window (the
 -- game's grabber in classic, dots of colour in dark), a folding filter
 -- card's two toggles
 -- (Kit.FiltersButton's dot and Kit.MoreButton's count, shown and hidden),
 -- the minimap button's tip, the page in
 -- the game's options (Kit.OptionsPage) and the look card (Kit.LookCard)
--- setting the window size and the theme. Last, the kit's French and German
+-- setting the window size and the theme. Then the kit's French and German
 -- (Locale.lua): the Spanish keys, each with its key's placeholders, and the
 -- look card, minimap tip and a resizable window's grip on a frFR and a
--- deDE client. Loads the kit
+-- deDE client. Last, the language the player chooses (Kit.Language,
+-- Kit.ChooseLanguage): the kit's texts (the look card, /tibo's list and
+-- /tibo theme, a grip's tip) in the saved language whatever the client's,
+-- the client's with none saved or an unknown one, the language fixed for
+-- the session once TiboKitDB is read, and the look card's drop-down
+-- showing the choice, its list in order, a pick saving it and asking to
+-- reload. Loads the kit
 -- against TiboRoleBind's game mock (the top of TiboRoleBind/tools/preview.lua,
 -- up to where it loads the addons). Shows nothing of the look: that needs the
 -- game.
@@ -320,7 +328,7 @@ local function Shared(theme)
     -- row, cut with "...", and its row still shows it whole on hover.
     local from = #PREVIEW_MOCK.all + 1
     local long = " with a label long enough to run under its control"
-    Kit.SettingsCard(window, 0, 0, 400, "Card", {
+    local _, card = Kit.SettingsCard(window, 0, 0, 400, "Card", {
         { "Switch" .. long, "help", function() return "On", true, false end, function() end },
         { "Action" .. long, "help", function() return "Do", true end, function() end, action = true },
         { "Toggles" .. long, "help", toggles = { { function() return "A", true end, function() end } } },
@@ -345,12 +353,60 @@ local function Shared(theme)
     Check(label and label._nowrap == true and right.point == "RIGHT" and right.rel and right.rel._kind == "FontString"
         and right.relPoint == "LEFT" and right.x == -8, "a switch's label ends 8 before the switch's state" .. is)
 
+    -- A settings card given a new width: the card and every row follow,
+    -- each control still at its row's right end, each label between; its
+    -- height kept, and a folded card stays folded.
+    local cardRows = {}
+    for _, widget in ipairs(PREVIEW_MOCK.all) do
+        if widget._parent == card and widget._kind == "Frame" then
+            cardRows[#cardRows + 1] = widget
+        end
+    end
+    -- Every control and label of the card's rows: still hung from its row's
+    -- right edge (or the switch's state), as built.
+    local function Hung()
+        local ok = true
+        for index = from, #PREVIEW_MOCK.all do
+            local widget = PREVIEW_MOCK.all[index]
+            local row = widget._parent
+            if row and row._parent == card and row._kind == "Frame" and widget._kind ~= "Texture" then
+                local last = widget._points[#widget._points] or {}
+                ok = ok and #widget._points >= 1 and last.point == "RIGHT"
+                    and (last.rel == row and last.relPoint == "RIGHT" or last.rel and last.rel._parent == row)
+            end
+        end
+        return ok
+    end
+    local tall = card._h
+    Check(#cardRows == 6 and card._w == 400 and cardRows[1]._w == 388 and Hung(),
+        "a settings card at its width: its rows 12 narrower, their controls at the right end" .. is)
+    card:SetCardWidth(640)
+    local wide = card._w == 640 and card._h == tall
+    for _, row in ipairs(cardRows) do
+        wide = wide and row._w == 628 and row._h == 32 and #row._points == 1 and row._points[1].x == 6
+    end
+    Check(wide and Hung() and Point(label, 2).x == -8 and Point(TextsSince(from, "Action" .. long)[1], 2).x == -206,
+        "SetCardWidth: the card and its rows wider, its height and every control's place on its row kept" .. is)
+    card:SetCardWidth(400)
+    Check(card._w == 400 and cardRows[6]._w == 388, "SetCardWidth back to its first width" .. is)
+    local open, foldRedraws = false, {}
+    local _, folding = Kit.SettingsCard(window, 0, 0, 300, "Folding", {
+        { "Switch", "help", function() return "On", true, false end, function() end },
+    }, { redraws = foldRedraws, onChanged = function() end, fold = { open = function() return open end,
+        toggle = function() open = not open end } })
+    for _, redraw in ipairs(foldRedraws) do redraw() end
+    folding:SetCardWidth(500)
+    Check(folding._w == 500 and folding._h == 36, "SetCardWidth on a folded card: wider, still folded" .. is)
+    open = true
+    for _, redraw in ipairs(foldRedraws) do redraw() end
+    Check(folding._h == 42 + 32 + 6, "opened after, at its full height" .. is)
+
     -- The grip of a resizable window: the game's grabber in classic, pressed
     -- while held; six dots in dark, gold under the mouse.
     local sized = Kit.Shell("TiboKitSharedSized" .. theme, { width = 400, height = 300, title = "Sized", icon = ICON,
         status = true, resize = { maxWidth = 800, maxHeight = 600 } })
     local grip = sized.grip
-    Check(grip and grip.tipTitle == "Drag: resize" and grip.tipText == "Double-click: automatic size"
+    Check(grip and grip.tipTitle == "Drag: resize" and grip.tipText == "Double-click: default size"
         and Point(grip).point == "BOTTOMRIGHT" and grip._level and grip._level > 1,
         "a resizable window has its grip in the corner, over the content, with its tip" .. is)
     local art = {}
@@ -528,9 +584,9 @@ local function Shared(theme)
     end
     local buttons = { dark = TextsSince(from, "dark")[1], classic = TextsSince(from, "classic")[1] }
     buttons.dark, buttons.classic = buttons.dark and buttons.dark._parent, buttons.classic and buttons.classic._parent
-    Check(height == 42 + 2 * 32 + 6 and #TextsSince(from, "Look") == 1 and #TextsSince(from, "Window size, %") == 1
-        and #TextsSince(from, "Theme") == 1 and size and size:GetText() == "100" and buttons.dark and buttons.classic,
-        "Kit.LookCard: a card of the window size and the theme" .. is)
+    Check(height == 42 + 3 * 32 + 6 and #TextsSince(from, "Look") == 1 and #TextsSince(from, "Window size, %") == 1
+        and #TextsSince(from, "Theme") == 1 and #TextsSince(from, "Language") == 1 and size and size:GetText() == "100"
+        and buttons.dark and buttons.classic, "Kit.LookCard: a card of the window size, the theme and the language" .. is)
     if size and buttons.dark and buttons.classic then
         size:SetText("120")
         size:Commit()
@@ -543,6 +599,29 @@ local function Shared(theme)
         Check(Kit.Theme() == other and buttons[other].state == "active" and buttons[theme].state == "normal"
             and changed == 2, "a click on the other button sets the theme" .. is)
         Check(buttons.dark.tipText:find("reload the interface", 1, true), "the theme's tip says a reload is offered" .. is)
+    end
+    -- The language: a drop-down (the game's drop-down art in classic), its
+    -- list hanging from UIParent at the window's scale (120% here), so a
+    -- scrolled page or a side panel cannot cut it.
+    local language
+    for index = from, #PREVIEW_MOCK.all do
+        local widget = PREVIEW_MOCK.all[index]
+        language = language or widget._kind == "Button" and widget.noPress and widget or nil
+    end
+    Check(language and language.text._text == "Automatic"
+        and language.look == (theme == "classic" and "dropdown" or nil), "the language is a drop-down" .. is)
+    if language then
+        language._scripts.OnClick(language)
+        local row -- (the list is made once, maybe before this card)
+        for _, widget in ipairs(PREVIEW_MOCK.all) do
+            row = row or widget._kind == "Button" and widget.mark and widget._shown and widget._parent._shown and widget
+                or nil
+        end
+        local list = row and row._parent
+        Check(list and list._shown and list._parent == UIParent and math.abs(list:GetEffectiveScale()
+            - language:GetEffectiveScale()) < 0.001 and language:GetEffectiveScale() > 1.1,
+            "the language's list hangs from UIParent at the window's scale" .. is)
+        Kit.CloseMenu()
     end
     Kit.SetTheme(theme)
     Kit.SetWindowScale(100)
@@ -802,8 +881,8 @@ end
 -- A kit window on a French and a German client: the look card's title, the
 -- minimap tip's line for dragging and a resizable window's grip's tip.
 local SHOWN = { frFR = { "Apparence", "Glisser : déplacer", "Glisser : redimensionner",
-    "Double-clic : taille automatique" }, deDE = { "Aussehen", "Ziehen: bewegen", "Ziehen: Größe ändern",
-    "Doppelklick: automatische Größe" } }
+    "Double-clic : taille par défaut" }, deDE = { "Aussehen", "Ziehen: bewegen", "Ziehen: Größe ändern",
+    "Doppelklick: Standardgröße" } }
 for _, locale in ipairs({ "frFR", "deDE" }) do
     GetLocale = function() return locale end
     Kit = LoadKit(nil, true)
@@ -824,6 +903,206 @@ for _, locale in ipairs({ "frFR", "deDE" }) do
         locale .. ": the grip's tip in its language")
 end
 GetLocale = MockGetLocale
+
+-- The language the player chose -----------------------------------------------
+
+-- The look card's language drop-down made since `from` (the kit's only
+-- drop-down there: Kit.Dropdown's button takes no press), and the rows of
+-- the list it opens, by their text.
+local function LanguageList(from)
+    for index = from, #PREVIEW_MOCK.all do
+        local widget = PREVIEW_MOCK.all[index]
+        if widget._kind == "Button" and widget.noPress then
+            return widget
+        end
+    end
+end
+local function ListRows(from)
+    local rows = {}
+    for index = from, #PREVIEW_MOCK.all do
+        local widget = PREVIEW_MOCK.all[index]
+        if widget._kind == "Button" and widget.mark and widget.text and widget._shown and widget._parent._shown then
+            rows[widget.text._text] = widget
+        end
+    end
+    return rows
+end
+
+-- The kit loaded on a `client` with `saved` as TiboKitDB, which the game
+-- then reads: what it shows in a look card (its language list opened),
+-- /tibo's list, /tibo theme and a resizable window's grip.
+local languageWindows = 0
+local function Shown(client, saved)
+    GetLocale = function() return client end
+    Kit = LoadKit(saved, true)
+    languageWindows = languageWindows + 1
+    local window = Kit.Shell("TiboKitLanguage" .. languageWindows, { width = 400, height = 300, title = "Language",
+        icon = ICON, resize = { maxWidth = 800 } })
+    local from, redraws = #PREVIEW_MOCK.all + 1, {}
+    Kit.LookCard(window, 0, 0, 300, { redraws = redraws, onTip = function() end, onChanged = function() end })
+    for _, redraw in ipairs(redraws) do
+        redraw()
+    end
+    local list = LanguageList(from)
+    if list then
+        list._scripts.OnClick(list)
+    end
+    local count = #printed
+    SlashCmdList.TIBO("")
+    SlashCmdList.TIBO("theme")
+    local shown = { language = Kit.Language(), chat = table.concat(printed, "\n", count + 1), grip = window.grip.tipTitle,
+        texts = {} }
+    for index = from, #PREVIEW_MOCK.all do
+        local widget = PREVIEW_MOCK.all[index]
+        if widget._kind == "FontString" and widget._text then
+            shown.texts[widget._text] = true
+        end
+    end
+    Kit.CloseMenu()
+    GetLocale = MockGetLocale
+    return shown
+end
+local function Has(text, ...)
+    for _, part in ipairs({ ... }) do
+        if not text:find(part, 1, true) then
+            return false
+        end
+    end
+    return true
+end
+local SPANISH_CHAT = { "|cffffd100TiboKit|r, comandos:", "el tamaño con que se dibuja cada ventana Tibo",
+    "cómo se dibuja cada ventana Tibo", "la XP de descanso de cada personaje", "registra los métodos de widget",
+    "TiboKit: las ventanas Tibo se dibujan con el tema oscuro" }
+local ENGLISH_CHAT = { "|cffffd100TiboKit|r commands:", "how big every Tibo window is drawn, in percent",
+    "how every Tibo window is drawn: dark", "every character's rested XP", "records the game's widget methods",
+    "TiboKit: Tibo windows are drawn in the dark theme" }
+local function Spanish(shown)
+    return shown.texts["Aspecto"] and shown.texts["Idioma"] and shown.texts["Automático"] and shown.texts["English"]
+        and shown.texts["Español"] and not shown.texts["Look"] and Has(shown.chat, unpack(SPANISH_CHAT))
+        and shown.grip == "Arrastrar: cambiar el tamaño"
+end
+local function English(shown)
+    return shown.texts["Look"] and shown.texts["Language"] and shown.texts["Automatic"] and shown.texts["English"]
+        and shown.texts["Español"] and not shown.texts["Aspecto"] and Has(shown.chat, unpack(ENGLISH_CHAT))
+        and shown.grip == "Drag: resize"
+end
+
+local shown = Shown("enUS", { language = "esES" })
+Check(shown.language == "esES" and Spanish(shown), "an enUS client with Spanish chosen shows the kit's texts in Spanish")
+shown = Shown("esES", { language = "enUS" })
+Check(shown.language == "enUS" and English(shown), "an esES client with English chosen shows them in English")
+shown = Shown("esMX", { language = "enUS" })
+Check(shown.language == "enUS" and English(shown), "an esMX client with English chosen too")
+for _, case in ipairs({ { "enUS", English }, { "esES", Spanish }, { "esMX", Spanish } }) do
+    shown = Shown(case[1], nil)
+    Check(shown.language == case[1] and case[2](shown), case[1] .. ", nothing chosen: the client's language")
+    shown = Shown(case[1], { language = "frFR" })
+    Check(shown.language == case[1] and case[2](shown), case[1] .. ", a language that cannot be chosen saved: the client's")
+end
+shown = Shown("frFR", {})
+Check(shown.language == "frFR" and shown.texts["Apparence"] and shown.texts["Langue"] and shown.texts["Automatique"]
+    and Has(shown.chat, "|cffffd100TiboKit|r, commandes :", "TiboKit : les fenêtres Tibo s'affichent avec le thème sombre")
+    and shown.grip == "Glisser : redimensionner", "frFR, nothing chosen: French")
+shown = Shown("deDE", { language = "esES" })
+Check(shown.language == "esES" and Spanish(shown), "a deDE client with Spanish chosen shows Spanish")
+
+-- Before the game reads TiboKitDB the choice is read from it as it is (an
+-- addon's Locale.lua runs after, as its files load); once read, the
+-- language is the session's, the choice as saved coming second.
+GetLocale = function() return "enUS" end
+Kit = LoadKit(nil)
+Check(Kit.Language() == "enUS" and select(2, Kit.Language()) == nil, "no TiboKitDB: the client's language")
+TiboKitDB = { language = "esES" }
+Check(Kit.Language() == "esES", "TiboKitDB there before the kit's event: its choice")
+Fire("ADDON_LOADED", "TiboKit")
+TiboKitDB.language = "enUS"
+local language, chosen = Kit.Language()
+Check(language == "esES" and chosen == "enUS", "after it, the session's language, and the choice as saved second")
+Check(Kit.ChooseLanguage("frFR") == false and TiboKitDB.language == "enUS", "a language that cannot be chosen: refused")
+Kit = LoadKit(nil)
+Check(Kit.ChooseLanguage("esES") == false and TiboKitDB == nil, "before TiboKitDB is read: nothing chosen, nothing made")
+
+-- The look card's language drop-down: the choice shown and marked in its
+-- list, a pick saving it, a reload asked when the language is not the
+-- session's.
+Stand()
+shows = 0
+Kit = LoadKit(nil, true)
+local redraws = {}
+local function Redraw()
+    for _, redraw in ipairs(redraws) do
+        redraw()
+    end
+end
+local from = #PREVIEW_MOCK.all + 1
+local cardHeight = Kit.LookCard(UIParent, 0, 0, 300, { redraws = redraws, onTip = function() end, onChanged = Redraw })
+Redraw()
+local list = LanguageList(from)
+-- Whether the drop-down shows `text`, and its list, opened, offers
+-- Automatic, English and Español in that order with `text` alone marked.
+local function Shows(text)
+    if not (list and list.text._text == text) then
+        return false
+    end
+    list._scripts.OnClick(list)
+    local rows, order = ListRows(from), {}
+    for name, row in pairs(rows) do
+        if row.mark._shown ~= (name == text) then
+            Kit.CloseMenu()
+            return false
+        end
+        order[#order + 1] = { name, -row._points[1].y }
+    end
+    Kit.CloseMenu()
+    table.sort(order, function(a, b) return a[2] < b[2] end)
+    return #order == 3 and order[1][1] == "Automatic" and order[2][1] == "English" and order[3][1] == "Español"
+end
+-- Opens the list and picks the row of `text`.
+local function Pick(text)
+    list._scripts.OnClick(list)
+    local row = ListRows(from)[text]
+    if row then
+        row._scripts.OnClick(row)
+    else
+        Kit.CloseMenu()
+    end
+end
+Check(cardHeight == 42 + 3 * 32 + 6 and list and Shows("Automatic"),
+    "the look card: a drop-down of Automatic, English and Español, Automatic shown with nothing chosen")
+if list then
+    Check(list.tipTitle == "Language" and list.tipText:find("reload the interface", 1, true),
+        "the language's tip says a reload is offered")
+    Pick("English")
+    Check(TiboKitDB and TiboKitDB.language == "enUS" and Shows("English") and shows == 0,
+        "English on an enUS client: saved, shown, nothing asked (the session's language)")
+    Pick("Español")
+    Check(TiboKitDB and TiboKitDB.language == "esES" and Shows("Español") and showing == "TIBOKIT_LANGUAGE_RELOAD" and shows == 1
+        and Kit.Language() == "enUS" and TextsSince(from, "Look")[1],
+        "Español: saved, shown, a reload asked; the session's texts stay English")
+    local asked = StaticPopupDialogs.TIBOKIT_LANGUAGE_RELOAD
+    Check(asked and asked.text == "Tibo addons show the new language after the interface reloads."
+        and asked.button1 == "Reload now" and asked.button2 == "Later", "the language's dialog: its text and buttons")
+    Pick("Español")
+    Check(shows == 1, "the same choice again asks nothing")
+    Kit.ChooseTheme("dark")
+    Check(showing == "TIBOKIT_LANGUAGE_RELOAD", "the theme back to the built one leaves the language's dialog")
+    Pick("Automatic")
+    Check(TiboKitDB and TiboKitDB.language == nil and Shows("Automatic") and not showing,
+        "Automatic: nothing saved, shown, and back to the session's language the dialog goes")
+    Pick("Español")
+    Press("accept")
+    Check(shows == 2 and reloads >= 1 and TiboKitDB and TiboKitDB.language == "esES", "Reload now reloads")
+end
+-- On an esMX client Español is the session's language: nothing asked.
+GetLocale = function() return "esMX" end
+Kit = LoadKit(nil, true)
+local before = shows
+Check(Kit.ChooseLanguage("esES") and TiboKitDB.language == "esES" and shows == before,
+    "esMX client, Español chosen: its texts already, nothing asked")
+Check(Kit.ChooseLanguage("enUS") and shows == before + 1, "esMX client, English chosen: asked")
+GetLocale = MockGetLocale
+StaticPopupDialogs, StaticPopup_Show, StaticPopup_Hide, ReloadUI = nil, nil, nil, nil
+TiboKitDB = nil
 
 if failures > 0 then
     io.write(failures, " of ", checks, " theme checks failed\n")

@@ -6,12 +6,18 @@
 -- click elsewhere and a fight starting do to a typed value (Kit.ValueBox).
 -- The header's title cut before the header's controls (Kit.TitleBefore), and
 -- the text window's scroll and focus (Kit.TextWindow). A resizable window
--- (`resize`): its automatic size on three screens and at other scales, its
--- size shrinking before its scale, its side panel counted, a saved size
--- restored and kept within its bounds without being overwritten, and its
--- grip: a click that saves nothing, a drag laid out once a frame with the
--- scale held, its size and place saved, a double click forgetting the size;
--- and a window without `resize` as it was.
+-- (`resize`): its automatic size (`auto`) on three screens and at other
+-- scales, its size shrinking before its scale, its side panel counted, a
+-- saved size restored and kept within its bounds without being overwritten,
+-- and its grip: a click that saves nothing, a drag laid out once a frame
+-- with the scale held, its size and place saved, a double click forgetting
+-- the size; a window without `resize` as it was. Without `auto`: its base
+-- size on any screen, a drag on both axes saved and reopened at (made again
+-- too), its title and status line following (a line its addon narrowed
+-- kept until the width changes), its minimum, a double click back to the
+-- base; `auto` on one axis; a base changed by its content
+-- (SetBaseSize); a drag with the side panel shown; the text window and the
+-- rested XP window following a drag.
 -- Loads the kit against TiboRoleBind's game mock (the top of
 -- TiboRoleBind/tools/preview.lua, up to where it loads the addons).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -795,9 +801,9 @@ local function Screen(width, height)
     UIParent._w, UIParent._h = width, height
     Fire("DISPLAY_SIZE_CHANGED")
 end
-local WIDE = function() return { minWidth = 500, minHeight = 300, maxWidth = 3000, maxHeight = 2000 } end
+local WIDE = function() return { minWidth = 500, minHeight = 300, maxWidth = 3000, maxHeight = 2000, auto = true } end
 
--- The automatic size: 65% of the room, never under the base size.
+-- The automatic size (`auto`): 65% of the room, never under the base size.
 Screen(1365, 768) -- (a 1920 by 1080 screen at UI scale 1)
 local auto, autoCalls = Resizable("TiboKitTestAuto", 600, 400, WIDE(), { status = true })
 Check(auto._resizable == true and auto.grip ~= nil and auto._bounds[1] == 500 and auto._bounds[4] == 2000,
@@ -821,7 +827,7 @@ local baseBig = Resizable("TiboKitTestAutoBig", 960, 680, WIDE())
 baseBig:Show()
 Check(Size(baseBig, 960, 680) and Near(baseBig:GetScale(), 1), "a base size over 65% of the screen stays")
 baseBig:Hide()
-local fixed = Resizable("TiboKitTestAutoFixed", 600, 400, { minWidth = 500, maxWidth = 3000 })
+local fixed = Resizable("TiboKitTestAutoFixed", 600, 400, { minWidth = 500, maxWidth = 3000, auto = true })
 fixed:Show()
 Check(Size(fixed, 887, 400) and fixed._bounds[2] == 400 and fixed._bounds[4] == 400,
     "an axis without bounds keeps its base size")
@@ -985,6 +991,144 @@ Check(TiboKitDB.sizes.TiboKitTestStill == nil and TiboKitDB.windows.TiboKitTestS
     "without resize: a drag saves its place, no size")
 still:Hide()
 
+-- At its base size (no `auto`): the size it is given until the player
+-- resizes it, on both axes, kept and reopened at.
+Screen(1365, 768)
+local BOTH = function() return { minWidth = 400, minHeight = 250, maxWidth = 4000, maxHeight = 4000 } end
+local base, baseCalls = Resizable("TiboKitTestBase", 600, 400, BOTH(), { status = true, title = LONG })
+Check(Size(base, 600, 400) and base._bounds[1] == 400 and base._bounds[2] == 250,
+    "without auto: its base size as it is made, with its bounds")
+base:Show()
+Check(Size(base, 600, 400) and Told(baseCalls, 1, 600, 400) and Near(base:GetScale(), 1),
+    "without auto: shown at its base size, told once")
+Screen(2838, 1200)
+Check(Size(base, 600, 400) and #baseCalls == 1, "without auto: another screen keeps its base size")
+Screen(1365, 768)
+local baseGrip = base.grip
+baseGrip._scripts.OnMouseDown(baseGrip, "LeftButton")
+Check(base._bounds[3] == 1325 and base._bounds[4] == 728, "pressed: both axes free up to the room on the screen")
+base:SetSize(820, 560)
+baseGrip._scripts.OnUpdate(baseGrip, 0.016)
+Check(Told(baseCalls, 2, 820, 560) and base.statusLine._w == 820 - 64 and base.title._w == 820 - 40 - 8 - 56,
+    "dragged wider and taller: laid out, its status line and title following")
+baseGrip._scripts.OnMouseUp(baseGrip, "LeftButton")
+at = TiboKitDB.sizes.TiboKitTestBase
+Check(Size(base, 820, 560) and at and at[1] == 820 and at[2] == 560 and Told(baseCalls, 3, 820, 560),
+    "let go: both axes saved")
+base:Hide()
+Screen(1920, 1080)
+base:Show()
+Check(Size(base, 820, 560), "reopened, on another screen: the saved size")
+base:Hide()
+Screen(1365, 768)
+local again = Resizable("TiboKitTestBase", 600, 400, BOTH())
+Check(Size(again, 820, 560), "made again, as after a reload: the saved size as it is made")
+base:Show()
+baseGrip._scripts.OnMouseDown(baseGrip, "LeftButton")
+base:SetSize(450, 300)
+baseGrip._scripts.OnUpdate(baseGrip, 0.016)
+Check(base.title._w == 450 - 40 - 8 - 56 and base.statusLine._w == 450 - 64,
+    "dragged narrower: the title cut again before the close button")
+base:SetSize(100, 100)
+baseGrip._scripts.OnMouseUp(baseGrip, "LeftButton")
+at = TiboKitDB.sizes.TiboKitTestBase
+Check(Size(base, 400, 250) and at[1] == 400 and at[2] == 250, "smaller than its minimum: kept at it, on both axes")
+baseGrip._scripts.OnDoubleClick(baseGrip, "LeftButton")
+Check(TiboKitDB.sizes.TiboKitTestBase == nil and Size(base, 600, 400), "a double click: back to its base size")
+-- A status line its addon narrowed stands while the width does not change.
+base.statusLine:SetWidth(600 - 64 - 340)
+base:Hide()
+base:Show()
+baseGrip._scripts.OnMouseDown(baseGrip, "LeftButton")
+baseGrip._scripts.OnMouseUp(baseGrip, "LeftButton")
+Check(base.statusLine._w == 600 - 64 - 340, "a status line its addon narrowed: kept on show and a click on the grip")
+baseGrip._scripts.OnMouseDown(baseGrip, "LeftButton")
+base:SetSize(700, 400)
+baseGrip._scripts.OnMouseUp(baseGrip, "LeftButton")
+Check(base.statusLine._w == 700 - 64, "the width changed: the status line as wide as the window again")
+baseGrip._scripts.OnDoubleClick(baseGrip, "LeftButton")
+base:Hide()
+
+-- `auto` on one axis: that one from the screen, the other its base.
+local autoHeight = Resizable("TiboKitTestAutoHeight", 600, 400, { minHeight = 300, maxHeight = 2000,
+    minWidth = 400, maxWidth = 4000, auto = "height" })
+local autoWidth = Resizable("TiboKitTestAutoWidth", 600, 400, { minHeight = 300, maxHeight = 2000,
+    minWidth = 400, maxWidth = 4000, auto = "width" })
+Check(Size(autoHeight, 600, 499) and Size(autoWidth, 887, 400), "auto on one axis: 65% of the screen on it only")
+
+-- A window sized to its content (SetBaseSize): until the player resizes it.
+local content, contentCalls = Resizable("TiboKitTestContent", 600, 200, BOTH())
+content:Show()
+content:SetBaseSize(600, 330)
+Check(Size(content, 600, 330) and Told(contentCalls, 2, 600, 330), "SetBaseSize: sized again, and told")
+local contentGrip = content.grip
+contentGrip._scripts.OnMouseDown(contentGrip, "LeftButton")
+content:SetSize(700, 260)
+contentGrip._scripts.OnMouseUp(contentGrip, "LeftButton")
+content:SetBaseSize(600, 380)
+Check(Size(content, 700, 260), "SetBaseSize after a drag: the saved size holds")
+contentGrip._scripts.OnDoubleClick(contentGrip, "LeftButton")
+Check(Size(content, 600, 380), "a double click: back to the base it was given last")
+content:Hide()
+
+-- A drag with the side panel shown: docked to it all along, as tall, and
+-- docked again where it fits as the grip is let go.
+local paneled = Resizable("TiboKitTestPaneled", 600, 400, BOTH())
+local paneledSide = Kit.SidePanel(paneled, 300, "Settings", ICON, Kit.HEADER)
+paneled:Show()
+paneledSide:Dock()
+paneledSide:Show()
+local paneledGrip = paneled.grip
+paneledGrip._scripts.OnMouseDown(paneledGrip, "LeftButton")
+Check(paneled._bounds[3] == 1325 - 304, "with its panel shown: the room less the panel")
+paneled:SetSize(900, 500)
+paneledGrip._scripts.OnUpdate(paneledGrip, 0.016)
+Check(paneledSide._points[1].rel == paneled and Near(paneledSide:GetHeight(), 500),
+    "while dragged: the panel docked to the window, as tall")
+paneledGrip._scripts.OnMouseUp(paneledGrip, "LeftButton")
+Check(Size(paneled, 900, 500) and Inside(paneled) and Inside(paneledSide) and Near(paneledSide:GetHeight(), 500)
+    and Near(Right(paneledSide) + 4, Left(paneled)), "let go: docked again on the side with room, both on the screen")
+paneledSide:Hide()
+paneled:Hide()
+
+-- A window of text follows its size: the text wraps to the width, scrolls
+-- in the height, its scroll bar above the grip's corner.
+built = pcall(function()
+    local copy = Kit.TextWindow("TiboKitTestTextSized", { title = "Text", icon = ICON })
+    function copy.measure:GetStringHeight()
+        local lines = 1
+        for _ in self._text:gmatch("\n") do
+            lines = lines + 1
+        end
+        return lines * 14
+    end
+    local bar
+    for _, frame in ipairs(made) do
+        if frame._kind == "Slider" and frame._points[1] and frame._points[1].rel == copy.scroll then
+            bar = frame
+        end
+    end
+    copy:ShowText(string.rep("line\n", 59) .. "line")
+    local corner = copy.scroll._points[2]
+    Check(Size(copy, 520, 346) and copy.grip ~= nil and copy.measure._w == 460 and copy.edit._w == 460
+        and copy.scroll.content._w == 460 and corner.point == "BOTTOMRIGHT" and corner.y >= 22,
+        "a text window: resizable at its base size, the text 60 narrower, the scroll above the grip")
+    local textGrip = copy.grip
+    textGrip._scripts.OnMouseDown(textGrip, "LeftButton")
+    copy:SetSize(800, 600)
+    textGrip._scripts.OnUpdate(textGrip, 0.016)
+    local view = copy.scroll:GetHeight()
+    Check(copy.measure._w == 740 and copy.edit._w == 740 and copy.scroll.content._w == 740
+        and Near(view, 600 - (Kit.HEADER + 52) - 22) and bar._high == copy.edit._h - view,
+        "a text window dragged: the text follows the width, the scroll the height")
+    copy:SetSize(100, 100)
+    textGrip._scripts.OnMouseUp(textGrip, "LeftButton")
+    Check(Size(copy, 520, 220) and TiboKitDB.sizes.TiboKitTestTextSized[1] == 520 and copy.edit._w == 460,
+        "a text window: no smaller than its minimum, saved")
+    copy:Hide()
+end)
+Check(built, "a text window is resized")
+
 -- The kit's own window ---------------------------------------------------------
 
 SlashCmdList.TIBO("rested")
@@ -992,6 +1136,42 @@ local rested = TiboKitRestedFrame
 Check(rested and rested:IsShown() and rested.title._text == "Rested XP" and rested.close ~= nil,
     "the rested XP window is a shell")
 Check(rested.statusLine == nil and Near(rested:GetScale(), 1), "no status bar, drawn at 1")
+local restedHeight = rested:GetHeight()
+Check(rested.grip ~= nil and rested._w == 1020 and restedHeight == Kit.HEADER + 34 + 32 + #rested.lines * 18,
+    "the rested XP window: resizable, as tall as its lines")
+local restedGrip = rested.grip
+restedGrip._scripts.OnMouseDown(restedGrip, "LeftButton")
+rested:SetSize(700, restedHeight + 90)
+restedGrip._scripts.OnMouseUp(restedGrip, "LeftButton")
+Check(rested.lines[1]._w == 700 - 52 and rested.list.content._w == 700 - 52
+    and rested.rankLabel._w == 700 - 60 - rested.rankWidth, "the rested XP window dragged: its lines follow the width")
+SlashCmdList.TIBO("rested")
+Check(Size(rested, 700, restedHeight + 90), "shown again: the size the player gave, not its lines'")
+restedGrip._scripts.OnDoubleClick(restedGrip, "LeftButton")
+Check(Size(rested, 1020, restedHeight), "a double click: as tall as its lines again")
+-- Five more characters, then dragged to two lines tall: the rest scrolled.
+for index = 1, 5 do
+    TiboKitDB.characters["Realm-Alliance"]["Alt" .. index] = { class = "MAGE" }
+end
+SlashCmdList.TIBO("rested")
+local restedLines = #Kit.RestedLines()
+Check(restedLines >= 6 and rested:GetHeight() == Kit.HEADER + 34 + 32 + restedLines * 18,
+    "more characters: as tall as all its lines")
+local restedBar
+for _, frame in ipairs(made) do
+    if frame._kind == "Slider" and frame._points[1] and frame._points[1].rel == rested.list then
+        restedBar = frame
+    end
+end
+restedGrip._scripts.OnMouseDown(restedGrip, "LeftButton")
+rested:SetSize(1020, Kit.HEADER + 34 + 32 + 2 * 18)
+restedGrip._scripts.OnUpdate(restedGrip, 0.016)
+Check(restedBar._shown and Near(restedBar._high, restedLines * 18 - (2 * 18 + 2)),
+    "dragged to two lines tall: the rest scrolled")
+restedGrip._scripts.OnMouseUp(restedGrip, "LeftButton")
+restedGrip._scripts.OnDoubleClick(restedGrip, "LeftButton")
+Check(not restedBar._shown and rested:GetHeight() == Kit.HEADER + 34 + 32 + restedLines * 18,
+    "a double click: every line in view again, no scroll bar")
 
 if failures > 0 then
     io.write(failures, " of ", checks, " shell checks failed\n")

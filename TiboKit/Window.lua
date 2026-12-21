@@ -3,11 +3,16 @@
 -- its header, its title kept clear of the header's controls
 -- (Kit.TitleBefore), close button, header tabs and their places
 -- (Kit.PlaceTabs), the panel docked beside it and the status bar along its
--- bottom; the size of a window that opts in to it, taken from the screen and
--- changed by the player with a grip in its corner; a window of text to copy
+-- bottom; the size of a window that opts in to it, its base size or one
+-- taken from the screen, changed by the player with a grip in its corner,
+-- on both axes; a window of text to copy, itself resizable
 -- (Kit.TextWindow); /tibo scale, how big every window is, and /tibo theme,
 -- how every window is drawn (Theme.lua), which the player sets through
--- Kit.ChooseTheme, with the game's dialog offering to reload the interface.
+-- Kit.ChooseTheme, with the game's dialog offering to reload the interface;
+-- and the language of every Tibo addon's texts (Kit.Language), among
+-- Kit.LANGUAGES, set through Kit.ChooseLanguage with a dialog of the same
+-- kind, the kit's own texts
+-- (Locale.lua) filled again in it once TiboKitDB is read.
 --
 -- Account-wide, in TiboKitDB (the kit's SavedVariables; its other keys are
 -- Theme.lua's, Rested.lua's and Check.lua's):
@@ -19,10 +24,12 @@
 --     window's scale, so the place holds whatever the scale is
 --   sizes[name] = { width, height }: the size the player gave the resizable
 --     window of global name `name` with its grip, in the window's own units
---     (before its scale); nil while it takes its size from the screen
+--     (before its scale); nil while it takes its base or automatic size
+--   language = a code of Kit.LANGUAGES ("enUS", "esES"): the language every
+--     Tibo addon shows its texts in (nil: the client's)
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
-local L = select(2, ...).L
+local L, FillTexts = select(2, ...).L, select(2, ...).FillTexts
 local Color, Text, Skin, Shadow, Fade = Kit.Color, Kit.Text, Kit.Skin, Kit.Shadow, Kit.Fade
 local Art, Glow, Framed, Divider, Slice = Kit.Art, Kit.Glow, Kit.Framed, Kit.Divider, Kit.Slice
 local ShowTip, HideTip = Kit.ShowTip, Kit.HideTip
@@ -235,12 +242,12 @@ local function Room(frame, scale, docked)
 end
 
 -- The size resizable window `frame` takes, in its own units: the one the
--- player saved, or else AUTO_SHARE of the screen at the player's scale (its
--- docked side panel and gap taken off while `docked`), rounded, never under
--- its base size; kept within its bounds, then made smaller, toward its
--- minimum, where the screen has no room for it (Room). Only at its minimum
--- does Refit shrink its scale. What is saved is left as it is. Nil without
--- the screen's size.
+-- player saved, or else its base size, where its `auto` axes take
+-- AUTO_SHARE of the screen at the player's scale instead (its docked side
+-- panel and gap taken off while `docked`), rounded, never under the base;
+-- kept within its bounds, then made smaller, toward its minimum, where the
+-- screen has no room for it (Room). Only at its minimum does Refit shrink
+-- its scale. What is saved is left as it is. Nil without the screen's size.
 local function SizeFor(frame, docked)
     local state, scale = resizes[frame], Kit.WindowScale()
     local roomWidth, roomHeight = Room(frame, scale, docked)
@@ -252,9 +259,14 @@ local function SizeFor(frame, docked)
     if saved then
         width, height = saved[1], saved[2]
     else
-        local extra = docked and (panels[frame]:GetWidth() or 0) + PANEL_GAP or 0
-        width = math.max(state.width, math.floor(AUTO_SHARE * (UIParent:GetWidth() / scale - extra) + 0.5))
-        height = math.max(state.height, math.floor(AUTO_SHARE * UIParent:GetHeight() / scale + 0.5))
+        width, height = state.width, state.height
+        if state.auto == true or state.auto == "width" then
+            local extra = docked and (panels[frame]:GetWidth() or 0) + PANEL_GAP or 0
+            width = math.max(width, math.floor(AUTO_SHARE * (UIParent:GetWidth() / scale - extra) + 0.5))
+        end
+        if state.auto == true or state.auto == "height" then
+            height = math.max(height, math.floor(AUTO_SHARE * UIParent:GetHeight() / scale + 0.5))
+        end
     end
     width = math.max(state.minWidth, math.min(Clamp(width, state.minWidth, state.maxWidth), roomWidth))
     height = math.max(state.minHeight, math.min(Clamp(height, state.minHeight, state.maxHeight), roomHeight))
@@ -262,14 +274,17 @@ local function SizeFor(frame, docked)
 end
 
 -- Lays resizable window `frame` out at the size it has: the status bar's
--- line as wide as the window, then its addon's onResize(frame, width,
--- height). The addon is not told before the window first shows (it is still
--- building it then), nor of a size it was told last, unless `always`.
+-- line as wide as the window when its width changed (a width its addon gave
+-- the line stands until then, when onResize follows), then its addon's
+-- onResize(frame, width, height). The addon is not told before the window
+-- first shows (it is still building it then), nor of a size it was told
+-- last, unless `always`.
 local function Relayout(frame, always)
     local state = resizes[frame]
     local width, height = frame:GetWidth(), frame:GetHeight()
     state.pending = nil
-    if frame.statusLine then
+    if frame.statusLine and width ~= state.lineWidth then
+        state.lineWidth = width
         frame.statusLine:SetWidth(width - 64)
     end
     if not state.shown or (not always and width == state.toldWidth and height == state.toldHeight) then
@@ -279,6 +294,18 @@ local function Relayout(frame, always)
     if state.onResize then
         state.onResize(frame, width, height)
     end
+end
+
+-- Sets `width` by `height` as the base size of a resizable window (its
+-- `state`), and its bounds from those its addon gave (`state.given`): each
+-- defaults to the base, and none leaves the base out.
+local function SetBase(state, width, height)
+    local given = state.given
+    state.width, state.height = width, height
+    state.minWidth = math.min(given.minWidth or width, width)
+    state.minHeight = math.min(given.minHeight or height, height)
+    state.maxWidth = math.max(given.maxWidth or width, width)
+    state.maxHeight = math.max(given.maxHeight or height, height)
 end
 
 -- Gives resizable window `frame` the size SizeFor says, and lays it out.
@@ -389,7 +416,8 @@ function Kit.AdoptScale(percent)
 end
 
 Kit.AddCommand("scale", "[70-150]",
-    L["how big every Tibo window is drawn, in percent; a window shrinks further when the screen has no room for it"],
+    function() return L["how big every Tibo window is drawn, in percent; a window shrinks further when the screen"
+        .. " has no room for it"] end,
     function(rest)
         if rest ~= "" and not Kit.SetWindowScale(rest) then
             print(L["TiboKit: /tibo scale <70-150> sets how big every Tibo window is drawn, in percent"])
@@ -398,40 +426,42 @@ Kit.AddCommand("scale", "[70-150]",
         print(L["TiboKit: Tibo windows are drawn at %d%%"]:format(math.floor(Kit.WindowScale() * 100 + 0.5)))
     end)
 
--- The themes' names as the chat shows them, by the name typed and saved.
-local THEME_NAMES = { dark = L["dark"], classic = L["classic"] }
-local RELOAD_DIALOG = "TIBOKIT_THEME_RELOAD" -- (its key in StaticPopupDialogs)
+-- The dialogs offering to reload, after a theme and after a language change
+-- (their keys in StaticPopupDialogs): apart, so that each goes on its own.
+local THEME_DIALOG, LANGUAGE_DIALOG = "TIBOKIT_THEME_RELOAD", "TIBOKIT_LANGUAGE_RELOAD"
 
 -- Says the theme in chat; with `reload`, that a window opened before
 -- changes after /reload.
 local function SayTheme(reload)
-    print(L["TiboKit: Tibo windows are drawn in the %s theme"]:format(THEME_NAMES[Kit.Theme()] or Kit.Theme())
+    local name = Kit.Theme() == "classic" and L["classic"] or L["dark"]
+    print(L["TiboKit: Tibo windows are drawn in the %s theme"]:format(name)
         .. (reload and L["; a window opened before changes after /reload"] or ""))
 end
 
--- The game's dialog offering to reload the interface: "Reload now" reloads,
--- "Later" and Esc only close it. False when it could not show, and in
+-- The game's dialog `dialog` offering to reload the interface, saying
+-- `text`: "Reload now" reloads, "Later" and Esc only close it. False when
+-- it could not show, and in
 -- combat, where it is not offered. As Hekili Forever's on this client
 -- (Hekili/Options/Options.lua:4027-4036): shown only out of combat, and
 -- ReloadUI called straight from OnAccept (a call put off with a timer is
 -- blocked there); ForeverLevelingBiS/Widgets.lua:3024 finds a call from an
 -- addon blocked, and runs /reload from a secure button instead. Not tested
 -- in game: the dialog and its reload.
-local function AskReload()
+local function AskReload(dialog, text)
     if not (type(StaticPopupDialogs) == "table" and StaticPopup_Show and ReloadUI) then
         return false
     end
     if InCombatLockdown and InCombatLockdown() then
         return false
     end
-    StaticPopupDialogs[RELOAD_DIALOG] = {
-        text = L["Tibo windows show the new theme after the interface reloads."],
+    StaticPopupDialogs[dialog] = {
+        text = text,
         button1 = L["Reload now"], button2 = L["Later"],
         OnAccept = function() ReloadUI() end,
         timeout = 0, whileDead = true, hideOnEscape = true,
         preferredIndex = 3, -- (the third popup, as Hekili's: the game's own dialogs keep the first ones untainted)
     }
-    return StaticPopup_Show(RELOAD_DIALOG) ~= nil
+    return StaticPopup_Show(dialog) ~= nil
 end
 
 -- Sets theme `name` as the player chose it (the look card, /tibo theme), as
@@ -448,9 +478,10 @@ function Kit.ChooseTheme(name)
     end
     if name == Kit.BuiltTheme() then
         if StaticPopup_Hide then
-            StaticPopup_Hide(RELOAD_DIALOG)
+            StaticPopup_Hide(THEME_DIALOG)
         end
-    elseif name ~= before and not AskReload() then
+    elseif name ~= before
+        and not AskReload(THEME_DIALOG, L["Tibo windows show the new theme after the interface reloads."]) then
         SayTheme(true)
         return true, true
     end
@@ -458,7 +489,7 @@ function Kit.ChooseTheme(name)
 end
 
 Kit.AddCommand("theme", "[dark|classic]",
-    L["how every Tibo window is drawn: dark, or classic as the game's own windows"],
+    function() return L["how every Tibo window is drawn: dark, or classic as the game's own windows"] end,
     function(rest)
         local chosen, said = true, false
         if rest ~= "" then
@@ -470,6 +501,68 @@ Kit.AddCommand("theme", "[dark|classic]",
             SayTheme()
         end
     end)
+
+-- The language ----------------------------------------------------------------
+
+-- The languages the player may choose for every Tibo addon's texts, in the
+-- order the look card lists them after Automatic: a GetLocale() code and
+-- the language's name in itself, shown as it is. With none chosen the texts
+-- follow the client's. A language added here needs its texts in the addons'
+-- Locale.lua files.
+Kit.LANGUAGES = { { code = "enUS", name = "English" }, { code = "esES", name = "Español" } }
+local LANGUAGES = {} -- [code] = true
+for _, language in ipairs(Kit.LANGUAGES) do
+    LANGUAGES[language.code] = true
+end
+local builtLanguage -- this session's: set when the game has read TiboKitDB
+
+-- A language as the texts tell it apart: esMX's are esES's.
+local function TextsOf(code)
+    return code == "esMX" and "esES" or code
+end
+
+-- The language the Tibo addons show their texts in, a GetLocale() code: the
+-- player's choice in TiboKitDB, else the client's (GetLocale()). Fixed for
+-- the session once the game has read TiboKitDB, as the texts shown are: a
+-- choice made after shows after a reload. The second value is the choice
+-- as saved now: "enUS", "esES", or nil for automatic. An addon reads it
+-- from its Locale.lua as its files load: the game reads a dependency's
+-- saved variables before a dependent's files run (the kit's ADDON_LOADED
+-- comes first, see the events below). Not tested in game.
+function Kit.Language()
+    local saved = Saved()
+    local chosen = saved and LANGUAGES[saved.language] and saved.language or nil
+    return builtLanguage or chosen or (GetLocale and GetLocale()) or "enUS", chosen
+end
+
+-- Sets the language of every Tibo addon's texts as the player chose it (the
+-- look card): "enUS", "esES", or nil to follow the client's, kept in
+-- TiboKitDB. The texts shown this session stay as they are, so a choice
+-- away from this session's language (Kit.Language()) asks to reload the
+-- interface in the game's dialog, as Kit.ChooseTheme does; back to it,
+-- nothing is asked and the dialog goes. Without the dialog, or in combat,
+-- nothing is said: the look card's help says it shows after a reload.
+-- False, and nothing changed, for another code or before the game has
+-- read TiboKitDB.
+function Kit.ChooseLanguage(code)
+    if code ~= nil and not LANGUAGES[code] then
+        return false
+    end
+    local saved = Store()
+    if not saved then
+        return false
+    end
+    local _, before = Kit.Language()
+    saved.language = code
+    if TextsOf(code or (GetLocale and GetLocale()) or "enUS") == TextsOf(Kit.Language()) then
+        if StaticPopup_Hide then
+            StaticPopup_Hide(LANGUAGE_DIALOG)
+        end
+    elseif code ~= before then
+        AskReload(LANGUAGE_DIALOG, L["Tibo addons show the new language after the interface reloads."])
+    end
+    return true
+end
 
 -- UI_SCALE_CHANGED and DISPLAY_SIZE_CHANGED: not tested in game. Without
 -- them a window still fits the screen each time it opens.
@@ -484,6 +577,12 @@ events:SetScript("OnEvent", function(_, event)
         FitAll()
     elseif event == "ADDON_LOADED" or event == "PLAYER_LOGIN" then
         loaded = true -- (the first the kit sees is its own: TiboKitDB is read)
+        if not builtLanguage then
+            -- The session's language, and the kit's texts in it (Locale.lua
+            -- could only know the client's).
+            builtLanguage = (Kit.Language())
+            FillTexts(builtLanguage)
+        end
     end
 end)
 
@@ -596,8 +695,8 @@ local function StopResize(frame, discard)
 end
 
 -- A double click on the grip of `frame` forgets the size the player gave it:
--- it takes its size from the screen again. A resizing still held when it
--- comes is dropped. Not tested in game: OnDoubleClick on a grip, as
+-- it takes its base or automatic size again (SizeFor). A resizing still
+-- held when it comes is dropped. Not tested in game: OnDoubleClick on a grip, as
 -- OpenMap/Map/Panel.lua:1788 resets its size, and its order with the
 -- OnMouseDown and OnMouseUp of the two clicks.
 local function ResetSize(frame)
@@ -610,12 +709,12 @@ end
 -- what the addon puts there: in classic the game's chat grabber, 16 square
 -- and 6 in (inside the dialog border), in dark a triangle of six dots, 14
 -- square and 2 in. Its tip says it drags and that a double click goes back
--- to the automatic size.
+-- to the default size.
 local function Grip(frame)
     local grip = CreateFrame("Button", nil, frame)
     grip.window = frame
     grip:SetFrameLevel(frame:GetFrameLevel() + 10)
-    grip.tipTitle, grip.tipText = L["Drag: resize"], L["Double-click: automatic size"]
+    grip.tipTitle, grip.tipText = L["Drag: resize"], L["Double-click: default size"]
     if Kit.Theme() == "classic" then
         grip.look = "grip"
         grip:SetSize(16, 16)
@@ -693,21 +792,26 @@ end
 -- OnSizeChanged, OnDragStart and OnDragStop: add to them with HookScript,
 -- and a caller's own OnDragStop calls self:StopMovingOrSizing().
 --
--- With `resize` ({ minWidth, minHeight, maxWidth, maxHeight, onResize }) the
--- window's size is the kit's: `width` and `height` are its base size, each
--- bound defaults to it (an axis left out is fixed), and the addon never sets
--- the size itself. Until the player resizes it, it takes AUTO_SHARE (65%) of
--- the room on the screen at the player's scale, a docked side panel's width
--- and gap taken off, never under its base size, within its bounds; a size
--- that does not fit the screen with Kit.MARGIN free on every side shrinks
--- toward its minimum first, and only there does the scale shrink. Taken as
--- it is made, as it shows, when the screen, the scale or its side panel
--- changes, never while the player resizes it. A grip in its bottom right
--- corner (frame.grip) resizes it from that corner, its top left corner
--- held; the size is saved when it changed (TiboKitDB.sizes), and still kept
--- within the bounds and the screen without overwriting it; a double click
--- on the grip forgets it. The window has its size as it is made, so the
--- addon builds its content from frame:GetWidth() and GetHeight(), not from
+-- With `resize` ({ minWidth, minHeight, maxWidth, maxHeight, auto,
+-- onResize }) the window's size is the kit's: `width` and `height` are its
+-- base size, each bound defaults to it (an axis left out is fixed; a
+-- maximum past any screen, such as 4000, leaves the limit to the room on
+-- the screen), and the addon never sets the size itself. Until the player
+-- resizes it, it takes its base size; with `auto` (true, "width" or
+-- "height") those axes take AUTO_SHARE (65%) of the room on the screen at
+-- the player's scale instead, a docked side panel's width and gap taken
+-- off, never under the base. Within its bounds, a size that does not fit
+-- the screen with Kit.MARGIN free on every side shrinks toward its minimum
+-- first, and only there does the scale shrink. Taken as it is made, as it
+-- shows, when the screen, the scale or its side panel changes, never while
+-- the player resizes it. frame:SetBaseSize(width, height) changes the base
+-- (a window sized to its content), and sizes it again. A grip in its
+-- bottom right corner (frame.grip) resizes it on both axes from that
+-- corner, its top left corner held; the size is saved when it changed
+-- (TiboKitDB.sizes), and still kept within the bounds and the screen
+-- without overwriting it; a double click on the grip forgets it, back to
+-- the size it takes without one. The window has its size as it is made, so
+-- the addon builds its content from frame:GetWidth() and GetHeight(), not from
 -- `width` and `height`, or lays it out only in onResize(frame, width,
 -- height), in the window's own units: called once as the window first shows
 -- (not while the addon builds it: a window made shown, as Kit.Window's are,
@@ -737,11 +841,10 @@ function Kit.Window(name, width, height, place, resize)
     local stop = frame.StopMovingOrSizing
     local state
     if resize then
-        local minWidth, minHeight = tonumber(resize.minWidth) or width, tonumber(resize.minHeight) or height
-        local maxWidth, maxHeight = tonumber(resize.maxWidth) or width, tonumber(resize.maxHeight) or height
-        state = { width = width, height = height, stop = stop, onResize = resize.onResize,
-            minWidth = math.min(minWidth, width), minHeight = math.min(minHeight, height),
-            maxWidth = math.max(maxWidth, width), maxHeight = math.max(maxHeight, height) }
+        state = { stop = stop, onResize = resize.onResize, auto = resize.auto,
+            given = { minWidth = tonumber(resize.minWidth), minHeight = tonumber(resize.minHeight),
+                maxWidth = tonumber(resize.maxWidth), maxHeight = tonumber(resize.maxHeight) } }
+        SetBase(state, width, height)
         resizes[frame] = state
         -- (both called on this client by LFGForever/core/window.lua:1010-1011,
         -- the bounds with their maximums as by
@@ -759,6 +862,12 @@ function Kit.Window(name, width, height, place, resize)
         SavePlace(self)
     end
     frame.Fit, frame.SavePlace = Fit, SavePlace
+    if state then
+        function frame:SetBaseSize(baseWidth, baseHeight)
+            SetBase(state, baseWidth, baseHeight)
+            Refit(self)
+        end
+    end
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetScript("OnShow", function(self)
@@ -1083,8 +1192,9 @@ end
 -- replaces the window's MEDIUM, `onClose` the close button's hiding the
 -- window, `place` is where it opens until the player drags it and `resize`
 -- makes it resizable (both as Kit.Window's). On a resizable shell the kit
--- keeps the status bar's line as wide as the window, and its notice clear
--- of the grip.
+-- keeps the status bar's line as wide as the window, setting it again only
+-- when the window's width changes (a width its addon gives the line stands
+-- until then), and its notice clear of the grip.
 -- It starts hidden. Returns the window with `title` (the header's text,
 -- ended before the close button: an addon with more header controls calls
 -- Kit.TitleBefore with the leftmost), `close` and, with a status bar,
@@ -1107,39 +1217,56 @@ function Kit.Shell(name, options)
     if frame.grip and frame.statusNotice then
         frame.statusNotice:ClearAllPoints()
         frame.statusNotice:SetPoint("BOTTOMRIGHT", -28, 9)
+        resizes[frame].lineWidth = frame:GetWidth() -- (the width the bar's line was made for)
     end
     return frame
 end
 
 -- A window of text for the player to copy: Kit.Shell(name, options) with
--- `options` as Kit.Shell's but `status` (`width` 520, `height` 346 and
--- `strata` DIALOG unless given), a line of help under the header and, under
--- that, the text in a scrolling edit box as tall as the text. It starts
--- hidden. window:ShowText(text, title, help) puts `text` in it, all of it
--- selected for Ctrl+C, and `title` and `help` when given (the ones shown
--- before otherwise), and shows the window, or refreshes it when it is open.
+-- `options` as Kit.Shell's but `status` and `resize` (`width` 520, `height`
+-- 346 and `strata` DIALOG unless given), a line of help under the header
+-- and, under that, the text in a scrolling edit box as tall as the text. It
+-- starts hidden, at its base size `width` by `height` until the player
+-- resizes it with its grip, on both axes, down to TEXT_MIN_WIDTH by
+-- TEXT_MIN_HEIGHT: the text wraps to the width and scrolls in the height.
+-- window:ShowText(text, title, help) puts `text` in it, all of it selected
+-- for Ctrl+C, and `title` and `help` when given (the ones shown before
+-- otherwise), and shows the window, or refreshes it when it is open.
 -- What is typed into the box gives way to the text, and Escape in it closes
 -- the window. The box takes the focus only out of a fight, and lets go of
 -- it as one starts. Returns the window, with `help`, `scroll`, `edit` and
 -- `measure` (a hidden copy of the text, the game's measure of its height).
+local TEXT_MIN_WIDTH, TEXT_MIN_HEIGHT = 520, 220 -- the longest help in three lines, and a few of text
+local TEXT_MAX = 4000 -- past any screen: the room on it is the limit
 function Kit.TextWindow(name, options)
-    local width = options.width or 520
-    local frame = Kit.Shell(name, { width = width, height = options.height or 346, title = options.title or "",
-        icon = options.icon, strata = options.strata or "DIALOG", place = options.place, onClose = options.onClose })
+    local frame
+    -- The box, its measure and the scroll at the window's width and height:
+    -- the box clear of the scroll bar, as tall as the text. Not tested in
+    -- game: GetStringHeight answering the new wrap right after SetWidth.
+    local function Layout()
+        local inner = frame:GetWidth() - 60
+        frame.scroll.content:SetWidth(inner)
+        frame.edit:SetWidth(inner)
+        frame.measure:SetWidth(inner)
+        local height = (frame.measure:GetStringHeight() or 0) + 8
+        frame.edit:SetHeight(height)
+        frame.scroll:Fit(height)
+    end
+    frame = Kit.Shell(name, { width = options.width or 520, height = options.height or 346,
+        title = options.title or "", icon = options.icon, strata = options.strata or "DIALOG", place = options.place,
+        onClose = options.onClose, resize = { minWidth = TEXT_MIN_WIDTH, minHeight = TEXT_MIN_HEIGHT,
+            maxWidth = TEXT_MAX, maxHeight = TEXT_MAX, onResize = function() Layout() end } })
     frame.help = Text(frame, "GameFontNormalSmall", C_MUTED)
     frame.help:SetPoint("TOPLEFT", 14, -(HEADER + 6))
     frame.help:SetPoint("TOPRIGHT", -14, -(HEADER + 6))
     frame.help:SetJustifyH("LEFT")
     frame.scroll = Kit.Scroll(frame, 60)
     frame.scroll:SetPoint("TOPLEFT", 14, -(HEADER + 52))
-    frame.scroll:SetPoint("BOTTOMRIGHT", -24, 14)
-    local inner = width - 60 -- (clear of the scroll bar)
-    frame.scroll.content:SetWidth(inner)
+    frame.scroll:SetPoint("BOTTOMRIGHT", -24, 22) -- (its bar above the grip's corner)
     local edit = CreateFrame("EditBox", nil, frame.scroll.content)
     edit:SetMultiLine(true)
     edit:SetFontObject("ChatFontSmall")
     edit:SetPoint("TOPLEFT")
-    edit:SetWidth(inner)
     edit:SetAutoFocus(false)
     edit:SetScript("OnEscapePressed", function() frame:Hide() end)
     edit:SetScript("OnTextChanged", function(self, typed)
@@ -1158,8 +1285,8 @@ function Kit.TextWindow(name, options)
     end)
     frame.edit = edit
     frame.measure = frame.scroll.content:CreateFontString(nil, "OVERLAY", "ChatFontSmall")
-    frame.measure:SetWidth(inner)
     frame.measure:SetAlpha(0)
+    Layout()
     function frame:ShowText(text, title, help)
         if title then
             self.title:SetText(title)
@@ -1170,9 +1297,7 @@ function Kit.TextWindow(name, options)
         self.copyText = text
         self.edit:SetText(text)
         self.measure:SetText(text)
-        local height = (self.measure:GetStringHeight() or 0) + 8
-        self.edit:SetHeight(height)
-        self.scroll:Fit(height)
+        Layout()
         self:Show()
         self.edit:SetFocus()
         self.edit:HighlightText()

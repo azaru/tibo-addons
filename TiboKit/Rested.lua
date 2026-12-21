@@ -1,6 +1,10 @@
 -- TiboKit rested XP: every character's on the account, recorded while each
 -- plays, and /tibo rested, a window with a line per character on this realm
--- and faction.
+-- and faction under a row of buttons, 0 to 5, that sets the Well Rested rank
+-- of the characters not read yet (as /tibo rested <0-5> does). The window
+-- is as tall as its lines (up to MAX_ROWS) until the player resizes it with
+-- its grip; then the height the player gave decides how many show, the rest
+-- scrolled, and its lines are cut at the width.
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local L = select(2, ...).L
@@ -185,7 +189,7 @@ function Kit.RestedLines()
     end
     if guessed and (db.wellRested or 0) > 0 then
         table.insert(lines, 1, Paint(GREY,
-            L["Well Rested rank %d for characters not read yet (set with /tibo rested <0-5>)"]:format(db.wellRested)))
+            L["Well Rested rank %d for characters not read yet"]:format(db.wellRested)))
     end
     return lines
 end
@@ -196,22 +200,72 @@ end
 -- an inn with 6-digit XP and Well Rested 5; a longer one is cut with "...")
 local WIDTH, HEADER, ROW, MAX_ROWS = 1020, Kit.HEADER, 18, 14
 local PAD = 34 -- above and below the list, with 2px to spare so no scroll bar shows when every line fits
+local RANK_ROW = 32 -- the rank's buttons (24) above the list, and the gap under them
+local MIN_WIDTH = 520 -- the rank's buttons and some of their label
+local MAX_SIZE = 4000 -- past any screen: the room on it is the limit
 local frame
 
-local function CreateWindow()
-    frame = Kit.Shell("TiboKitRestedFrame", { width = WIDTH, height = HEADER + PAD + ROW, title = L["Rested XP"],
-        icon = "Interface\\Icons\\Spell_Nature_Sleep" })
-    frame.list = Kit.Scroll(frame, ROW * 3)
-    frame.list:SetPoint("TOPLEFT", 20, -(HEADER + 16))
-    frame.list:SetPoint("BOTTOMRIGHT", -30, 16)
-    frame.list.content:SetWidth(WIDTH - 50)
-    frame.lines = {}
+-- The window's height with `rows` lines in view.
+local function Height(rows)
+    return HEADER + PAD + RANK_ROW + rows * ROW
 end
 
--- Opens the window (or refreshes it when open) with Kit.RestedLines().
+-- The rank's label and the lines at the window's `width`, and the list's
+-- scroll at its height: the list ends 32 in from the right, its scroll bar
+-- clear of the grip's corner.
+local function Layout(width)
+    frame.rankLabel:SetWidth(width - 50 - frame.rankWidth - 10)
+    frame.list.content:SetWidth(width - 52)
+    for _, line in ipairs(frame.lines) do
+        line:SetWidth(width - 52)
+    end
+    frame.list:Fit()
+end
+
+-- The rank's row: buttons 0 to 5 (frame.ranks[rank + 1]), then their label.
+-- A click saves the rank (0: none) and redraws the window.
+local function CreateWindow()
+    frame = Kit.Shell("TiboKitRestedFrame", { width = WIDTH, height = Height(1), title = L["Rested XP"],
+        icon = "Interface\\Icons\\Spell_Nature_Sleep", resize = { minWidth = MIN_WIDTH, minHeight = Height(1),
+            maxWidth = MAX_SIZE, maxHeight = MAX_SIZE, onResize = function(_, width) Layout(width) end } })
+    local defs = {}
+    for rank = 0, WELL_RESTED_RANKS do
+        defs[rank + 1] = { tostring(rank), function()
+            Kit.SetWellRested(rank)
+            Kit.ShowRested()
+        end }
+    end
+    local buttons, total = Kit.Segments(frame, defs, 32)
+    for _, button in ipairs(buttons) do
+        button:SetPoint("TOPLEFT", 20 + button.offset, -(HEADER + 12))
+        button.tipTitle = L["Well Rested (Legacy)"]
+        button.tipText = L["The rank of the Legacy perk Well Rested assumed for the characters whose own has not been"
+            .. " read yet; each rank adds 4% to how much rested XP a character keeps and how fast it fills. A"
+            .. " character's own rank is read when you log in on it. 0: none. On all your characters. Also"
+            .. " /tibo rested <0-5>."]
+    end
+    frame.ranks, frame.rankWidth = buttons, total
+    frame.rankLabel = Text(frame)
+    frame.rankLabel:SetPoint("LEFT", buttons[#buttons], "RIGHT", 10, 0)
+    frame.rankLabel:SetJustifyH("LEFT")
+    frame.rankLabel:SetWordWrap(false)
+    frame.rankLabel:SetText(L["Well Rested rank (Legacy) of the characters not read yet"])
+    frame.list = Kit.Scroll(frame, ROW * 3)
+    frame.list:SetPoint("TOPLEFT", 20, -(HEADER + 16 + RANK_ROW))
+    frame.list:SetPoint("BOTTOMRIGHT", -32, 16)
+    frame.lines = {}
+    Layout(frame:GetWidth())
+end
+
+-- Opens the window (or refreshes it when open) with Kit.RestedLines() and
+-- the rank set by hand.
 function Kit.ShowRested()
     if not frame then
         CreateWindow()
+    end
+    local chosen = db and db.wellRested or 0
+    for index, button in ipairs(frame.ranks) do
+        Kit.SetState(button, index - 1 == chosen and "active" or "normal")
     end
     local lines = Kit.RestedLines()
     for index, text in ipairs(lines) do
@@ -219,7 +273,7 @@ function Kit.ShowRested()
         if not line then
             line = Text(frame.list.content)
             line:SetPoint("TOPLEFT", 0, -(index - 1) * ROW)
-            line:SetWidth(WIDTH - 50)
+            line:SetWidth(frame:GetWidth() - 52)
             line:SetJustifyH("LEFT")
             line:SetWordWrap(false)
             frame.lines[index] = line
@@ -230,14 +284,14 @@ function Kit.ShowRested()
     for index = #lines + 1, #frame.lines do
         frame.lines[index]:Hide()
     end
-    frame:SetHeight(HEADER + PAD + math.max(1, math.min(MAX_ROWS, #lines)) * ROW)
+    frame:SetBaseSize(WIDTH, Height(math.max(1, math.min(MAX_ROWS, #lines))))
     frame.list:Fit(#lines * ROW)
     frame:Show()
 end
 
 Kit.AddCommand("rested", "[0-5]",
-    L["every character's rested XP and when it's full; a number sets the Well Rested rank (Legacy) of characters"
-        .. " not read yet"],
+    function() return L["every character's rested XP and when it's full; a number sets the Well Rested rank (Legacy) of"
+        .. " characters not read yet"] end,
     function(rest)
         if rest ~= "" and not Kit.SetWellRested(tonumber(rest)) then
             print(L["TiboKit: /tibo rested <0-5> sets the Well Rested rank (Legacy) of characters not read yet;"

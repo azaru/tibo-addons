@@ -555,7 +555,9 @@ Kit.Segments = Segments
 --               the title runs toggle(); each redraw shows the rows while
 --               open() is true. The addon keeps whether it is open.
 -- Returns the height of the card (open), and the card: a folding card's
--- height changes with each redraw (card:GetHeight()).
+-- height changes with each redraw (card:GetHeight()). card:SetCardWidth(w)
+-- gives the card and its rows a new width, its height kept: the controls
+-- stay at the rows' right end and the labels take the room (or lose it).
 local FOLDED_H = 36
 local ROW_H = 32
 
@@ -714,16 +716,39 @@ function Kit.SettingsCard(page, x, y, width, title, rows, options)
             card:SetHeight(open and height or FOLDED_H)
         end
     end
+    function card:SetCardWidth(newWidth)
+        self:SetWidth(newWidth)
+        for _, row in ipairs(frames) do row:SetWidth(newWidth - 12) end
+    end
     return height, card
 end
 
--- The card that ends every addon's settings: the two settings the kit keeps
--- for every Tibo window, its size (typed in percent, Kit.SetWindowScale) and
--- its theme (two buttons, Kit.ChooseTheme). `options` as SettingsCard's,
--- which needs `redraws` and `onChanged`. Returns the height of the card.
+-- The card that ends every addon's settings: the settings the kit keeps for
+-- every Tibo addon, the size of its windows (typed in percent,
+-- Kit.SetWindowScale), their theme (two buttons, Kit.ChooseTheme) and the
+-- language of its texts (a drop-down, Kit.ChooseLanguage: Automatic, then
+-- Kit.LANGUAGES, each named in its own language). `options` as
+-- SettingsCard's, which needs `redraws` and `onChanged`. Returns the height
+-- of the card, and the card (with SetCardWidth, as SettingsCard's).
 function Kit.LookCard(page, x, y, width, options)
     local function Theme(name, text)
         return { function() return text, Kit.Theme() == name end, function() Kit.ChooseTheme(name) end }
+    end
+    -- Automatic's value is nil, the choice saved for it.
+    local function Languages()
+        local chosen = select(2, Kit.Language())
+        local items = { { nil, L["Automatic"], chosen == nil } }
+        for _, language in ipairs(Kit.LANGUAGES) do
+            items[#items + 1] = { language.code, language.name, chosen == language.code }
+        end
+        return items
+    end
+    local function Chosen()
+        for _, item in ipairs(Languages()) do
+            if item[3] then
+                return item[2]
+            end
+        end
     end
     return Kit.SettingsCard(page, x, y, width, L["Look"], {
         { L["Window size, %"], L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen has "
@@ -733,6 +758,10 @@ function Kit.LookCard(page, x, y, width, options)
         { L["Theme"], L["How every Tibo window is drawn: dark, or classic as the game's own windows. Changing it "
             .. "offers to reload the interface. On all your characters. Also /tibo theme."],
             toggles = { Theme("dark", L["dark"]), Theme("classic", L["classic"]) } },
+        { L["Language"], L["The language every Tibo addon shows its texts in. Automatic: the game's. An addon with no "
+            .. "texts in that language shows them in English. Changing it offers to reload the interface, after which "
+            .. "it shows. On all your characters."],
+            choices = { Languages, Kit.ChooseLanguage, Chosen } },
     }, options)
 end
 

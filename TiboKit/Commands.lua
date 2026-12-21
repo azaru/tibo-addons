@@ -8,6 +8,8 @@ local commands, names = {}, {}
 
 -- Adds `/tibo <name>`: `usage` and `help` are its line in the list (usage
 -- after the name, e.g. "[0-5]"), `run(rest)` gets the rest of the line.
+-- `help` may be a function that returns it, read each time the list shows:
+-- the kit's own, whose texts are filled again after its files load.
 function Kit.AddCommand(name, usage, help, run)
     name = name:lower()
     if not commands[name] then
@@ -22,7 +24,8 @@ local function List()
     for _, name in ipairs(names) do
         local command = commands[name]
         local usage = command.usage and command.usage ~= "" and (" " .. command.usage) or ""
-        print("  /tibo " .. name .. usage .. " - " .. command.help)
+        local help = type(command.help) == "function" and command.help() or command.help
+        print("  /tibo " .. name .. usage .. " - " .. help)
     end
 end
 

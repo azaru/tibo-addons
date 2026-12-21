@@ -7,7 +7,8 @@
 -- ns.RestedLines, compared live until rested XP left TiboCraftProfit; its
 -- lines are kept below as they were). Then a character on the other faction
 -- whose Well Rested rank is read from a faked Legacy tree (C_Traits), beside
--- one using the rank set by hand. Last, the kit loaded again on an esES
+-- one using the rank set by hand. The window's buttons 0 to 5 set that rank
+-- too and redraw the lines. Last, the kit loaded again on an esES
 -- client: /tibo and the rested window in Spanish (Locale.lua).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
 --   luajit tools/rested_test.lua
@@ -178,7 +179,7 @@ Fire(kitFrames, "UPDATE_EXHAUSTION")
 -- kit's, which reads each character's own): the lines the kit's must be.
 local EXPECTED = {
     ["Alta playing, resting, Well Rested 2"] = {
-        "|cffa0a0a0Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)|r",
+        "|cffa0a0a0Well Rested rank 2 for characters not read yet|r",
         "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff24%|r |cffa0a0a0(0.4 levels, 2900 / 11988)|r full in |cffffffff7.6 days|r |cff40c040resting|r",
         "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
         "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff16%|r |cffa0a0a0(0.3 levels, 2285 / 14256)|r full in |cffffffff33.6 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.4 in an inn)|r",
@@ -186,7 +187,7 @@ local EXPECTED = {
         "|cff3fc7ebEcho|r: |cffa0a0a0level 40|r |cffa0a0a0[|r|cff40c040|||||||||||||||||||||r|cffa0a0a0]|r |cff40c040100%|r |cffa0a0a0(1.6 levels, 64800 / 64800)|r |cff40c040full|r",
     },
     ["Foxtrot playing, not resting, Well Rested 2"] = {
-        "|cffa0a0a0Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)|r",
+        "|cffa0a0a0Well Rested rank 2 for characters not read yet|r",
         "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff28%|r |cffa0a0a0(0.5 levels, 3399 / 11988)|r full in |cffffffff7.2 days|r |cff40c040logged out resting|r",
         "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
         "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff17%|r |cffa0a0a0(0.3 levels, 2433 / 14256)|r full in |cffffffff33.2 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.3 in an inn)|r",
@@ -203,7 +204,7 @@ local EXPECTED = {
         "|cffc69b6dFoxtrot|r: |cffa0a0a0level 33|r |cffa0a0a0[|r|cff40c040|||r|cffa0a0a0||||||||||||||||||]|r |cffffffff12%|r |cffa0a0a0(0.2 levels, 4000 / 32550)|r full in |cffffffff35.1 days|r |cffff8040not resting|r|cffa0a0a0 (8.8 in an inn)|r",
     },
     ["Foxtrot, Well Rested 5"] = {
-        "|cffa0a0a0Well Rested rank 5 for characters not read yet (set with /tibo rested <0-5>)|r",
+        "|cffa0a0a0Well Rested rank 5 for characters not read yet|r",
         "|cff3fc7ebAlta|r: |cffa0a0a0level 20|r |cffa0a0a0[|r|cff40c040|||||||r|cffa0a0a0||||||||||||||]|r |cffffffff27%|r |cffa0a0a0(0.5 levels, 3566 / 13320)|r full in |cffffffff7.3 days|r |cff40c040logged out resting|r",
         "|cffc69b6dBravo|r: |cffa0a0a0top level, no rested XP|r",
         "|cfffff468Charlie|r: |cffa0a0a0level 24|r |cffa0a0a0[|r|cff40c040|||||r|cffa0a0a0||||||||||||||||]|r |cffffffff16%|r |cffa0a0a0(0.3 levels, 2603 / 15840)|r full in |cffffffff33.4 days|r |cffff8040logged out away from an inn|r|cffa0a0a0 (8.4 in an inn)|r",
@@ -284,6 +285,42 @@ SlashCmdList.TIBO("rested 7")
 Check(kitDB.wellRested == 5 and printed[count + 1]
     and printed[count + 1]:find("/tibo rested <0-5>", 1, true) ~= nil, "a rank out of range is refused")
 
+-- The rank, from the window's buttons 0 to 5: each shows the saved rank, and
+-- a click saves it and redraws the lines (read without /tibo rested, which
+-- would redraw them itself).
+local window = TiboKitRestedFrame
+local function Chosen()
+    local active = {}
+    for index, button in ipairs(window.ranks) do
+        if button.state == "active" then
+            active[#active + 1] = index - 1
+        end
+    end
+    return table.concat(active, ",")
+end
+Check(#window.ranks == 6 and window.ranks[1].text._text == "0" and window.ranks[6].text._text == "5",
+    "the window has a button per rank, 0 to 5")
+Check(window.ranks[1].tipTitle == "Well Rested (Legacy)" and window.ranks[6].tipText:find("/tibo rested", 1, true),
+    "the buttons explain themselves")
+Check(window.rankLabel._text == "Well Rested rank (Legacy) of the characters not read yet", "the buttons' label")
+Check(Chosen() == "5", "the button of the saved rank, 5, is lit: " .. Chosen())
+Check(math.abs(window:GetHeight() - (TiboKit.HEADER + 34 + 32 + 7 * 18)) < 0.01,
+    "the window's height counts the rank's row: " .. window:GetHeight())
+window.ranks[3]._scripts.OnClick(window.ranks[3], "LeftButton")
+Check(kitDB.wellRested == 2, "a click on 2 saves the rank")
+Check(Chosen() == "2", "a click on 2 lights it alone: " .. Chosen())
+local clicked = WindowLines()
+Check(clicked[1] and Plain(clicked[1]) == "Well Rested rank 2 for characters not read yet", "a click redraws the lines")
+Check(clicked[2] and Plain(clicked[2]):find("/ 11988)", 1, true) ~= nil,
+    "the unread characters' cap follows the rank clicked: " .. tostring(clicked[2] and Plain(clicked[2])))
+window.ranks[1]._scripts.OnClick(window.ranks[1], "LeftButton")
+Check(kitDB.wellRested == nil, "a click on 0 clears the rank")
+Check(Chosen() == "0", "a click on 0 lights it alone: " .. Chosen())
+clicked = WindowLines()
+Check(#clicked == 6 and clicked[1]:find("Alta", 1, true) ~= nil, "with no rank, no line about it")
+SlashCmdList.TIBO("rested 3")
+Check(kitDB.wellRested == 3 and Chosen() == "3", "/tibo rested 3 lights the button 3: " .. Chosen())
+
 -- A later login doesn't import again: the rank set to 0 stays 0.
 SlashCmdList.TIBO("rested 0")
 Fire(kitFrames, "PLAYER_LOGIN")
@@ -327,7 +364,7 @@ Fire(kitFrames, "PLAYER_LOGIN")
 Check(horde.Hotel and horde.Hotel.wellRested == 4, "the rank read at login is stored on the character")
 Check(horde.Hordie.wellRested == nil, "only on the character played")
 PlainLines("Hotel read, Hordie by hand", {
-    "Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)",
+    "Well Rested rank 2 for characters not read yet",
     "Hordie: level 25 [||||||||||] 15% (0.3 levels, 2252 / 14580) full in 8.5 days logged out resting",
     "Hotel: level 30 [||||||||||] 0% (0.0 levels, 0 / 17400) Well Rested 4 full in 10.0 days resting",
 })
@@ -364,7 +401,7 @@ legacy = { activeRank = 0, maxRanks = 5 }
 Fire(kitFrames, "TRAIT_NODE_CHANGED")
 Check(horde.Hotel.wellRested == 0, "a trait event reads the rank again, 0 too")
 PlainLines("Hotel read at 0", {
-    "Well Rested rank 2 for characters not read yet (set with /tibo rested <0-5>)",
+    "Well Rested rank 2 for characters not read yet",
     "Hordie: level 25 [||||||||||] 15% (0.3 levels, 2252 / 14580) full in 8.5 days logged out resting",
     "Hotel: level 30 [||||||||||] 0% (0.0 levels, 0 / 15000) full in 10.0 days resting",
 })
@@ -399,6 +436,8 @@ SlashCmdList.TIBO("scale")
 Check(printed[count + 1] == "TiboKit: las ventanas Tibo se dibujan al 100%", "Spanish: /tibo scale")
 SlashCmdList.TIBO("rested")
 Check(TiboKitRestedFrame.title._text == "XP de descanso", "Spanish: the window's title")
+Check(TiboKitRestedFrame.rankLabel._text == "Rango de Well Rested (Legacy) de los personajes aún no leídos"
+    and TiboKitRestedFrame.ranks[1].tipText:find("^El rango"), "Spanish: the rank's label and tip")
 local SPANISH = {
     "Alta: nivel 20 [||||||||||] 31% (0.5 niveles, 3455 / 11100) llena en 6.9 días desconectado descansando",
     "Bravo: nivel máximo, sin XP de descanso",

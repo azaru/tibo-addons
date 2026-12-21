@@ -1,6 +1,7 @@
 -- Development tool, not part of the addon: draws the kit's own window,
--- /tibo rested, with four made-up characters, for the render tool
--- (tools/render.sh at the repository root). Loads the kit against
+-- /tibo rested, with four made-up characters, at its own size and at one
+-- the player gave it, for the render tool (tools/render.sh at the
+-- repository root). Loads the kit against
 -- TiboRoleBind's game mock (the top of TiboRoleBind/tools/preview.lua) and
 -- its render engine (TiboRoleBind/tools/draw.lua).
 -- Usage (from the TiboKit folder, needs LuaJIT or Lua 5.1):
@@ -57,4 +58,13 @@ TiboKit.ShowRested()
 Draw.Pump()
 Draw.Settle()
 Draw.Render("rested", { window = "/tibo rested", roots = { TiboKitRestedFrame }, scale = 1 })
+
+-- The same window at a size the player gave it with its grip: narrower,
+-- with room for these lines, and two of them in view, the rest scrolled.
+TiboKitDB.sizes = { TiboKitRestedFrame = { 900, TiboKit.HEADER + 34 + 32 + 2 * 18 } }
+TiboKit.ShowRested()
+Draw.Pump()
+Draw.Settle()
+Draw.Render("rested-resized", { window = "/tibo rested", tab = "Resized with its grip to 900 wide, two lines tall",
+    roots = { TiboKitRestedFrame }, scale = 1 })
 Draw.Finish()
