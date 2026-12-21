@@ -20,6 +20,7 @@ Core.lua
 Widgets.lua
 View.lua
 Others.lua
+Hub.lua
 UI.lua
 Settings.lua
 Minimap.lua

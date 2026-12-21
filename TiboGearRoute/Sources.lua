@@ -12,7 +12,8 @@ local addonName, ns = ...
 --     skill list;
 --   * what the auction house scans saw: TiboHub.Prices, and the auctions
 --     of the last full scan: TiboHub.AuctionHouse (ns.Market); a craft's
---     cost is its materials' (TiboHub.Crafting) at those prices.
+--     cost is TiboHub.CraftCost's where it answers, else its materials'
+--     (TiboHub.Crafting) at those prices.
 -- Each is used if it is there (Sources.Addons says which are). A few of
 -- their calls, and Sources.Of, are timed for the dump (Measure.lua).
 -- Nothing is copied into this addon. Which kinds count, and from what level,
@@ -37,24 +38,30 @@ local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSo
 -- None is a hard dependency: the addon loads without them and says what is
 -- missing (the window, and the settings' Addons section). The scores are the
 -- one it can't do without; of the other three it uses those there are.
--- Each is a TiboHub surface (with what this addon needs of it) or a
--- surface's registered `provider`; their names, states and
--- versions are TiboHub.Registry's. `gives` and `without` are only
--- shown, in the player's language.
+-- Each is a TiboHub surface (with what this addon needs of it): its name,
+-- state and version are those of the provider the surface reads from when
+-- asked (TiboHub.Registry). `gives` and `without` are only shown, in the
+-- player's language. `serves` (optional): { surface key, function }, the
+-- function this addon reads that surface for: then the provider is the
+-- first loaded that has it, else the first registered that has it (to name
+-- it missing), not the surface's first loaded one, which may lack it (a
+-- price addon without ages or item lists, a crafting addon with only
+-- recipe sources, a scoring addon with no main spec and no weapon setup: the
+-- planner needs both, and a gain for any gear it can wear, ever).
 local ADDONS = {
-    { key = "bis", surface = Data.Scores, need = { minVersion = 4 }, required = true,
+    { key = "bis", surface = Data.Scores, serves = { "scores", "Spec" }, need = { minVersion = 4 }, required = true,
         gives = L["item scores, specs and stat weights"], without = L["there is no route at all"] },
-    { key = "questie", provider = Catalog.provider,
+    { key = "questie", surface = Catalog,
         gives = L["quest rewards and vendor gear"],
         without = L["no open-world quests and no vendors are planned"] },
-    { key = "journal", provider = DungeonSource.provider,
+    { key = "journal", surface = DungeonSource,
         gives = L["dungeon loot, dungeon quests and the list of dungeons"], without = L["no dungeon loot is planned"] },
-    { key = "skillup", surface = Crafting,
+    { key = "skillup", surface = Crafting, serves = { "crafting", "Recipes" },
         gives = L["crafted gear and profession quests"], without = L["no crafted gear is planned"] },
     -- (only wanted while the auction house is a source, its prices show, or
     -- recipes to learn count patterns seen there; crafts' costs alone don't
     -- ask for it: without them crafts plan as they always did)
-    { key = "auctionator", surface = Prices,
+    { key = "auctionator", surface = Prices, serves = { "prices", "Age" },
         gives = L["the prices its scans saw at the auction house, and a shopping list of what to buy there"],
         without = L["nothing is planned from the auction house and no pattern counts as sold there"],
         wanted = function()
@@ -64,9 +71,20 @@ local ADDONS = {
         end },
 }
 
+-- The provider entry `a` reads, by its `serves`; nil with none registered.
+local function Serving(a)
+    local p = a.surface.Provider(a.serves[2])
+    if p then return p end
+    for _, q in ipairs(Data.Registry.Providers(a.serves[1])) do
+        if type(q[a.serves[2]]) == "function" then return q end
+    end
+    return nil
+end
+
 local function Status(a)
-    if a.surface then return a.surface.Status(a.need) end
-    return Data.Registry.Status(a.provider)
+    if not a.serves then return a.surface.Status(a.need) end
+    local p = Serving(a)
+    return p and Data.Registry.Status(p, a.need) or nil
 end
 
 -- An addon's state in words, after its name, in the player's language.
@@ -76,10 +94,11 @@ Sources.STATE = { ok = L["is enabled"], old = L["is too old a version: update it
 -- Whether addon `key` ("bis", "questie", "journal", "skillup", "auctionator") is there to read.
 function Sources.Has(key)
     for _, a in ipairs(ADDONS) do
-        if a.key == key then
-            if a.surface then return a.surface.Ok(a.need) end
-            return Data.Registry.Ok(a.provider)
+        if a.key == key and a.serves then
+            local p = a.surface.Provider(a.serves[2])
+            return p ~= nil and Data.Registry.Ok(p, a.need)
         end
+        if a.key == key then return a.surface.Ok(a.need) end
     end
     return false
 end
@@ -189,7 +208,7 @@ local craftedRead = 0 -- (raised when what is being read is out of date already)
 local recipesWaiting = false -- the crafting addon was still loading its recipes at the last ask
 local function Crafted()
     if crafted then return crafted end
-    if not Crafting.Ok() then
+    if not Sources.Has("skillup") then -- (not Crafting.Ok: recipe sources alone answer it)
         crafted = {}
         return crafted
     end
@@ -288,13 +307,27 @@ function Sources.Materials(recipe)
     return materials
 end
 
--- What one craft of recipe `recipe` costs in materials (copper): each
+-- What one craft of recipe `recipe` costs in materials (copper). First as
+-- TiboHub.CraftCost's provider prices one item of it, when one is loaded and
+-- answers: its own way (vendor materials at their price, sub-crafts where
+-- cheaper), and it counts only the sub-crafts the logged-in character knows,
+-- while the route may price a craft another character makes. Else each
 -- material the crafting addon lists, after its sub-crafts, at its lowest price
 -- seen at the auction house in the last three weeks (Sources.Auction, however
 -- recent within them). No pattern or trainer fee. Nil when that can't be told
 -- whole: no answer (Sources.Materials), or a material has no such price.
+-- Either is kept until the prices may have changed (Sources.ForgetPrices) or
+-- the crafting addon's answers change (Sources.WatchCrafting).
 local function CraftCost(recipe)
     if costs[recipe] ~= nil then return costs[recipe] or nil end
+    -- (a TiboHub older than this addon, zipped apart, has no CraftCost)
+    local hub = Data.CraftCost
+    local ok, priced
+    if hub and hub.Recipe then ok, priced = pcall(hub.Recipe, recipe) end
+    if ok and tonumber(priced) then
+        costs[recipe] = math.floor(tonumber(priced) + 0.5)
+        return costs[recipe]
+    end
     local materials = Sources.Has("auctionator") and Sources.Materials(recipe)
     if not materials then return nil end
     local cost = 0

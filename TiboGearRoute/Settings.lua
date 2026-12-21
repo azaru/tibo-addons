@@ -140,7 +140,7 @@ local function Build()
     F:Switch("minimap", L["Minimap button"], L["The button on the minimap's edge that opens this window. /tgr opens it too."], {
         set = function(on) ns.db.minimap = on ns.Minimap.Update() end, display = true })
     F:Switch("showScores", L["Show scores"], L["Each step's score beside its gain, as Forever Leveling BiS scores it."], { display = true })
-    F:Switch("showPerPoint", L["Show gold per point"], L["A step bought at the auction house, or crafted from materials priced there, says what each score point it adds costs: its price split over its gain. Its tooltip always says it."], { display = true })
+    F:Switch("showPerPoint", L["Show gold per point"], L["A step bought at the auction house, or crafted from materials with a known price, says what each score point it adds costs: its price split over its gain. Its tooltip always says it."], { display = true })
     F:Switch("auctionHint", L["Show auction prices"], L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."], { display = true })
 end
 

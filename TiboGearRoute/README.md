@@ -19,9 +19,20 @@ without each.
 | QuestieDB | `QuestieDB` | quest rewards and vendor gear | no open-world quests and no vendors are planned |
 | Dungeon Journal | `ForeverDungeonJournal` | dungeon loot, dungeon quests, the list of dungeons | no dungeon loot is planned |
 | SkillUp Forever | `SkillUpForever` | crafted gear and profession quests | no crafted gear is planned |
-| Auctionator (optional) | `Auctionator` | the prices its scans saw at the auction house (crafted gear's materials too), and a shopping list of what to buy there | nothing is planned from the auction house, crafts have no cost, and no prices show |
+| Auctionator (optional) | `Auctionator` | the prices its scans saw at the auction house (crafted gear's materials too), and a shopping list of what to buy there | nothing is planned from the auction house, crafts have no cost unless TiboCraftProfit prices them, and no prices show |
 
-It needs Forever Leveling BiS and at least one of QuestieDB, Dungeon Journal and SkillUp Forever.
+It needs Forever Leveling BiS and at least one of QuestieDB, Dungeon Journal and SkillUp Forever. Pawn's scores don't stand in for Forever Leveling BiS's: it has no main spec, weapon setup or gain for gear that is no upgrade, which the route needs.
+
+With TiboCraftProfit installed too, a craft costs what TiboCraftProfit says one
+item of it costs: materials vendors sell at their price, and those the character
+you are on can make at what making them costs, where that is cheaper. It knows
+only that character's recipes, also for a craft another character makes. Without
+it, or for a craft it can't price, a craft costs its materials at the prices
+Auctionator's scans saw.
+
+Other addons can read the gear the routes kept for your characters plan
+(through TiboHub): TiboQoL warns before you abandon a quest whose reward a route
+plans, or disenchant an item a route plans.
 
 ## Install
 
@@ -68,9 +79,11 @@ character its own, turn on "This character uses its own settings" at the top of
 its route settings: its filters and its Swapping and Display settings then
 change for it alone.
 
-The window opens where you left it. `/tibo scale 70-150`, from TiboKit, sets how
-big every Tibo window is drawn; a window shrinks further when the screen has no
-room for it. The Look card, at the end of the route settings, sets the same size
+The window opens where you left it, at the size you left it: drag the grip in
+its bottom right corner to make it wider or taller (a taller list, wider rows),
+and double-click the grip for its default size. `/tibo scale 70-150`, from
+TiboKit, sets how big every Tibo window is drawn; a window shrinks further when
+the screen has no room for it. The Look card, at the end of the route settings, sets the same size
 and the theme.
 
 Nothing is copied from the other addons: their data is read while the game

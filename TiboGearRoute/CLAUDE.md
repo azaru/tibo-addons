@@ -17,11 +17,14 @@ Plans a character's gear from its level to the cap with as few swaps as possible
 - Sources of items are read at run time from other addons, never copied, all through TiboHub: items, quests,
   vendors and dungeons through `TiboHub.Items`, `.Quests`, `.Vendors` and `.Dungeons` (aliased as `ns.Catalog`,
   `ns.QuestSource`, `ns.VendorSource`, `ns.DungeonSource` in `Data.lua`), crafted gear and prices through
-  `TiboHub.Crafting` and `.Prices`, scores through `TiboHub.Scores`, the auction addon's shopping lists through
+  `TiboHub.Crafting` and `.Prices`, crafts' costs first through `TiboHub.CraftCost` (another Tibo addon's, when it
+  registers there), scores through `TiboHub.Scores`, the auction addon's shopping lists through
   `TiboHub.AuctionHouse` (`ns.Market`). No file here names another addon's globals.
   `Sources.lua` puts them together.
 - Only TiboKit and TiboHub are hard dependencies. With any other addon missing the addon still loads, and the window
-  and the settings' Addons section say what is lost: keep that true for a new source.
+  and the settings' Addons section say what is lost: keep that true for a new source. An addon whose surface another
+  provider can answer without what this addon needs (a price addon with no ages, recipe sources alone, Pawn's scores with no `Spec`) is read by
+  `serves` in `Sources.lua`'s `ADDONS`: its state is the provider's that has that function, not the surface's.
 - Settings are account-wide in `TiboGearRouteDB`, defaults in `Core.DEFAULTS`, unless a character turns on its own
   (the panel's first switch): then the keys of `Core.OWN` (`UI.FILTERS` and `Settings.KEYS` but `minimap`) are read
   and written in its copy, `chars[name].settings`. `ns.db` is a proxy that routes each key (`Core.lua`, "whose
@@ -32,14 +35,22 @@ Plans a character's gear from its level to the cap with as few swaps as possible
   settings panel (`Settings.lua`) holds Addons, Swapping, Display and the kit's Look card. The bar's Reset puts back
   `UI.FILTERS`, the panel's `Settings.KEYS`; a new key goes into one of them or into `tools/ui_smoke.lua`'s `LEFT`
   (where things were left), or that run fails.
+- The window's size is the kit's (`resize` in `UI.lua`: 580 by 642 until the player drags the grip, from 544 by
+  460 up to the screen, kept in `TiboKitDB.sizes`); the settings panel has no grip, docked and as tall as the
+  window. `UI.Update` draws the window again at each size: the list follows the height by its anchors, and what is
+  placed by width (rows, headers, the bar's lines and pop-ups, the message) reads `ListWidth()` and `BarWidth()`,
+  never a constant. The status line's right end is anchored, not its width, which the kit resets when the window's width changes.
 - `Others.lua`: each character's last complete route, kept in `chars[name].route` (`Others.Save`, from `Core.lua`'s
   `Work`), so another one can look at it (`UI.View`; `Shown()` in `UI.lua` is the route that shows, whoever's) and is
   told what it crafts for it, in the window's Crafts list. `tools/golden.lua` leaves it out.
+- `Hub.lua`: this addon registers itself on `TiboHub.GearPlan`, answered from those kept routes, for other addons
+  to read; `tools/ui_smoke.lua` checks it. Its answers are public API: they keep their shape.
 - `Widgets.lua` wires TiboKit's widgets to this addon, and builds its own from them: the chips' chevron, their
   pop-up and `W.Form`. A widget another addon could use belongs in the kit.
 - `Locale.lua`: the player's texts (`ns.L`) as in TiboHekiliPacks: English as written in the code, the English
-  sentence its own key, and Spanish on top for esES and esMX. `/tgr debug` and the saved dump stay English; names
-  the data gives are shown as given.
+  sentence its own key, and Spanish on top when the language of the Tibo addons (`TiboKit.Language()`: the
+  kit's Look card, else the client's) is esES or esMX. `/tgr debug` and the saved dump stay English; names the
+  data gives are shown as given.
 - Player-facing changes go into `CHANGELOG.md`.
 
 Checks, from `TiboGearRoute/` (details in [../docs/checking.md](../docs/checking.md)):

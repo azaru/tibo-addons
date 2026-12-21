@@ -1,6 +1,7 @@
 -- Development tool, not part of the addon: draws the window for the render
 -- tool (tools/render.sh at the repository root), in the small fixed world of
--- tools/fakes.lua: the window in each view, with a chip's pop-up open (then
+-- tools/fakes.lua: the window in each view, resized to its smallest size and
+-- to a larger one, with a chip's pop-up open (then
 -- the longer pop-ups alone), with More's line (one of its filters changed,
 -- for its count) and its slots' pop-up, with
 -- the bar folded away, then with the route settings docked beside it, each
@@ -97,6 +98,21 @@ for _, view in ipairs({ "level", "slot", "source", "dungeon" }) do
 end
 ns.db.view = "level"
 ns.UI.Update()
+
+-- The window at its smallest size and at a larger one, dragged by the kit's
+-- grip as tools/ui_smoke.lua drags it, then at its default size again.
+frame._scripts.OnShow(frame) -- (the mock's Show runs no OnShow, which the kit lays the window out in)
+frame.GetLeft, frame.GetTop = function() return 100 end, function() return 700 end -- (the mock places nothing)
+for _, size in ipairs({ { 544, 460 }, { 900, 700 } }) do
+    frame.grip._scripts.OnMouseDown(frame.grip, "LeftButton")
+    frame:SetSize(size[1], size[2])
+    frame._scripts.OnSizeChanged(frame, size[1], size[2])
+    frame.grip._scripts.OnMouseUp(frame.grip, "LeftButton")
+    Shot(("window-%dx%d"):format(size[1], size[2]), "Window (/tgr)", ("Resized to %d by %d"):format(size[1], size[2]),
+        { frame })
+end
+frame.grip._scripts.OnDoubleClick(frame.grip, "LeftButton")
+frame.GetLeft, frame.GetTop = nil, nil
 
 -- Both specs at once, in one route by their mean: the specs' line of the bar.
 ns.db.multiSpec, ns.db.specMix = true, "average"

@@ -7,6 +7,9 @@
 -- License: GPL-3.0-or-later.
 
 local Fake = dofile("tools/fakes.lua")
+-- The kit is not loaded here: its language as with nothing chosen, the
+-- client's (Locale.lua reads it).
+TiboKit = { Language = function() return GetLocale() end }
 
 ---------------------------------------------------------------- frames and events
 
@@ -203,6 +206,22 @@ local function Of(ns, title, db, ids)
     end
 end
 
+-- What TiboHub answers of what quests use items for, their kinds and the
+-- quests after them (nil each without QuestieDB).
+local function QuestUses()
+    P("quest uses complete", Show(TiboHub.Items.QuestUsesComplete()))
+    for _, id in ipairs({ 9101, 9102, 9103, 9002, 1001 }) do
+        P("quest uses", id, Show(TiboHub.Items.QuestUses(id)))
+    end
+    for _, quest in ipairs({ 521, 523, 524, 525, 526, 527, 999 }) do
+        P("sort", quest, Show({ TiboHub.Quests.Sort(quest) }))
+    end
+    for _, quest in ipairs({ 501, 502, 506, 521, 523 }) do
+        P("followups", quest, Show(TiboHub.Quests.Followups(quest)))
+    end
+    P("quest uses complete, walked", Show(TiboHub.Items.QuestUsesComplete()))
+end
+
 -- What TiboHub's real files answer from the fakes, beyond what the route
 -- asks: drops, the quest an item begins, NPC levels and flags, the quests'
 -- own rules, the journal's kinds of loot and quests, its raids and chains.
@@ -219,6 +238,13 @@ local function HubAnswers(title)
             H.Quests.MaskAllows(nil, nil), H.Quests.MaskAllows(4, nil) }))
     P("flags", Show({ H.Vendors.HasFlag(801, "REPAIR"), H.Vendors.HasFlag(802, "REPAIR"), H.Vendors.HasFlag(807, "VENDOR"),
         H.Vendors.HasFlag(703, "VENDOR") == nil, H.Vendors.HasFlag(801, "NO_SUCH_FLAG") == nil, H.Vendors.HasFlag(901, "NONE") }))
+    QuestUses()
+end
+
+-- Dungeons.QuestIndex: its four tables, a line each.
+local function QuestIndex()
+    local q = TiboHub.Dungeons.QuestIndex()
+    for _, k in ipairs({ "dungeon", "raid", "hidden", "leadsTo" }) do P("quest index", k, Show(q[k])) end
 end
 
 -- What TiboHub reads of Dungeon Journal: trash and loot chests, shared loot,
@@ -232,6 +258,7 @@ local function JournalAnswers()
     for _, id in ipairs({ 1112, 1113, 1114, 1115 }) do P("quests", id, Show(j.quests[id])) end
     P("raids", Show(D.Raids().list), Show(D.Raids().loot))
     P("chains", Show(D.Chains().list), Show(D.Chains().quests))
+    QuestIndex()
 end
 
 local function Addons(ns, title)
@@ -740,6 +767,8 @@ Fake.addons.QuestieDB = nil
 ns = Load(nil)
 ns.db.auction = true
 Addons(ns, "old BiS, Auctionator without its API, SkillUp disabled, QuestieDB absent")
+P("== TiboHub answers: QuestieDB absent")
+QuestUses()
 Run(ns, "run: too little")
 Auctionator = nil
 Fake.addons.Auctionator = nil
@@ -748,6 +777,10 @@ ForeverDungeonJournal_NS = nil
 Fake.addons.ForeverDungeonJournal = nil
 Addons(ns, "none")
 P("dungeons", Show(ns.Sources.DungeonList()), "counts", Show(ns.Sources.Counts()))
+-- (the journal is read once a session: a new one, to read it absent)
+Load(nil)
+P("== TiboHub answers: Dungeon Journal absent")
+QuestIndex()
 
 -- SkillUp Forever still loading its data: no crafted items yet, and the scan isn't kept.
 Fake.All()
@@ -1037,6 +1070,24 @@ Costs("a SkillUp without RequiredMaterials", {})
 Fake.SkillUp(true, true)
 Auctionator, Fake.addons.Auctionator = nil, nil
 Costs("Auctionator absent", {})
+-- (another addon registered on TiboHub.CraftCost: its answer is the cost where
+-- it has one, 3010 (1209) dearer and 3015 (1213, a material unpriced) priced;
+-- where it answers nil (3013, 3014) or fails (3017) the materials' as before)
+Fake.All()
+Fake.Unload()
+Fake.SkillUp(true, true)
+ns = Load(nil)
+TiboHub.Registry.Add("craftcost", { key = "CostAddon", name = "CostAddon", Api = function() return {} end,
+    Recipe = function(recipe)
+        if recipe == 3017 then error("CostAddon failed") end
+        return ({ [3010] = 7777.4, [3015] = 2500 })[recipe]
+    end })
+Costs("a craft cost provider", {})
+-- (a TiboHub older than this addon, without CraftCost: the materials' cost)
+local craftCost = TiboHub.CraftCost
+TiboHub.CraftCost = nil
+Costs("a TiboHub without CraftCost", {})
+TiboHub.CraftCost = craftCost
 
 ---------------------------------------------------------------- an item's level not known yet
 
@@ -1082,6 +1133,16 @@ Fake.level = 15
 Run(ns, "run: level 15, gear out of reach")
 P("== dungeons", Show(ns.Sources.DungeonList()))
 Fake.level = 20
+
+---------------------------------------------------------------- an older QuestieDB
+
+-- (before 1.1.15 it has no Quest.GetAllIds: QuestUses knows only "starts"
+-- and "related", Followups nothing, and QuestUsesComplete says so)
+Fake.All()
+Fake.Questie(nil, true)
+ns = Load(nil)
+P("== TiboHub answers: QuestieDB without Quest.GetAllIds")
+QuestUses()
 
 ---------------------------------------------------------------- items the game drops again
 

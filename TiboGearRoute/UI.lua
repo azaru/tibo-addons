@@ -40,7 +40,11 @@ local addonName, ns = ...
 -- /tgr debug | reset | refresh | shot (a screenshot of the window, for
 -- checking how it looks).
 -- Where the window opens is TiboKit's to keep (TiboKitDB); an ns.db.window
--- of this addon's is handed to it the first time the window is made.
+-- of this addon's is handed to it the first time the window is made. So is
+-- its size: the player resizes it with the kit's grip in its bottom right
+-- corner, on both axes (MIN_WIDTH, MIN_HEIGHT), and UI.Update draws it at
+-- each size: the list taller, its rows, the bar's lines and the status line
+-- wider.
 -- Its texts are in the player's language (ns.L, Locale.lua); /tgr debug's
 -- lines stay English, for bug reports.
 -- License: GPL-3.0-or-later.
@@ -55,10 +59,20 @@ local C_GOLD, C_MUTED, C_BOUND, C_EMPTY, C_WHITE = Kit.C_GOLD, Kit.C_MUTED, Kit.
 -- (the kit's header is 22 pixels taller than the old title band: the window
 -- grows by as much, so that the list keeps its height)
 local WIDTH, HEIGHT, PAD = 580, 642, 12
+-- (the player resizes it with the kit's grip, down to where the header's
+-- controls still leave a few letters of the title, the bar's widest line
+-- fits beside More and Reset, the widest pop-up (the dungeons', 520) fits
+-- in the bar, and some rows of the list show under the bar at its tallest)
+local MIN_WIDTH, MIN_HEIGHT, MAX_SIZE = 544, 460, 4000
+local GRIP = 28 -- the status bar's right end keeps the kit's grip clear, as the kit's notice does
 local ROW, HEADER = 38, 24
-local LIST_WIDTH = WIDTH - 2 * PAD - 10
 
 local frame
+
+-- The list's width (its rows' and headers') and the bar's, at the window's
+-- width.
+local function ListWidth() return frame:GetWidth() - 2 * PAD - 10 end
+local function BarWidth() return frame:GetWidth() - 2 * PAD end
 local rows, headers = {}, {}
 -- (whether the auction house is open: a right-click on a step searches it there)
 local auctionOpen = false
@@ -148,7 +162,7 @@ local function SourceText(s, short)
         elseif s.skill and not s.by then
             where = L["%s (skill %d)"]:format(where, s.skill)
         end
-        -- (its materials' cost at the auction house, when every one was priced)
+        -- (its materials' cost: Sources.lua's CraftCost, when it could tell it whole)
         if s.price then where = L["%s, materials %s"]:format(where, Money(s.price)) end
     else
         -- (Dungeon Journal's English name for a dungeon's ordinary enemies, as a boss)
@@ -288,7 +302,7 @@ end
 local function Row(i)
     if rows[i] then return rows[i] end
     local row = CreateFrame("Button", nil, frame.list.content)
-    row:SetSize(LIST_WIDTH, ROW - 2)
+    row:SetHeight(ROW - 2) -- (its width: Draw's)
     local card = W.Fill(row, "BACKGROUND", Kit.C_PANEL)
     card:SetAllPoints()
     W.Highlight(row)
@@ -417,7 +431,7 @@ end
 local function Header(i)
     if headers[i] then return headers[i] end
     local h = CreateFrame("Button", nil, frame.list.content)
-    h:SetSize(LIST_WIDTH, HEADER - 2)
+    h:SetHeight(HEADER - 2) -- (its width: Draw's)
     W.Highlight(h)
     h.bar = W.Fill(h, "ARTWORK", C_GOLD)
     h.bar:SetSize(3, 14)
@@ -443,12 +457,15 @@ end
 local function Draw(lines)
     local nRows, nHeaders, y = 0, 0, 0
     local result = Shown()
+    local width = ListWidth()
+    frame.list.content:SetWidth(width)
     for _, line in ipairs(lines) do
         if line.header then
             nHeaders = nHeaders + 1
             local h = Header(nHeaders)
             if y > 0 then y = y + 8 end
             h:SetPoint("TOPLEFT", 0, -y)
+            h:SetWidth(width)
             y = y + HEADER
             h.key = line.key
             Kit.Color(h.bar, line.muted and C_MUTED or line.source and W.SOURCE[line.source] or C_GOLD)
@@ -461,6 +478,7 @@ local function Draw(lines)
             nRows = nRows + 1
             local row = Row(nRows)
             row:SetPoint("TOPLEFT", 0, -y)
+            row:SetWidth(width)
             y = y + ROW
             local step, order = line.step, line.order
             -- (a vetoed line: its key, an item or one random suffix of it)
@@ -531,7 +549,6 @@ end
 -- the bar away (ns.db.filtersFolded), and has a dot while a filter isn't its
 -- default.
 local LINE, GAP, INSET, TOP = 26, 4, 8, 4
-local BAR_WIDTH = WIDTH - 2 * PAD
 
 -- Each kind of source: the setting its chip switches, and the settings its
 -- chevron's pop-up holds.
@@ -778,7 +795,7 @@ end
 local function Anchor(owner)
     local popup = owner.popup
     popup:Fit(popup.form:Layout(6) + 4)
-    local x = math.max(0, math.min(owner.barX or 0, BAR_WIDTH - popup:GetWidth()))
+    local x = math.max(0, math.min(owner.barX or 0, BarWidth() - popup:GetWidth()))
     return "TOPLEFT", frame.bar, "TOPLEFT", x, (owner.barY or 0) - 12
 end
 
@@ -802,7 +819,8 @@ local function PlaceLine(bar, row, left, right)
         control:SetPoint("LEFT", bar, "TOPLEFT", x, y)
         control.barX, control.barY = x, y
     end
-    local x, any = BAR_WIDTH - INSET, false
+    local width = BarWidth()
+    local x, any = width - INSET, false
     for _, list in ipairs({ left, right or {} }) do
         for _, control in ipairs(list) do any = any or control:IsShown() end
     end
@@ -818,7 +836,7 @@ local function PlaceLine(bar, row, left, right)
     for _, control in ipairs(left) do
         if control:IsShown() then
             local w = control:GetWidth()
-            if cx > INSET and cx + w > (r == row and stop or BAR_WIDTH - INSET) then
+            if cx > INSET and cx + w > (r == row and stop or width - INSET) then
                 r, cx = r + 1, INSET
             end
             Put(control, cx, r)
@@ -829,7 +847,7 @@ local function PlaceLine(bar, row, left, right)
 end
 
 local function CreateBar()
-    local bar = Kit.Card(frame, BAR_WIDTH, 60)
+    local bar = Kit.Card(frame, BarWidth(), 60)
     bar:SetPoint("TOPLEFT", PAD, -(Kit.HEADER + 9))
     bar:SetPoint("TOPRIGHT", -PAD, -(Kit.HEADER + 9))
     frame.bar = bar
@@ -1284,10 +1302,14 @@ local function Create()
         ns.db.window = nil
     end
     -- (the kit's window: movable, closed by Esc, fitted to the screen, opens
-    -- where it was left, fades in when it opens)
+    -- where it was left, fades in when it opens; resized with its grip, the
+    -- size kept, and drawn again at each size: the list follows the height
+    -- by its anchors, its rows, the bar's lines and the status line the width)
     frame = Kit.Shell("TiboGearRouteFrame", { width = WIDTH, height = HEIGHT, title = "TiboGearRoute",
         icon = W.ICON, strata = "HIGH", status = true, place = { "TOP", "TOP", -150, -120 },
-        onClose = W.Safe(function() frame:Hide() end) })
+        onClose = W.Safe(function() frame:Hide() end),
+        resize = { minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_SIZE, maxHeight = MAX_SIZE,
+            onResize = W.Safe(function() UI.Update() end) } })
 
     frame.subtitle = W.Text(frame, "small")
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)
@@ -1337,13 +1359,13 @@ local function Create()
     frame.list = Kit.Scroll(frame, ROW * 2)
     frame.list:SetPoint("TOPLEFT", frame.bar, "BOTTOMLEFT", 0, -8)
     frame.list:SetPoint("BOTTOMRIGHT", -(PAD + 10), 34)
-    frame.list.content:SetWidth(LIST_WIDTH)
+    frame.list.content:SetWidth(ListWidth())
     -- (a pop-up of the bar goes with the window)
     frame:HookScript("OnHide", W.Safe(W.ClosePopup))
 
     frame.message = W.Text(frame, "header")
     frame.message:SetPoint("CENTER", frame.list, "CENTER")
-    frame.message:SetWidth(LIST_WIDTH - 60)
+    frame.message:SetWidth(ListWidth() - 60)
     frame.message:SetJustifyH("LEFT")
     frame.message:SetWordWrap(true)
     frame.message:SetTextColor(C_MUTED[1], C_MUTED[2], C_MUTED[3])
@@ -1352,12 +1374,12 @@ local function Create()
     -- the right: UI.Update places them)
     frame.note = frame.statusLine
     frame.shop = W.Button(frame, L["Buy"], nil, 18, ToggleShop)
-    frame.shop:SetPoint("BOTTOMRIGHT", -PAD, 5)
+    frame.shop:SetPoint("BOTTOMRIGHT", -GRIP, 5)
     W.Tip(frame.shop, L["Shopping list"], L["A shopping list for the auction addon with what the route buys at the auction house at the character's level and the materials of what it crafts; with Crafts showing, with the materials of the crafts you pick there. Untick what you don't want, then Make list."])
     frame.undo = W.Button(frame, L["Undo veto"], nil, 18, function()
         if undo then Accept(undo) end
     end)
-    frame.undo:SetPoint("BOTTOMRIGHT", -PAD, 5)
+    frame.undo:SetPoint("BOTTOMRIGHT", -GRIP, 5)
 end
 
 -- Opens the window: the route is shown, worked out again if something it
@@ -1418,6 +1440,7 @@ function UI.Update()
     frame.who:SetShown(Others.Names()[1] ~= nil)
     frame.who.text:SetText(viewing or UnitName("player"))
     frame.subtitle:SetShown(not frame.who:IsShown())
+    Kit.TitleBefore(frame.title, frame.who:IsShown() and frame.who or frame.what)
     -- (an open pop-up follows the route, worked out again in the background)
     local shop = frame.shop.popup
     if shop and shop:IsShown() then
@@ -1428,7 +1451,7 @@ function UI.Update()
     local missing = MissingCount()
     frame.statusNotice:SetText(missing == 0 and "" or missing == 1 and L["1 addon missing"]
         or L["%d addons missing"]:format(missing))
-    local right = PAD
+    local right = GRIP
     for _, button in ipairs({ frame.shop, frame.undo }) do
         if button:IsShown() then
             button:ClearAllPoints()
@@ -1436,11 +1459,15 @@ function UI.Update()
             right = right + button:GetWidth() + 4
         end
     end
-    right = right > PAD and right + 4 or 20
+    right = right > GRIP and right + 4 or GRIP
     frame.statusNotice:ClearAllPoints()
     frame.statusNotice:SetPoint("BOTTOMRIGHT", -right, 9)
     if missing > 0 then right = right + (frame.statusNotice:GetStringWidth() or 0) + 8 end
-    frame.note:SetWidth(WIDTH - 32 - math.max(32, right))
+    -- (its right end anchored, which the window's width then follows, and
+    -- not its width, which the kit sets back to the window's less 64
+    -- when the window's width changes; the anchors winning: not tested in game)
+    frame.note:SetPoint("BOTTOMRIGHT", -math.max(32, right), 9)
+    frame.message:SetWidth(ListWidth() - 60)
     frame.subtitle:SetText(result and L["Level %d to %d"]:format(result.level, result.maxLevel) or "")
 
     local lines, shown, message = {}, 0, ""

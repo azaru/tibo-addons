@@ -1,8 +1,9 @@
--- The texts the player reads, in the game's language: ns.L, a table whose
--- missing keys answer the key itself. The English is written in the code,
+-- The texts the player reads, in the language of the Tibo addons
+-- (TiboKit.Language: the player's choice, else the game's): ns.L, a table
+-- whose missing keys answer the key itself. The English is written in the code,
 -- where the English sentence is its own key (L["Route settings"]); what
 -- varies goes in %s and %d, the same ones, in the same order, in every
--- language. Spanish for the esES and esMX clients, in the game's own terms.
+-- language. Spanish for esES and esMX, in the game's own terms.
 -- What /tgr debug prints and the saved dump stay English (bug reports), and
 -- names the data gives (items, quests, vendors, dungeons, bosses) are shown
 -- as given.
@@ -11,7 +12,7 @@ local _, ns = ...
 local L = setmetatable({}, { __index = function(_, key) return key end })
 ns.L = L
 
-local locale = GetLocale()
+local locale = TiboKit.Language()
 if locale == "esES" or locale == "esMX" then
     -- Sources.lua: the addons it reads
     L["item scores, specs and stat weights"] = "puntuaciones de objetos, especializaciones y pesos de atributos"
@@ -410,7 +411,7 @@ if locale == "esES" or locale == "esMX" then
     L["Show scores"] = "Mostrar puntuaciones"
     L["Each step's score beside its gain, as Forever Leveling BiS scores it."] = "La puntuación de cada paso junto a su mejora, tal como la puntúa Forever Leveling BiS."
     L["Show gold per point"] = "Mostrar oro por punto"
-    L["A step bought at the auction house, or crafted from materials priced there, says what each score point it adds costs: its price split over its gain. Its tooltip always says it."] = "Un paso que se compra en la casa de subastas, o que se fabrica con materiales con precio allí, dice lo que cuesta cada punto de puntuación que suma: su precio repartido entre su mejora. Su descripción siempre lo dice."
+    L["A step bought at the auction house, or crafted from materials with a known price, says what each score point it adds costs: its price split over its gain. Its tooltip always says it."] = "Un paso que se compra en la casa de subastas, o que se fabrica con materiales de precio conocido, dice lo que cuesta cada punto de puntuación que suma: su precio repartido entre su mejora. Su descripción siempre lo dice."
     L["Show auction prices"] = "Mostrar precios de subasta"
     L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."] = "Un paso de una misión, una mazmorra, una receta o un vendedor dice en su descripción lo que costaba el objeto en la casa de subastas, si se vio allí en las últimas tres semanas."
 

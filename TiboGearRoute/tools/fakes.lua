@@ -270,6 +270,15 @@ local QUESTS = {
     [517] = { "Herb Trial", 18, 20, 0, 0, 701, { 164, 300 } },
     [518] = { "Two Ways", 18, 20, 2 ^ 33 + 1, 0, 701 },
     [607] = { "An Earnest Proposition", 55, 58, 0, 0, 701 },
+    -- what quests use items for, and their kinds (Items.QuestUses, Quests.Sort and Followups)
+    [521] = { "Bandit Bounty", 14, 16, 0, 0, 701, nil, nil, 0, 0, 12 },
+    [522] = { "Sealed Orders", 14, 16, 0, 0, 701, nil, nil, 0, 0, 12 },
+    [523] = { "Warrior's Calling", 10, 12, 0, 1, 701, nil, nil, 0, 0, -81 },
+    [524] = { "Herbal Remedy", 10, 12, 0, 0, 701, nil, nil, 0, 0, -24 },
+    [525] = { "Hallow's Treats", 10, 12, 0, 0, 701, nil, nil, 0, 0, -21 },
+    [526] = { "Friends of the Court", 10, 12, 0, 0, 701, nil, nil, 0, 0, -367 },
+    [527] = { "Nobody's Kind", 10, 12, 0, 0, 701, nil, nil, 0, 0, -9999 },
+    [530] = { "Badge Collector", 14, 16, 0, 0, 701, nil, nil, 0, 0, 12 },
 }
 -- quest -> what else QuestieDB 1.1.13 keeps of it (each nil when the quest
 -- has none; requiredMaxLevel 0 is QuestieDB's "none")
@@ -280,6 +289,10 @@ local QUEST_RULES = {
     [516] = { requiredMaxRep = { 59, 9000 } },         -- reputation 9500 with 59: past it
     [517] = { requiredRanks = { { 182, 50 }, { 186, 100 } } }, -- Herbalism 75 is enough
     [518] = { exclusiveTo = { 519 } },                 -- 519 isn't done
+    -- (QuestieDB 1.1.15's objectives: six groups, the third { item, text, count })
+    [521] = { objectives = { {}, {}, { { 9101, "Bandit Badge", 8 } } }, childQuests = { 526 } },
+    [522] = { objectives = { nil, nil, { { 9102, nil, 1 } } }, sourceItemId = 9102, requiredSourceItems = { 9103 } },
+    [523] = { preQuestSingle = { 521 } },
 }
 -- item -> quests that give it
 local REWARDS = { [1001] = { 501 }, [1002] = { 502 }, [1003] = { 503 }, [1004] = { 504 }, [1005] = { 505 },
@@ -305,6 +318,8 @@ local SOLD = { [1301] = { 806, 801 }, [1302] = { 807, 802 }, [1303] = { 803 }, [
 local NPC_DROPS = { [1106] = { 901 }, [4004] = { 901 } }
 local OBJECT_DROPS = { [1103] = { 1901 } }
 local START_QUEST = { [9002] = 515 }
+-- item -> QuestieDB's relatedQuests (9101 is 521's objective; 9002 begins 515)
+local RELATED = { [9101] = { 521, 530 }, [9002] = { 515 } }
 local TEACHES = { [4004] = 3004 }
 -- object -> { name, zone }
 local OBJECTS = { [1901] = { "Dusty Chest", 40 } }
@@ -321,7 +336,8 @@ end
 -- QuestieDB's globals, as an older QuestieDB has them; with `contract`, its
 -- GetLibQuestieDB alone (1.1.13's), which hands out the same tables for
 -- contract 6 and refuses any other (Fake.questieAsked: what it was asked).
-function Fake.Questie(contract)
+-- With `older`, as a QuestieDB before 1.1.15: no Quest.GetAllIds.
+function Fake.Questie(contract, older)
     local Item = {
         GetAllIds = function() local out = {} for i, id in ipairs(ALL_IDS) do out[i] = id end return out end,
         Exists = function(id) return ITEMS[id] ~= nil end,
@@ -336,8 +352,15 @@ function Fake.Questie(contract)
         objectDrops = function(id) return OBJECT_DROPS[id] end,
         startQuest = function(id) return START_QUEST[id] or 0 end,
         teachesSpell = function(id) return TEACHES[id] or 0 end,
+        relatedQuests = function(id) return RELATED[id] end,
     }
     local Quest = {
+        GetAllIds = function()
+            local out = {}
+            for q in pairs(QUESTS) do out[#out + 1] = q end
+            table.sort(out)
+            return out
+        end,
         Exists = function(q) return QUESTS[q] ~= nil end,
         name = function(q) return QUESTS[q][1] end,
         requiredLevel = function(q) return QUESTS[q][2] end,
@@ -357,7 +380,12 @@ function Fake.Questie(contract)
         requiredMaxLevel = function(q) return QUEST_RULES[q] and QUEST_RULES[q].requiredMaxLevel or 0 end,
         requiredMaxRep = Rule("requiredMaxRep"),
         requiredRanks = Rule("requiredRanks"),
+        objectives = Rule("objectives"),
+        sourceItemId = Rule("sourceItemId"),
+        requiredSourceItems = Rule("requiredSourceItems"),
+        childQuests = Rule("childQuests"),
     }
+    if older then Quest.GetAllIds = nil end
     local function Npc(i) return function(n) return NPCS[n] and NPCS[n][i] end end
     local NpcTable = {
         Exists = function(n) return NPCS[n] ~= nil end,
@@ -370,7 +398,8 @@ function Fake.Questie(contract)
         zoneID = function(o) return OBJECTS[o] and OBJECTS[o][2] end,
     }
     local Enum = { raceMaskById = { [1] = 1, [2] = 2, [3] = 4, [4] = 8, [95] = 2 ^ 32, [96] = 2 ^ 33 },
-        npcFlags = { NONE = 0, VENDOR = 4, REPAIR = 16384 } }
+        npcFlags = { NONE = 0, VENDOR = 4, REPAIR = 16384 },
+        sortKeys = { WARRIOR = -81, HERBALISM = -24, HALLOWS_END = -21, REPUTATION = -367 } }
     if contract then
         ItemDB, QuestDB, NpcDB, ObjectDB, LibQuestieDB = nil, nil, nil, nil, nil
         Fake.questieAsked = {}
@@ -392,7 +421,10 @@ end
 -- indexed), loot chests flagged trash that aren't, loot shared by bosses, a
 -- random enchant, a quest with "choose one" rewards and its chain of quests
 -- before it, and a raid page and a quest chain page (in Raids and Chains,
--- not in Journal).
+-- not in Journal). And, as 3.0.13 has them, for QuestIndex: quests without
+-- rewards, one kept off its page's list, one on two pages, a raid's quest,
+-- chains with an item step, a breadcrumb step and an optional one, a guide
+-- chain, a chain page's chain and a quest's breadcrumbs.
 function Fake.Journal()
     ForeverDungeonJournal_NS = {
         DB = {
@@ -407,22 +439,37 @@ function Fake.Journal()
                     { id = 602, name = "Horde Business", level = 18, faction = "Horde", rewardItems = { { 1107 } } },
                     { id = 603, name = "The Defias Brotherhood", level = 22, requires = 14, faction = "Alliance",
                         rewardChoice = true, rewardItems = { { 1112 }, { 1113 } }, additionalRewardItems = { { 1114 } },
-                        noteRewardItems = { { 1115 } } } } },
+                        noteRewardItems = { { 1115 } } },
+                    { id = 609, name = "Collecting Memories", level = 18 },
+                    { id = 610, name = "Speak with Shoni", level = 15, hideFromMainList = true },
+                    { id = 613, name = "A Shared Errand", level = 16 },
+                    { id = 618, name = "Punch Cards", level = 25 } } },
             ["Wailing Caverns"] = { level = "15-25", bosses = {
-                { name = "Lord Cobrahn", loot = { { 1102 }, { 1107 }, { 1111, nil, nil, nil, nil, "RANDOM_ENCHANT" } } } } },
+                { name = "Lord Cobrahn", loot = { { 1102 }, { 1107 }, { 1111, nil, nil, nil, nil, "RANDOM_ENCHANT" } } } },
+                quests = { { id = 609, name = "Collecting Memories", level = 18 } } },
             ["Blackrock Depths"] = { level = "52-60", bosses = { { name = "Emperor", loot = { { 1105 } } } } },
             -- (its trash without the flag, as an older journal: told by the name)
             ["Old Mine"] = { level = "10-14", bosses = { { name = "Foreman", loot = { { 1106 } } },
-                { name = "Trash Drops", loot = { { 1118 } } } } },
-            ["Molten Core"] = { level = "60", raidPage = true, bosses = { { name = "Lucifron", loot = { { 1116 } } } } },
+                { name = "Trash Drops", loot = { { 1118 } } } },
+                quests = { { id = 613, name = "A Shared Errand", hideFromMainList = true } } },
+            ["Molten Core"] = { level = "60", raidPage = true, bosses = { { name = "Lucifron", loot = { { 1116 } } } },
+                quests = { { id = 614, name = "Attunement to the Core" } } },
             ["Tier 0.5"] = { level = "58+", questChainPage = true, quests = {
-                { id = 607, name = "An Earnest Proposition", level = 58, requires = 55, rewardItems = { { 1117 } } } } },
+                { id = 607, name = "An Earnest Proposition", level = 58, requires = 55, rewardItems = { { 1117 } } },
+                { id = 617, name = "Chain Page Quest", level = 58 } } },
         },
         BOSS_LEVELS = { ["The Deadmines"] = { ["Rhahk'Zor"] = 19 }, ["Wailing Caverns"] = { ["Lord Cobrahn"] = 20 } },
         SHARED_BY_BOSS = { ["The Deadmines"] = { ["Rhahk'Zor"] = { { 1110 } } } },
         QUEST_PREREQ_CHAINS = { [603] = { { id = 601, name = "Red Silk Bandanas" },
             { id = 604, name = "Westfall Stew", choice = "g" }, { id = 605, name = "Poor Old Blanchy", choice = "g" },
-            { id = 606, name = "A Side Errand", optional = true }, { id = 603, name = "The Defias Brotherhood" } } },
+            { id = 606, name = "A Side Errand", optional = true }, { id = 603, name = "The Defias Brotherhood" } },
+            [609] = { { id = 609001, name = "Old Locket", itemStep = true }, { id = 611, name = "A Lost Memory" },
+                { id = 612, name = "Tinkee", breadcrumb = true }, { id = 601, name = "Red Silk Bandanas", optional = true } },
+            [614] = { { id = 615, name = "Into the Depths" } },
+            [617] = { { id = 616, name = "Chain Page Step" } },
+            [618] = { { id = 619, name = "Guide Step" } } },
+        QUEST_GUIDE_CHAINS = { [618] = true },
+        QUEST_BREADCRUMBS = { [609] = { { id = 610, name = "Speak with Shoni" } } },
     }
 end
 

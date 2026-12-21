@@ -8,11 +8,18 @@
 -- once the name is known), the shopping list (Buy's pop-up, empty and with items, the list
 -- Make list makes, the route worked out again after new prices, and "only my
 -- last scan" after a full scan), crafts' materials in it, another
--- character's route and what this one crafts for it (Others.lua), what the price caps leave out (its group,
+-- character's route and what this one crafts for it (Others.lua) and TiboHub.GearPlan's answers from the kept
+-- routes (Hub.lua), the auction house's, the crafting addon's and the scoring addon's state beside a price addon with
+-- no ages, recipe sources alone and Pawn alone (`few`), what the price caps leave out (its group,
 -- its rows' gold per point and tooltip; a craft's, by its materials, not in
 -- Buy's pop-up), the route worked out again when SkillUp says it has
 -- loaded, what the levels rule skips (its switch, its group, not in Buy's
--- pop-up), and fires every script of every frame. Exits non-zero if
+-- pop-up), the window's size (its default without one saved, a drag of the
+-- kit's grip to the smallest size and a larger one with the list's rows,
+-- the bar's lines and the status bar following, every view, list and chip
+-- pop-up at both with the settings docked, the size saved and taken by a
+-- window made again, a double click back to the default), and fires every
+-- script of every frame. Exits non-zero if
 -- anything raised an error or a check failed.
 -- In another language than English it also fails on a text the run reads
 -- that has no translation, and on a translation whose placeholders aren't its
@@ -172,6 +179,9 @@ Open()
 Pump()
 Check("opening")
 assert(ns.Core.result and #ns.Core.result.steps > 0, "no route was drawn")
+-- (no size saved: the window opens at its default size)
+assert(ns.UI.Frame():GetWidth() == 580 and ns.UI.Frame():GetHeight() == 642
+    and not (TiboKitDB.sizes and TiboKitDB.sizes.TiboGearRouteFrame), "the window doesn't open at its default size")
 
 -- Reopened with nothing changed, the window shows the last route; a price
 -- scan or a quest turned in while it was closed works it out again.
@@ -428,6 +438,50 @@ Check("own settings")
 -- makes the list of the ticked ones. Without it the button is hidden.
 if few then
     assert(not frame.shop:IsShown(), "Shopping list shows without an auction addon")
+    -- (price addons with no ages, TradeSkillMaster's and AHledger's stand-ins:
+    -- nothing to plan from the auction house, so its addon still reads as missing)
+    TSM_API = { GetCustomPriceValue = function() return 100 end }
+    AHledgerAPI = { GetPrice = function() return { minBuyout = 100 } end }
+    assert(TiboHub.Prices.Price("TiboGearRoute", 1001) == 100, "the price stand-ins don't answer")
+    assert(not ns.Sources.Has("auctionator"), "prices with no ages count as the auction house's")
+    for _, a in ipairs(ns.Sources.Addons()) do
+        if a.key == "auctionator" then
+            assert(a.state ~= "ok" and a.name == "Auctionator" and a.missing,
+                "the auction house's addon not said missing beside prices with no ages")
+        end
+    end
+    TSM_API, AHledgerAPI = nil, nil
+    -- (What's Training's recipe sources loaded, a stand-in, without SkillUp: no crafted gear from it, so the
+    -- crafting addon still reads as missing)
+    WhatsTraining_RecipeSourcesData = { sources = {}, recipes = {} }
+    assert(TiboHub.Crafting.Supports("RecipeSources"), "the recipe sources stand-in isn't read")
+    assert(not ns.Sources.Has("skillup"), "recipe sources alone count as the crafting addon")
+    for _, a in ipairs(ns.Sources.Addons()) do
+        if a.key == "skillup" then
+            assert(a.state ~= "ok" and a.name == "SkillUp Forever", "the crafting addon not said missing beside recipe sources")
+        end
+    end
+    WhatsTraining_RecipeSourcesData = nil
+    -- (Pawn alone, a stand-in, with Forever Leveling BiS away: it has no main spec, no weapon setup and no gain for
+    -- gear that is no upgrade, so no route; the scoring addon still reads as missing, by its name)
+    local bis = ForeverLevelingBiS_API
+    ForeverLevelingBiS_API = nil
+    PawnIsReady = function() return true end
+    PawnGetAllScalesEx = function() return { { Name = "\"Classic\":WARRIOR1", LocalizedName = "Arms", IsVisible = true } } end
+    PawnGetItemData = function() return { ID = 1001 } end
+    PawnGetSingleValueFromItem = function() return 10 end
+    PawnGetAllStatValues = function() return {} end
+    assert(TiboHub.Scores.Score(1001) == 10, "the Pawn stand-in isn't read")
+    assert(not ns.Sources.Has("bis"), "Pawn counts as the scoring addon")
+    for _, a in ipairs(ns.Sources.Addons()) do
+        if a.key == "bis" then
+            assert(a.state ~= "ok" and a.name == "Forever Leveling BiS" and a.missing,
+                "the scoring addon not said missing beside Pawn")
+        end
+    end
+    PawnIsReady, PawnGetAllScalesEx, PawnGetItemData, PawnGetSingleValueFromItem, PawnGetAllStatValues =
+        nil, nil, nil, nil, nil
+    ForeverLevelingBiS_API = bis
 else
     assert(frame.shop:IsShown(), "no Shopping list with Auctionator")
     -- (the route here buys nothing at the auction house: an empty pop-up)
@@ -731,6 +785,29 @@ if not few then
     assert(not frame.who:IsShown() and #ns.Others.Orders() == 0, "another character's route with only one character")
     local kept = ns.Others.Route(wearer)
     assert(kept and #kept.steps == #ns.Core.result.steps and kept.steps ~= ns.Core.result.steps, "the route isn't kept")
+    -- (TiboHub.GearPlan, which this addon fills: the kept routes' items, and
+    -- with a made-up character's route, its quest rewards, each once at its
+    -- lowest level)
+    do
+        local Plan, first = TiboHub.GearPlan, kept.steps[1]
+        local found
+        for _, who in ipairs(Plan.Item(first.id)) do
+            if who.character == wearer then found = who.level end
+        end
+        assert(found and found <= first.level, "GearPlan doesn't say who wears a kept route's item")
+        assert(#Plan.Item(999999) == 0 and #Plan.Quest(999999) == 0, "GearPlan answers for what no route plans")
+        ns.db.chars.Planner = { route = { level = 30, steps = {
+            { id = 777001, level = 34, source = { type = "quest", quest = 888001 } },
+            { id = 777002, level = 32, source = { type = "quest", quest = 888001 } },
+            { id = 777001, level = 31, source = { type = "quest", quest = 888001 } },
+            { id = 777003, level = 33, source = { type = "dungeon", dungeon = 1 } } } } }
+        local quest = Plan.Quest(888001)
+        assert(#quest == 2 and quest[1].character == "Planner" and quest[1].item == 777001 and quest[1].level == 31
+            and quest[2].item == 777002 and quest[2].level == 32, "GearPlan.Quest doesn't list a quest's planned rewards")
+        local item = Plan.Item(777003)
+        assert(#item == 1 and item[1].character == "Planner" and item[1].level == 33, "GearPlan.Item misses a dungeon's item")
+        ns.db.chars.Planner = nil
+    end
 
     -- (now as the other character, who crafts them)
     for _, step in ipairs(kept.steps) do
@@ -824,6 +901,7 @@ if not few then
 
     -- (the other's route looked at from here, and its list made)
     assert(frame.who:IsShown(), "no list of characters with another's route kept")
+    assert(frame.title.before == frame.who, "the title isn't cut before the list of characters")
     Pick(L["Route"])
     ns.UI.View(wearer)
     Check("another character's route")
@@ -1003,6 +1081,159 @@ if not few then
     ns.Sources.ForgetPrices()
 end
 Check("a full scan over frames")
+
+---------------------------------------------------------------- the window's size
+
+-- The kit's grip resizes the window on both axes: drawn again while it is
+-- held (the list's rows and the bar's lines as wide as the window lets
+-- them), the size saved as it is let go and taken by a window made again,
+-- every view and list sound at the smallest size and a larger one, with the
+-- settings docked beside it; a double click forgets the size. (The list
+-- follows the height by its anchors, which the mock doesn't resolve.)
+do
+    Open()
+    frame._scripts.OnShow(frame) -- (the mock's Show runs no OnShow, which the kit lays the window out in)
+    Pump()
+    -- What lies on the list (its rows and headers) all as wide as it.
+    local function ListFollows(width)
+        local n = 0
+        for _, f in ipairs(frames) do
+            if f._parent == frame.list.content and f._shown then
+                n = n + 1
+                if f:GetWidth() ~= width - 34 then return false end
+            end
+        end
+        return n > 0 and frame.list.content:GetWidth() == width - 34 and frame.message:GetWidth() == width - 94
+    end
+    -- Every control of the bar shown within it, More and Reset clear of
+    -- the line they end, Buy and Undo veto clear of the grip's corner, and
+    -- the status line's right end clear of them.
+    local function Fits(width)
+        for _, c in pairs(bar) do
+            if type(c) == "table" and c.barX and c._shown and c.barX + c:GetWidth() > width - 2 * 12 - 8 + 0.01 then
+                return false
+            end
+        end
+        if bar.view.barY == bar.more.barY and bar.view.barX + bar.view:GetWidth() > bar.reset.barX - 4 then
+            return false
+        end
+        local left = -22
+        for _, b in ipairs({ frame.shop, frame.undo }) do
+            if b._shown then
+                local x = b._points[#b._points].x
+                if x > -22 then return false end
+                left = math.min(left, x - b:GetWidth())
+            end
+        end
+        local note -- (the mock adds a point at each SetPoint: the last one counts)
+        for _, p in ipairs(frame.note._points) do
+            if p.point == "BOTTOMRIGHT" then note = p.x end
+        end
+        return note ~= nil and note <= left
+    end
+    local panel
+    for _, f in ipairs(frames) do
+        if f._parent == frame and f.close and f.scroll then panel = f end
+    end
+    assert(panel, "no settings panel")
+    frame.GetLeft, frame.GetTop = function() return 100 end, function() return 700 end -- (the mock places nothing)
+    local grip = frame.grip
+    local function Drag(width, height)
+        grip._scripts.OnMouseDown(grip, "LeftButton")
+        frame:SetSize(width, height) -- (the game sizing it, and its OnSizeChanged)
+        frame._scripts.OnSizeChanged(frame, width, height)
+        grip._scripts.OnUpdate(grip, 0.016)
+        assert(ListFollows(width) and Fits(width), ("the window held at %dx%d isn't drawn at that size"):format(width, height))
+        grip._scripts.OnMouseUp(grip, "LeftButton")
+        local size = TiboKitDB.sizes and TiboKitDB.sizes.TiboGearRouteFrame
+        assert(size and size[1] == width and size[2] == height and frame:GetWidth() == width
+            and frame:GetHeight() == height, ("let go at %dx%d, the size isn't saved"):format(width, height))
+        Check(("resized to %dx%d"):format(width, height))
+    end
+    -- (the bar at its tallest: several specs, their mix, More's line and Reset)
+    ns.db.multiSpec, ns.db.specMix, ns.db.advancedOpen, ns.db.maxQuality = true, "average", true, 3
+    for _, line in ipairs(ns.Core.Lines()) do ns.Core.SelectLine(line.key, true) end
+    ns.Core.Refresh()
+    Pump()
+    local barRows = {}
+    for _, size in ipairs({ { 544, 460 }, { 760, 700 } }) do
+        local width = size[1]
+        Drag(width, size[2])
+        barRows[width] = frame.bar:GetHeight()
+        for _, docked in ipairs({ false, true }) do
+            if docked then ns.Settings.Show() else ns.Settings.Hide() end
+            assert(panel:IsShown() == docked, "the settings panel isn't " .. (docked and "shown" or "hidden"))
+            for _, view in ipairs({ "level", "slot", "source", "dungeon" }) do
+                for _, range in ipairs({ "all", "now", "soon" }) do
+                    ns.db.view, ns.db.range = view, range
+                    ns.UI.Update()
+                    Check(("view %s, %s at %dx%d, the settings %s"):format(view, range, width, size[2],
+                        docked and "docked" or "hidden"))
+                end
+            end
+        end
+        for _, chip in ipairs(bar.sources) do
+            Click(chip.chevron)
+            local at = chip.popup._points[#chip.popup._points] -- (the mock keeps every point: the last one counts)
+            assert(chip.popup:IsShown() and Fits(width) and at.x + chip.popup:GetWidth() <= width - 2 * 12,
+                "a chip's pop-up at " .. width .. ", or past the bar's right edge")
+            Click(chip.chevron)
+        end
+        assert(ListFollows(width) and Fits(width), "a view isn't drawn at " .. width)
+        if frame.shop:IsShown() then
+            Click(frame.shop)
+            assert(frame.shop.popup:IsShown(), "Buy's pop-up at " .. width)
+            Click(frame.shop)
+        end
+        Click(frame.filters)
+        Click(frame.filters)
+        ns.Core.Veto(1104, true)
+        Pick(ns.L["Vetoed (%d)"]:format(1))
+        assert(ListFollows(width), "the vetoed list isn't drawn at " .. width)
+        Pick(ns.L["Crafts"])
+        Pick(ns.L["Route"])
+        ns.Core.Veto(1104, false)
+        ns.UI.Update()
+        Check(("every list at %dx%d"):format(width, size[2]))
+    end
+    assert(barRows[760] < barRows[544], "the bar's lines don't take a wider window's room")
+    ns.db.multiSpec, ns.db.specMix, ns.db.advancedOpen = DEFAULTS.multiSpec, DEFAULTS.specMix, DEFAULTS.advancedOpen
+    ns.db.maxQuality, ns.db.view, ns.db.range = DEFAULTS.maxQuality, DEFAULTS.view, DEFAULTS.range
+    ns.Core.SelectLine(ns.Core.Lines()[1].key, true)
+    ns.Core.Refresh()
+    Pump()
+
+    -- A window made again (UI.lua loaded once more, on a table of its own)
+    -- takes the saved size, its list as wide as that.
+    local made, panelOpen = #frames, ns.db.panelOpen
+    local globals = { SlashCmdList.TIBOGEARROUTE, SLASH_TIBOGEARROUTE1, SLASH_TIBOGEARROUTE2, TiboGearRouteFrame }
+    local again = setmetatable({}, { __index = ns })
+    ns.db.panelOpen = false
+    assert(loadfile("UI.lua"))("TiboGearRoute", again)
+    again.UI.Toggle()
+    local remade = again.UI.Frame()
+    remade._scripts.OnShow(remade) -- (its first showing: the kit lays it out at the saved size)
+    Pump()
+    Check("a window made again, shown")
+    assert(remade ~= frame and remade:GetWidth() == 760 and remade:GetHeight() == 700
+        and remade.list.content:GetWidth() == 760 - 34, "a window made again doesn't take the saved size")
+    Check("a window made again")
+    remade:Hide()
+    for i = #frames, made + 1, -1 do
+        frames[i]._events = {}
+        frames[i] = nil
+    end
+    SlashCmdList.TIBOGEARROUTE, SLASH_TIBOGEARROUTE1, SLASH_TIBOGEARROUTE2, TiboGearRouteFrame = unpack(globals, 1, 4)
+    ns.db.panelOpen = panelOpen
+
+    -- A double click on the grip: the default size again, the size forgotten.
+    grip._scripts.OnDoubleClick(grip, "LeftButton")
+    ns.UI.Update()
+    assert(frame:GetWidth() == 580 and frame:GetHeight() == 642 and TiboKitDB.sizes.TiboGearRouteFrame == nil
+        and ListFollows(580) and Fits(580), "a double click on the grip doesn't give the window its default size back")
+    frame.GetLeft, frame.GetTop = nil, nil
+    Check("the window's size")
+end
 
 ---------------------------------------------------------------- every script
 

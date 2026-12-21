@@ -80,6 +80,25 @@ quest 517 {classes=0,name="Herb Trial",questLevel=20,races=0,raid=false,repeatab
 quest 518 {classes=0,exclusiveTo={[1]=519},name="Two Ways",questLevel=20,races=8589934593,raid=false,repeatable=false,requires=18}
 race masks {[1]=4294967296,[2]=8589934592} allows {[1]=true,[2]=false,[3]=true,[4]=true,[5]=false}
 flags {[1]=true,[2]=false,[3]=false,[4]=true,[5]=true,[6]=true}
+quest uses complete true
+quest uses 9101 {[1]={quest=521,role="objective"},[2]={quest=530,role="related"}}
+quest uses 9102 {[1]={quest=522,role="objective"},[2]={quest=522,role="provided"}}
+quest uses 9103 {[1]={quest=522,role="needed"}}
+quest uses 9002 {[1]={quest=515,role="starts"}}
+quest uses 1001 nil
+sort 521 {[1]=12}
+sort 523 {[1]=-81,[2]="class",[3]="WARRIOR"}
+sort 524 {[1]=-24,[2]="profession",[3]="HERBALISM"}
+sort 525 {[1]=-21,[2]="event",[3]="HALLOWS_END"}
+sort 526 {[1]=-367,[3]="REPUTATION"}
+sort 527 {[1]=-9999}
+sort 999 {}
+followups 501 {[1]=515}
+followups 502 {[1]=515}
+followups 506 {[1]=515}
+followups 521 {[1]=523}
+followups 523 nil
+quest uses complete, walked true
 == TiboHub answers: Dungeon Journal
 loot 1103 {[1]={boss="Trash Drops",dungeon="The Deadmines",from=17,trash=true}}
 loot 1108 {[1]={boss="Tribute Chest",dungeon="The Deadmines",from=17}}
@@ -93,6 +112,10 @@ quests 1114 {[1]={dungeon="The Deadmines",faction="A",level=22,name="The Defias 
 quests 1115 nil
 raids {[1]={from=60,level="60",name="Molten Core"}} {[1116]={[1]={boss="Lucifron",dungeon="Molten Core",from=60}}}
 chains {[1]={from=58,level="58+",name="Tier 0.5"}} {[1117]={[1]={dungeon="Tier 0.5",level=58,name="An Earnest Proposition",quest=607,requires=55}}}
+quest index dungeon {[601]="The Deadmines",[602]="The Deadmines",[603]="The Deadmines",[609]="Wailing Caverns",[613]="The Deadmines",[618]="The Deadmines"}
+quest index raid {[614]="Molten Core"}
+quest index hidden {[610]="The Deadmines"}
+quest index leadsTo {[601]={[1]={dungeon="The Deadmines",name="The Defias Brotherhood",quest=603},[2]={dungeon="Wailing Caverns",name="Collecting Memories",optional=true,quest=609}},[604]={[1]={dungeon="The Deadmines",name="The Defias Brotherhood",quest=603}},[605]={[1]={dungeon="The Deadmines",name="The Defias Brotherhood",quest=603}},[606]={[1]={dungeon="The Deadmines",name="The Defias Brotherhood",optional=true,quest=603}},[610]={[1]={dungeon="Wailing Caverns",name="Collecting Memories",optional=true,quest=609}},[611]={[1]={dungeon="Wailing Caverns",name="Collecting Memories",quest=609}},[612]={[1]={dungeon="Wailing Caverns",name="Collecting Memories",optional=true,quest=609}},[615]={[1]={dungeon="Molten Core",name="Attunement to the Core",quest=614,raid=true}}}
 == Sources.Of: crafted, before the game loads 1207
 1205 {} false
 1206 {[1]={by="Tester Surname-6950",level=18,recipe=3006,skill=100,type="craft"}} false
@@ -1531,6 +1554,26 @@ questie absent nil true has=false
 journal ok 2.0.3 false has=true
 skillup disabled 1.13.0 true has=false
 auctionator disabled 11.0.5 true has=false
+== TiboHub answers: QuestieDB absent
+quest uses complete nil
+quest uses 9101 nil
+quest uses 9102 nil
+quest uses 9103 nil
+quest uses 9002 nil
+quest uses 1001 nil
+sort 521 {}
+sort 523 {}
+sort 524 {}
+sort 525 {}
+sort 526 {}
+sort 527 {}
+sort 999 {}
+followups 501 nil
+followups 502 nil
+followups 506 nil
+followups 521 nil
+followups 523 nil
+quest uses complete, walked nil
 == run: too little
 status missing 
 cache nil
@@ -1572,6 +1615,11 @@ journal absent nil true has=false
 skillup disabled 1.13.0 true has=false
 auctionator absent nil true has=false
 dungeons {} counts {chainQuests=0,crafted=0,dungeonQuests=0,loot=0}
+== TiboHub answers: Dungeon Journal absent
+quest index dungeon {}
+quest index raid {}
+quest index hidden {}
+quest index leadsTo {}
 == SkillUp loading ready false counts {chainQuests=1,crafted=0,dungeonQuests=5,loot=10}
 == run: SkillUp loading
 status done 
@@ -1873,6 +1921,25 @@ quest 517 {classes=0,name="Herb Trial",questLevel=20,races=0,raid=false,repeatab
 quest 518 {classes=0,exclusiveTo={[1]=519},name="Two Ways",questLevel=20,races=8589934593,raid=false,repeatable=false,requires=18}
 race masks {[1]=4294967296,[2]=8589934592} allows {[1]=true,[2]=false,[3]=true,[4]=true,[5]=false}
 flags {[1]=true,[2]=false,[3]=false,[4]=true,[5]=true,[6]=true}
+quest uses complete true
+quest uses 9101 {[1]={quest=521,role="objective"},[2]={quest=530,role="related"}}
+quest uses 9102 {[1]={quest=522,role="objective"},[2]={quest=522,role="provided"}}
+quest uses 9103 {[1]={quest=522,role="needed"}}
+quest uses 9002 {[1]={quest=515,role="starts"}}
+quest uses 1001 nil
+sort 521 {[1]=12}
+sort 523 {[1]=-81,[2]="class",[3]="WARRIOR"}
+sort 524 {[1]=-24,[2]="profession",[3]="HERBALISM"}
+sort 525 {[1]=-21,[2]="event",[3]="HALLOWS_END"}
+sort 526 {[1]=-367,[3]="REPUTATION"}
+sort 527 {[1]=-9999}
+sort 999 {}
+followups 501 {[1]=515}
+followups 502 {[1]=515}
+followups 506 {[1]=515}
+followups 521 {[1]=523}
+followups 523 nil
+quest uses complete, walked true
 asked 6 TiboHub
 == Sources.Of: QuestieDB through GetLibQuestieDB
 1001 {[1]={level=22,name="Ridge Trouble",quest=501,type="quest"}} false
@@ -2316,6 +2383,22 @@ dump.skipped
 1213 {[1]={by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"}} false nil
 1214 {[1]={by="Tester-Realm",level=18,recipe=3016,skill=50,type="craft"}} false nil
 1215 {[1]={by="Tester-Realm",level=18,recipe=3017,skill=50,type="craft"}} false nil
+== Sources.Of: crafts' costs, a craft cost provider
+1209 {[1]={by="Tester-Realm",level=19,minLast=0,price=7777,recipe=3010,skill=50,type="craft"},[2]={age=0,level=19,minLast=0,price=5000,type="auction"}} false nil
+1210 {[1]={by="Tester-Realm",level=19,minLast=0,price=12000,recipe=3011,skill=50,type="craft"},[2]={age=1,level=19,minLast=0,price=8000,type="auction"}} false nil
+1211 {[1]={by="Tester-Realm",level=20,minLast=0,price=50000,recipe=3012,skill=50,type="craft"}} false nil
+1212 {[1]={by="Tester-Realm",level=18,minLast=0,price=3000,recipe=3014,skill=50,type="craft"}} false nil
+1213 {[1]={by="Tester-Realm",level=18,minLast=0,price=2500,recipe=3015,skill=50,type="craft"},[2]={age=0,level=18,minLast=0,price=4000,type="auction"}} false nil
+1214 {[1]={by="Tester-Realm",level=18,recipe=3016,skill=50,type="craft"}} false nil
+1215 {[1]={by="Tester-Realm",level=18,recipe=3017,skill=50,type="craft"}} false nil
+== Sources.Of: crafts' costs, a TiboHub without CraftCost
+1209 {[1]={by="Tester-Realm",level=19,minLast=0,price=2000,recipe=3010,skill=50,type="craft"},[2]={age=0,level=19,minLast=0,price=5000,type="auction"}} false nil
+1210 {[1]={by="Tester-Realm",level=19,minLast=0,price=12000,recipe=3011,skill=50,type="craft"},[2]={age=1,level=19,minLast=0,price=8000,type="auction"}} false nil
+1211 {[1]={by="Tester-Realm",level=20,minLast=0,price=50000,recipe=3012,skill=50,type="craft"}} false nil
+1212 {[1]={by="Tester-Realm",level=18,minLast=0,price=3000,recipe=3014,skill=50,type="craft"}} false nil
+1213 {[1]={by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"},[2]={age=0,level=18,minLast=0,price=4000,type="auction"}} false nil
+1214 {[1]={by="Tester-Realm",level=18,recipe=3016,skill=50,type="craft"}} false nil
+1215 {[1]={by="Tester-Realm",level=18,recipe=3017,skill=50,type="craft"}} false nil
 == run: levels not known yet, the first route
 status done 
 result {average=false,complete=false,level=21,loading=5,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
@@ -2658,6 +2741,26 @@ dump.route
   L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
 dump.skipped
 == dungeons {[1]={from=10,level="10-14",name="Old Mine"},[2]={from=15,level="15-25",name="Wailing Caverns"},[3]={from=17,level="17-26",name="The Deadmines"},[4]={from=52,level="52-60",name="Blackrock Depths"}}
+== TiboHub answers: QuestieDB without Quest.GetAllIds
+quest uses complete false
+quest uses 9101 {[1]={quest=521,role="related"},[2]={quest=530,role="related"}}
+quest uses 9102 nil
+quest uses 9103 nil
+quest uses 9002 {[1]={quest=515,role="starts"}}
+quest uses 1001 nil
+sort 521 {[1]=12}
+sort 523 {[1]=-81,[2]="class",[3]="WARRIOR"}
+sort 524 {[1]=-24,[2]="profession",[3]="HERBALISM"}
+sort 525 {[1]=-21,[2]="event",[3]="HALLOWS_END"}
+sort 526 {[1]=-367,[3]="REPUTATION"}
+sort 527 {[1]=-9999}
+sort 999 {}
+followups 501 nil
+followups 502 nil
+followups 506 nil
+followups 521 nil
+followups 523 nil
+quest uses complete, walked false
 == Sources.Of: crafted, 1207 dropped as it arrives
 1207 {[1]={by="Alt-Realm",level=20,recipe=3007,skill=150,type="craft"}} false
 complete true untold 0
