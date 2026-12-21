@@ -15,4 +15,6 @@
 - Lua errors in game: `/console scriptErrors 1`.
 
 Only the player can run the game. For anything that needs it, give the exact steps and the slash command to type
-(`/trb check`, `/trb debug`, `/tcp debug` and `/tgr debug` print what to report back).
+(`/trb check`, `/trb debug`, `/tcp debug` and `/tgr debug` give what to report back). What is to be reported is
+shown in a window to copy from, or read from the saved variables after a `/reload`, never asked from the chat;
+the commands that still print there were written before that rule.

@@ -11,6 +11,7 @@
 #   tools/check.sh TiboKit TiboGearRoute  only those folders' checks (TiboHub's own are its syntax, package and
 #                                         locale; its surfaces are run by TiboGearRoute's and TiboCraftProfit's,
 #                                         and Rotation, Skins and Glow by TiboRoleBind's test.lua)
+#   tools/check.sh '!TiboTips'            quoted: an interactive shell reads an unquoted ! as history
 #
 # One line per check: ok, FAIL (with the command, its folder and the end of its output) or skip (with the reason:
 # what this machine lacks, or why the check does not apply to the folder; a check that exits 77 is a skip, its last
@@ -24,8 +25,8 @@
 # /tibo check recorded: the newest WTF/Account/*/SavedVariables/TiboKit.lua of the same game that holds it. Its own
 # output goes to a folder under the repository's tmp/, removed at the end.
 
-FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL wow-fight-review"
-ADDON_FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL"
+FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL !TiboTips wow-fight-review"
+ADDON_FOLDERS="TiboKit TiboHub TiboCraftProfit TiboGearRoute TiboRoleBind TiboHekiliPacks TiboQoL !TiboTips"
 HEKILI_CLASSES="Warrior Paladin Hunter Rogue Priest Shaman Mage Warlock Druid"
 HEKILI_LIBS="Hekili/Libs/LibStub/LibStub.lua Hekili/Libs/LibDeflate/LibDeflate.lua
 Hekili/Libs/AceSerializer-3.0/AceSerializer-3.0.lua"
@@ -285,6 +286,11 @@ if wanted TiboQoL; then
     check TiboQoL "test esES" "luajit tools/test.lua esES" luajit tools/test.lua esES
     check TiboQoL "test classic" "luajit ../TiboKit/tools/themed.lua classic tools/test.lua" \
         luajit ../TiboKit/tools/themed.lua classic tools/test.lua
+fi
+
+if wanted '!TiboTips'; then
+    check '!TiboTips' syntax "luajit -bl on every .lua" syntax
+    check '!TiboTips' test "luajit tools/test.lua" luajit tools/test.lua
 fi
 
 for folder in $ADDON_FOLDERS; do

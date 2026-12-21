@@ -2,8 +2,8 @@
 -- TiboHekiliPacks' does: the English sentence is its own key, and one block sets the Spanish for esES and esMX.
 -- The keys are every L["..."] in the addon's .lua files but Locale.lua and those under tools/, tmp/, dist/ and docs/,
 -- each string read as Lua reads it, string literals joined with ".." taken as one key. The Spanish is what
--- Locale.lua puts in ns.L itself (not what its metatable answers), loaded with GetLocale answering "esES", then
--- "esMX". One line per problem:
+-- Locale.lua puts in ns.L itself (not what its metatable answers), loaded with TiboKit.Language() and GetLocale
+-- answering "esES", then "esMX" (the language chosen, else the client's: TiboKit's). One line per problem:
 --   a key the code uses that has no Spanish (esES);
 --   a Spanish entry whose key the code never uses;
 --   a translation whose placeholders (%s, %d, %.1f, %%, ...) are not its key's, in the same order;
@@ -198,14 +198,15 @@ local function InLocale(key)
     return defined[key] and "Locale.lua:" .. defined[key] or "Locale.lua"
 end
 
--- The texts ns.L holds itself once Locale.lua has run on a client of `locale`: { [key] = text }; nil and the error
--- when it fails.
+-- The texts ns.L holds itself once Locale.lua has run in language `locale` (TiboKit.Language's, a stand-in for the
+-- kit, and the client's): { [key] = text }; nil and the error when it fails.
 local function Texts(locale)
     local chunk, err = loadfile(folder .. "/Locale.lua")
     if not chunk then
         return nil, err
     end
-    setfenv(chunk, setmetatable({ GetLocale = function() return locale end }, { __index = _G }))
+    local function Locale() return locale end
+    setfenv(chunk, setmetatable({ GetLocale = Locale, TiboKit = { Language = Locale } }, { __index = _G }))
     local ns = {}
     local ok, failure = pcall(chunk, name, ns)
     if not ok then

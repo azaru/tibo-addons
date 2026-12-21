@@ -60,8 +60,9 @@ A new file is listed in the `.toc`, after the files it reads from.
   C_Spell.GetSpellInfo then`), or `pcall`, and keep a fallback.
 - Another addon's API: TiboHub's surfaces do not catch its errors, so a caller that must survive them wraps the
   call in `pcall`.
-- A handler that redraws a window reports its failure in chat rather than leaving the window stale
-  (`TiboRoleBind/UI/Window.lua`, `W.On` in `TiboGearRoute/Widgets.lua`).
+- A handler that redraws a window shows its failure in a window rather than leaving that one stale, and not in
+  the chat. `TiboRoleBind/UI/Window.lua` and `W.On` in `TiboGearRoute/Widgets.lua` were written before that rule
+  and still report it in chat: to move.
 - Saved variables are read as a player's old file may have left them: default what is missing, keep reading an
   old shape.
 
@@ -75,9 +76,16 @@ A new file is listed in the `.toc`, after the files it reads from.
   French and German too, are in `Locales/`, and its own `tools/test.lua` checks them. TiboKit translates its own
   texts (`/tibo`, its chat lines, the rested XP window), in French and German too since TiboRoleBind's windows
   show them (its `tools/theme_test.lua` checks those against the Spanish), and shows an addon's as it is given.
-- Chat is only for the answer to a typed command, its line starting with the addon's name. What a click did, why it
-  could not, and what the player should know go into the window; an error, to the game's error handler (but a
-  redraw's, above).
+- The language is the one the player chose for every Tibo addon on the kit's Look card, not necessarily the
+  client's: an addon's `Locale.lua` picks the texts it shows by `TiboKit.Language()` (a `GetLocale()` code: the
+  choice, else the client's), and keeps `GetLocale()` only for what follows the client's own data, such as the
+  names of items, skills or professions the game gives in its language.
+- Nothing goes to the chat, the answer to a typed command included: there it is noise, hard to read, and cannot
+  be copied and pasted. The answer to a command, what a click did, why it could not, and what the player should
+  know go into a window; text to read or copy, a debug report included, into the kit's text window
+  (`Kit.TextWindow`, [style-ui.md](style-ui.md)); an error, to the game's error handler (but a redraw's, above).
+  Code written before this rule still prints, in TiboKit, TiboCraftProfit, TiboGearRoute, TiboRoleBind and TiboQoL:
+  to move.
 - TiboCraftProfit: money is copper, shown with `ns.FormatMoney`.
 - Release notes are written for players, newest first, in the addon's `CHANGELOG.md`, under the `.toc`'s version.
   TiboCraftProfit's are in `Changelog.lua` instead, which the game also shows as "what's new": one place, not both.

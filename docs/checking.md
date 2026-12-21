@@ -32,28 +32,29 @@ What `tools/check.sh` runs, for running one by hand.
 
 | From | Command | Checks |
 |---|---|---|
-| `TiboKit/` | `luajit tools/rested_test.lua` | rested XP and `/tibo`, in English and in Spanish |
+| `TiboKit/` | `luajit tools/rested_test.lua` | rested XP and `/tibo`, in English and in Spanish; the rested window's Well Rested buttons: the saved rank lit, a click saving it and redrawing the lines |
 | repository root | `tools/package.sh --check [addon...]` | every file a `.toc` lists is there, and every `.lua` and `.xml` of the addon is listed (except under `tools/`, `tmp/`, `dist/`, `docs/`, and `Bindings.xml`) |
-| repository root | `luajit tools/locale_check.lua <addon>` | every text the code reads as `L["..."]` (outside `tools/`) has Spanish in `Locale.lua`, every Spanish entry is read, each with its key's placeholders in the same order, and esES and esMX get the same; an `L[...]` whose key is not a literal is counted, not checked. Exits 77, a skip, for an addon without `Locale.lua` or with `Locales/` (TiboRoleBind: its `test.lua`) |
-| `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a resizable window (`resize`): its automatic size on 1365 by 768, 2838 by 1200 and 1920 by 1080 and at 70 and 150%, its size shrinking before its scale, the side panel taken off its room, a saved size restored, clamped and not overwritten, and its grip: a click that saves nothing, a drag laid out once a frame with the scale held and its size and place saved, the bounds kept, a double click forgetting the size, and a window without `resize` as before; a typed value taken only on Enter or a click elsewhere |
+| repository root | `luajit tools/locale_check.lua <addon>` | every text the code reads as `L["..."]` (outside `tools/`) has Spanish in `Locale.lua` (loaded alone, with a stand-in `TiboKit.Language()` and `GetLocale` both answering esES, then esMX), every Spanish entry is read, each with its key's placeholders in the same order, and esES and esMX get the same; an `L[...]` whose key is not a literal is counted, not checked. Exits 77, a skip, for an addon without `Locale.lua` or with `Locales/` (TiboRoleBind: its `test.lua`) |
+| `TiboKit/` | `luajit tools/shell_test.lua` | windows: fitting the screen, the player's scale, remembered and default places, the side panel kept on the screen; a resizable window (`resize`): its automatic size on 1365 by 768, 2838 by 1200 and 1920 by 1080 and at 70 and 150%, its size shrinking before its scale, the side panel taken off its room, a saved size restored, clamped and not overwritten, and its grip: a click that saves nothing, a drag laid out once a frame with the scale held and its size and place saved, the bounds kept, a double click forgetting the size, and a window without `resize` as before; without `auto`, its base size on any screen, a drag on both axes saved and reopened at (made again too), its title cut and status line following (a line its addon narrowed kept until the width changes), its minimum kept, a double click back to the base, `auto` on one axis, a base changed by its content (`SetBaseSize`), a drag with the side panel shown (docked, as tall, docked again where it fits); the text window following a drag (the text's width, the scroll's height, its bar above the grip, its minimum) and the rested XP window's (its lines' width, the size kept over its lines' height, a double click back to them); a typed value taken only on Enter or a click elsewhere |
 | `TiboKit/` | `luajit tools/check_test.lua` | `/tibo check`: what it records, that it saves no window; `methods_check.lua` on files it writes |
 | `TiboKit/` | `luajit tools/methods_check.lua <file>` | the mock's widget methods against a `/tibo check` dump (an account's `SavedVariables/TiboKit.lua`, [game.md](game.md)); exits 77, a skip, without one |
-| `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`, the dialog a change shows to reload, against stand-ins for the game's; every widget of the kit built and drawn in classic, a resizable window's grip in both (the game's grabber, pressed while held; dots of colour, gold under the mouse); the kit's French and German: the Spanish keys, each with its key's placeholders, and a window and a grip's tip on each client |
+| `TiboKit/` | `luajit tools/theme_test.lua` | the themes: dark put back exactly, an unknown name refused, the choice kept in `TiboKitDB` and put back on at load, `/tibo theme`, the dialog a change shows to reload, against stand-ins for the game's; every widget of the kit built and drawn in classic, a resizable window's grip in both (the game's grabber, pressed while held; dots of colour, gold under the mouse); the kit's French and German: the Spanish keys, each with its key's placeholders, and a window and a grip's tip on each client; the language chosen (`Kit.Language`): the kit's texts (look card, `/tibo`'s list, `/tibo theme`, a grip's tip) in the saved English or Spanish on an enUS, esES, esMX or deDE client, the client's with none saved or an unknown one (frFR too), the language fixed once `TiboKitDB` is read, and the look card's language drop-down showing the choice, its list (Automatic, English, Español) marking it, a pick saving it (nil for Automatic) and asking to reload only away from the session's language |
 | each addon's folder | `luajit ../TiboKit/tools/themed.lua classic <tool> [arguments]` | that tool with every window in TiboKit's classic theme; fails too when no window was made, or one was made in another theme. `tools/check.sh` runs TiboCraftProfit's `tools/ui_smoke.lua` and `tools/ui_smoke.lua bare`, TiboGearRoute's `tools/ui_smoke.lua`, TiboHekiliPacks' `tools/ui_smoke.lua "$ADDONS"`, TiboQoL's `tools/test.lua` and TiboRoleBind's `tools/test.lua ROGUE enUS` this way. A new process the tool starts stays in dark, so each is run apart: the `bare` run that TiboCraftProfit's run without arguments starts, TiboRoleBind's other classes and languages |
-| `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data; empty when unchanged |
-| `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template. Also TiboHub's `Crafting.Subscribe` and `Ledger.OnChange` firing: what was kept is read again, and an open `/tcp path` drawn again. And the professions read under the data's names, from the skill list in the client's language and from `C_SkillInfo` by skill line ID, and a trainer's recipes recorded from its skill so named |
+| `TiboCraftProfit/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the logic's output for fixed data, and what `Hub.lua` answers `TiboHub.CraftCost` with; empty when unchanged |
+| `TiboCraftProfit/` | `luajit tools/ui_smoke.lua` | every window, tab and widget handler; fails on a widget made from a game template. Also TiboHub's `Crafting.Subscribe` and `Ledger.OnChange` firing: what was kept is read again, and an open `/tcp path` drawn again. And the professions read under the data's names, from the skill list in the client's language and from `C_SkillInfo` by skill line ID, and a trainer's recipes recorded from its skill so named. And whether an item sells from several sources (AHledger's stand-in set for one item, a made-up region provider with `Evidence` and a sale rate in each tier, a big batch at few units a day capped at slow, a second table of it with your record, heard only without enough of your auctions, which come from Journalator's stand-in): Confidence's chance and reasons, Sell: Safe's veto, the switch and `/tcp debug` (an addon with two provider tables named once). And every window resized by its grip ("Resizing"): the main window, `/tcp path` and the changelog at their base size, a drag on both axes laid out (the list's rows and width, the name column, the path's and the changelog's text) and saved, past their bounds kept within them, every tab at the least and a larger size, a double click on the main window's grip back to the base. And Recipes to resell's route with a travel addon that measures only from where the player stands (a stand-in of Mapzeroth's API, Shortest Path Forever's stand-in set aside): the stops handed to it to order, and the details saying so, with no numbered order and nothing of flights or dungeons; one vendor alone sent in order, priced from where the player stands, its time in the details. And the price addons' credit lines on General, the help of a switch whose addon also gives prices (AHledger's, TradeSkillMaster's) saying it stops them too and another's (Journalator's) not, and What's Training?'s recipe sources (a stand-in of its data) adding a vendor SkillUp has none for, and not taken for the crafting addon without SkillUp. And the materials you hold from a made-up inventory provider (`TiboHub.Inventory`): its bags and bank under each of the three settings, other characters asked on this realm and faction, never its mail, auctions or worn items; TiboCraftProfit's own record whole while it loads, can't tell the faction, lacks the bank a setting asks, or is switched off; its `OnChange` redrawing, the integration's row on General and `/tcp debug` naming it. Its `bare` run also registers made-up sales and ledger providers after AHledger and Journalator, and checks that the integrations' names, keys and off switches, `/tcp debug` and the Flow tab's "isn't loaded" texts name the provider the surface reads from, and with none loaded the first registered; and two made-up price providers, loaded only there: the first with no price says so (not to scan), the second's prices fill the list (one draw asking it about once per item, at most half as many again, and nothing kept past the draw: a price changed or gone with no `OnChanged` read anew) and a recipe's details, and a recipe to resell's, name it and show its credit line; undated, Confidence says so and halves the chance, from its bundled data the notes say so, switched off it gives no price; it starts with window sizes saved before, each window made at its own |
 | `TiboCraftProfit/` | `luajit tools/ui_smoke.lua esES` | the same in Spanish, without the `bare` run; fails too when the Crafts tab is still in English |
-| `TiboGearRoute/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the routes and what the sources answer, QuestieDB through `GetLibQuestieDB` and refusing it, and TiboHub's `Dungeons.Raids` and `Chains`; empty when unchanged |
-| `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboHub's `Registry`, and its `Prices`, `Scores` and `Crafting` with their providers, loaded without TiboKit, with each of their addons present and missing; `Scores.Signature`, the wish lists and `Totals`, `Crafting.Subscribe` and `Crafting.RequiredMaterials` |
-| `TiboGearRoute/` | `luajit tools/ui_smoke.lua` and `luajit tools/ui_smoke.lua few` | the window, settings and slash commands; `few` with only Forever Leveling BiS and QuestieDB |
+| `TiboGearRoute/` | `luajit tools/golden.lua \| diff -u tools/golden.expected -` | the routes and what the sources answer, QuestieDB through `GetLibQuestieDB` and refusing it, and TiboHub's `Dungeons.Raids`, `Chains` and `QuestIndex`, `Items.QuestUses` and `QuestUsesComplete`, `Quests.Sort` and `Quests.Followups`, also with an older QuestieDB that has no `Quest.GetAllIds`; crafts priced by a made-up `TiboHub.CraftCost` provider (its answer, its nil and its error falling back to the materials); empty when unchanged |
+| `TiboGearRoute/` | `luajit tools/adapters.lua` | TiboHub's `Registry`, and its `Prices`, `Scores`, `Crafting` and `Inventory` with their providers, loaded without TiboKit, with each of their addons present and missing; `Scores.Signature`, the wish lists and `Totals`, `Crafting.Subscribe` and `Crafting.RequiredMaterials`; made-up providers for several on one surface: their order by priority, one whose addon is absent, one lacking a function, one asked through `Supports`, `Prices.Price` asking the next for an item the first lacks while `VariantPrice` and `LastScan` stay with the first, `Prices.Age` only from the provider that gives the price (its nil age kept, whether it is ahead of one with an age or behind it), the price chain of Auctionator, TradeSkillMaster and AHledger through stand-ins (each answering when the ones ahead have no price or are missing, TradeSkillMaster's rounded and raising, `Prices.Source` and `Prices.Credit` naming the one that answers, `Source`'s `dated` and AHledger's `bundled`, a caller's `skip` set leaving providers out, no age from the last two even when Auctionator's `Age` would answer, nothing loaded nil), What's Training?'s recipe sources after SkillUp's through stand-ins of its data and the game's addon calls (loaded when first asked and not in combat, never past SkillUp's `"loading"`, each kind of source, names in the client's language, alone, missing, a load that fails not tried again), `Sales.Credit` only from the provider that gives `Sales.Row` (nil when it has none), `Sales.Evidence` from every provider at once (AHledger and TradeSkillMaster through stand-ins of their APIs, present, missing and raising, in order, `Sales.Row` still AHledger's alone; TradeSkillMaster's stand-in rounding to whole numbers and answering nil for 0 as its API does, so a fractional sale rate and under half a unit a day must come through, and the player's own record as a `"yours"` entry, present and absent; made-up providers raising, skipped, and one with only `Row`, its row read as this auction house's; an entry with neither sold a day nor sale rate left out; new tables each call, the providers' not written into), an auction house provider with one function and no `Capable` (the others answer as with no provider, `Has` false with a reason), and `Statuses` and `Provider`; `Travel`'s Mapzeroth provider through a stand-in of `MapzerothAPI` (seconds only from where the player stands, each of its answers mapped to `Travel`'s reasons, `Has("legs")` and `Has("tour")`, `Go` in order and `Tour` in its own, present, missing, an older API, raising, before login and in combat, not asked) and Shortest Path Forever's stand-in ahead of it; `Scores`' Pawn provider through stand-ins of its global functions (Forever Leveling BiS ahead and Pawn never asked, Pawn alone: its visible scales as spec lines, a hidden one left out, scores per line, an item still loading, not gear, no off-hand score, nothing for `Spec`, `Gain`, `Weights`, `OnChanged`, `Totals`, `WishList` and `ApiVersion` without an error; bad items and lines never reaching it, nothing before it is ready, raising, its signature following a scale's values and a scale shown); `Inventory`'s Syndicator and DataStore providers through stand-ins of their APIs (neither, Syndicator alone before and after its `Ready`, `OnChange` firing once per owner, the whole account, this realm and faction, void and guild banks left out, a bad item never reaching it, raising; both, Syndicator answering and DataStore not asked; DataStore alone: the reagent bag with the bags, no bank, an imported account left out, a module missing, its realm unknown under regional names or when empty, its faction unknown or raising, its counts raising, before it loads, its four events firing and a raising func sent to the error handler; the same keys from both with regional names and without); `CraftCost` and `GearPlan` with no provider, and `CraftCost` with a made-up one |
+| `TiboGearRoute/` | `luajit tools/ui_smoke.lua` and `luajit tools/ui_smoke.lua few` | the window, settings and slash commands, and `TiboHub.GearPlan` answered by `Hub.lua` from a kept route and a made-up one; the window's size: its default without one saved, a drag of the kit's grip to the smallest (544 by 460) and a larger size with the list's rows, the bar's lines and the status bar following, every view, list and chip pop-up at both with the settings docked, each pop-up within the bar, the size saved and taken by a window made again, a double click back to the default; `few` with only Forever Leveling BiS and QuestieDB, where stand-ins of price addons with no ages (TradeSkillMaster's, AHledger's) leave Auctionator said missing and a stand-in of What's Training?'s recipe sources leaves SkillUp said missing, and a stand-in of Pawn without Forever Leveling BiS leaves the scoring addon said missing, by that name |
 | `TiboGearRoute/` | `luajit tools/ui_smoke.lua esES` and `luajit tools/ui_smoke.lua few esES` | the same in Spanish; fails too on a text the run reads that has no Spanish, and on any Spanish whose placeholders are not its key's or that does not format |
-| `TiboRoleBind/` | `luajit tools/test.lua` | `tools/test_cases.lua` for every class in every language (`luajit tools/test.lua MAGE esES` for one) |
+| `TiboRoleBind/` | `luajit tools/test.lua` | `tools/test_cases.lua` for every class in every language (`luajit tools/test.lua MAGE esES` for one), among them the window and the welcome panel resized by the grip: their base size, a drag on both axes laid out (the inspector, the palette, the Roles and Share cards, the Visuals and General tabs' settings cards in two columns sharing the page's width and their help panels and keybinds card across it) and saved, under the base kept at it, every tab at both sizes, made again at the saved size, a double click back to the base, the welcome panel's base following its wheel block; the language chosen in `TiboKitDB` over the client's (the kit loaded again with it saved, then `Locales/` and `Locale.lua`): Español on an enUS client, English on an esES and a frFR one, French with none chosen on frFR; `/trb check`'s client line naming both |
 | `TiboRoleBind/` | `luajit tools/hekili_keys.lua "$ADDONS" [CLASS]` | a report, not a pass or fail: the spells Hekili's priorities ask for that no key casts |
 | `TiboRoleBind/` | `luajit tools/preview.lua <outDir>` | writes one SVG per tab: layout only (overlaps, alignment), not the real look |
 | `TiboHekiliPacks/` | `luajit tools/test.lua "$ADDONS"` | rebuilding the priorities and putting edits back; the character dump (`Dump.lua`) against stand-ins for the game's calls |
-| `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons |
+| `TiboHekiliPacks/` | `luajit tools/ui_smoke.lua "$ADDONS" [esES]` | the window and its buttons, its title in the run's language; its size: the base on any screen, the cards, their lines and buttons following a drag on both axes, the least size with every row of buttons inside its card, the size saved and taken by the window made again |
 | `TiboHekiliPacks/` | `luajit tools/pvp_sim.lua <level> [stealth] ...` | prints a dry run of the rogue's PvP lists, to read |
-| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; the disenchant button: hidden until Disenchant is known, a drop choosing the item, the macro each click runs, the next copy, no macro while a cast is under way, a spell awaits its target or the copy is locked, a stale slot looked for again, nothing changed in combat, a click holding an item, a right click, Shift-drag, its key (taken from the next key pressed, a modifier alone not, Esc cancelling, not in combat, bound while the button shows and not in combat, removed, the module off), turned off in combat; fast loot: every slot taken, the last first, once per loot window, the auto loot key switching it, turned off; the undercut panel: made once the game's auction house loads, hidden with the Sell tab empty or another tab open, the three prices, a click writing the price and lighting its button, both cuts typed and saved (what cannot be read ignored, a cut bigger than the price setting none), whole silver where copper is not taken, the player's own auction only matched, a bait price skipped for one item, the vendor's warning, posting with the same click (off at first, not when a vendor pays more, not from a greyed out button), an item's other suffixes and bid-only auctions left out, turned off; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with made-up modules up to 17 in all the list scrolling, and a page too tall for it scrolling; the window's height (`resize`): 65% of a 1200-high screen and the base on 768, a grip drag to 800 (every module in view, taller pages, the size saved, the PvP alert's page scrolling less) and to 400 (6 rows, the selected one in view), a double click back to automatic; XP and gold: only the gold line at the top level, a login starting a session, no pace in the first minute, XP gained and a level gained counted once while `UnitLevel` lags, money counted only while looting, just after, or with a loot line before or after it (not from mail or a vendor, not long before the line, not money spent, not long after a `LOOT_READY` with no window closed after it), the pace an hour and the time to the level after an hour, a line switched off, the size, a reload keeping the session and counting from the money held then, a loading screen keeping it, Reset, a login starting over, turned off and on again from zero; in `esES`, the window in Spanish too |
+| `TiboQoL/` | `luajit tools/test.lua [esES]` | the flight bar against stand-ins for the taxi API, `C_Traits` and a clock: routes of one and two legs, Frequent Flier, a leg not in the table, a click that never flies, landing, a moment off the taxi at a stop (kept under 3 s), a reload mid-flight (and one off the taxi), the name fallback with its faction filter, the module turned off; the PvP alert: an enemy alerted (sound, a message of one line centred, list), friends and NPCs not, the repeat time, a secret GUID and name (one alert per nameplate appearance, the name still shown on its line), a secret filter answer, its two filters, inside an instance, the sound chosen (only the client's, None, played as chosen, the old switch read), three messages stacked and a fourth taking the oldest's place, each fading on its own, placing them (samples, a drop saved, Done, the window closed and the module off ending it, a malformed place, the place after a reload) and their size (applied at once, the place kept at any size, its limits), the list's most and its time apart from the repeat, the module turned off; the disenchant button: hidden until Disenchant is known, a drop choosing the item, the macro each click runs, the next copy, no macro while a cast is under way, a spell awaits its target or the copy is locked, a stale slot looked for again, nothing changed in combat, a click holding an item, a right click, Shift-drag, its key (taken from the next key pressed, a modifier alone not, Esc cancelling, not in combat, bound while the button shows and not in combat, removed, the module off), a gear plan's warning in its tooltip (no TiboHub, a TiboHub without `GearPlan`, a provider answering nil, an item planned and one not, not read in combat), turned off in combat; fast loot: every slot taken, the last first, once per loot window, the auto loot key switching it, turned off; the undercut panel: made once the game's auction house loads, hidden with the Sell tab empty or another tab open, the three prices, a click writing the price and lighting its button, both cuts typed and saved (what cannot be read ignored, a cut bigger than the price setting none), whole silver where copper is not taken, the player's own auction only matched, a bait price skipped for one item, the vendor's warning, posting with the same click (off at first, not when a vendor pays more, not from a greyed out button), an item's other suffixes and bid-only auctions left out, turned off; the quest leftovers, against a small fake `TiboHub` (not the real one): one line and nothing else without TiboHub, with an older one, without quest data and without the game's quest flags, nothing read at load or while hidden, the four groups (a quest item no quest needs any more, a reward and a repeatable quest doubtful, a done quest's trade good vendors buy, one whose vendor price is not known and one with an auction price doubtful with a line saying so and asked through the game's dialog, a quest item vendors buy still a leftover, a drink vendors pay nothing for doubtful and asked through the dialog, and without prices a zero vendor price not enough, a row's tooltip against a stand-in `GameTooltip` (the game's for its slot, then why, every quest with level, role and state, a quest in the log giving it, the prices as read, the count; a stale slot, no `SetBagItem`, neither it nor `SetHyperlink`), a reagent and a tool of the character's profession left out (crafting data missing, loading or failing, or no `C_TradeSkillUI.GetRecipeRequirements` for the tools: as before; one known only at the click not deleted), quests not done for the class or not, a quest not in the data, an item that starts a quest with no delete, quest and odd items of no known use, and left out: a quest in the log, a vendor price, a Use effect, an auction price, a reward only, a weapon, data that fails), Delete next and a row's delete (one stack, a stale slot looked for again, nothing done with a locked slot, a busy cursor, a spell awaiting its target, another item picked up, or a quest taken again before any event), groups 2 and 4 through the game's dialog (the quest variant, its Yes and No, a rare's, this module's own where the game's is missing and its Yes refusing another item, the dialog not shown), the keep list and its row on the page, nothing deleted by events or time, turned off with `/tibo qol items` then opening its page, and one line where the quest data cannot list every quest or the hub cannot say; the quest types, against a fake `TiboHub` of its own: one line and nothing else without TiboHub, with an older one, without quest data and without the game's quest log, nothing read at load or while hidden, the seven groups in their order (a kept quest, a dungeon's and a raid's named, a tagged dungeon quest, leads to a dungeon and optional ones, class by kind and by mask, profession by kind and by skill, a chain with its next quest, one after an earlier quest, open world) and a quest that fits two in the first, the tags (elite, complete, event, PvP, upgrade reward), without dungeon data the game's tag alone and a quiet line, keep marked and unmarked (no Abandon on kept quests nor their group) and its row on the page, abandon one (asked first, naming it; only its accept abandons; the selection put back; the next log event's count), Abandon all (a complete quest left out and named, one kept before the accept untouched; with completion not known, nothing asked), nothing abandoned for a quest that left the log or changed group before the accept (the reason kept after the next log event), in combat, with a selection that does not take, `CanAbandonQuest` false, an abandon target read back as another quest (counted as not abandoned), or the window hidden (its dialog hidden too), select, set and abandon from one API family (`C_QuestLog`'s with the globals there but not called, the globals when `C_QuestLog`'s pair is incomplete), no read-back on the client (abandoned as before), a group longer than the dialog names (only the twelve named abandoned, one the game keeps counted as still in the log), the older `GetQuestLogTitle` and `SelectQuestLogEntry` calls with the global pair (`C_QuestLog`'s there but not called; `GetAbandonQuestName` naming another quest, nothing abandoned), a gear plan (a TiboHub without `GearPlan`, a provider answering nil, a reward planned for one quest: the row's tag and tip, Abandon's dialog naming whose, Abandon all leaving it out and naming it, one planned before the accept untouched), turned off with `/tibo qol quests` then opening its page; then the settings window: its list (General and the modules, their summaries and switches), selecting a row and its page, a module turned off and on from its row and from its page, the enemy nameplates line, the bar's Move button, the minimap button, the options page, the selection kept across a reload, and with made-up modules up to 17 in all the list scrolling, and a page too tall for it scrolling; the window's height (`resize`): 65% of a 1200-high screen and the base on 768, a grip drag to 800 (every module in view, taller pages, the size saved, the PvP alert's page scrolling less) and to 400 (6 rows, the selected one in view), a double click back to automatic; its width: every page and its settings cards and their rows 428 wide at the base, a grip drag to 900 (the list kept at 240, every page, hidden ones too, and its cards 608 wide, a page hidden during the drag shown after at that width), past the screen (kept within it) and under 720 (kept at 720), made again after a reload at the size saved and laid out at it, a double click back to 720; XP and gold: only the gold line at the top level, a login starting a session, no pace in the first minute, XP gained and a level gained counted once while `UnitLevel` lags, money counted only while looting, just after, or with a loot line before or after it (not from mail or a vendor, not long before the line, not money spent, not long after a `LOOT_READY` with no window closed after it), the pace an hour and the time to the level after an hour, a line switched off, the size, a reload keeping the session and counting from the money held then, a loading screen keeping it, Reset, a login starting over, turned off and on again from zero; in `esES`, the window in Spanish too; last, a reload (the kit and the addon loaded again, the kit's `ADDON_LOADED` first) with Español saved in `TiboKitDB` on an English client, English on a Spanish one: the window in the language chosen |
+| `!TiboTips/` | `luajit tools/test.lua` | loads TiboKit, then its files in `.toc` order, against its own `TooltipDataProcessor` (three registration functions keeping what reaches them, and a dispatch the test calls) and a `debugstack` each case sets: the registrant named from a forward-slash and a backslash stack, its own folder skipped, a `Blizzard_` folder's callback reaching the game untouched (the same function), arguments and return values through both ways, an addon switched off (only its callbacks, returning nothing) and on again with nothing registered again, a switch saved from before read when a callback runs, a secret, non-string, failing or folderless stack named `?` and left untouched, an erroring callback still raising, a callback that is not a function left alone, no `TooltipDataProcessor`, a function missing, a field that refuses or does not take, the addons loaded before (none, sorted, `C_AddOns` missing or failing, TiboKit alone as the game loads it), malformed saved variables, the `probe` written at logout; the main window: its footer (the hint, what `off` and `on` changed, an unknown folder), the tabs with their counts, each tab's rows (titles without colour codes, icons or a square of the owner's colour, the line under the title), an all-types owner under every kind, Other's rows per kind, Game's own lines, with and without `Enum.TooltipDataType`; one kind switched off (by its row, read from the data's `type` for an all-types owner, line calls), an owner wholly off from before with one kind switched on, All on and `on` clearing both, malformed `offKinds`; stable colours; labels: off unless saved `true`, the check box, a label in the owner's colour only under what an addon added, never for line calls or an addon off, none and no error for a first argument that is not a tooltip or a failing, secret or refusing tooltip, return values and errors unchanged, the tooltip not counted with labels off; captures: none until the window shows and after it hides, the game's lines and each owner's block with colours, an off block, lines from no callback, secret and non-string text as placeholders, comparison tooltips left out, the link tooltip, the kind from the data, eight kept, the breakdown drawn, `<` and `>` walking them with the redraw throttled, saved at logout as plain data; `/tibotips report` and the usage after a wrong command in the kit's text window, Spanish, and a window that fails to build leaving the wrappers and the switch in place; hidden lines: labels, marks only on the owner's own lines (none read for an owner with none), the capture's flag, the window's check box per line, its counts and All on, and the engine (`Lines.lua`) on plain-table tooltips with named font strings and anchors: a line hidden in the middle, last and in a run, regions hanging from it faded, the busy flag, one more pass on the next frame, what `OnTooltipCleared` and `OnHide` put back, a line written to since, an unreadable anchor parking, failing calls; rules with a key, orders and tidying: rules read, set and kept from older saved data, the key rules listed, All on keeping keyed lines and the order, `ns.Arrange`, the tooltip counted only while a rule needs it, a keyed addon or kind still running its callback, the capture's `keyed`, `dropped` and `duplicate`, and the engine with keys (`MODIFIER_STATE_CHANGED`), the hint, the order (none when the first block starts at line 1), repeated and blank lines; the window's order: `ns.Reorder` and `ns.DropIndex`, a line and a block dragged and the next tooltip hung by the engine as `ns.Arrange` and the window order it, and the known mismatch after a first gated callback that added nothing or was skipped, as today's behaviour; a row behind a key (its badge, detail and the summary, a left click turning it off), a line's right-click menu (a key picked, Move up and Move down), Game's own lines' menu (always and never only), the options' check boxes, the report's key rules, orders and tidy options; colours unique for twelve owners and kept across a reload; the minimap button from the saved state, its click and right-click, `shown = false`, `/tibotips minimap`, and no `Minimap` or a failing `Kit.MinimapButton` leaving the wrappers and the window working; the window's size: laid out at the least size and a large one, a drag of the grip on both axes with every tab following, the least size kept and the size saved, made again at the size saved, and without one at 65% of the room on the screen; it fails if anything reaches the chat (`print`, `DEFAULT_CHAT_FRAME`). On the command line the folder is quoted (`tools/check.sh '!TiboTips'`): an interactive shell reads an unquoted `!` as history |
 | `wow-fight-review/` | `node check.js` | the parser against four known fights; needs the combat logs of 2026-12-03 and 2026-12-04 in the game's `Logs/` |
 | repository root | `tools/render.sh <outDir> [enUS\|esES] [dark\|classic]` | not run by `tools/check.sh`: it writes files and reports, it does not pass or fail. Every window drawn as SVG, with an `index.html` and a list of likely layout problems; not the game's look, fonts or textures |
 
@@ -72,9 +73,10 @@ default.
 
 | Changed | Also run |
 |---|---|
-| `TiboKit/` look, widgets, window | every addon's `ui_smoke.lua`, and TiboRoleBind's and TiboQoL's `test.lua`; for `Window.lua`, TiboKit's `shell_test.lua` and `check_test.lua` too |
+| `TiboKit/` look, widgets, window | every addon's `ui_smoke.lua`, and TiboRoleBind's, TiboQoL's and `!TiboTips`' `test.lua`; for `Window.lua`, TiboKit's `shell_test.lua` and `check_test.lua` too |
 | `TiboKit/Theme.lua`, or any widget | TiboKit's `theme_test.lua`, and the classic runs through `themed.lua` (TiboCraftProfit's `ui_smoke.lua` and `ui_smoke.lua bare`, TiboGearRoute's and TiboHekiliPacks' `ui_smoke.lua`, TiboRoleBind's `test.lua ROGUE enUS`, TiboQoL's `test.lua`): a widget made in classic is drawn by its own branch, which no dark run reaches |
-| `TiboHub/` | TiboHub's syntax and `tools/package.sh --check TiboHub`; TiboGearRoute's `adapters.lua`, `golden.lua`, `ui_smoke.lua` and `ui_smoke.lua few`, TiboCraftProfit's `golden.lua` and `ui_smoke.lua` (`bare` without Auctionator, AHledger and Journalator), TiboRoleBind's `test.lua` (with stand-ins for Hekili, Masque and LibCustomGlow). They run its surfaces through the real files; which run reaches which surface, and what none reaches, is in [TiboHub/CLAUDE.md](../TiboHub/CLAUDE.md). A surface's function is a public API that addons outside this repository may call: grep every folder before changing one, and put a breaking change beside it under a new name |
+| `TiboHub/` | TiboHub's syntax and `tools/package.sh --check TiboHub`; TiboGearRoute's `adapters.lua`, `golden.lua`, `ui_smoke.lua` and `ui_smoke.lua few`, TiboCraftProfit's `golden.lua` and `ui_smoke.lua` (`bare` without Auctionator, AHledger and Journalator), TiboRoleBind's `test.lua` (with stand-ins for Hekili, Masque and LibCustomGlow). They run its surfaces through the real files; TiboQoL's `test.lua` runs fakes of the ones its quest leftovers read (`Items.QuestUses`, `QuestUsesComplete`, `TeachesSpell`, `Available`; `Quests.Rewarding`, `Get`, `RaceMask`, `MaskAllows`, `Available`, `Status`; `Prices.Ok`, `Price`), its quest types read (`Quests.Get`, `Sort`, `Followups`, `Available`, `Status`; `Dungeons.QuestIndex`, `Available`, `Status`; `Scores.Gain`; `GearPlan.Quest`) and its disenchant button reads (`GearPlan.Item`), so a change to those is checked against `TiboQoL/QuestItems.lua`, `TiboQoL/QuestTypes.lua`, `TiboQoL/Disenchant.lua` and those fakes by hand; which run reaches which surface, and what none reaches, is in [TiboHub/CLAUDE.md](../TiboHub/CLAUDE.md). A surface's function is a public API that addons outside this repository may call: grep every folder before changing one, and put a breaking change beside it under a new name |
+| A Tibo addon's `Hub.lua` (TiboCraftProfit's for `TiboHub.CraftCost`, TiboGearRoute's for `.GearPlan`), or the data it answers from (`ns.CraftCost` in TiboCraftProfit's `Core.lua`, the kept routes of TiboGearRoute's `Others.lua`) | that addon's runs (TiboCraftProfit's `golden.lua`, TiboGearRoute's `ui_smoke.lua`); the readers' runs reach only a made-up provider or a fake (TiboGearRoute's `golden.lua`, TiboQoL's `test.lua`), so check its answers against `CraftCost` in `TiboGearRoute/Sources.lua`, `TiboQoL/QuestTypes.lua` and `TiboQoL/Disenchant.lua` by hand |
 | `TiboKit/Rested.lua`, `Commands.lua` | TiboKit's `rested_test.lua`, `shell_test.lua` and `check_test.lua` (it reads the events the kit registers under `pcall`), TiboHekiliPacks' `ui_smoke.lua` (it adds `/tibo hekili` as it loads), TiboQoL's `test.lua` (`/tibo qol`) |
 | `TiboRoleBind/tools/preview.lua` | everything in the table above: it is the game mock of every folder's tools |
 | `TiboRoleBind/ClassData/` (`first = ...`), `Record.lua`'s row format | `wow-fight-review`'s `node check.js`, and its parser |
@@ -86,8 +88,9 @@ default.
 and `TiboKit/tools/methods_check.lua` cut at a third, `-- Stand-in for the game API`, the second to return the
 `local METHODS` above it): the other folders' tools take what is above `-- TiboKit first` (the mock alone), and
 TiboRoleBind's `test.lua` takes what is above `local L = ns.L` (the mock, then TiboKit, TiboHub and the whole
-addon loaded in `.toc` order, its `UI/` included). TiboKit's, TiboHekiliPacks' and TiboQoL's tools load the kit
-without TiboHub, as none of them reads a surface; TiboCraftProfit's, TiboGearRoute's and TiboRoleBind's (`render.lua`
+addon loaded in `.toc` order, its `UI/` included). TiboKit's, TiboHekiliPacks', TiboQoL's and `!TiboTips`' tools load the kit
+without TiboHub, as none of them reads a real surface (TiboQoL's `test.lua` and `render.lua` put a small fake
+`TiboHub` in for the quest leftovers and another for the quest types, and `test.lua` one for the disenchant button); TiboCraftProfit's, TiboGearRoute's and TiboRoleBind's (`render.lua`
 too) load both.
 
 ## The mock's list of widget methods
@@ -119,12 +122,27 @@ on a frame itself is not checked against it.
 - `TiboCraftProfit/tools/stubs.lua`: the game and the addons TiboCraftProfit reads, with fixed data.
 - `TiboGearRoute/tools/fakes.lua`: a small fixed world (items, quests, vendors, dungeons, recipes, prices, scores).
 - TiboHekiliPacks' tools build their Hekili stand-in from the installed Hekili's own files.
+- `!TiboTips/tools/test.lua`: its own `TooltipDataProcessor`, `debugstack`, `issecretvalue`, `C_AddOns` (with
+  `GetAddOnMetadata`), `Enum.TooltipDataType` and tooltips as plain tables (`NumLines`, `AddLine`, `AddDoubleLine`;
+  not the mock's widgets, whose list lacks the first and last), over the mock and TiboKit (no TiboHub);
+  `tools/render.lua` the same, with made-up addons' registrations, titles and the lines they add, and named tooltips
+  whose lines it reads through font strings in the globals, as the game's. Its dispatch does not model the game's order between all-types and per-type callbacks. For hidden lines
+  `test.lua` adds stand-ins for `hooksecurefunc` and a queued `C_Timer.After`, and tooltips whose font strings keep
+  their points, alpha and text as plain data: how the game lays out a tooltip is not modelled. For dragging it adds
+  `GetCursorPosition`, `IsMouseButtonDown` and the breakdown's `GetTop` and `GetEffectiveScale` (the mock places
+  nothing).
 - `TiboQoL/tools/test.lua`: its own taxi API, `C_TaxiMap`, `C_Map`, `C_Traits`, `UnitOnTaxi` and a clock it moves,
   for the PvP alert units by token, `issecretvalue` (a value made secret), `IsInInstance`, `PlaySound` and
   `C_CVar`, and for the disenchant button `C_Container`'s bags, the cursor, `InCombatLockdown`, `IsShiftKeyDown`
   and whether Disenchant is known, for fast loot the loot window's slots, `LootSlot`, `IsModifiedClick` and
   the auto loot CVar, for the undercut panel `AuctionHouseFrame`'s two sell frames and `C_AuctionHouse`'s search
-  results, and for XP and gold `UnitXP`, `UnitXPMax`, `UnitLevel` and `GetMoney`, over the mock.
+  results, for XP and gold `UnitXP`, `UnitXPMax`, `UnitLevel` and `GetMoney`, and for the quest leftovers its own bags
+  (counts, locked, quality), `PickupContainerItem`, `DeleteCursorItem`, `C_QuestLog`'s flags, the items' class,
+  vendor price and Use effect, `UnitClass` and `UnitRace`, `StaticPopupDialogs` and `StaticPopup_Show`, `GameTooltip`'s
+  lines, `C_TradeSkillUI.GetRecipeRequirements` with `Enum.RecipeRequirementType`, and a small fake `TiboHub` with crafting data, and for the quest types `C_QuestLog`'s log, tags, completion, selection and abandoning (and the older
+  `GetNumQuestLogEntries`, `GetQuestLogTitle`, `SelectQuestLogEntry`, `GetQuestLogSelection`, `SetAbandonQuest` and
+  `AbandonQuest`), `C_QuestLog.GetAbandonQuest` and `GetAbandonQuestName`, `GetNumQuestLogChoices` and
+  `GetQuestLogChoiceInfo`, `StaticPopup_Hide` and another fake `TiboHub`, over the mock.
 
 ## In game
 
@@ -139,8 +157,11 @@ been seen in game. Each step says what to do, what a pass looks like and what to
 - A step for a class or a profession you are not playing waits until you play one: say it was skipped.
 - What a step writes to the saved variables is read from the files after a `/reload`: say only that it is done.
 - Texts are quoted in English; TiboKit, TiboCraftProfit, TiboGearRoute, TiboRoleBind, TiboHekiliPacks and TiboQoL
-  show them in Spanish on a Spanish client.
+  show them in Spanish on a Spanish client, or with Español chosen on a Look card (Language).
 - A step that passes settles the code comments it names: they then say "Seen in game" with the date.
+- Nothing an addon says should be in the chat (the root `CLAUDE.md`). A step below that passes on a chat line of
+  an addon's describes code written before that rule: when the code moves the line to a window, the step changes
+  with it. A `/run ... print(...)` the player pastes is the player's own, and stays.
 - TiboHub must be in the AddOns folder and enabled ([game.md](game.md)): without it TiboCraftProfit,
   TiboGearRoute and TiboRoleBind do not load, and the game's addon list says TiboHub is missing.
 
@@ -171,8 +192,11 @@ Every Tibo window is built by `TiboKit/Window.lua`: what fails here fails in eve
 used by other Forever addons; what is not known is how they behave here.
 
 5. `/tibo`. Pass: the list has `check`, `hekili`, `qol`, `rested` and `scale`. Report: what is missing.
-6. `/tibo rested`. Pass: the window fades in, in the middle of the screen, and looks as before. Its X closes it;
-   opened again, Esc closes it. Report: which way of closing failed; a screenshot if it looks wrong.
+6. `/tibo rested`. Pass: the window fades in, in the middle of the screen, and looks as before, with a row of
+   buttons 0 to 5 above the list, the Well Rested rank set by hand lit (0 when none), their label beside them and a
+   tooltip on each. A click on another lights it and redraws the lines (a character not read yet changes its
+   cap). Its X closes it; opened again, Esc closes it. Report: which way of closing failed, what a click did not
+   change; a screenshot if it looks wrong.
 7. `/tibo rested`, drag it near a corner, then paste this into the chat:
 
    ```
@@ -199,6 +223,12 @@ used by other Forever addons; what is not known is how they behave here.
 13. Only on an install that still has `TiboGearRouteDB.window` or `TiboCraftProfitDB.scale` in its saved
     variables, from before the kit kept places and the scale (on 2026-12-08 this machine had neither): `/tgr`
     opens where the old window was, and `/tibo scale` reports TiboCraftProfit's old size.
+
+    13b. The rested XP window resized by its grip (the grip itself is settled on TiboQoL's window, steps 45 to 52): `/tibo rested`, drag the grip in its
+    bottom right corner wider and taller, let go. Pass: the lines take the width, as many show as the height
+    holds, and the rest scroll. `/reload`, `/tibo rested`: it opens at the size you left. Double-click the grip: it
+    goes back to its default width and as tall as its lines, and stays so after `/reload`. Report: what did not
+    follow, the size after the reload.
 
 ### TiboCraftProfit
 
@@ -273,6 +303,14 @@ used by other Forever addons; what is not known is how they behave here.
     ones too), after a `/reload` as well. It can't be undone. Settles: deleting through Auctionator's own list
     manager, which is not its public API (`TiboHub/Providers/Auctionator.lua`).
 
+    20c. Every TiboCraftProfit window resized by its grip (the grip itself is settled on TiboQoL's window, steps 45 to 52): the main window (`/tcp`), `/tcp path`,
+    `/tcp changelog` and `/tcp debug`'s text. Drag each grip wider and taller, let go. Pass: the main window's list
+    takes the width (the details beside it as wide as before, the name column wider) and shows more rows, on every
+    tab; it never goes narrower than its default width; the path's steps and the changelog's notes wrap at the new
+    width; the debug text wraps and scrolls. `/reload` and open each again: the size you left. Double-click each
+    grip: its default size, and after `/reload` too. Report: the window and the part that did not follow, a size
+    not kept.
+
 ### TiboGearRoute
 
 21. `/tgr`. Pass: it opens where you left it last time, whole on the screen; its X and Esc close it. Its Settings
@@ -310,6 +348,18 @@ used by other Forever addons; what is not known is how they behave here.
     22d. Buy and the filters by list. With Crafts showing, Buy lists the same crafts; untick all but one and Make list:
     Auctionator's "TiboGearRoute: <character>" has that one's materials, less what the bags and the bank hold. With
     Vetoed: no Buy, no filters, Filters greyed. Back to Route: every filter is back.
+    22e. Through TiboHub, with TiboCraftProfit installed too and a route with a Craft step priced ("materials" on its
+    row). Hover the item in the bags or a link: TiboCraftProfit's tooltip shows its craft cost. Pass: the step's
+    materials price is that cost, to the copper; `/dump TiboHub.CraftCost.Provider("Recipe").key` says
+    `TiboCraftProfit`. Then `/dump TiboHub.GearPlan.Item(<that item's ID>)`. Pass: a row with this character's name
+    and the step's level. Report: both prices, and what the dump said. Settles: "Not tested in game" in
+    `TiboCraftProfit/Hub.lua` and `TiboGearRoute/Hub.lua`.
+    22f. `/tgr` resized by its grip (the grip itself is settled on TiboQoL's window, steps 45 to 52). Drag it wider and taller, with its settings docked:
+    the list grows taller, its rows, the bar's lines and the status line wider, and the settings stay docked beside
+    it, as tall. Then drag it as small as it goes and paste `/run print(TiboGearRouteFrame:GetSize())`. Pass: 544
+    and 460; there, each chip's pop-up (the Dungeons one the widest) opens whole inside the window, and the status
+    line ends before Buy and Undo veto. `/reload`, `/tgr`: the size you left. Double-click the grip: 580 by 642,
+    and after `/reload` too. Report: the line printed, a pop-up or a text past the window's edge, what did not follow.
 
 ### TiboRoleBind
 
@@ -332,11 +382,35 @@ window's new look. Here only what the kit's windows changed and what that list l
       dialog asks; "Later" closes it as Esc did, and `/tibo theme classic` again asks nothing. `/reload`: `/trb`
       is in classic; point at "Theme" again. Last, "dark" on the Look card, then "Reload now": the interface
       reloads, and `/trb` is in dark. On a priest or a druid, Roles tab: "Save macro" is inside its card.
+    - The same Look card, Language: its drop-down shows "Automatic". Click it: a list of Automatic, English and
+      Español opens under it, whole, at the window's size and over the window (not cut by the page or the side
+      panel), Automatic marked in gold. Pick the language the game is not in ("Español" on an English client,
+      "English" on a Spanish one): the drop-down shows it, and the game's dialog says `Tibo addons show the new
+      language after the interface reloads.`; "Later" closes it and every text stays as it was. Pick
+      "Automatic": nothing asks. Pick the other language again, then "Reload now": after the reload, the kit's
+      texts (the Look card's title and rows, `/tibo`'s list) are in that language, the drop-down showing it.
+      "Automatic" and `/reload`: the game's language again. Then, with the other language chosen and reloaded again, open `/tcp`, `/tgr`, `/tibo qol`,
+      `/tibo hekili` and `/tibotips`: each is in that language too (names the game gives, of items, professions or
+      skills, stay in the game's), and `/trb check`'s `client` line says `texts <code> (chosen: <code>)`.
 
-    Report: which one, and what failed; a garbled or cut line of `/trb help`; for the theme, the dialog missing or
-    asking when it should not, and "Reload now" doing nothing or the game saying an addon was blocked. Settles:
-    the "Not tested in game" in `TiboKit/OptionsPage.lua`, and, in `TiboKit/Window.lua` (`AskReload`), the dialog
-    and its reload.
+    Report: which one, and what failed; a garbled or cut line of `/trb help`; for the theme and the language, the
+    dialog missing or asking when it should not, and "Reload now" doing nothing or the game saying an addon was
+    blocked; for the language, its list cut or out of place, a text of the kit or of another Tibo addon left in the game's language after the
+    reload. Settles: the "Not tested in game" in `TiboKit/OptionsPage.lua`, and, in `TiboKit/Window.lua`, the
+    dialog and its reload (`AskReload`) and, above `Kit.Language`, that the game has read `TiboKitDB` when a
+    dependent's `Locale.lua` runs.
+
+    23b. `/trb`, the welcome panel (`/trb welcome`) and `/trb check` resized by their grips (the grip itself is settled on TiboQoL's window, steps 45 to 52).
+    Drag `/trb` wider and taller. Pass: the inspector beside the drawing, the palette, the Roles tab's card and the
+    Share tab's cards widen; on Visuals and General the settings cards share the width in two columns, the right
+    one moved over, and the help panel (and General's keybinds card) reach the window's right side, lined up with
+    the cards above; taller, those help panels reach the bottom. It never goes under its default size. The welcome
+    panel's texts wrap at its width; `/trb check`'s text wraps and scrolls, and that window can be made smaller
+    too. `/reload` and open each again: the size you left. Double-click each grip: its default size, and after
+    `/reload` too. Then, with `/trb` open, enter combat (attack something): the status bar's line stops before the
+    red "In combat: key changes apply when combat ends."; close the window and open it again still in combat, then
+    click the grip once: the line still stops before it. Report: a part that kept its old width, a right edge out
+    of line, the status line under the notice.
 24. With Hekili on: `/trb record` (the chat ends `... and your casts on`). Fight a few enemies, with `/combatlog`
     on if the fight is to be reviewed. `/reload`, then `/run print(#TiboRoleBindCharDB.record)`. Pass: a number
     above 0. `/trb record` again turns it off and erases it: leave it on until the rows are read. Report: the
@@ -373,6 +447,11 @@ imitates: the hook on Hekili's `RestoreDefaults`, Hekili reloading the prioritie
     one), each saying `Your edits in this priority: <n>`, and the status bar says `<n> managed priorities`; its X
     and Esc close it. In Hekili's options (`/hekili`), its priorities include them by the same names. Report: the
     cards' titles, and any red line.
+
+    27b. `/tibo hekili` resized by its grip (the grip itself is settled on TiboQoL's window, steps 45 to 52). Drag it wider and taller. Pass: the cards, their
+    lines and their buttons take the width, the list the height. As small as it goes (400 by 300): every row of
+    answer buttons stays inside its card. `/reload`, `/tibo hekili`: the size you left. Double-click the grip: 640
+    by 480, and after `/reload` too. Report: a card or button that did not follow, a size not kept.
 28. In Hekili's options, turn off one line of one of those priorities. `/tibo hekili`: that card counts one edit
     more and has a "Discard my edits" button. Report: the count.
 29. Make it rebuild. This rebuilds this class's priorities in your Hekili profile for real, as a Hekili update
@@ -396,11 +475,11 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
 `ln -s "$PWD/TiboQoL" "/Applications/World of Warcraft/_forever_/Interface/AddOns/TiboQoL"`, then restart the game.
 
 32. `/tibo qol`. Pass: the window fades in with a list on its left: General ("Minimap button and look"), then Flight
-    bar, PvP alert, Disenchant button, Fast loot, XP and gold and Undercut, each with a line under its name and an on/off switch; General is selected (a gold bar on its
+    bar, PvP alert, Disenchant button, Fast loot, XP and gold, Undercut, Quest leftovers and Quest types, each with a line under its name and an on/off switch; General is selected (a gold bar on its
     left) and its page on the right shows the "Minimap button" switch and the Look card. Click PvP alert: its row
     turns gold and its page shows its description, a switch at the top and its settings. Close and open the window,
     then `/reload` and open it: PvP alert is still the one shown. The mouse wheel over the list does nothing with
-    six modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
+    eight modules (no scroll bar). Its X and Esc close it. A gear button is on the minimap's edge; pointing at it
     shows `TiboQoL`, `Click: settings` and `Drag: move`; a click opens the window, another closes it; it can be
     dragged around the edge, and stays there after `/reload`. "Minimap button" off hides it, on brings it back. The
     game's options, AddOns, TiboQoL: a line of text and an "Open settings" button that closes the options and opens
@@ -487,31 +566,44 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
 44. PvP alert, the switch at the top of its page off (its row's switch turns off with it): near a hostile player,
     nothing sounds or shows, and the list is gone. Report: any alert while off.
 45. TiboQoL's window is the first whose size is the kit's (`resize`, `TiboKit/Window.lua`): its height follows the
-    screen and a grip in its bottom right corner, its width stays 720. At `/tibo scale 100`, `/tibo qol`, then
+    screen and a grip in its bottom right corner, its width is 720 until that grip makes it wider. At
+    `/tibo scale 100`, double-click the grip if it was resized, then `/tibo qol` and
     `/run print(UIParent:GetHeight(), TiboQoLFrame:GetSize())`. Pass: the window's width is 720 and its height 65%
     of the first number, but never under 540 nor over 900 (on this machine's 1200: 780); the list and the page reach
     down to the window's bottom. In its bottom right corner, a triangle of dots (classic: the game's grabber);
-    pointing at it shows "Drag: resize" and "Double-click: automatic size". Report: the line printed.
+    pointing at it shows "Drag: resize" and "Double-click: default size". Report: the line printed.
 46. The anchor while it is resized. Paste
 
     ```
     /run TiboQoLFrame:HookScript("OnSizeChanged", function(f) local p,r,q,x,y=f:GetPoint() print(f:GetNumPoints(),p,r==UIParent,q,x,y,f:GetSize()) end)
     ```
 
-    then drag the grip down a little and let go. Pass: each line printed reads `1 TOPLEFT true BOTTOMLEFT`, two
-    numbers that stay the same on every line, 720, and a height that changes; the window's top left corner does
-    not move, its width does not change, and as it grows the list and the PvP alert's page grow with it (its scroll
-    bar goes when all of it fits). Report: the first and the last line. `/reload` afterwards takes the hook away.
-    Settles: the notes in `TiboKit/Window.lua` on the anchor `StartSizing` leaves (`StartResize`, `StopResize`).
-47. The size kept. Drag the grip to make the window shorter, `/reload`, `/tibo qol`. Pass: it opens at the height
-    you left, and `/run print(TiboKitDB.sizes.TiboQoLFrame[2])` prints it. A single click on the grip changes
-    nothing. With 2 modules the list never scrolls; at its shortest the page scrolls further. Report: the height
-    printed, and any change a click made.
-48. The bounds at another scale. `/tibo scale 70`, then drag the grip as far down as it goes, let go, and paste
-    `/run print(TiboQoLFrame:GetHeight(), TiboQoLFrame:GetScale(), TiboQoLFrame:GetResizeBounds())`; then as far
-    up as it goes, and paste it again. Then the same at `/tibo scale 150`. Pass: the height stops at 900, or
-    earlier where the screen ends (at 150%: (the UI's height - 40) / 1.5), and at 400; the scale printed is 0.7,
-    then 1.5, both times; the window does not change scale while the grip is held. Report: the four lines.
+    then drag the grip straight down a little and let go, then right a little and let go. Pass: each line printed
+    reads `1 TOPLEFT true BOTTOMLEFT`, two numbers that stay the same on every line, then the width and height: 720
+    and a height that changes on the first drag, a width that changes on the second; the window's top left corner
+    does not move, as it grows taller the list and the PvP alert's page grow with it (its scroll bar goes when all
+    of it fits), and as it grows wider the list keeps its width while the page and its settings card widen, each
+    setting's control staying at the card's right end and its name not cut, and the page's description taking
+    fewer lines with its card moved up under it (no gap, no overlap). Then select another module: its page is as
+    wide. Report: the first and the last line, and any page or card that kept its old width. `/reload`
+    afterwards takes the hook away. Settles: the notes in `TiboKit/Window.lua` on the anchor `StartSizing` leaves
+    (`StartResize`, `StopResize`), and in `TiboQoL/UI.lua` on a description measured at its new width (`FitPage`).
+47. The size kept. Drag the grip to make the window shorter and wider, `/reload`, `/tibo qol`. Pass: it opens at
+    the size you left, its pages as wide as before the reload, and
+    `/run print(TiboKitDB.sizes.TiboQoLFrame[1], TiboKitDB.sizes.TiboQoLFrame[2])` prints it. A single click on the
+    grip changes nothing. With 2 modules the list never scrolls; at its shortest the page scrolls further. Report:
+    the size printed, and any change a click made.
+48. The bounds at another scale. `/tibo scale 70`, then drag the grip as far down and right as it goes, let go, and
+    paste
+
+    ```
+    /run print(TiboQoLFrame:GetWidth(), TiboQoLFrame:GetHeight(), TiboQoLFrame:GetScale(), TiboQoLFrame:GetResizeBounds())
+    ```
+
+    then as far up and left as it goes, and paste it again. Then the same at `/tibo scale 150`, down and right. Pass: the height
+    stops at 900, or earlier where the screen ends (at 150%: (the UI's height - 40) / 1.5), and at 400; the width
+    stops where the screen ends (at 150%: (the UI's width - 40) / 1.5), and at 720; the scale printed is 0.7, then
+    1.5, both times; the window does not change scale while the grip is held. Report: the four lines.
     Settles: the note in `Window.lua` on whether `SetResizeBounds` counts in the window's units or the screen's.
 49. A hidden window's `OnSizeChanged`, on a UI taller than 830 (the first number of step 45). `/tibo scale 100`,
     double-click the grip, then paste
@@ -524,7 +616,7 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
     showed. Then hold the grip and press Esc, let go, `/tibo qol`: no Lua error, and it can be resized again.
     Report: where it stopped; an error. Settles: the notes in `Window.lua` on sizing against `SetClampedToScreen`
     and on a resizing left held as the window hides (`Kit.Window`'s `OnShow`).
-51. Double-click the grip. Pass: the window goes back to the height of step 45, and stays there after `/reload`;
+51. Double-click the grip. Pass: the window goes back to the size of step 45 (720 wide), and stays there after `/reload`;
     `/run print(TiboKitDB.sizes.TiboQoLFrame)` prints `nil`. Report: the height it went to. Settles: the note in
     `Window.lua` on `OnDoubleClick` (`ResetSize`).
 52. In both themes (`/tibo theme`, then `/reload`): point at the grip, then hold it. Pass: in dark its dots turn
@@ -586,3 +678,84 @@ TiboQoL needs its link in the AddOns folder once, as TiboHub did ([game.md](game
     blocked" message. Then a piece of gear, and a stack of several. With the price under a vendor's, the click only
     sets it. Report: what was posted (price and quantity) and any error. Settles: the note in `TiboQoL/Undercut.lua`
     on `PostItem`.
+63. Quest leftovers, with TiboHub and QuestieDB enabled and a few old quest items in the bags: `/tibo qol items`.
+    Pass: a window "Quest leftovers" opens with its groups, each item with the quests behind it (point at a row for
+    all of them); an item of a quest in your log is not listed. The first opening of a session may pause while the
+    quests are indexed. Report: how long that pause was, a screenshot, and any item in a group it does not belong
+    to (its name and quest). Settles: the cost note in `TiboHub/Items.lua`'s header, and the quest calls in
+    `TiboQoL/QuestItems.lua` (`C_QuestLog.IsQuestFlaggedCompleted`, `IsOnQuest`, `C_Item.GetItemInfoInstant`,
+    `GetItemSpell`).
+64. Quest leftovers, a row's tooltip: point at an item in each group. Pass: the game's own tooltip for that item
+    (as in the bags), then a blank line, one gold sentence on why it is in its group, "Quests that use it:" with
+    one line per quest (its level when known, what the item is to it, and done, not done or can be repeated), every
+    one of them however many, "Quests that give it:" when a quest rewards it, then the vendor price, the auction
+    price ("not known" without one) and how many you carry. Report: a screenshot of one, and any item whose vendor
+    price reads 0 when a vendor would pay for it (Sweet Nectar, Briny Seafood Stew, Flint and Tinder). Settles: the
+    tooltip note in `TiboQoL/QuestItems.lua`'s header and `SetBagItem` on the mock's list.
+65. Quest leftovers on a character with a crafting profession and SkillUp Forever enabled, the profession window
+    closed: carry a reagent of one of its recipes that an old quest also asked for, and a tool of it (an engineer's
+    Gyromatic Micro-Adjustor). Pass: neither is listed. Then the same with the profession window open. On a rogue,
+    Thieves' Tools: report whether it is listed and in which group (expected: Doubtful, Keep hides it). Report:
+    whether the tool was listed with the window closed but not open. Settles: `C_TradeSkillUI.GetRecipeRequirements`
+    in `TiboQoL/QuestItems.lua` (`RecipeTools`).
+66. With TiboHub turned off in the addon list, `/reload`, `/tibo qol items`. Pass: one red line says TiboHub is
+    missing, nothing else in the window, and the other modules work as before. Turn TiboHub back on.
+67. Leftovers: "Delete next" on an item you do not need. Pass: one stack is destroyed at once, with no dialog and no
+    "action blocked" message, and the list follows. Every item listed in Leftovers is a quest item with no auction
+    price; an ordinary item a done quest once asked for (meat, cloth, bars, a potion, food or drink, a tool) is in
+    Doubtful instead, its row saying it may be sold or used. Report any ordinary item in Leftovers. Pick up any item, then click "Delete next" again: nothing
+    happens and the bottom line says to put it down first. Report: what was destroyed, and any error. Settles: the
+    delete notes in `TiboQoL/QuestItems.lua`'s header (`PickupContainerItem`, `GetCursorInfo`, `DeleteCursorItem`).
+68. Doubtful or No known use: a row's Delete. Pass: the item goes onto the cursor and the game's own dialog asks to
+    destroy it, naming it (for a rare or better, the one where DELETE is typed); No puts it back in the bags, Yes
+    destroys it. Report: the dialog's text, and whether it was the game's or a "Delete ...? This cannot be undone."
+    one (this module's own, when the game lacks the dialog it picked). Settles: the dialog choice in the header.
+69. Keep on a row: the item leaves the list. Its page's "Items kept" button says "Forget 1"; click it and open the
+    window again: the item is back.
+70. Quest leftovers with an older QuestieDB (one before 1.1.15), if one is at hand: `/tibo qol items`. Pass: one red
+    line says the quest data cannot list every quest, nothing else. Settles: `Items.QuestUsesComplete` in
+    `TiboHub/Providers/QuestieDB.lua`.
+71. Quest types, with TiboHub, QuestieDB and Dungeon Journal enabled and a log of several kinds of quests:
+    `/tibo qol quests`. Pass: a window "Quest types" lists every quest of the log once, in its groups; a dungeon's
+    quest names its dungeon, a step toward one names the dungeon's quest; elite and complete quests say so on their
+    row. Collapse a header in the game's quest log, then progress a quest so the window draws again: note whether the
+    collapsed header's quests stay listed. Report: a screenshot, any quest in a group it does not belong to (its name and
+    why), whether collapsed quests are listed, and any stutter while the window is open and quests progress (each log
+    update sorts the log again and scores every reward). Settles: the log and tag calls in `TiboQoL/QuestTypes.lua`'s header
+    (`C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `GetQuestTagInfo`, `IsComplete`) and its note on collapsed headers.
+72. A quest whose reward you would wear (Forever Leveling BiS shows its green arrow in the quest log): its row says
+    "upgrade reward". Report: any row with the tag whose rewards show no arrow, or the other way. Settles:
+    `GetNumQuestLogChoices` and `GetQuestLogChoiceInfo` by quest ID in the header.
+73. Keep on a row: the quest moves to Keep for later, with no Abandon; its group has no "Abandon all". The page's
+    "Quests kept" says "Forget 1". Uncheck it: the quest goes back to its group.
+74. With a quest you do not need, its row's Abandon. Pass: the game's dialog box names it ("[level] name") and
+    nothing happens until Abandon is clicked there; then the quest leaves the log with no "action blocked" message,
+    the status line says "Abandoned 1." and, after the log updates, "Abandoned 1: 0 still in your log". Open the game's
+    quest log after: the quest selected before is still selected. Report: any error, and what the log selection was.
+    Report too: whether `/dump C_QuestLog.GetAbandonQuest, GetAbandonQuestName, C_QuestLog.SetAbandonQuest,
+    SetAbandonQuest` shows each as a function or nil; and if the status says "Abandoned 0 of 1", select the quest in
+    the game's log, then `/run SetAbandonQuest() print(GetAbandonQuestName())` (or `C_QuestLog.SetAbandonQuest()`
+    and `C_QuestLog.GetAbandonQuest()`; neither abandons anything), and report what it printed beside the quest's
+    title in the log. Settles: the abandon path in the header (`SetSelectedQuest`, `GetSelectedQuest`,
+    `CanAbandonQuest`, `SetAbandonQuest`, the target read back, `AbandonQuest`, the family).
+75. With two or three quests you do not need in one group (a complete one among them if possible), "Abandon all".
+    Pass: the dialog names each, and the complete one as left out; after Abandon all the named go, the complete one
+    stays, and the count after the log updates is 0 still in your log. Report: how many went and how many the status
+    says are still in the log. Settles: several abandons in one click, in the header.
+76. Open a confirmation, then enter combat (attack something) and click Abandon in the dialog. Pass: nothing is
+    abandoned and the status line says so.
+
+    76b. The quest leftovers (`/tibo qol items`) and quest types (`/tibo qol quests`) windows resized by their grips
+    (as steps 45 to 52). Drag each wider and taller. Pass: the list, its cards, notes and rows take the width, the
+    list the height, with nothing read again (no delay, the same rows). As small as each goes: 420 by 320 and 440
+    by 320, the rows' buttons inside them. `/reload` and open each: the size you left. Double-click each grip: 560
+    by 560 and 600 by 580, and after `/reload` too. Report: what did not follow, a size not kept.
+
+### !TiboTips
+
+77. `/tibotips` and `/tibotips report` resized by their grips (the grip itself is settled on TiboQoL's window, steps 45 to 52). With nothing
+    saved (double-click the grip first), `/tibotips` opens at 65% of the screen on both axes, never under 860 by
+    560. Drag it wider and taller: every tab's rows and the last tooltip's breakdown take the size; as small as it
+    goes, 860 by 520. `/reload`, `/tibotips`: the size you left. Double-click the grip: 65% of the screen again,
+    and after `/reload` too. `/tibotips report`: its text wraps at the width and scrolls in the height; `/reload`
+    keeps its size, a double click gives its default back. Report: what did not follow, a size not kept.
