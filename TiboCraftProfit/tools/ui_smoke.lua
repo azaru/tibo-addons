@@ -1,5 +1,5 @@
 -- Development tool, not part of the addon: loads TiboKit, TiboHub and TiboCraftProfit as the game does (.toc order)
--- against the widget mock and the stand-ins of tools/stubs.lua, opens every window and tab, and runs every hover,
+-- against the widget mock and the stand-ins of tools/stubs.lua, opens every window and view, and runs every hover,
 -- click, drag, scroll and text handler of every widget shown, and the chat commands; resizes every window with its
 -- grip. Exits non-zero on any error. From TiboCraftProfit/, with LuaJIT:
 --   luajit tools/ui_smoke.lua [locale]       the client's language, enUS by default; esES runs every window in Spanish
@@ -149,7 +149,7 @@ assert(Run("loading TiboCraftProfit", S.Load, "", "TiboCraftProfit.toc", "TiboCr
 S.Setup(ns)
 TiboCraftProfitDB.scale = 120 -- the window's size as TiboCraftProfit kept it before TiboKit: the kit's from the login
 -- Saves from before the control line: the controls Settings hid and the filter card's fold and advanced line, no longer
--- read; a column the player hid, and the page the settings were left on, still kept. And the Upgrades tab left open,
+-- read; a column the player hid, and the page the settings were left on, still kept. And the Upgrades view left open,
 -- with its sort and a filter, which open as Crafts with Crafts' sort.
 TiboCraftProfitDB.hideControls = { craftMode = false, search = true, profitable = true, confident = true }
 TiboCraftProfitCharDB.window = { filter = "known", filtersFolded = true, advancedOpen = true, sortKey = "gain",
@@ -165,7 +165,7 @@ assert(Run("login", S.Login, "TiboCraftProfit"))
 Run("the old window size handed to TiboKit", function()
   assert(TiboKit.WindowScale() == 1.2 and TiboCraftProfitDB.scale == nil, "TiboKit's scale is " .. TiboKit.WindowScale())
 end)
-Run("the Upgrades tab's gear gains an older save kept, dropped", function() -- tools/stubs.lua's Altone
+Run("the Upgrades view's gear gains an older save kept, dropped", function() -- tools/stubs.lua's Altone
   local alt = TiboCraftProfitDB.characters["Testrealm-Alliance"].Altone
   assert(alt.gearGains == nil and alt.gearScanned == nil and alt.skills, "Altone's gear gains were kept")
 end)
@@ -306,7 +306,7 @@ end
 -- The changelog, shown after the login (an update since 0.0.1).
 Exercise("changelog", { TiboCraftProfitChangelogWindow })
 
--- The main window, each tab, and the Disenchant from AH list.
+-- The main window and each view.
 Run("open /tcp", SlashCmdList.TIBOCRAFTPROFIT, "")
 local main = TiboCraftProfitWindow
 if BARE then
@@ -332,7 +332,8 @@ Run("the columns an older save shows", function()
   end
   assert(TiboCraftProfitCharDB.window.sortKey == "profit", "sorted by " .. TiboCraftProfitCharDB.window.sortKey)
 end)
--- The same place for the control line and the list on every tab, and the window as tall: kept from the first tab shown.
+-- The same place for the control line and the list in every view, and the window as tall: kept from the first
+-- view shown.
 local top, height
 local function SameTop(what)
   local row = main.headers.name._points[#main.headers.name._points].y -- the last SetPoint
@@ -340,20 +341,46 @@ local function SameTop(what)
   assert(row == top and main._h == height and Visible(main.bar) and Visible(main.search),
     what .. ": the list's top, the window's height or the control line changed")
 end
-for i, tab in ipairs({ "Crafts", "Disenchant", "Flow" }) do -- main.tabs' order
+local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+-- View, the header's drop-down (UI.lua's VIEWS): its list is the kit's menu, opened by a click, a row per view
+-- offered, its value the view's key. Every view is reached through it, as a player does.
+local VIEWS = { "crafts", "cooldowns", "disenchant", "deals", "resell", "flow" }
+local function ViewMenu()
+  local function Open()
+    for _, w in ipairs(S.all) do if w._frame and w.rows and w.owner == main.view and w._shown then return w end end
+  end
+  if not Open() then Click(main.view) end
+  return Open() or error("View didn't open its list")
+end
+local function Offered() -- the views View lists, in order, its list closed again
+  local keys = {}
+  for _, row in ipairs(ViewMenu().rows) do if row._shown then keys[#keys + 1] = row.value end end
+  TiboKit.CloseMenu()
+  return table.concat(keys, " ")
+end
+local function Offers(key) return (" " .. Offered() .. " "):find(" " .. key .. " ", 1, true) ~= nil end
+local function View(key) -- picks the view in View's list
+  for _, row in ipairs(ViewMenu().rows) do if row._shown and row.value == key then Click(row) return end end
+  TiboKit.CloseMenu()
+  error("View doesn't offer " .. key .. ": " .. Offered())
+end
+local function ViewText() return main.view.text._text end -- what the closed drop-down says
+for _, key in ipairs(VIEWS) do
   main:Show()
-  Run("tab " .. tab, function() main.tabs[i]._scripts.OnClick(main.tabs[i], "LeftButton") end)
-  Run("timers", S.Drain)
-  Run("the list's top on " .. tab, SameTop, tab)
-  Exercise("main window, " .. tab, { main })
+  if Offers(key) then
+    Run("view " .. key, View, key)
+    Run("timers", S.Drain)
+    Run("the list's top on " .. key, SameTop, key)
+    Exercise("main window, " .. key, { main })
+    TiboKit.CloseMenu() -- Exercise clicks View too
+  end
 end
 main:Show()
-Run("tab Crafts", function() main.tabs[1]._scripts.OnClick(main.tabs[1], "LeftButton") end)
+Run("view crafts", View, "crafts")
 -- The settings panel: the main window's child that holds the pages.
 local function Panel()
   for _, w in ipairs(S.all) do if w._frame and w._parent == main and w.pages then return w end end
 end
-local function Click(button) button._scripts.OnClick(button, "LeftButton") end
 local function Saved(key) return TiboCraftProfitCharDB.window[key] end
 -- The Shopping list button says what it did at the top of the recipe's alerts, under its verdict, until another row is
 -- picked; nothing in chat.
@@ -418,7 +445,7 @@ Run("Filters and Reset", function()
   Click(main.reset)
   assert(not Saved("profitable") and not Saved("confident") and Saved("filter") == "known" and not Count()
     and not main.reset._shown, "Reset left a filter")
-  -- The page follows the tab: Disenchant's has one more, Flow none (its filters are on its line),
+  -- The page follows the view: Disenchant's has one more, Flow none (its filters are on its line),
   -- its button then disabled.
   Click(main.filters)
   local function Keys()
@@ -428,25 +455,31 @@ Run("Filters and Reset", function()
     return table.concat(keys, " ")
   end
   assert(Keys() == "profitable skillUps confident", "Crafts has " .. Keys())
-  if main.tabs[2]._shown then
-    Click(main.tabs[2])
+  if Offers("disenchant") then
+    View("disenchant")
     assert(Keys() == "profitable skillUps confident deSure" and Row("One result only"), "Disenchant has " .. Keys())
+    assert(select(1, ns.FilterPage()) == ns.L["Disenchant (crafted)"], "the page names " .. ns.FilterPage())
   end
-  if main.tabs[3]._shown then
-    Click(main.tabs[3])
+  if Offers("deals") then
+    View("deals")
+    assert(Keys() == "" and select(1, ns.FilterPage()) == ns.L["Disenchant from the AH"],
+      "Disenchant from the AH has " .. Keys() .. " on " .. ns.FilterPage())
+  end
+  if Offers("flow") then
+    View("flow")
     assert(Keys() == "" and main.filters.state == "disabled", "Flow has filters on the Filters page")
     assert(Visible(main.flowDaysDropdown) and Visible(main.flowShowDropdown) and not Visible(main.batchDropdown),
       "Flow's line doesn't have its own controls")
   end
-  Click(main.tabs[1])
+  View("crafts")
   Click(main.filters)
 end)
--- The Flow tab: its Period, which the summary under the list follows and Reset sets back, and each Show; an item taken
+-- The Flow view: its Period, which the summary under the list follows and Reset sets back, and each Show; an item taken
 -- out of the flow and put back from Not in the flow (one bought and sold, one never traded; then by right-clicks), one
 -- no recipe uses put in and taken out again; a write-off asked, cancelled, made (its count kept to the stock) and
 -- undone. Then its empty states: nothing sold in the period, before recording began, and (bare) without the ledger
 -- addon.
-if main.tabs[3]._shown then Run("the Flow tab", function()
+if Offers("flow") then Run("the Flow view", function()
   local L, money = ns.L, ns.FormatMoney
   local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
   local function Clean() -- no marks and no write-offs, whatever the clicks above did
@@ -455,7 +488,7 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
     ns.FlowChanged()
   end
   Clean()
-  Click(main.tabs[3])
+  View("flow")
   ns.ControlSet("flowShow", "all")
   ns.ControlSet("flowDays", false)
   local function Rows() -- the list's rows in view
@@ -475,7 +508,7 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
     assert(Detail():find(missing, 1, true), "the details don't say the ledger addon is missing")
     assert(main.status._text:find(string.format(L["Purchases and sales come from %s, which isn't loaded."],
       ns.Adapters.Ledger.provider.name), 1, true), "the status bar doesn't say the ledger addon is missing")
-    Click(main.tabs[1])
+    View("crafts")
     return
   end
   assert(#Rows() > 0 and main.status._text:find(money(ns.Flow().held), 1, true), "no rows, or no stock in the status bar")
@@ -651,14 +684,14 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
   Click(Find(earthroot) or Rows()[1])
   ns.ControlSet("flowShow", "out")
   Exercise("main window, Flow, Not in the flow", { main })
-  Click(main.tabs[3])
+  View("flow")
   ns.ControlSet("flowShow", "all")
   Click(Find(earthroot))
   Click(main.flowWriteOff)
   Exercise("main window, Flow, a write-off asked", { main })
   Clean()
   main.search:SetText("")
-  Click(main.tabs[3])
+  View("flow")
   -- Nothing sold in the last 7 days, 40 days on.
   local clock = time
   time = function() return clock() + 40 * 86400 end
@@ -673,11 +706,11 @@ if main.tabs[3]._shown then Run("the Flow tab", function()
   ns.FlowChanged()
   ns.ControlSet("flowDays", false)
   assert(#Rows() == 0 and main.status._text == L["Recording starts at your next login."]
-    and Detail():find(L["Not recording yet"], 1, true), "before recording, the tab doesn't say so")
+    and Detail():find(L["Not recording yet"], 1, true), "before recording, the view doesn't say so")
   TiboCraftProfitDB.flow["Testrealm-Alliance"] = log
   ns.FlowChanged()
   ns.ControlSet("flowShow", "all")
-  Click(main.tabs[1])
+  View("crafts")
 end) end
 -- The columns a player chose: shown or hidden, kept both ways; those that start hidden still show in Disenchant from
 -- AH; with every one on, no row is wider than the list.
@@ -696,8 +729,9 @@ Run("the columns chosen in Settings", function()
   ns.ControlSet("batch", "spend")
   assert(Shown("cost") and not Shown("stock") and not Shown("revenue"), "the choice isn't kept")
   TiboCraftProfitDB.hideColumns = nil
-  ns.ControlSet("filter", 6)
-  assert(Shown("cost") and Shown("revenue"), "Disenchant from AH has no prices")
+  View("deals")
+  assert(Shown("cost") and Shown("revenue"), "Disenchant from the AH has no prices")
+  View("crafts")
   SlashCmdList.TIBOCRAFTPROFIT("config")
   local layout = Panel().pages[4]
   Click(layout.button)
@@ -798,23 +832,238 @@ if not BARE then Run("a recipe with a cooldown, 5 crafts", function()
   main.crafts:Commit()
   known.Alchemy = nil
 end) end
+-- The Cooldowns view: only recipes with a cooldown, one craft each, no batch and no Filters page; three transmutes of
+-- the shared cooldown and Iron to Gold, with its own, in two sections: the transmutes' header first, then Its own
+-- cooldown's. A header row is not selectable, has no details, no tooltip and no star. Marked (A day in gold), the set
+-- to make together: the best transmute and Iron to Gold; the other two muted, one beaten and one losing, each saying
+-- so in its tooltip; the status bar with the set's total a day. Sorted by A day both ways and by Cooldown, inside each
+-- section (rows without a figure last); a search that empties a section takes its header away; scrolled so a header
+-- is past the top (every cooldown recipe, the window at its least); a row's details. Bare: no prices, so no figure
+-- and the status bar says a price addon is needed.
+Run("the Cooldowns view", function()
+  local L, known, Kit = ns.L, TiboCraftProfitCharDB.known, TiboKit
+  local WATER_TO_AIR, AIR_TO_FIRE, EARTH_TO_WATER, GOLD = 17562, 17559, 17561, 11479
+  known.Alchemy = { [WATER_TO_AIR] = true, [AIR_TO_FIRE] = true, [EARTH_TO_WATER] = true, [GOLD] = true }
+  ns.ClearCraftsCache()
+  View("cooldowns")
+  ns.ControlSet("filter", 2) -- Known only
+  ns.ControlSet("profession", "Alchemy")
+  main.search:SetText("")
+  S.Drain()
+  assert(Visible(main.filterDropdown) and Visible(main.professionDropdown) and Visible(main.sellDropdown)
+    and not Visible(main.batchDropdown) and not Visible(main.crafts),
+    "the Cooldowns line has a batch, or lacks the Filter")
+  local _, controls = ns.FilterPage()
+  assert(#controls == 0 and main.filters.state == "disabled", "the Cooldowns view has filters on the Filters page")
+  local function Lines() -- the list's rows in view, headers too, top first
+    local list = {}
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and Visible(w) then list[#list + 1] = w end
+    end
+    table.sort(list, function(a, b) return a._points[#a._points].y > b._points[#b._points].y end)
+    return list
+  end
+  local function Rows() -- the recipes alone
+    local list = {}
+    for _, w in ipairs(Lines()) do if not w.e.header then list[#list + 1] = w end end
+    return list
+  end
+  local function Headers()
+    local titles = {}
+    for _, w in ipairs(Lines()) do if w.e.header then titles[#titles + 1] = w.title._text end end
+    return titles
+  end
+  local shared = string.format(L["%s: make one, they share the cooldown"], L["Transmute - Alchemy"])
+  local own = L["Its own cooldown: make every one that pays"]
+  local function Says(text, want) return (text or ""):find(want, 1, true) ~= nil end
+  local lines = Lines()
+  assert(#lines == 6 and lines[1].e.header and Says(lines[1].title._text, shared) and lines[5].e.header
+    and Says(lines[5].title._text, own) and lines[6].e.key == GOLD,
+    "not the transmutes' section then Its own cooldown's: " .. table.concat(Headers(), " | "))
+  for i = 2, 4 do assert(lines[i].e.recipe.cg, lines[i].e.name .. " in the transmutes' section") end
+  for _, w in ipairs(Rows()) do
+    assert(ns.Cooldown(w.e.key) and w.cells.name._text:find("INV_Misc_PocketWatch_01", 1, true),
+      w.e.name .. " has no cooldown or no clock")
+  end
+  -- A header: no click, no details, no tooltip, no star, never selected.
+  local header = lines[1]
+  local setText, said = GameTooltip.SetText, nil
+  GameTooltip.SetText = function(_, text) said = text end
+  header._scripts.OnEnter(header)
+  GameTooltip.SetText = setText
+  header._scripts.OnClick(header, "LeftButton")
+  header._scripts.OnClick(header, "RightButton")
+  assert(not said and not main.detailTitle._shown and not header.star._shown and not header.icon._shown
+    and not header.tint._shown, "a header row acts as a recipe")
+  if BARE then
+    local want = string.format(L["No auction price addon is loaded: install %s, which TiboCraftProfit takes every " ..
+      "price from."], "Auctionator")
+    assert(main.status._text:find(want, 1, true), "bare, the status bar says " .. main.status._text)
+    for _, w in ipairs(Rows()) do assert(not w.e.perDay, "bare, a profit a day") end
+  else
+    local set, total = ns.CooldownSet("auction")
+    local best = ns.CooldownBest(WATER_TO_AIR, "auction")
+    assert(best and set[best] and set[GOLD], "the set to make lacks the best transmute or Iron to Gold")
+    assert(Says(header.cells.perHour._text, ns.FormatMoney(math.floor(set[best] + 0.5))),
+      "the transmutes' header doesn't carry the pick's profit a day: " .. tostring(header.cells.perHour._text))
+    local function Tip(w) -- the row's tooltip, its lines joined
+      local lines2, oldSet, addLine = {}, GameTooltip.SetText, GameTooltip.AddLine
+      GameTooltip.SetText = function(_, text) lines2[#lines2 + 1] = text end
+      GameTooltip.AddLine = function(_, text) lines2[#lines2 + 1] = text end
+      w._scripts.OnEnter(w)
+      GameTooltip.SetText, GameTooltip.AddLine = oldSet, addLine
+      w._scripts.OnLeave(w)
+      return table.concat(lines2, "\n")
+    end
+    for _, w in ipairs(Rows()) do
+      local e = w.e
+      if set[e.key] then
+        assert(e.make and not e.muted and w.cells.perHour._text:find(Kit.Hex(Kit.C_GOLD), 1, true),
+          e.name .. ", to make, has no gold A day: " .. w.cells.perHour._text)
+        assert(Tip(w):find(L["In gold: make it each time its cooldown allows, alongside the others in gold."], 1,
+          true), e.name .. "'s tooltip doesn't say to make it")
+      else
+        assert(e.muted and not e.make and w.cells.name._text:find(Kit.Hex(Kit.C_MUTED) .. e.name, 1, true),
+          e.name .. " isn't muted: " .. w.cells.name._text)
+        local why = e.key == EARTH_TO_WATER and L["Grey: not worth its cooldown, it makes no profit at today's " ..
+          "prices."] or string.format(L["Grey: %s pays more for the same cooldown."], ns.Recipes[best].n)
+        assert(Tip(w):find(why, 1, true), e.name .. "'s tooltip doesn't say why it's grey: " .. Tip(w))
+      end
+    end
+    local count = 0
+    for _ in pairs(set) do count = count + 1 end
+    assert(main.status._text:find(string.format(L["%d recipes with a cooldown, one craft each, by profit a day of " ..
+      "cooldown."], 4), 1, true) and main.status._text:find(string.format(L["Making the %d in gold, each time its " ..
+      "cooldown allows: %s a day."], count, ns.FormatMoney(math.floor(total + 0.5))), 1, true),
+      "the status bar says " .. main.status._text)
+    -- Searched down to Iron to Gold: the transmutes' header gone, the total the listed one's alone.
+    main.search:SetText("Iron to Gold")
+    S.Drain()
+    local titles = Headers()
+    assert(#Rows() == 1 and #titles == 1 and Says(titles[1], own), "searched, the headers: " .. table.concat(titles, " | "))
+    assert(main.status._text:find(string.format(L["Making the %d in gold, each time its cooldown " ..
+      "allows: %s a day."], 1, ns.FormatMoney(math.floor(set[GOLD] + 0.5))), 1, true),
+      "searched, the status bar says " .. main.status._text)
+    main.search:SetText("")
+    S.Drain()
+  end
+  -- A day, descending then ascending, then by Cooldown: inside each section (a header starts the next), the rows
+  -- without a figure last; the sections in the same order.
+  local function Sorted(field, ascending)
+    local seen, last, titles = false, nil, {}
+    for _, w in ipairs(Lines()) do
+      if w.e.header then
+        seen, last, titles[#titles + 1] = false, nil, w.title._text
+      else
+        local v = w.e[field]
+        assert(not (seen and v), "sorted by " .. field .. ": a figure after a row without one")
+        if v == nil then seen = true
+        elseif last then assert(ascending and v >= last or not ascending and v <= last, "not sorted by " .. field) end
+        last = v or last
+      end
+    end
+    assert(#titles == 2 and Says(titles[1], shared) and Says(titles[2], own), "the sections moved: "
+      .. table.concat(titles, " | "))
+  end
+  Click(main.headers.perHour)
+  if Saved("ascending") then Click(main.headers.perHour) end
+  assert(Saved("sortKey") == "perHour", "sorted by " .. tostring(Saved("sortKey")))
+  Sorted("perDay", false)
+  Click(main.headers.perHour)
+  Sorted("perDay", true)
+  Click(main.headers.seconds)
+  Sorted("cooldown", Saved("ascending"))
+  Click(main.headers.seconds)
+  Sorted("cooldown", Saved("ascending"))
+  main.headers.perHour._scripts.OnEnter(main.headers.perHour)
+  assert((main.headers.perHour.tipText or ""):find(L["One craft's profit for each day of its cooldown: what it makes " ..
+    "a day if you make it every time the cooldown allows and sell all of it. Gold: the ones to make together, the " ..
+    "best of each shared cooldown and each of its own that pays; grey: the others you know."], 1, true),
+    "A day's tip doesn't say what it is")
+  -- A row's details: the recipe's, for one craft.
+  Click(Rows()[1])
+  assert(main.detailTitle._shown and Saved("tab") == "cooldowns", "no details for a recipe with a cooldown")
+  -- Every recipe with a cooldown, the window at its least (10 rows): scrolled by one, the transmutes' header is past
+  -- the top and the first line a recipe; to the end, Its own cooldown's header in view, never selected.
+  ns.ControlSet("filter", 5) -- All recipes
+  local w, h = main._w, main._h
+  local sizes = TiboKitDB.sizes or {}
+  local kept = sizes.TiboCraftProfitWindow and { unpack(sizes.TiboCraftProfitWindow) } -- (later runs check it)
+  local grip = main.grip
+  grip._scripts.OnMouseDown(grip, "LeftButton")
+  main:SetSize(1, 1)
+  main._scripts.OnSizeChanged(main, 1, 1)
+  grip._scripts.OnUpdate(grip, 0.016)
+  grip._scripts.OnMouseUp(grip, "LeftButton")
+  S.Drain()
+  local low, high = main.scroll:GetMinMaxValues()
+  assert(high > 1, "every cooldown recipe fits at the least size: nothing to scroll")
+  main.scroll:SetValue(1)
+  lines = Lines()
+  assert(not lines[1].e.header and lines[1].e.key, "scrolled by one, the first line isn't a recipe")
+  main.scroll:SetValue(high)
+  local found
+  for _, line in ipairs(Lines()) do
+    if line.e.header then found = Says(line.title._text, own) and not line.tint._shown end
+  end
+  assert(found, "scrolled to the end, Its own cooldown's header isn't in view")
+  main._scripts.OnMouseWheel(main, 1)
+  assert(main.scroll:GetValue() == math.max(low, high - 3), "the wheel doesn't scroll past the headers")
+  grip._scripts.OnMouseDown(grip, "LeftButton")
+  main:SetSize(w, h)
+  main._scripts.OnSizeChanged(main, w, h)
+  grip._scripts.OnUpdate(grip, 0.016)
+  grip._scripts.OnMouseUp(grip, "LeftButton")
+  if TiboKitDB.sizes then TiboKitDB.sizes.TiboCraftProfitWindow = kept end
+  ns.ControlSet("filter", 2)
+  ns.ControlSet("profession", false)
+  known.Alchemy = nil
+  ns.ClearCraftsCache()
+  View("crafts")
+end)
 for _, mode in ipairs({ "spend", "earn", "best" }) do
   Run("batch " .. mode, ns.ControlSet, "batch", mode)
   Exercise("main window, batch " .. mode, { main })
 end
-Run("filter Disenchant from AH", ns.ControlSet, "filter", 6)
-Run("the list's top on Disenchant from AH", SameTop, "Disenchant from AH")
-Exercise("main window, Disenchant from AH", { main })
--- Recipes to resell: no row is wider than the list, its details are the selected one's, and turning to another filter
+-- The two Disenchant views: the crafted one's line has the Filter and the batch, the AH one's neither; View names
+-- each, and each keeps its own sort.
+Run("Disenchant from the AH", function()
+  local L = ns.L
+  View("disenchant")
+  assert(Visible(main.filterDropdown) and Visible(main.batchDropdown), "Disenchant (crafted)'s line has no Filter")
+  assert(ViewText():find(L["Disenchant (crafted)"], 1, true) and Saved("tab") == "disenchant"
+    and Saved("deSource") == "crafted", "View doesn't say Disenchant (crafted): " .. ViewText())
+  local function SortBy(key) repeat Click(main.headers[key]) until Saved("sortKey") == key end
+  SortBy("name") -- by name here, by Profit from the AH
+  View("deals")
+  assert(not Visible(main.filterDropdown) and not Visible(main.batchDropdown),
+    "Disenchant from the AH's line has the Filter or the batch")
+  assert(ViewText():find(L["Disenchant from the AH"], 1, true) and Saved("deSource") == "ah",
+    "View doesn't say Disenchant from the AH: " .. ViewText())
+  SortBy("profit")
+  View("disenchant")
+  assert(Saved("sortKey") == "name" and Saved("sorts").deals[1] == "profit", "the crafted view lost its sort")
+  View("deals")
+  assert(Saved("sortKey") == "profit" and Saved("sorts").disenchant[1] == "name", "the AH view lost its sort")
+end)
+Run("the list's top on Disenchant from the AH", SameTop, "Disenchant from the AH")
+Exercise("main window, Disenchant from the AH", { main })
+TiboKit.CloseMenu()
+Run("Disenchant from the AH, then Crafts", function()
+  View("crafts")
+  assert(not Visible(main.deSellDropdown) and ViewText():find(ns.L["Crafts"], 1, true), "Crafts has Disenchant's Sell")
+end)
+-- The Resell view: no row is wider than the list, its details are the selected one's, and turning to another view
 -- lets go of it; with the NPC database and without.
 for _, off in ipairs({ false, true }) do
-  local what = "Recipes to resell" .. (off and ", no NPC database" or "")
-  Run("filter " .. what, function()
+  local what = "Resell" .. (off and ", no NPC database" or "")
+  Run("view " .. what, function()
     TiboCraftProfitDB.off = off and { QuestieDB = true } or nil
     ns.IntegrationChanged()
-    Click(main.tabs[1]) -- the last round clicked every tab
+    View("crafts") -- the last round picked every view
     main.search:SetText("")
-    ns.ControlSet("filter", 7)
+    View("resell")
+    assert(not Visible(main.filterDropdown), "Resell's line has a Filter")
     local width, rows = 0, 0
     for _, header in pairs(main.headers) do if header._shown then width = width + header._w end end
     assert(width + 20 <= 810, "the row is " .. width + 20 .. " wide")
@@ -974,30 +1223,25 @@ for _, off in ipairs({ false, true }) do
       ns.IntegrationChanged()
       TiboCraftProfitDB.off = { ShortestPathForever = true }
       ns.IntegrationChanged()
-      ns.ControlSet("filter", 7)
+      ns.Refresh()
+      S.Drain()
       assert(not main.route._shown and not main.headers.seconds._shown and main.headers.cost._shown,
         "a trip without the travel addon")
       TiboCraftProfitDB.off = nil
       ns.IntegrationChanged()
-      ns.ControlSet("filter", 2)
+      View("crafts")
       assert(not main.route._shown and not main.tickAll._shown, "the route buttons are on another list")
       assert(not main.pin._shown, "the map button is on another list")
-      ns.ControlSet("filter", 7)
-    end
-    if main.tabs[2]._shown then -- the Crafts tab's only
-      Click(main.tabs[2])
-      assert(Saved("filter") ~= "resell", "the Disenchant tab lists recipes to resell")
-      Click(main.tabs[1])
-      ns.ControlSet("filter", 7)
+      View("resell")
     end
   end)
   Run("the list's top on " .. what, SameTop, what)
   Exercise("main window, " .. what, { main })
 end
-Run("another filter after Recipes to resell", function()
+Run("another view after Resell", function()
   TiboCraftProfitDB.off = nil
   ns.IntegrationChanged()
-  ns.ControlSet("filter", 6)
+  View("deals")
 end)
 -- Another size for every Tibo window; a drag's place is kept by the kit.
 Run("scale and place", function()
@@ -1071,7 +1315,7 @@ Run("delete its shopping lists", function()
 end)
 Run("forget saved auctions", function() StaticPopupDialogs.TIBOCRAFTPROFIT_FORGET_MARKET.OnAccept() end)
 
--- /tcp path, the debug and export text window, the changelog again, and /tcp rested (TiboKit's window).
+-- /tcp path, the debug and export text window, and the changelog again.
 Run("open /tcp path", SlashCmdList.TIBOCRAFTPROFIT, "path")
 Exercise("path", { TiboCraftProfitPathWindow })
 -- SkillUp saying its answers changed (its Subscribe): pattern sources read again, and the open path drawn again.
@@ -1422,7 +1666,7 @@ if not BARE then Run("whether it sells, from every source", function()
   ns.IntegrationChanged()
   assert(ok, err)
 end) end
-for _, command in ipairs({ "debug", "export", "changelog", "rested 2" }) do
+for _, command in ipairs({ "debug", "export", "changelog" }) do
   Run("open /tcp " .. command, SlashCmdList.TIBOCRAFTPROFIT, command)
 end
 Exercise("text window", { TiboCraftProfitTextWindow })
@@ -1496,15 +1740,16 @@ local function ListIs(width, height, rowsInView, what)
   local at = main.scroll._points[1]
   assert(at and at.x == 12 + listWidth + 4, what .. ": the scroll bar isn't beside the list")
 end
-local function EveryTab(what)
-  for i, tab in ipairs({ "Crafts", "Disenchant", "Flow" }) do
-    if main.tabs[i]._shown or i == 1 then
-      Run(what .. ", tab " .. tab, function() main.tabs[i]._scripts.OnClick(main.tabs[i], "LeftButton") end)
+local function EveryView(what)
+  for _, key in ipairs(VIEWS) do
+    if Offers(key) then
+      Run(what .. ", view " .. key, View, key)
       Run("timers", S.Drain)
-      Exercise("main window " .. what .. ", " .. tab, { main })
+      Exercise("main window " .. what .. ", " .. key, { main })
+      TiboKit.CloseMenu()
     end
   end
-  Run(what .. ", tab Crafts", function() main.tabs[1]._scripts.OnClick(main.tabs[1], "LeftButton") end)
+  Run(what .. ", view crafts", View, "crafts")
 end
 if TiboCraftProfitDB.panelOpen then ns.ToggleOptions() end -- (the screen's room for the window alone)
 main:Show()
@@ -1518,6 +1763,9 @@ Run("the main window's first size", function()
     assert(#made == 18 and SavedSize("TiboCraftProfitWindow") == "none", "made with " .. #made .. " rows, or a size saved")
   end
 end)
+-- The name takes what a wider window adds, on Crafts: Disenchant from the AH, where the clicks above left it, cuts its
+-- Gives first in Spanish, which a wider window gives back before the name (the views at each size follow).
+Run("the sizes measured on Crafts", View, "crafts")
 local nameWidth = main.headers.name._w
 Run("the main window dragged wider and taller", function()
   Drag(main, 1400, 800)
@@ -1526,13 +1774,13 @@ Run("the main window dragged wider and taller", function()
   assert(main.headers.name._w == nameWidth + 222, "the name column is " .. main.headers.name._w .. " wide, was " ..
     nameWidth)
 end)
-EveryTab("at 1400 by 800")
+EveryView("at 1400 by 800")
 Run("the main window dragged under its least", function()
   Drag(main, 900, 200)
   ListIs(1178, 391, 10, "dragged to 900 by 200")
   assert(SavedSize("TiboCraftProfitWindow") == "1178x391", "saved " .. SavedSize("TiboCraftProfitWindow"))
 end)
-EveryTab("at its least")
+EveryView("at its least")
 Run("the main window's grip double-clicked", function()
   main.grip._scripts.OnDoubleClick(main.grip, "LeftButton")
   ListIs(1178, 567, 18, "back to its base")
@@ -1776,7 +2024,7 @@ if BARE then Run("a price from another price addon", function()
     assert(not ns.HasPrices(), "a price before any price addon has one")
     if not main._shown then SlashCmdList.TIBOCRAFTPROFIT("") end
     main.search:SetText("")
-    Click(main.tabs[1])
+    View("crafts")
     ns.ControlSet("filter", 5) -- All recipes
     assert(Shows(string.format(L["%s has no price for any material yet: TiboCraftProfit takes every price from it."],
       "Fake Prices")), "the window doesn't say the price addon has no price yet")
@@ -1820,7 +2068,7 @@ if BARE then Run("a price from another price addon", function()
     assert(text:find(named, 1, true), "the details don't name the second price addon: " .. text)
     assert(text:find("Fake Shared credit", 1, true), "the details don't show its credit line")
     -- A recipe to resell (one a vendor sells for gold): its auction price has no date, from the second, with its
-    -- credit; not listed in Recipes to resell, which wants a date (most days ago).
+    -- credit; not listed in the Resell view, which wants a date (most days ago).
     local lines = table.concat(ns.DetailLines(ns.VendorRecipeDetails(6349)), "\n")
     assert(lines:find(L["Auction price"] .. ": " .. L["date unknown"] .. " · " .. string.format(L["from %s"],
       "Fake Shared"), 1, true), "a recipe to resell's auction price doesn't say whose it is: " .. lines)
@@ -1864,23 +2112,24 @@ if BARE then Run("a price from another price addon", function()
     TiboCraftProfitDB.off = off
     ns.IntegrationChanged()
     assert(ns.HasPrices(), "switched on again: no prices")
-    -- Undated prices in the other lists: Disenchant from AH and Recipes to resell want a date, so list none; every
-    -- tab draws, its first row's details too.
-    for _, filter in ipairs({ 6, 7 }) do
-      ns.ControlSet("filter", filter)
+    -- Undated prices in the other lists: Disenchant from the AH and Resell want a date, so list none; every
+    -- view draws, its first row's details too.
+    for _, list in ipairs({ "deals", "resell" }) do
+      View(list)
       for _, w in ipairs(S.all) do
         assert(not (w._frame and w._parent == main and w.cells and w.e and Visible(w)),
-          "filter " .. filter .. " lists an item with an undated price")
+          list .. " lists an item with an undated price")
       end
     end
+    View("crafts")
     ns.ControlSet("filter", 5)
-    for i = 2, 3 do -- Disenchant, Flow
-      Click(main.tabs[i])
+    for _, key in ipairs({ "cooldowns", "disenchant", "flow" }) do
+      View(key)
       for _, w in ipairs(S.all) do
         if w._frame and w._parent == main and w.cells and w.e and Visible(w) then Click(w) break end
       end
     end
-    Click(main.tabs[1])
+    View("crafts")
   end)
   on.first, on.second = false, false
   ns.ClearCraftsCache()
@@ -1888,7 +2137,7 @@ if BARE then Run("a price from another price addon", function()
 end) end
 -- Another addon behind a surface (bare: AHledger and Journalator aren't loaded): a made-up sales provider and a
 -- made-up ledger provider, registered after them and loaded. The integrations' names, keys and off switches, /tcp
--- debug and the Flow tab's "isn't loaded" name the one the surface reads from; with neither loaded, the first
+-- debug and the Flow view's "isn't loaded" name the one the surface reads from; with neither loaded, the first
 -- registered that has the function the data comes from. The sales one has no credit line: the credit names it. Ahead
 -- of both, a partial provider of each, loaded too, without the function the data comes from (Row, Log): never the one
 -- named. All stay registered, not loaded, so
@@ -1920,10 +2169,10 @@ if BARE then Run("the provider each surface reads from", function()
     return text
   end
   local function Has(text, line) return text:find("\n  " .. line .. "\n", 1, true) ~= nil end
-  local function FlowSays(name) -- the Flow tab's details and status bar say `name` isn't loaded
+  local function FlowSays(name) -- the Flow view's details and status bar say `name` isn't loaded
     if not main._shown then SlashCmdList.TIBOCRAFTPROFIT("") end
-    Click(main.tabs[1])
-    Click(main.tabs[3])
+    View("crafts")
+    View("flow")
     return (main.detail._text or ""):find(string.format(L["%s isn't loaded"], name), 1, true)
       and main.status._text:find(string.format(L["Purchases and sales come from %s, which isn't loaded."], name), 1,
         true)
@@ -1945,7 +2194,7 @@ if BARE then Run("the provider each surface reads from", function()
     assert(ns.Adapters.Pace.Credit() == string.format(L["Prices from %s"], "Fake Sales"),
       "the credit is " .. tostring(ns.Adapters.Pace.Credit()))
     if not main._shown then SlashCmdList.TIBOCRAFTPROFIT("") end
-    Click(main.tabs[1])
+    View("crafts")
     ns.ControlSet("filter", 5) -- All recipes: a list of items has no Stock title
     for _, tip in ipairs({ { "Stock", main.headers.stock.tipText }, { "Sell", main.sellDropdown.tipText } }) do
       assert(tip[2] and tip[2]:find("Fake Sales", 1, true) and not tip[2]:find("Fake First", 1, true),
@@ -1959,7 +2208,7 @@ if BARE then Run("the provider each surface reads from", function()
     assert(ns.SwitchedOff("pace") and not ns.Uses("pace") and ns.Installed("pace"), "the sales switch isn't its own")
     assert(Has(Debug(), "Your last sale and return: Fake Ledger logs (switched off in Settings)"),
       "/tcp debug doesn't say the ledger provider is switched off")
-    assert(FlowSays("Fake Ledger"), "the Flow tab doesn't name the ledger provider switched off")
+    assert(FlowSays("Fake Ledger"), "the Flow view doesn't name the ledger provider switched off")
     loaded = false
     TiboCraftProfitDB.off = off
     ns.IntegrationChanged()
@@ -1978,7 +2227,7 @@ if BARE then Run("the provider each surface reads from", function()
     assert(Has(text, "Stock column: not available, " .. first.name .. " (not installed)") and Has(text,
       "Your last sale and return: not available, " .. firstLog.name .. " logs (not installed)"),
       "/tcp debug doesn't name the first registered")
-    assert(FlowSays(firstLog.name), "the Flow tab doesn't name the first ledger registered")
+    assert(FlowSays(firstLog.name), "the Flow view doesn't name the first ledger registered")
   end)
   loaded, TiboCraftProfitDB.off = false, off
   ns.IntegrationChanged()
@@ -1986,7 +2235,81 @@ if BARE then Run("the provider each surface reads from", function()
 end) end
 if LOCALE == "esES" then
   Run("Spanish shown", function()
-    assert(main.tabs[1].text._text ~= "Crafts", "the Crafts tab is in English")
+    assert(ViewText():find("^Vista: ") and not ViewText():find("Crafts", 1, true), "View is in English: " .. ViewText())
+  end)
+end
+
+-- The views View offers: every one for an enchanter; without Enchanting, not the one from the AH, and while
+-- disenchanting is hidden (Options), neither Disenchant one. A view no longer offered falls back: the one from the AH
+-- to the crafted one (deSource kept for when it's offered again), a hidden Disenchant to Crafts.
+Run("the views offered", function()
+  local L, skills = ns.L, TiboCraftProfitCharDB.skills
+  local enchanting = skills.Enchanting
+  main:Show()
+  skills.Enchanting = enchanting or 300
+  ns.Refresh()
+  S.Drain()
+  assert(Offered() == "crafts cooldowns disenchant deals resell flow", "an enchanter is offered " .. Offered())
+  View("deals")
+  skills.Enchanting = nil
+  ns.Refresh()
+  S.Drain()
+  assert(Offered() == "crafts cooldowns disenchant resell flow", "without Enchanting: " .. Offered())
+  assert(ViewText():find(L["Disenchant (crafted)"], 1, true) and Saved("tab") == "disenchant"
+    and Saved("deSource") == "ah", "the AH view without Enchanting doesn't show the crafted one: " .. ViewText())
+  skills.Enchanting = enchanting or 300
+  ns.Refresh()
+  S.Drain()
+  assert(ViewText():find(L["Disenchant from the AH"], 1, true), "Enchanting again doesn't bring back the AH view")
+  TiboCraftProfitDB.showDisenchant = false
+  ns.Refresh()
+  S.Drain()
+  assert(Offered() == "crafts cooldowns resell flow", "with disenchanting hidden: " .. Offered())
+  assert(Saved("tab") == "crafts" and ViewText():find(L["Crafts"], 1, true), "a hidden Disenchant didn't open Crafts")
+  TiboCraftProfitDB.showDisenchant = nil
+  skills.Enchanting = enchanting
+  ns.Refresh()
+  S.Drain()
+end)
+
+-- Saves the window loads, made again as after a reload (UI.lua run again): today's (tab and deSource), and from when
+-- Disenchant from AH and Recipes to resell were Filter entries, which open on their view, the Filter as it starts;
+-- with and without Enchanting, and a view no longer offered (disenchanting hidden). Last: UI.lua's functions are new
+-- ones after it.
+local LOADS = {
+  { "an older save's filter disenchant", { filter = "disenchant", tab = "crafts" }, "disenchant", "ah", "deals" },
+  { "an older save's filter resell", { filter = "resell", tab = "crafts" }, "resell", "crafted", "resell" },
+  { "today's save, Disenchant from the AH", { tab = "disenchant", deSource = "ah" }, "disenchant", "ah", "deals" },
+  { "today's save, Disenchant from the AH without Enchanting", { tab = "disenchant", deSource = "ah" }, "disenchant",
+    "ah", "disenchant", "no enchanting" },
+  { "today's save, Disenchant (crafted) while disenchanting is hidden", { tab = "disenchant", deSource = "crafted" },
+    "crafts", "crafted", "crafts", "hidden" },
+}
+for _, load in ipairs(LOADS) do
+  Run(load[1], function()
+    local L, skills = ns.L, TiboCraftProfitCharDB.skills
+    local enchanting = skills.Enchanting
+    if TiboCraftProfitDB.panelOpen then ns.ToggleOptions() end -- docked to the window before
+    main:Hide()
+    TiboCraftProfitDB.showDisenchant = nil
+    if load[6] == "hidden" then TiboCraftProfitDB.showDisenchant = false end
+    skills.Enchanting = load[6] ~= "no enchanting" and (enchanting or 300) or nil
+    local window = { sorts = {} }
+    for k, v in pairs(load[2]) do window[k] = v end
+    TiboCraftProfitCharDB.window = window
+    assert(loadfile("UI.lua"))("TiboCraftProfit", ns)
+    SlashCmdList.TIBOCRAFTPROFIT("") -- (no timers run: the UI.lua before has some, which save its own state)
+    local saved = TiboCraftProfitCharDB.window
+    main = TiboCraftProfitWindow
+    local names = { deals = L["Disenchant from the AH"], disenchant = L["Disenchant (crafted)"], resell = L["Resell"],
+      crafts = L["Crafts"] }
+    assert(saved.tab == load[3] and saved.deSource == load[4] and saved.filter == "known"
+      and ViewText():find(names[load[5]], 1, true), string.format("opened on %s, deSource %s, Filter %s, View says %s",
+        tostring(saved.tab), tostring(saved.deSource), tostring(saved.filter), ViewText()))
+    if load[5] == "deals" then
+      assert(not Visible(main.filterDropdown), "Disenchant from the AH's line has the Filter")
+    end
+    skills.Enchanting, TiboCraftProfitDB.showDisenchant = enchanting, nil
   end)
 end
 

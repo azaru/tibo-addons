@@ -269,7 +269,7 @@ end
 -- craft and hold: TiboCraftProfitDB.characters["realm-faction"][name] = { skills, known, items }. skills and known are
 -- TiboCraftProfitCharDB's own tables (linked at login); items[itemID] = { bags, bank } counts each material, the bank as of
 -- the last bank visit. Characters on another realm or faction aren't listed: they can't trade or mail. Entries can
--- also have class and rested, from when TiboCraftProfit kept rested XP: TiboKit's /tibo rested imports them, so they stay.
+-- also have class and rested, from when TiboCraftProfit kept rested XP: nothing reads them now.
 local function Characters()
   TiboCraftProfitDB.characters = TiboCraftProfitDB.characters or {}
   local key = (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
@@ -427,7 +427,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     for spellID, live in pairs(TiboCraftProfitDB.liveRecipes or {}) do
       if ns.Recipes[spellID] then UseLive(spellID, live) end
     end
-    -- Gear gains an older version's Upgrades tab kept in each character's entry, read no more: they can be large.
+    -- Gear gains an older version's Upgrades view kept in each character's entry, read no more: they can be large.
     for _, characters in pairs(TiboCraftProfitDB.characters or {}) do
       for _, entry in pairs(characters) do
         entry.gearGains, entry.gearScanned, entry.craftedGains, entry.craftedScanned = nil, nil, nil, nil

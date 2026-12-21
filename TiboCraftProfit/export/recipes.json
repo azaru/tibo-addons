@@ -153530,6 +153530,10 @@
    "disenchant": null
   }
  },
+ "cooldown_groups": {
+  "97": "Camping Feature",
+  "310": "Transmute - Alchemy"
+ },
  "disenchant": {
   "-54": {
    "class": 4,

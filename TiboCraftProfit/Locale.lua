@@ -38,13 +38,13 @@ if ns.Spanish then
   L["Leatherworking"] = "Peletería"
   L["Mining"] = "Minería"
   L["Tailoring"] = "Sastrería"
-  L["Stock, usual price, Sell: Safe, how fast the suggested price sells, and the usual price in Recipes to resell"] =
-    "Stock, precio habitual, Venta: segura, lo rápido que se vende el precio sugerido, y el precio habitual en Para " ..
-    "revender"
-  L["Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow tab's " ..
+  L["Stock, usual price, Sell: Safe, how fast the suggested price sells, and the usual price in the Resell view"] =
+    "Stock, precio habitual, Venta: segura, lo rápido que se vende el precio sugerido, y el precio habitual en la " ..
+    "vista Reventa"
+  L["Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow view's " ..
     "purchases and sales"] =
     "Tu última venta y devolución, lo que pagaste por los materiales, el tope del precio sugerido y las compras y " ..
-    "ventas de la pestaña Flujo"
+    "ventas de la vista Flujo"
   L["Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp path"] =
     "Niveles y precios de instructor que TiboCraftProfit no ha registrado, de dónde salen las recetas clásicas, y " ..
     "/tcp path"
@@ -550,10 +550,11 @@ if ns.Spanish then
   L["None saved"] = "Ninguna guardada"
   L["Legacy perks"] = "Ventajas de Legacy"
   L["Try other ranks"] = "Probar otros rangos"
-  L["Every calculation uses the ranks below instead of those read from this character (Recipes to resell, shopping " ..
+  L["Every calculation uses the ranks below instead of those read from this character (the Resell view, shopping " ..
     "lists and tooltips too), to see whether spending the points pays. Off: the ranks read again."] =
-    "Todos los cálculos usan los rangos de abajo en lugar de los leídos de este personaje (también Para revender, las " ..
-    "listas de compras y los tooltips), para ver si compensa gastar los puntos. Apagado: otra vez los rangos leídos."
+    "Todos los cálculos usan los rangos de abajo en lugar de los leídos de este personaje (también la vista " ..
+    "Reventa, las listas de compras y los tooltips), para ver si compensa gastar los puntos. Apagado: otra vez los " ..
+    "rangos leídos."
   L["Master Chef"] = "Master Chef"
   L["The Master Chef rank to try: a 10% chance per rank that a Cooking craft makes one more. Counts while Try other " ..
     "ranks is on."] =
@@ -600,14 +601,15 @@ if ns.Spanish then
     "safer against a price that swings."] =
     "Lo máximo que cuenta Venta: segura para un objeto que se vende rápido, cuando el precio de %s es " ..
     "mayor: los más bajos son más seguros ante un precio que oscila."
-  L["Whether the Crafts and Disenchant tabs show this column. A hidden column's room goes to the recipe's name, " ..
+  L["Whether the Crafts and Disenchant views show this column. A hidden column's room goes to the recipe's name, " ..
     "which always shows. Cost, Sells for and Time start hidden: a recipe's details give them."] =
-    "Si las pestañas Fabricaciones y Desencantar muestran esta columna. El espacio de una columna oculta pasa al " ..
+    "Si las vistas Fabricaciones y Desencantar muestran esta columna. El espacio de una columna oculta pasa al " ..
     "nombre de la receta, que siempre se muestra. Coste, Venta y Tiempo empiezan ocultas: las dan los " ..
     "detalles de la receta."
   L["Disenchanting"] = "Desencantamiento"
-  L["The Disenchant tab, the Disenchant from AH filter and the Disenchant part of a recipe's details."] =
-    "La pestaña Desencantar, el filtro Para desencantar y la parte Desencantar de los detalles de una receta."
+  L["The views Disenchant (crafted) and Disenchant from the AH, and the Disenchant part of a recipe's details."] =
+    "Las vistas Desencantar (fabricado) y Desencantar de la subasta, y la parte Desencantar de los detalles de una " ..
+    "receta."
   L["Columns and details"] = "Columnas y detalles"
   L["Shows every column and every part of a recipe's details."] =
     "Muestra todas las columnas y todas las partes de los detalles de una receta."
@@ -712,12 +714,11 @@ if ns.Spanish then
   L["Known by my characters"] = "De mis personajes"
   L["Known + available"] = "Disponibles"
   L["All recipes"] = "Todas las recetas"
-  L["Disenchant from AH"] = "Para desencantar"
 
-  -- Recipes to resell
-  L["Recipes to resell"] = "Para revender"
-  L["Which vendors sell a recipe, where they stand and which faction they serve, in Recipes to resell"] =
-    "Qué vendedores venden una receta, dónde están y a qué facción atienden, en Para revender"
+  -- The Resell view
+  L["Resell"] = "Reventa"
+  L["Which vendors sell a recipe, where they stand and which faction they serve, in the Resell view"] =
+    "Qué vendedores venden una receta, dónde están y a qué facción atienden, en la vista Reventa"
   L["Who sells it"] = "Quién la vende"
   L["place unknown"] = "lugar desconocido"
   L["  Not on sale on your visit of %s: sold out, most likely. It comes back after a while."] =
@@ -755,8 +756,8 @@ if ns.Spanish then
     "vendedores, el primero de la lista de arriba al que tu facción puede comprar."
   L["No vendor your faction can buy from has a known point on the map."] =
     "Ningún vendedor al que tu facción pueda comprar tiene un punto conocido en el mapa."
-  L["How long each vendor takes to reach and a route through the ones you pick, in Recipes to resell"] =
-    "Cuánto se tarda en llegar a cada vendedor y una ruta por los que elijas, en Para revender"
+  L["How long each vendor takes to reach and a route through the ones you pick, in the Resell view"] =
+    "Cuánto se tarda en llegar a cada vendedor y una ruta por los que elijas, en la vista Reventa"
   L["Its count of the materials you and your other characters hold, in place of TiboCraftProfit's own"] =
     "Su recuento de los materiales que tienen tú y tus otros personajes, en lugar del de TiboCraftProfit"
   L["Trip"] = "Viaje"
@@ -938,10 +939,10 @@ if ns.Spanish then
   L["Gives"] = "Resultado"
   L["The Enchanting skill it takes to disenchant, when that's more than having it, then whether the item binds on " ..
     "pickup (BoP) or on equip (BoE): green when one of your characters can disenchant it. Select the recipe for " ..
-    "who. On this tab Stock and Conf are for the main material it disenchants into."] =
+    "who. In this view Stock and Conf are for the main material it disenchants into."] =
     "La habilidad de Encantamiento que pide desencantarlo, cuando es más que tenerla, y luego si el objeto se liga " ..
     "al recogerlo (BoP) o al equiparlo (BoE): en verde cuando uno de tus personajes puede desencantarlo. Selecciona " ..
-    "la receta para ver quién. En esta pestaña Stock y Conf son del material principal que da al desencantarlo."
+    "la receta para ver quién. En esta vista Stock y Conf son del material principal que da al desencantarlo."
   L["Skill"] = "Habilidad"
   L["\"known\", or where to learn it and the skill that takes: trainer 40, pattern 15. A book: your skill is enough " ..
     "to learn it from its trainer (dim: not yet). A coin: its pattern was on the auction house in %s's " ..
@@ -965,8 +966,66 @@ if ns.Spanish then
   L["Favorite star"] = "Estrella de favorita"
   L["Conf (how sure the profit is)"] = "Conf (lo seguro que es el beneficio)"
   L["% (margin)"] = "% (margen)"
-  L["Gives (Disenchant from AH)"] = "Resultado (para desencantar)"
-  L["Enchanting (Disenchant tab)"] = "Encantamiento (pestaña Desencantar)"
+  L["Gives (Disenchant from the AH)"] = "Resultado (Desencantar de la subasta)"
+  -- The views
+  L["View"] = "Vista"
+  L["View: %s"] = "Vista: %s"
+  L["Disenchant (crafted)"] = "Desencantar (fabricado)"
+  L["Disenchant from the AH"] = "Desencantar de la subasta"
+  L["What the window lists. Crafts: recipes by profit. Cooldowns: the recipes with a cooldown, by profit a day. " ..
+    "Disenchant (crafted): the crafts, each disenchanted and its materials sold. Disenchant from the AH: gear on " ..
+    "the auction house worth more disenchanted than it costs (for enchanters). Resell: recipes vendors sell that " ..
+    "the auction house pays more for. Flow: what you sold and what it really cost."] =
+    "Lo que muestra la ventana. Fabricaciones: recetas por beneficio. Reutilización: las recetas con tiempo de " ..
+    "reutilización, por beneficio al día. Desencantar (fabricado): las fabricaciones, cada una desencantada y sus " ..
+    "materiales vendidos. Desencantar de la subasta: equipo de la casa de subastas que vale más desencantado de lo " ..
+    "que cuesta (para encantadores). Reventa: recetas que venden los vendedores y por las que la casa de subastas " ..
+    "paga más. Flujo: lo que vendiste y lo que de verdad costó."
+  -- The Cooldowns view
+  L["Cooldowns"] = "Reutilización"
+  L["Cooldown"] = "Reutilización"
+  L["A day"] = "Al día"
+  L["A recipe with a cooldown: it can be made once each time the cooldown is over. The ones in gold can all " ..
+    "be made, each time their cooldown allows, for the most a day; the grey ones would use a cooldown one in gold " ..
+    "uses, or make no profit. Point at one for why, click it for its details."] =
+    "Una receta con tiempo de reutilización: se puede hacer una vez cada vez que el tiempo acaba. Las de dorado " ..
+    "se pueden hacer todas, cada vez que su tiempo lo permite, para ganar lo máximo al día; las grises gastarían " ..
+    "un tiempo que usa una dorada, o no dan beneficio. Pasa el ratón por una para saber por qué, haz clic para " ..
+    "ver sus detalles."
+  L["%s: make one, they share the cooldown"] = "%s: haz una, comparten el tiempo de reutilización"
+  L["Its own cooldown: make every one that pays"] = "Tiempo propio: haz todas las que dan beneficio"
+  -- The shared cooldowns' names in the client (Data/Recipes.lua's ns.CooldownGroups)
+  L["Transmute - Alchemy"] = "Transmutación - Alquimia"
+  L["Camping Feature"] = "Campamento"
+  L["How long until it can be made again, from the game's data."] =
+    "Cuánto falta para poder hacerla otra vez, según los datos del juego."
+  L["What the materials of one craft cost."] = "Lo que cuestan los materiales de una fabricación."
+  L["What one craft sells for, after the auction house's cut."] =
+    "Por cuánto se vende una fabricación, tras la comisión de la casa de subastas."
+  L["What one craft makes: what it sells for less its materials."] =
+    "Lo que gana una fabricación: lo que se vende menos sus materiales."
+  L["One craft's profit for each day of its cooldown: what it makes a day if you make it every time the " ..
+    "cooldown allows and sell all of it. Gold: the ones to make together, the best of each shared cooldown and " ..
+    "each of its own that pays; grey: the others you know."] =
+    "El beneficio de una fabricación por cada día de su tiempo de reutilización: lo que gana al día si la haces " ..
+    "cada vez que el tiempo lo permite y lo vendes todo. Dorado: las que hacer juntas, la mejor de cada tiempo " ..
+    "compartido y cada una de tiempo propio que da beneficio; gris: las demás que conoces."
+  L["No recipe with a cooldown under this Filter and Profession: transmutes, Mooncloth and a few others have " ..
+    "one. Known + available or All recipes also list the ones you could learn."] =
+    "Ninguna receta con tiempo de reutilización con este Filtro y Profesión: las transmutaciones, la tela lunar y " ..
+    "unas pocas más tienen uno. Disponibles o Todas las recetas muestran también las que podrías aprender."
+  L["%d recipes with a cooldown, one craft each, by profit a day of cooldown."] =
+    "%d recetas con tiempo de reutilización, una fabricación cada una, por beneficio al día de reutilización."
+  L["Making the %d in gold, each time its cooldown allows: %s a day."] =
+    "Haciendo las %d de dorado, cada vez que su tiempo lo permite: %s al día."
+  L["In gold: make it each time its cooldown allows, alongside the others in gold."] =
+    "Dorado: hazla cada vez que su tiempo lo permita, junto a las demás doradas."
+  L["Grey: not worth its cooldown, it makes no profit at today's prices."] =
+    "Gris: no merece su tiempo de reutilización, no da beneficio a los precios de hoy."
+  L["Grey: no price yet for it or its materials, so nothing says it pays."] =
+    "Gris: aún no hay precio para ella o sus materiales, así que nada dice que compense."
+  L["Grey: %s pays more for the same cooldown."] = "Gris: %s rinde más con el mismo tiempo de reutilización."
+  L["Enchanting (Disenchant)"] = "Encantamiento (Desencantar)"
   L["Flow"] = "Flujo"
   L["Sold"] = "Vendidos"
   L["Sold for"] = "Vendido por"
@@ -1184,24 +1243,20 @@ if ns.Spanish then
   L["Filter"] = "Filtro"
   L["Which recipes to list. Known only: the ones this character knows. Known by my characters: your other " ..
     "characters' too (each one is added when you log in on it). Known + available: also the ones you can learn now, " ..
-    "from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you starred. " ..
-    "Disenchant from AH (enchanters): gear on the auction house worth more disenchanted than it costs. " ..
-    "Recipes to resell: the ones a vendor sells for gold and the auction house asks well over that for, with who " ..
-    "sells each and where."] =
+    "from a trainer or a pattern on sale. All recipes: every recipe in the game. Favorites: the ones you starred."] =
     "Qué recetas mostrar. Solo conocidas: las que conoce este personaje. De mis personajes: también las de tus " ..
     "otros personajes (cada uno se añade al entrar con él). Disponibles: también las que puedes aprender ya, de un " ..
     "instructor o de una receta en venta. Todas las recetas: todas las del juego. Favoritas: las que marcaste con " ..
-    "la estrella. Para desencantar (encantadores): equipo de la casa de subastas que vale más desencantado de lo " ..
-    "que cuesta."
+    "la estrella."
   L["Profession"] = "Profesión"
-  L["Sell (Crafts tab)"] = "Venta (Fabricaciones)"
+  L["Sell (Crafts)"] = "Venta (Fabricaciones)"
   L["Where the crafted items are sold, for Sells for and Profit. AH: at the lowest auction, after the cut. Vendor: " ..
     "to a vendor. Highest: whichever pays more. Safe (with %s): the auction house only for items that sell " ..
     "fast, at no more than their usual price; else the vendor."] =
     "Dónde se venden los objetos fabricados, para Venta y Beneficio. Subasta: a la subasta más barata, tras la " ..
     "comisión. Vendedor: a un vendedor. Mejor: el que pague más. Segura (con %s): la casa de subastas solo " ..
     "para objetos que se venden rápido, como mucho a su precio habitual; si no, el vendedor."
-  L["Sell (Disenchant tab)"] = "Venta (Desencantar)"
+  L["Sell (Disenchant)"] = "Venta (Desencantar)"
   L["What the materials each craft disenchants into count for. AH: their lowest auction, after the cut. Safe (with " ..
     "%s): the auction house only when they sell fast, at no more than their usual price; else the vendor."] =
     "Por cuánto cuentan los materiales que da cada fabricación al desencantarla. Subasta: su subasta más barata, " ..
@@ -1312,15 +1367,15 @@ if ns.Spanish then
   L["Other characters: %s (log in on one to add it). %s"] = "Otros personajes: %s (entra con uno para añadirlo). %s"
   L["No other characters yet (log in on one to add it). %s"] =
     "Aún no hay otros personajes (entra con uno para añadirlo). %s"
-  L["The tab's filters, batches and prices, the selling pace, which columns and details the window shows, the " ..
+  L["The view's filters, batches and prices, the selling pace, which columns and details the window shows, the " ..
     "other addons, the minimap button, the look of every Tibo window. Also /tcp config."] =
-    "Los filtros de la pestaña, lotes y precios, el ritmo de venta, qué columnas y detalles muestra la ventana, los " ..
+    "Los filtros de la vista, lotes y precios, el ritmo de venta, qué columnas y detalles muestra la ventana, los " ..
     "otros addons, el botón del minimapa, el aspecto de todas las ventanas Tibo. También /tcp config."
   L["Filters"] = "Filtros"
   L["Filters: %s"] = "Filtros: %s"
   L["This list has no more filters."] = "Esta lista no tiene más filtros."
-  L["The tab's other filters, in a panel beside the window."] =
-    "Los demás filtros de la pestaña, en un panel junto a la ventana."
+  L["The view's other filters, in a panel beside the window."] =
+    "Los demás filtros de la vista, en un panel junto a la ventana."
   L["Changed, so they decide what's listed: %s."] = "Cambiados, así que deciden qué se muestra: %s."
   L["Search"] = "Buscar"
   L["Remove from favorites"] = "Quitar de favoritas"
@@ -1329,10 +1384,11 @@ if ns.Spanish then
     "No se pudo crear la lista de compras: %s"
   L["Create a shopping list in %s with the materials for this recipe's batch. Materials you can make are " ..
     "replaced by what they're made from when making that many costs less than buying them. It also searches the " ..
-    "crafted item and, on the Disenchant tab, what it disenchants into, to refresh their prices."] =
+    "crafted item and, in Disenchant (crafted), what it disenchants into, to refresh their prices."] =
     "Crea una lista de compras en %s con los materiales para el lote de esta receta. Los materiales que " ..
     "puedes hacer se cambian por aquello de lo que se hacen cuando hacer tantos cuesta menos que comprarlos. También " ..
-    "busca el objeto fabricado y, en la pestaña Desencantar, lo que da al desencantarlo, para actualizar sus precios."
+    "busca el objeto fabricado y, en Desencantar (fabricado), lo que da al desencantarlo, para actualizar sus " ..
+    "precios."
   L["Crafts: the same number of crafts for every recipe. Gold to spend: as many crafts of each recipe as its " ..
     "materials fit in this much gold. Gold to earn: the fewest crafts of each recipe that make this much profit. " ..
     "Materials cost what buying that many would. Profit, Cost, Sells for and Disenchant are for the whole batch or " ..
@@ -1365,8 +1421,8 @@ if ns.Spanish then
     "Solo fabricaciones que al desencantarse dan siempre el mismo material, o todas menos 1 de cada 100: sobre todo " ..
     "equipo azul y épico. El equipo verde da polvo, una esencia o un fragmento al azar, así que su valor es una media."
   L["Reset"] = "Limpiar"
-  L["Set the tab's filters back to how they start, the ones in Filters too. Sell, Batch and the search stay."] =
-    "Devuelve los filtros de la pestaña a como empiezan, también los de Filtros. Venta, Lote y la búsqueda se quedan."
+  L["Set the view's filters back to how they start, the ones in Filters too. Sell, Batch and the search stay."] =
+    "Devuelve los filtros de la vista a como empiezan, también los de Filtros. Venta, Lote y la búsqueda se quedan."
   L["TiboCraftProfit: share your recordings"] = "TiboCraftProfit: comparte tus registros"
   L["Press Ctrl+C (Cmd+C on Mac) to copy, then post it as a comment on TiboCraftProfit's CurseForge page. It " ..
     "contains only trainer skill levels, merchant items and disenchant results you've seen."] =

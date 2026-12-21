@@ -1,9 +1,12 @@
 -- Development tool, not part of the addon: draws TiboCraftProfit's windows for the render tool (tools/render.sh at
--- the repository root), with the fixed data of tools/stubs.lua: the window on each tab, with a recipe
--- selected (for a set number of crafts, and for gold to spend), Recipes to resell and Disenchant from AH with one
--- selected, resized with its grip larger and to its least, on Flow with an item selected, its write-off asked,
--- made (with its undo) and the items not in the flow, with its settings docked beside it on
--- each page and its Filters page on Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp path's window. With
+-- the repository root), with the fixed data of tools/stubs.lua: the window in each view View offers, View's list
+-- open, each view with a filter Reset sets back changed (the line at its widest), with a recipe
+-- selected (for a set number of crafts, and for gold to spend), Crafts' Alchemy (recipes with a cooldown, a clock
+-- before their names), Cooldowns (a shared cooldown's section and the own cooldowns' one), Resell and Disenchant from
+-- the AH with one selected, resized with its grip larger and to its least, on Flow with an item selected, its
+-- write-off asked, made (with its undo) and the items not in the flow, with its settings docked beside it on each
+-- page and its Filters page on Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp
+-- path's window. With
 -- `small`, only the window with its settings on a 1366 by 768 screen, at the scale the kit fits them to. Loads the
 -- stubs (TiboRoleBind's game mock under them) and the render engine (TiboRoleBind/tools/draw.lua).
 -- Usage (from TiboCraftProfit/, with LuaJIT):
@@ -32,6 +35,10 @@ Draw.Theme(THEME)
 S.Load("", "TiboCraftProfit.toc", "TiboCraftProfit", ns)
 S.Setup(ns)
 S.Login("TiboCraftProfit")
+-- Recipes with a cooldown, for Crafts' clocks and the Cooldowns tab: two transmutes of the shared one (Water to Air,
+-- Air to Fire) and Iron to Gold, with its own.
+TiboCraftProfitCharDB.known.Alchemy = { [17562] = true, [17559] = true, [11479] = true }
+ns.ClearCraftsCache()
 
 local function Shot(file, window, tab, roots, screen)
   S.Drain()
@@ -52,6 +59,28 @@ end
 local function Label(button)
   return button.text and button.text._text or "?"
 end
+-- The views of View, the header's drop-down (UI.lua's VIEWS, in order), and their names.
+local L = ns.L
+local VIEWS = { "crafts", "cooldowns", "disenchant", "deals", "resell", "flow" }
+local NAMES = { crafts = L["Crafts"], cooldowns = L["Cooldowns"], disenchant = L["Disenchant (crafted)"],
+  deals = L["Disenchant from the AH"], resell = L["Resell"], flow = L["Flow"] }
+-- View's list, the kit's menu: opened by a click on View, a row per view offered (its value the view's key).
+local function ViewMenu(main)
+  for _, w in ipairs(S.all) do if w._frame and w.rows and w.owner == main.view and w._shown then return w end end
+  Click(main.view)
+  for _, w in ipairs(S.all) do if w._frame and w.rows and w.owner == main.view and w._shown then return w end end
+  error("View opened no list")
+end
+local function Offers(main, key)
+  local found = false
+  for _, row in ipairs(ViewMenu(main).rows) do if row._shown and row.value == key then found = true end end
+  TiboKit.CloseMenu()
+  return found
+end
+local function View(main, key)
+  for _, row in ipairs(ViewMenu(main).rows) do if row._shown and row.value == key then return Click(row) end end
+  error("View doesn't offer " .. key)
+end
 
 local MAIN = "Main window (/tcp)"
 if SMALL then
@@ -59,7 +88,7 @@ if SMALL then
   local main = TiboCraftProfitWindow
   local panel = Panel(main)
   Click(panel.pages[1].button)
-  Shot("small-screen", "On a 1366 x 768 screen", MAIN .. ", " .. Label(main.tabs[1]) .. ", "
+  Shot("small-screen", "On a 1366 x 768 screen", MAIN .. ", " .. NAMES.crafts .. ", "
     .. Label(panel.pages[1].button), { main, panel }, true)
   Draw.Finish()
   return
@@ -69,28 +98,46 @@ end
 Shot("changelog", "What's new (/tcp changelog)", nil, { TiboCraftProfitChangelogWindow })
 TiboCraftProfitChangelogWindow:Hide()
 
--- The main window on each tab it shows.
+-- The main window in each view View offers (its least width: the base size), then with View's list open.
 SlashCmdList.TIBOCRAFTPROFIT("")
 local main = TiboCraftProfitWindow
-local KEYS = { "crafts", "disenchant", "flow" } -- (UI.lua's TABS, in order)
 -- On Flow, a Spanish client's name for Cured Light Hide, which a sale's mail gives (as tools/golden.lua has it): only a
 -- client in another language asks the game for its names.
 local function SpanishClient(on)
   S.localNames[4231] = on and "Piel ligera curada" or nil
   GetLocale = function() return on and "esES" or LOCALE end
 end
-for index, tab in ipairs(main.tabs) do
-  if tab._shown then
-    SpanishClient(KEYS[index] == "flow")
-    Click(tab)
-    Shot("main-" .. KEYS[index], MAIN, Label(tab), { main })
+local offered = {}
+for _, key in ipairs(VIEWS) do offered[key] = Offers(main, key) end
+for _, key in ipairs(VIEWS) do
+  if offered[key] then
+    SpanishClient(key == "flow")
+    View(main, key)
+    Shot("main-" .. key, MAIN, NAMES[key], { main })
   end
 end
--- The Flow tab: an item selected (one sold with some left, so it can be written off), its write-off asked, and
+SpanishClient(false)
+View(main, "crafts")
+local menu = ViewMenu(main)
+Shot("main-view-open", MAIN, "View's list open", { main, menu })
+TiboKit.CloseMenu()
+-- Each view whose line has a filter Reset sets back, with one changed so Reset shows: the line at its widest, at the
+-- window's least width.
+for _, key in ipairs({ "crafts", "cooldowns", "disenchant", "flow" }) do
+  if offered[key] then
+    SpanishClient(key == "flow")
+    View(main, key)
+    if key == "flow" then ns.ControlSet("flowDays", 7) else ns.ControlSet("profession", "Tailoring") end
+    Shot("main-" .. key .. "-reset", MAIN, NAMES[key] .. ", a filter changed (Reset shown)", { main })
+    if key == "flow" then ns.ControlSet("flowDays", false) else ns.ControlSet("profession", false) end
+  end
+end
+SpanishClient(false)
+-- The Flow view: an item selected (one sold with some left, so it can be written off), its write-off asked, and
 -- Show: Not in the flow with an item selected.
-if main.tabs[3]._shown then
-  Click(main.tabs[3])
-  local flow = MAIN .. ", " .. Label(main.tabs[3])
+if offered.flow then
+  View(main, "flow")
+  local flow = MAIN .. ", " .. NAMES.flow
   local function SelectRow(test)
     for _, w in ipairs(S.all) do
       if w._frame and w._parent == main and w.cells and w.e and w._shown and test(w.e) then return Click(w) end
@@ -111,14 +158,14 @@ if main.tabs[3]._shown then
   ns.ControlSet("flowShow", "all")
 end
 SpanishClient(false)
-Click(main.tabs[1])
+View(main, "crafts")
 
 -- A recipe selected, as a click on its row does: the first of the list; with gold to spend and another character's
 -- recipes. Then everything as it was.
-local crafts = MAIN .. ", " .. Label(main.tabs[1])
+local crafts = MAIN .. ", " .. NAMES.crafts
 local function Select()
   for _, w in ipairs(S.all) do
-    if w._frame and w._parent == main and w.cells and w.e and w._shown then return Click(w) end
+    if w._frame and w._parent == main and w.cells and w.e and not w.e.header and w._shown then return Click(w) end
   end
   error("no rows to select")
 end
@@ -128,17 +175,27 @@ ns.ControlSet("filter", 3) -- Known by my characters
 ns.ControlSet("batch", "spend")
 Select()
 Shot("main-crafts-spend", crafts, "A recipe selected, gold to spend, my characters' recipes", { main })
-ns.ControlSet("filter", 7)
-Select()
-Shot("main-resell", crafts, "Recipes to resell, one selected", { main })
-SpanishClient(true)
-Shot("main-resell-es", crafts, "Recipes to resell, in Spanish", { main })
-SpanishClient(false)
-ns.ControlSet("filter", 6)
-Select()
-Shot("main-deals", crafts, "Disenchant from AH, one selected", { main })
 ns.ControlSet("filter", 2)
 ns.ControlSet("batch", "crafts")
+ns.ControlSet("profession", "Alchemy")
+Shot("main-crafts-cooldowns", crafts, "Alchemy: recipes with a cooldown", { main })
+ns.ControlSet("profession", false)
+View(main, "cooldowns")
+Select()
+Shot("main-cooldowns-selected", MAIN .. ", " .. NAMES.cooldowns, "A recipe selected", { main })
+View(main, "resell")
+local resell = MAIN .. ", " .. NAMES.resell
+Select()
+Shot("main-resell-selected", resell, "One selected", { main })
+SpanishClient(true)
+Shot("main-resell-es", resell, "In Spanish", { main })
+SpanishClient(false)
+if offered.deals then
+  View(main, "deals")
+  Select()
+  Shot("main-deals-selected", MAIN .. ", " .. NAMES.deals, "One selected", { main })
+end
+View(main, "crafts")
 -- Resized with its grip: larger, then at its least; then back to its base size (a double click on the grip).
 local function Drag(width, height) -- as tools/ui_smoke.lua drags it
   local grip = main.grip
@@ -155,7 +212,7 @@ Drag(1, 1)
 Shot("main-least", crafts, "Resized to its least", { main })
 main.grip._scripts.OnDoubleClick(main.grip, "LeftButton")
 
--- Its settings beside it, on each page: Filters with two of them changed, then on the tabs with other filters or none.
+-- Its settings beside it, on each page: Filters with two of them changed, then in the views with other filters or none.
 SlashCmdList.TIBOCRAFTPROFIT("config")
 local panel = Panel(main)
 local SETTINGS = MAIN .. " with its settings"
@@ -167,13 +224,13 @@ for _, page in ipairs(panel.pages) do
   if filters then ns.ControlSet("profitable", false) ns.ControlSet("skillUps", false) end
 end
 Click(panel.pages[1].button)
-if main.tabs[3]._shown then
+if offered.flow then
   SpanishClient(true)
-  Click(main.tabs[3])
-  Shot("settings-filters-flow", SETTINGS, Label(panel.pages[1].button) .. ", " .. Label(main.tabs[3]), { main, panel })
+  View(main, "flow")
+  Shot("settings-filters-flow", SETTINGS, Label(panel.pages[1].button) .. ", " .. NAMES.flow, { main, panel })
 end
 SpanishClient(false)
-Click(main.tabs[1])
+View(main, "crafts")
 SlashCmdList.TIBOCRAFTPROFIT("config")
 main:Hide()
 

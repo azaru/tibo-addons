@@ -51,7 +51,7 @@ local function AddCraft(tooltip, itemID, shift)
   end
 end
 
--- How a vendor stood when last visited (ns.RecipeVendors' stock and seen), as the Recipes to resell details say it.
+-- How a vendor stood when last visited (ns.RecipeVendors' stock and seen), as the Resell view's details say it.
 local function StockText(v)
   local day = date(ns.DAY_FORMAT, v.seen)
   if v.stock == 0 then

@@ -4,13 +4,13 @@ local addonName, ns = ...
 -- Settings button, /tcp config and a right-click on the minimap button; Options > AddOns > TiboCraftProfit only links
 -- to it, since opening the game's options closes the auction house and every other window. Its pages, picked by the
 -- buttons under its header, are the kit's settings cards (Kit.SettingsCard), each row with its help on hover:
---   Filters   the filters of the window's tab that aren't on its control line (ns.FilterPage, UI.lua), drawn again as
---             the tab or a filter changes; the window's Filters button opens it
+--   Filters   the filters of the window's view that aren't on its control line (ns.FilterPage, UI.lua), drawn again as
+--             the view or a filter changes; the window's Filters button opens it
 --   Prices    how materials are got, batches and saved auctions, Legacy perk ranks to try instead of those read (in
---             every calculation, Recipes to resell included), what a shopping list leaves out, deleting the lists
+--             every calculation, the Resell view included), what a shopping list leaves out, deleting the lists
 --   Selling   the selling pace, with the sales addon
 --   Layout    the columns and the parts of a recipe's details the window shows
---   General   the window, Recipes to resell (what it lists, its alert and marks, its Listed column), the other addons
+--   General   the window, the Resell view (what it lists, its alert and marks, its Listed column), the other addons
 --             it reads, the credit lines of the price addons in use, what's new, export and debug, and the kit's Look
 --             card (the size and theme of every Tibo window)
 -- Settings live in TiboCraftProfitDB, but for the window's size and theme, TiboKit's: `panelOpen` (the panel shows
@@ -194,7 +194,7 @@ local function PricesPage()
     } },
     { L["Legacy perks"], { -- the ranks to try (Core.lua's ns.TryPerks); a list can't be locked, so they always show
       Switch(L["Try other ranks"], L["Every calculation uses the ranks below instead of those read from this " ..
-        "character (Recipes to resell, shopping lists and tooltips too), to see whether spending the points pays. " ..
+        "character (the Resell view, shopping lists and tooltips too), to see whether spending the points pays. " ..
         "Off: the ranks read again."], ns.TryingPerks, ns.TryPerks),
       Choice(L["Master Chef"], L["The Master Chef rank to try: a 10% chance per rank that a Cooking craft makes one " ..
         "more. Counts while Try other ranks is on."], Ranks("masterChef", ns.MASTER_CHEF_RANKS),
@@ -264,13 +264,13 @@ local function LayoutPage()
   local columns = {}
   for _, c in ipairs(ns.WindowColumns) do
     local key = c[1]
-    columns[#columns + 1] = Switch(c[2], L["Whether the Crafts and Disenchant tabs show this column. A hidden " ..
+    columns[#columns + 1] = Switch(c[2], L["Whether the Crafts and Disenchant views show this column. A hidden " ..
       "column's room goes to the recipe's name, which always shows. Cost, Sells for and Time start hidden: a recipe's " ..
       "details give them."],
       function() return ns.ColumnShown(key) end, function(on) Hide("hideColumns", key, on) end)
   end
-  columns[#columns + 1] = Switch(L["Disenchanting"], L["The Disenchant tab, the Disenchant from AH filter and the " ..
-    "Disenchant part of a recipe's details."], ns.ShowDisenchant, function(on)
+  columns[#columns + 1] = Switch(L["Disenchanting"], L["The views Disenchant (crafted) and Disenchant from the " ..
+    "AH, and the Disenchant part of a recipe's details."], ns.ShowDisenchant, function(on)
       if on then TiboCraftProfitDB.showDisenchant = nil else TiboCraftProfitDB.showDisenchant = false end
       ns.Refresh()
     end)
@@ -362,7 +362,7 @@ local function GeneralPage()
           if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
         end),
     } },
-    { L["Recipes to resell"], {
+    { L["Resell"], {
       Number(L["Least profit, in gold"], L["The recipes to list, alert of and mark: the ones that make at least " ..
         "this much each, after the auction house's cut."], Whole(1, 1000, function() return ns.MinResale() / 10000 end,
           function(value) TiboCraftProfitDB.minResale = value end)),

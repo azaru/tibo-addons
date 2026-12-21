@@ -13,7 +13,7 @@ recipes unpriced and says a price addon is needed.
 |---|---|
 | Auctionator | Every auction price, shopping lists, searches from the window, market depth from its scans |
 | [AHledger](https://ahledger.com) | Selling pace (Stock), usual prices, Sell: Safe, how long to post; the price of an item neither Auctionator nor TradeSkillMaster has one for, its credit line in the details |
-| Journalator | Your last sale and return of each craft, what you paid for each material, the Flow tab's purchases and sales |
+| Journalator | Your last sale and return of each craft, what you paid for each material, the Flow view's purchases and sales |
 | SkillUp Forever | Trainer levels and fees, pattern sources, `/tcp path` |
 | What's Training? (its Recipe Sources) | With SkillUp Forever: the pattern sources and vendors of recipes SkillUp knows nothing of (loaded when first needed) |
 | TradeSkillMaster | The share of auctions that sell across the region and how many sell a day per auction house, and your own record of sales (when Journalator has too few of your auctions): another say on whether an item sells, in Confidence and Sell: Safe. The price of an item Auctionator has none for (its desktop app's lowest buyout on your realm) |
@@ -38,23 +38,27 @@ its bottom right corner to make it wider (a wider list) or taller (more rows), a
 first size again; `/tcp path` and the "what's new" window too. Your Master Chef and Bartering
 ranks (Legacy perks) are read from the character you play: Master Chef's extra items count in Cooking's profit, and
 Bartering's discount in vendor prices. To see whether spending the points pays, Settings, Prices, Legacy perks can try
-other ranks instead (off at first): every calculation uses them, Recipes to resell and tooltips too. The slash commands are in [COMMANDS.md](COMMANDS.md).
+other ranks instead (off at first): every calculation uses them, the Resell view and tooltips too. The slash commands are in [COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and TiboCraftProfit has read your professions (open each one's window once), the window says
 which step is missing. Point at a column's title or a dropdown for what it means.
 
 A price TradeSkillMaster or AHledger gives in Auctionator's place has no date: a recipe's details name the addon it
 came from (and show AHledger's credit line, also in Settings, General), or AHledger's bundled data before its first
-sync; Confidence counts such a price as one two days old, and Disenchant from AH and Recipes to resell, which want a
+sync; Confidence counts such a price as one two days old, and Disenchant from the AH and Resell, which want a
 recent price, leave such items out. An addon switched off in Settings gives no prices either.
 
 ### The window
 
-One line above the list, on every tab, has the search, what the list shows and how it's priced. The tab's other
-filters are on the settings' **Filters** page, which the line's **Filters** button opens and closes: the number on it
+**View**, the drop-down at the top of the window, picks what it lists, one activity each: **Crafts**, **Cooldowns**,
+**Disenchant (crafted)**, **Disenchant from the AH**, **Resell** and **Flow** (the others than Crafts under
+[Other views](#other-views)); the closed drop-down names the one shown, in gold. The two Disenchant views show while
+disenchanting does (Settings, Layout), and the one from the AH only for an enchanter. One line above the list, in
+every view, has the search, what the list shows and how it's priced. The view's other filters are on the settings'
+**Filters** page, which the line's **Filters** button opens and closes: the number on it
 counts those that aren't as they start, and pointing at it names them.
 
-- **Which recipes**, beside the search: Favorites (star a recipe in its row), Known only, Known by my characters,
+- **Which recipes**, beside the search (Crafts, Cooldowns and Disenchant (crafted)): Favorites (star a recipe in its row), Known only, Known by my characters,
   Known + available (what you can learn now from a trainer or a pattern on sale), or All recipes.
 - **Profession:** all, your main ones, or one.
 - **Sell:**
@@ -83,13 +87,13 @@ counts those that aren't as they start, and pointing at it names them.
     A recipe with a cooldown (transmutes, Mooncloth and others) is one craft, whatever the batch, and has no gold
     per hour: it has a clock before its name (its tooltip says the cooldown), and Gold/h says how often it can be
     made instead (1 / 23 h; sorted after the recipes with a figure). The cooldown is taken as ready; its time comes
-    from the game's data, not your character.
+    from the game's data, not your character. The Cooldowns view ranks them by profit a day.
 - **Filters** page:
   - **Profitable only** hides recipes that make no profit or can't make their batch.
   - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
     that character's skill).
   - **Confident only** keeps a Conf of 7 or more.
-- **Reset**, beside Filters, shows when some of the tab's filters aren't as they start, the Filters page's too, and sets
+- **Reset**, beside Filters, shows when some of the view's filters aren't as they start, the Filters page's too, and sets
   them all back; Sell, Batch and the search stay.
 - **Craft materials** (the settings' Prices page):
   - **Cheapest:** make what you can when that's cheaper.
@@ -161,7 +165,7 @@ before. Switch it off in Settings, General.
   cheaper than buying them.
 - The details then say what the list has, what to buy from vendors and what you already hold.
 - The crafted item is added last, without a quantity, so searching the list also refreshes what it sells for.
-  From the Disenchant tab, so is what it disenchants into.
+  From Disenchant (crafted), so is what it disenchants into.
 - There is one list, replaced each time. **Shopping lists made**, in the settings' Prices page, or `/tcp lists`, deletes every
   one TiboCraftProfit made, the old ones of each recipe too; your own and other addons' stay.
 
@@ -176,19 +180,29 @@ set the price of the whole batch. It sees them:
 
 A red **!** means fewer were listed than the batch needs.
 
-### Other tabs
+### Other views
 
-- **Disenchant:** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe). The
+- **Cooldowns:** only the recipes with a cooldown (transmutes, Mooncloth, Refined Scale of Onyxia and a few
+  others), one craft each, under the same Which recipes, Profession and Sell, ranked by **A day**: one craft's profit
+  for each day of its cooldown, as if made every time the cooldown allows and all of it sold. Of the ones you know,
+  those in gold are the ones to make together: the best of each shared cooldown and every one with a cooldown of its
+  own that makes a profit; the status bar adds up what they make a day. The others you know are grey: they would use
+  a cooldown one in gold uses (the transmutes all share one), or make no profit; a row's tooltip says which. The list
+  is in sections, each under a header line: one per shared cooldown, named as the game names it ("Transmute -
+  Alchemy: make one, they share the cooldown", with the best one's profit a day), the one that pays most first, then
+  **Its own cooldown: make every one that pays**, with what those in gold make a day together. Sorting a column sorts
+  inside each section. Select one for its details, as on Crafts.
+- **Disenchant (crafted):** every craft priced as if disenchanted and its materials sold (Sell: AH or Safe). The
   Enchanting column says the skill each item needs and whether it binds on pickup or on equip, in green when one
   of your characters can disenchant it: for an item that binds on pickup, one who knows the recipe, since the
   crafter has to. The details say who. **One result only** (Filters page) keeps the crafts that disenchant into the same
   material every time (or all but 1 in 100), mostly blue and epic gear: green gear gives dust, an essence or a
   shard by chance.
-- **Disenchant from AH** (filter, enchanters): gear on the auction house worth more disenchanted than it costs,
-  with what each item gives; in green, what your SkillUp Forever Enchanting route still needs. Select one for its
+- **Disenchant from the AH** (enchanters): gear on the auction house worth more disenchanted than it costs, with what
+  each item gives; in green, what your SkillUp Forever Enchanting route still needs. Select one for its
   profit, its price, what its materials sell for after the cut and the Enchanting it needs, then each material with
   its chance and price. Click an item with the auction house open to search for it.
-- **Recipes to resell** (filter): recipes a vendor sells for gold that the auction house asks well over that for, for
+- **Resell:** recipes a vendor sells for gold that the auction house asks well over that for, for
   any character, whatever its professions. Each row says who sells it (the vendor Show on the map, Trip and the route
   go to), the zone and the coordinates, what the vendor had on your last visit (**few** before a visit, for a recipe
   vendors keep few of), its price (the one a vendor's window showed when the game's data has none), today's lowest
@@ -254,7 +268,7 @@ A red **!** means fewer were listed than the batch needs.
       last write-off** takes it back.
   - TiboCraftProfit records your crafts and disenchants, on every character it's loaded on. Purchases, sales, deposits
     and returns (auction house and vendors) come from Journalator's logs, when you open the mail. Nothing from before
-    recording began is counted. Without Journalator the tab says so, and nothing counts as sold.
+    recording began is counted. Without Journalator the view says so, and nothing counts as sold.
   - Your characters on the realm share one stock, so mailing between them changes nothing.
   - Not counted: Cooking's extra items, and what leaves without a sale until you write it off.
 

@@ -656,6 +656,26 @@ local function Alerts(spellID)
   for _, alert in ipairs(ns.RecipeDetails(spellID, "auction", 1).alerts) do Line(" ", alert) end
 end
 Best("known Alchemy")
+-- Profit a day of cooldown (the Cooldowns tab's A day, and CooldownBest's): 1g a craft; none without a cooldown or a
+-- profit.
+for _, spellID in ipairs({ WATER_TO_AIR, 11479, 25146, 18560, AXE }) do
+  local perDay = ns.CooldownPerDay(spellID, 10000)
+  Line("CooldownPerDay", spellID, perDay and string.format("%.1f", perDay) or "nil",
+    V(ns.CooldownPerDay(spellID, nil)))
+end
+-- The set to make together (the Cooldowns tab's marks): Water to Air, the best of the shared one (Air to Fire beaten,
+-- Earth to Water losing), and those of their own that make a profit (Iron to Gold, Mithril to Truesilver).
+local function Set(title)
+  local set, total = ns.CooldownSet("auction")
+  local each = {}
+  for id, copper in pairs(set) do each[#each + 1] = id .. "=" .. string.format("%.1f", copper) end
+  table.sort(each)
+  Line(title, "CooldownSet", table.concat(each, " "), string.format("total=%.1f", total))
+end
+Set("known Alchemy")
+for _, spellID in ipairs({ 11479, WATER_TO_AIR, AIR_TO_FIRE, 17561 }) do
+  Line("profit at one craft", spellID, V(ns.Evaluate(spellID, "auction", 1).profit))
+end
 for _, spellID in ipairs({ 11479, WATER_TO_AIR, AIR_TO_FIRE, 17561 }) do Alerts(spellID) end
 known.Alchemy = { [WATER_TO_AIR] = true }
 Best("only Water to Air")

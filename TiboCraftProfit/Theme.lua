@@ -14,7 +14,7 @@ local ICON = ns.ICON
 -- strata, `place` where it opens until the player drags it and `status` its status bar (true, or "tall" for two
 -- lines; Kit.Shell's) and `resize` makes it resizable with the kit's grip, `width` by `height` its base size
 -- (Kit.Shell's: { minWidth, minHeight, maxWidth, maxHeight, onResize }). It starts hidden. f.title is the header's
--- text, which the header's tabs line up after (Kit.PlaceTabs).
+-- text, cut before the header's controls (Kit.TitleBefore).
 function ns.Window(name, width, height, title, strata, place, status, resize)
   return Kit.Shell(name, { width = width, height = height, title = title, icon = ICON, strata = strata,
     place = place, status = status, resize = resize })

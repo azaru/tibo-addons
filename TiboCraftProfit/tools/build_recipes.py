@@ -196,7 +196,11 @@ def build(build_id, refresh=False, use_zockify=True):
     for i, bracket in item_bracket.items():
         by_bracket[bracket].append(int(i))
     ranges = {b["ID"]: b for b in brackets}
+    # A shared cooldown's name, from the client's SpellCategory: "Transmute - Alchemy".
+    category_names = {r["ID"]: r["Name_lang"] for r in t("SpellCategory")}
+    groups = sorted({r["cooldown"]["group"] for r in recipes if r.get("cooldown") and r["cooldown"]["group"]})
     return {"build": build_id, "recipes": recipes, "items": item_table,
+            "cooldown_groups": {str(g): category_names.get(str(g), "") for g in groups},
             "disenchant": {b: {"class": int(ranges[b]["Class"]), "quality": int(ranges[b]["Quality"]),
                                "min_level": int(ranges[b]["MinLevel"]), "max_level": int(ranges[b]["MaxLevel"]),
                                # The client's own: 0 in Forever, where any Enchanting disenchants anything, as
@@ -425,6 +429,9 @@ def write_lua(data):
                 fields.append(f"cg={r['cooldown']['group']}")
         lines.append(f"  [{r['spell']}]={{{','.join(fields)}}},")
     lines.append("}")
+    # Shared cooldown group (a recipe's cg) -> its name in the client, shown translated (ns.L).
+    lines.append("ns.CooldownGroups = {" + ",".join(f"[{g}]={lua_str(n)}" for g, n in data["cooldown_groups"].items())
+                 + "}")
 
     item_lines = [header, "local _, ns = ...", "ns.Items = {"]
     for item_id, it in data["items"].items():

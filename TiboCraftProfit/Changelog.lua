@@ -17,12 +17,12 @@ ns.Changelog = {
       "each profession window once again.",
     "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
       "TiboCraftProfit window has its look (not tested in game).",
-    "Disenchant tab: every craft priced as if you disenchanted it and sold the materials (Sell: AH, or Safe " ..
-      "with AHledger), in place of the Crafts tab's Disenchant column. Its Enchanting column says whether the " ..
-      "item binds on pickup or on equip, in green when one of your characters can disenchant it. One result " ..
-      "only keeps the crafts that always give the same material. Disenchant from AH lists what each item " ..
-      "gives, in green what your SkillUp Forever Enchanting route still needs. Not tested in game.",
-    "Flow tab: what you hold and what each sale really made, first in, first out. TiboCraftProfit logs your " ..
+    "Disenchant (crafted), a view of the window: every craft priced as if you disenchanted it and sold the " ..
+      "materials (Sell: AH, or Safe with AHledger), in place of Crafts' Disenchant column. Its Enchanting column " ..
+      "says whether the item binds on pickup or on equip, in green when one of your characters can disenchant " ..
+      "it. One result only keeps the crafts that always give the same material. Disenchant from the AH lists what " ..
+      "each item gives, in green what your SkillUp Forever Enchanting route still needs. Not tested in game.",
+    "Flow view: what you hold and what each sale really made, first in, first out. TiboCraftProfit logs your " ..
       "crafts and disenchants, and Journalator your purchases, sales, deposits and returns, so materials bought, " ..
       "crafted, mailed to an enchanter, disenchanted and sold as dust carry the cost of the whole chain. One row " ..
       "per item: how many you have, what one cost you on average, what one sells for today and the margin that " ..
@@ -72,30 +72,28 @@ ns.Changelog = {
     "Settings: a panel beside the window, on its right, or on its left when the screen has no room there; " ..
       "with room on neither side, the window moves over for it. Open " ..
       "it with Settings at the top of the window, /tcp config or a right-click on the minimap button. Its pages " ..
-      "are Filters (the window's tab's), Prices (Craft materials, Best batch's limits, what shopping lists leave " ..
+      "are Filters (the window's view's), Prices (Craft materials, Best batch's limits, what shopping lists leave " ..
       "out), " ..
       "Selling (AHledger's Stock colors and prices), Layout (which columns and details show) and General " ..
       "(tooltips, the minimap button, a switch for each optional addon, and TiboKit's Look: the size and theme " ..
       "of every Tibo window); point at a setting for what it does. Left open, it opens again with the window. " ..
       "Not tested in game.",
     "One line above the list has the search, which recipes it lists, the profession, Batch, Sell and Scan " ..
-      "materials, at the same place on every tab. The tab's other filters (Profitable only, Skill-ups only, " ..
+      "materials, at the same place in every view. The view's other filters (Profitable only, Skill-ups only, " ..
       "Confident only, One result only) are on the Filters page of Settings, which the line's Filters " ..
       "button opens: its number is how many of them you've changed, and pointing at it names them. Reset, shown " ..
-      "only then, sets back every filter of the tab. The recipe's name is the list's first column, and Cost, Sells " ..
+      "only then, sets back every filter of the view. The recipe's name is the list's first column, and Cost, Sells " ..
       "for and Time start hidden: the details give them, and Layout in Settings shows them. Not tested in game.",
     "Every Tibo window fits the screen and opens where you left it. /tibo scale 70-150, or Window size on the " ..
       "General page of Settings, sets how big they are all drawn; a window shrinks further when the screen has " ..
       "no room for it. Not tested in game.",
-    "Rested XP: /tcp rested opens TiboKit's /tibo rested, every character's rested XP and when it's full, " ..
-      "counting your Well Rested rank.",
     "The minimap button is now drawn by TiboKit, like the other Tibo addons' buttons, and keeps its place. " ..
       "TiboCraftProfit no longer uses LibDBIcon, so minimap button collectors no longer gather it. The game's " ..
       "addon menu, by the minimap, opens the window too (not tested in game).",
     "Updated for client build 70959 and its November hotfixes: tailoring bags take one more bolt, campsite " ..
       "recipes turn grey sooner, and crafted bind on pickup armor sells to vendors for about half. Vendor " ..
       "prices and the materials of recipes you know come from the game when they differ from the data. Any " ..
-      "enchanter can disenchant anything in WoW Forever, so Disenchant from AH no longer leaves out gear above " ..
+      "enchanter can disenchant anything in WoW Forever, so Disenchant from the AH no longer leaves out gear above " ..
       "your skill, and three brackets of gear give Forever's own disenchant results.",
     "Auctionator is now optional: TiboCraftProfit needs TiboKit and TiboHub, which reads Auctionator, AHledger " ..
       "and Journalator for it. Without an auction price addon it still lists your recipes, without prices, and " ..
@@ -107,12 +105,12 @@ ns.Changelog = {
     "With Journalator and Auctionator, your last sale and return in recipe details follow a new sale or posting " ..
       "at once, not a minute later. Not tested in game.",
     "Your professions are read on a client in Spanish too, so what needs them works there: your recipes, your " ..
-      "skill, the trainer levels it records, and the Disenchant from AH filter, which needs Enchanting. Not tested " ..
+      "skill, the trainer levels it records, and Disenchant from the AH, which needs Enchanting. Not tested " ..
       "in game.",
     "Your Master Chef and Bartering ranks (Legacy perks) are read from the character you play, not set in " ..
       "Settings: Master Chef's extra items count in Cooking's profit, and Bartering's discount in vendor prices. " ..
       "Not tested in game.",
-    "Recipes to resell, a new filter on the Crafts tab: recipes a vendor sells for gold that the auction house " ..
+    "Resell, a new view of the window: recipes a vendor sells for gold that the auction house " ..
       "asks at least 1 gold more for, after the cut, seen there in the last 7 days, with today's price beside the " ..
       "usual one: the middle of AHledger's sales when it has them, else of each day's lowest price Auctionator saw. " ..
       "Recipes whose vendors want a reputation your character doesn't have are left out and counted. Select one for " ..
@@ -120,10 +118,10 @@ ns.Changelog = {
       "you last opened its window (a recipe it was sold out of says so), the reputation it needs and yours, how fast " ..
       "it sells (with AHledger) and the deposit a listing loses if it doesn't sell. Show on the map marks the vendor " ..
       "with the game's waypoint. A Listed column can be turned on in Settings, General. Not tested in game.",
-    "Recipes to resell, with Shortest Path Forever (optional): how long each vendor takes to reach from where you " ..
+    "Resell, with Shortest Path Forever (optional): how long each vendor takes to reach from where you " ..
       "are, to sort by, and a route in the quickest order through the vendors of the recipes you tick with a " ..
       "right-click, or all at once with the tick over them. Not tested in game.",
-    "Recipes to resell also with Mapzeroth, when Shortest Path Forever isn't loaded: how long each vendor takes to " ..
+    "Resell also with Mapzeroth, when Shortest Path Forever isn't loaded: how long each vendor takes to " ..
       "reach from where you are, and a route through the ones you tick, which Mapzeroth puts in its own quickest " ..
       "order (it measures only from where you are). The details list the vendors and what to buy at each, and its " ..
       "window shows the order; a single vendor's route shows its time, as with Shortest Path Forever. Not tested in " ..
@@ -150,7 +148,7 @@ ns.Changelog = {
       "gives them, or the currency a vendor takes. Hold Shift for every vendor, with its place and what it had on " ..
       "your last visit. Not tested in game.",
     "Settings, Prices, Legacy perks: try other Master Chef and Bartering ranks than your character's, to see " ..
-      "whether spending the points pays. Off at first; while on, every calculation uses them, Recipes to resell " ..
+      "whether spending the points pays. Off at first; while on, every calculation uses them, Resell " ..
       "and tooltips too, and a Cooking recipe's details say the Master Chef rank is tried. Not tested " ..
       "in game.",
     "Other addons can ask TiboCraftProfit, through TiboHub, what an item a recipe makes costs in materials, as " ..
@@ -172,10 +170,10 @@ ns.Changelog = {
       "post and the deposit), the materials (for the whole batch now, with how many you hold) and the skill. The " ..
       "other details read the same way. On Flow: whether selling an item at today's price loses (with the price not to go " ..
       "under) or makes a profit, its stock, cost each, today's price and margin, then the last sale and return, the " ..
-      "period, where it came from and the latest sales. In Recipes to resell: the profit each, the vendor's price, " ..
+      "period, where it came from and the latest sales. In Resell: the profit each, the vendor's price, " ..
       "the lowest auction and the usual price, then each vendor with what it had on your last visit and its place " ..
-      "under it, then how it sells. In Disenchant from AH: the profit, the price, the value and the skill, then each " ..
-      "material. Every explanation the details gave is still there, under More detail. Not tested in game.",
+      "under it, then how it sells. In Disenchant from the AH: the profit, the price, the value and the skill, " ..
+      "then each material. Every explanation the details gave is still there, under More detail. Not tested in game.",
     "The texts follow the language chosen in Settings, General, Look, for every Tibo addon: Automatic (the " ..
       "game's, the default), English or Español, after the reload it offers. Names the game gives, of items and " ..
       "professions, stay in the game's language. Not tested in game.",
@@ -186,11 +184,11 @@ ns.Changelog = {
       "its price from TradeSkillMaster (its desktop app's data), else from AHledger. A recipe's details say which " ..
       "prices came from another addon than the first, or from AHledger's bundled data before its first sync, with " ..
       "AHledger's credit line, which Settings, General shows too. Those prices have no date: Confidence counts one " ..
-      "as a price two days old, and Disenchant from AH and Recipes to resell, which want a recent one, leave their " ..
+      "as a price two days old, and Disenchant from the AH and Resell, which want a recent one, leave their " ..
       "items out; shopping lists and searches still need Auctionator. An addon switched off in Settings gives no " ..
       "prices either, as its switch's help says. Not tested in game.",
     "With SkillUp Forever, where a pattern is learned also comes from What's Training?'s recipe sources, for the " ..
-      "recipes SkillUp knows nothing of: their vendors in Recipes to resell, the tooltip and the details. That data " ..
+      "recipes SkillUp knows nothing of: their vendors in Resell, the tooltip and the details. That data " ..
       "is loaded the first time it is needed, if What's Training? is loaded. Not tested in game.",
     "Recipes with a cooldown (transmutes, Mooncloth and others): never more than one craft in a batch, whatever " ..
       "Batch is set to, and no gold per hour. In the list they have a clock before the name, its tooltip the " ..
@@ -199,6 +197,15 @@ ns.Changelog = {
       "cast at most in a craft or a batch, the rest bought: a recipe needing 4 Gold Bars counts one transmuted and " ..
       "three bought, and the transmutes share one cooldown, so only one of them is counted. The cooldown is assumed " ..
       "ready; the times come from the game's data. Not tested in game.",
+    "View, a drop-down at the top of the window, picks what it lists, one activity each: Crafts, Cooldowns, " ..
+      "Disenchant (crafted), Disenchant from the AH, Resell and Flow; the two Disenchant ones while disenchanting " ..
+      "is shown, the one from the AH for enchanters. Cooldowns is new: " ..
+      "only the recipes with a cooldown, one craft each, ranked by profit a day of cooldown; the ones to make " ..
+      "together are in gold (the best of the transmutes' shared cooldown and each with a cooldown of its own that " ..
+      "pays), with what they make a day in all, and the list is in sections: one per shared cooldown, make one of " ..
+      "it, then those with a cooldown of their own, make every one that pays. Disenchant from AH, a choice of the " ..
+      "Filter before, is now the view Disenchant from the AH, as before; the Filter keeps only which recipes. A " ..
+      "window left on it opens there.",
     "With Syndicator (optional): the materials you and your other characters on this realm and faction hold come " ..
       "from it, kept up to date, instead of what TiboCraftProfit saw at each one's last logout. The settings still " ..
       "say what counts: bags, the bank and other characters; mail, auctions and worn gear don't. DataStore stands " ..
@@ -284,13 +291,13 @@ ns.ChangelogSpanish = {
       "abrir cada ventana de profesión.",
     "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
       "las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
-    "Pestaña Desencantar: cada fabricación valorada como si la desencantaras y vendieras los materiales (Venta: " ..
-      "subasta, o segura con AHledger), en lugar de la columna Desencantar de la pestaña Fabricar. Su columna " ..
-      "Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde cuando uno de tus personajes " ..
-      "puede desencantarlo. Solo un resultado deja solo las fabricaciones que siempre dan el mismo material. Para " ..
-      "desencantar muestra lo que da cada objeto, en verde lo que aún necesita tu ruta de Encantamiento de SkillUp " ..
-      "Forever. Sin probar en el juego.",
-    "Pestaña Flujo: lo que tienes y lo que ganó de verdad cada venta, por orden de llegada: lo primero que entra " ..
+    "Desencantar (fabricado), una vista de la ventana: cada fabricación valorada como si la desencantaras y " ..
+      "vendieras los materiales (Venta: subasta, o segura con AHledger), en lugar de la columna Desencantar de " ..
+      "Fabricaciones. Su columna Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde " ..
+      "cuando uno de tus personajes puede desencantarlo. Solo un resultado deja solo las fabricaciones que siempre " ..
+      "dan el mismo material. Desencantar de la subasta muestra lo que da cada objeto, en verde lo que aún necesita " ..
+      "tu ruta de Encantamiento de SkillUp Forever. Sin probar en el juego.",
+    "Vista Flujo: lo que tienes y lo que ganó de verdad cada venta, por orden de llegada: lo primero que entra " ..
       "es lo primero que sale. TiboCraftProfit registra tus fabricaciones y desencantamientos, y Journalator tus " ..
       "compras, ventas, depósitos y devoluciones, así que los materiales comprados, fabricados, enviados por correo " ..
       "a un encantador, desencantados y vendidos como polvo llevan el coste de toda la cadena. Una fila por objeto: " ..
@@ -342,7 +349,7 @@ ns.ChangelogSpanish = {
       "el título de una columna o un desplegable para ver qué significa. Sin probar en el juego.",
     "Ajustes: un panel junto a la ventana, a su derecha, o a su izquierda cuando no hay sitio en la pantalla; sin " ..
       "sitio a ningún lado, la ventana se aparta para él. Ábrelo con Ajustes, arriba en la ventana, /tcp config o " ..
-      "un clic derecho en el botón del minimapa. Sus páginas son Filtros (los de la pestaña de la " ..
+      "un clic derecho en el botón del minimapa. Sus páginas son Filtros (los de la vista de la " ..
       "ventana), Precios (Hacer materiales, los límites de Mejor lote, lo que dejan fuera las listas de " ..
       "compras), Venta (los colores de Stock y los " ..
       "precios de AHledger), Diseño (qué columnas y detalles se ven) y General (tooltips, el botón del minimapa, " ..
@@ -350,17 +357,15 @@ ns.ChangelogSpanish = {
       "ventanas Tibo); señala un ajuste para ver qué hace. Si lo dejas abierto, se vuelve a abrir con la ventana. " ..
       "Sin probar en el juego.",
     "Una línea sobre la lista tiene la búsqueda, qué recetas muestra, la profesión, Lote, Venta y Buscar " ..
-      "materiales, en el mismo sitio en todas las pestañas. Los demás filtros de la pestaña (Solo rentables, Solo " ..
+      "materiales, en el mismo sitio en todas las vistas. Los demás filtros de la vista (Solo rentables, Solo " ..
       "suben habilidad, Solo fiables, Solo un resultado) están en la página Filtros de " ..
       "Ajustes, que abre el botón Filtros de la línea: su número es cuántos has cambiado, y al señalarlo los nombra. " ..
-      "Limpiar, que solo sale cuando has cambiado alguno, devuelve todos los filtros de la pestaña a su estado " ..
+      "Limpiar, que solo sale cuando has cambiado alguno, devuelve todos los filtros de la vista a su estado " ..
       "inicial. El nombre de la receta es la primera columna de la lista, y Coste, Venta y Tiempo empiezan ocultas: " ..
       "las dan los detalles, y Diseño, en Ajustes, las muestra. Sin probar en el juego.",
     "Todas las ventanas Tibo caben en la pantalla y se abren donde las dejaste. /tibo scale 70-150, o Tamaño de " ..
       "ventana en la página General de Ajustes, fija el tamaño al que se dibujan todas; una ventana se encoge más " ..
       "cuando no cabe en la pantalla. Sin probar en el juego.",
-    "XP de descanso: /tcp rested abre /tibo rested de TiboKit, la XP de descanso de cada personaje y cuándo está " ..
-      "llena, contando tu rango de Well Rested.",
     "El botón del minimapa lo dibuja ahora TiboKit, como los botones de los demás addons Tibo, y conserva su sitio. " ..
       "TiboCraftProfit ya no usa LibDBIcon, así que los recolectores de botones del minimapa ya no lo recogen. El " ..
       "menú de addons del juego, junto al minimapa, también abre la ventana (sin probar en el juego).",
@@ -368,8 +373,8 @@ ns.ChangelogSpanish = {
       "un rollo más, las recetas de campamento se vuelven grises antes y la armadura fabricada que se liga al " ..
       "recogerla se vende a los vendedores por la mitad, más o menos. Los precios de vendedor y los materiales de " ..
       "las recetas que conoces vienen del juego cuando no coinciden con los datos. En WoW Forever cualquier " ..
-      "encantador puede desencantar cualquier cosa, así que Para desencantar ya no deja fuera el equipo por encima " ..
-      "de tu habilidad, y tres tramos de equipo dan los resultados de desencantamiento propios de Forever.",
+      "encantador puede desencantar cualquier cosa, así que Desencantar de la subasta ya no deja fuera el equipo " ..
+      "por encima de tu habilidad, y tres tramos de equipo dan los resultados de desencantamiento propios de Forever.",
     "Auctionator pasa a ser opcional: TiboCraftProfit necesita TiboKit y TiboHub, que lee Auctionator, AHledger " ..
       "y Journalator por él. Sin un addon de precios de subasta sigue listando tus recetas, sin precios, y la " ..
       "ventana dice que hace falta uno. Sin probar en el juego.",
@@ -381,12 +386,12 @@ ns.ChangelogSpanish = {
     "Con Journalator y Auctionator, tu última venta y devolución en los detalles de la receta siguen al momento " ..
       "una venta o una subasta nueva, no un minuto después. Sin probar en el juego.",
     "Tus profesiones se leen también en un cliente en español, así que lo que las necesita funciona ahí: tus " ..
-      "recetas, tu habilidad, los niveles de instructor que registra y el filtro Para desencantar, que necesita " ..
+      "recetas, tu habilidad, los niveles de instructor que registra y Desencantar de la subasta, que necesita " ..
       "Encantamiento. Sin probar en el juego.",
     "Tus rangos de Master Chef y Bartering (ventajas de Legacy) se leen del personaje que juegas, ya no se fijan " ..
       "en Ajustes: los objetos extra de Master Chef cuentan en el beneficio de Cocina, y el descuento de Bartering " ..
       "en los precios de vendedor. Sin probar en el juego.",
-    "Para revender, un filtro nuevo en la pestaña de fabricación: recetas que un vendedor vende por oro y por las " ..
+    "Reventa, una vista nueva de la ventana: recetas que un vendedor vende por oro y por las " ..
       "que en la casa de subastas piden al menos 1 de oro más, tras la comisión, vistas allí en los últimos 7 días, " ..
       "con el precio de hoy junto al habitual: la mediana de las ventas de AHledger si las tiene, si no la del precio " ..
       "más bajo de cada día que Auctionator vio. Las recetas cuyos vendedores piden una reputación que tu personaje " ..
@@ -395,10 +400,10 @@ ns.ChangelogSpanish = {
       "una estaba agotada, lo dice), la reputación que pide y la tuya, lo rápido que se vende (con AHledger) y el " ..
       "depósito que pierde una subasta si no se vende. Ver en el mapa marca al vendedor con la marca de ruta del " ..
       "juego. Una columna En venta se puede activar en Ajustes, General. Sin probar en el juego.",
-    "Para revender, con Shortest Path Forever (opcional): cuánto se tarda en llegar a cada vendedor desde donde " ..
+    "Reventa, con Shortest Path Forever (opcional): cuánto se tarda en llegar a cada vendedor desde donde " ..
       "estás, para ordenar por ello, y una ruta en el orden más rápido por los vendedores de las recetas que marques " ..
       "con clic derecho, o todas a la vez con la marca de encima. Sin probar en el juego.",
-    "Para revender también con Mapzeroth, cuando Shortest Path Forever no está cargado: cuánto se tarda en llegar " ..
+    "Reventa también con Mapzeroth, cuando Shortest Path Forever no está cargado: cuánto se tarda en llegar " ..
       "a cada vendedor desde donde estás, y una ruta por los que marques, que Mapzeroth pone en su propio orden más " ..
       "rápido (solo mide desde donde estás). Los detalles listan los vendedores y qué comprar en cada uno, y su " ..
       "ventana muestra el orden; la ruta a un solo vendedor muestra su tiempo, como con Shortest Path Forever. Sin " ..
@@ -430,7 +435,7 @@ ns.ChangelogSpanish = {
       "vendedor, con su lugar y lo que tenía en tu última visita. Sin probar en el juego.",
     "Ajustes, Precios, Ventajas de Legacy: prueba otros rangos de Master Chef y Bartering que los de tu personaje, " ..
       "para ver si compensa gastar los puntos. Apagado al principio; encendido, todos los cálculos los usan, también " ..
-      "Para revender y los tooltips, y los detalles de una receta de Cocina dicen que el rango de Master Chef es " ..
+      "Reventa y los tooltips, y los detalles de una receta de Cocina dicen que el rango de Master Chef es " ..
       "probado. Sin probar en el juego.",
     "Otros addons pueden preguntar a TiboCraftProfit, a través de TiboHub, lo que cuesta en materiales un objeto " ..
       "que hace una receta, como lo valora TiboCraftProfit: el equipo fabricado de TiboGearRoute cuesta eso cuando " ..
@@ -454,10 +459,10 @@ ns.ChangelogSpanish = {
       "lote, con cuántos tienes) y la habilidad. Los demás detalles se leen igual. En Flujo: si vender un objeto al " ..
       "precio de hoy pierde (con el precio por debajo del que no bajar) o deja beneficio, su stock, coste c/u, " ..
       "precio de hoy y margen, y luego la última venta y devolución, el periodo, de dónde vino y las últimas " ..
-      "ventas. En Para revender: el beneficio por una, el precio del vendedor, la subasta más barata y el precio " ..
+      "ventas. En Reventa: el beneficio por una, el precio del vendedor, la subasta más barata y el precio " ..
       "habitual, y luego cada vendedor con lo que tenía en tu última visita y su lugar debajo, y cómo se vende. En " ..
-      "Para desencantar: el beneficio, el precio, el valor y la habilidad, y luego cada material. Todas las " ..
-      "explicaciones que daban los detalles siguen ahí, en Más detalle. Sin probar en el juego.",
+      "Desencantar de la subasta: el beneficio, el precio, el valor y la habilidad, y luego cada material. Todas " ..
+      "las explicaciones que daban los detalles siguen ahí, en Más detalle. Sin probar en el juego.",
     "Los textos siguen el idioma elegido en Ajustes, General, Aspecto, para todos los addons Tibo: Automático " ..
       "(el del juego, por defecto), English o Español, tras la recarga que ofrece. Los nombres que da el juego, de " ..
       "objetos y profesiones, siguen en el idioma del juego. Sin probar en el juego.",
@@ -469,12 +474,12 @@ ns.ChangelogSpanish = {
       "su precio de TradeSkillMaster (los datos de su aplicación de escritorio), y si no de AHledger. Los detalles " ..
       "de una receta dicen qué precios vienen de otro addon que el primero, o de los datos que trae AHledger antes " ..
       "de su primera sincronización, con la línea de crédito de AHledger, que también muestra Ajustes, General. " ..
-      "Esos precios no tienen fecha: la Confianza cuenta uno como un precio de hace dos días, y Para desencantar y " ..
-      "Para revender, que quieren uno reciente, dejan fuera sus objetos; las listas de la compra y las búsquedas " ..
-      "siguen necesitando Auctionator. Un addon desactivado en Ajustes tampoco da precios, como dice la ayuda de su " ..
-      "interruptor. Sin probar en el juego.",
+      "Esos precios no tienen fecha: la Confianza cuenta uno como un precio de hace dos días, y Desencantar de la " ..
+      "subasta y Reventa, que quieren uno reciente, dejan fuera sus objetos; las listas de la compra y las " ..
+      "búsquedas siguen necesitando Auctionator. Un addon desactivado en Ajustes tampoco da precios, como dice la " ..
+      "ayuda de su interruptor. Sin probar en el juego.",
     "Con SkillUp Forever, dónde se aprende un patrón viene también de las fuentes de recetas de What's Training?, " ..
-      "para las recetas de las que SkillUp no sabe nada: sus vendedores en Para revender, el tooltip y los " ..
+      "para las recetas de las que SkillUp no sabe nada: sus vendedores en Reventa, el tooltip y los " ..
       "detalles. Esos datos se cargan la primera vez que hacen falta, si What's Training? está cargado. Sin probar " ..
       "en el juego.",
     "Recetas con tiempo de reutilización (transmutaciones, tela lunar y otras): nunca más de una fabricación en un " ..
@@ -485,6 +490,15 @@ ns.ChangelogSpanish = {
       "oro cuenta una transmutada y tres compradas, y las transmutaciones comparten un tiempo de reutilización, así " ..
       "que solo se cuenta una de ellas. El tiempo se da por listo; los tiempos vienen de los datos del juego. Sin " ..
       "probar en el juego.",
+    "Vista, un desplegable arriba en la ventana, elige lo que muestra, una actividad cada una: Fabricaciones, " ..
+      "Reutilización, Desencantar (fabricado), Desencantar de la subasta, Reventa y Flujo; las dos de Desencantar " ..
+      "mientras se muestra el desencantamiento, la de la subasta para encantadores. Reutilización es nueva: solo " ..
+      "las recetas con tiempo de reutilización, una fabricación cada una, por beneficio al día de reutilización; " ..
+      "las que hacer juntas van en dorado (la mejor del tiempo compartido de las transmutaciones y cada una de " ..
+      "tiempo propio que da beneficio), con lo que ganan al día en total, y la lista va por secciones: una por " ..
+      "tiempo compartido, del que hacer una, y después las de tiempo propio, de las que hacer todas las que dan " ..
+      "beneficio. Para desencantar, antes una opción del Filtro, es ahora la vista Desencantar de la subasta, como " ..
+      "antes; el Filtro se queda solo con qué recetas. Una ventana que se dejó en ella se abre allí.",
     "Con Syndicator (opcional): los materiales que tienen tú y tus otros personajes de este reino y facción vienen " ..
       "de él, al día, en lugar de lo que TiboCraftProfit vio en la última salida de cada uno. Los ajustes siguen " ..
       "diciendo qué cuenta: bolsas, banco y otros personajes; el correo, las subastas y el equipo puesto no. " ..

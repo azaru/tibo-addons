@@ -4318,6 +4318,16 @@ known Alchemy CooldownBest 17562 17562 17559=292.2 17562=730.4
 known Alchemy CooldownBest 17559 17562 17559=292.2 17562=730.4
 known Alchemy CooldownBest 17561 17562 17559=292.2 17562=730.4
 known Alchemy CooldownBest 11479 - 
+CooldownPerDay 17562 10434.8 -
+CooldownPerDay 11479 240000.0 -
+CooldownPerDay 25146 1440000.0 -
+CooldownPerDay 18560 2526.3 -
+CooldownPerDay 3498 nil -
+known Alchemy CooldownSet 11479=54000.0 11480=113700.0 17562=730.4 total=168430.4
+profit at one craft 11479 2250
+profit at one craft 17562 700
+profit at one craft 17559 280
+profit at one craft 17561 -460
 ## alerts 11479 Transmute: Iron to Gold
   |cffff4040Price from 2 days ago|r: none listed in Auctionator's scans since, so search for it before crafting
   |cffff8000Cooldown|r: it can be made once every 1 h

@@ -10,7 +10,8 @@ local addonName, ns = ...
 --   ri {itemID, learnSkill, ...} recipe items, w {text, ...} where it's learned (Zockify), e.g. "Drop: Scholomance"
 --   x {issue, ...} data problems; such recipes are likely not obtainable
 --   cd cooldown in seconds (a minute or more), cg the group sharing it (the client's spell category, e.g. 310 for
---     the transmutes); from the client tables, not seen in game (ns.Cooldown)
+--     the transmutes); from the client tables, not seen in game (ns.Cooldown). ns.CooldownGroups: cg -> the
+--     category's English name in the client ("Transmute - Alchemy"), shown through ns.L
 -- Data/Items.lua, keyed by item ID: n name, q quality, b vendor buy price, v vendor sell price (copper),
 --   vs sold by vendors in unlimited supply, vl sold by vendors in limited supply
 -- Data/Disenchant.lua, keyed by disenchant bracket: c item class, q quality, lo..hi item level,
@@ -183,7 +184,7 @@ local PROFESSION_TEXT = { Alchemy = L["Alchemy"], Blacksmithing = L["Blacksmithi
   Fishing = L["Fishing"], Leatherworking = L["Leatherworking"], Mining = L["Mining"], Tailoring = L["Tailoring"] }
 function ns.ProfessionText(name) return PROFESSION_TEXT[name] or name end
 
--- Whether the profession makes anything that disenchants: the Disenchant tab offers only those.
+-- Whether the profession makes anything that disenchants: the Disenchant view offers only those.
 function ns.MakesDisenchantable(profession)
   for _, recipe in pairs(ns.Recipes) do
     if recipe.p == profession and recipe.m and not recipe.x and ns.DisenchantSkill(recipe.m[1]) ~= nil then return true end
@@ -301,8 +302,8 @@ end
 ns.EnglishClient = not GetLocale or GetLocale():sub(1, 2) == "en"
 
 -- Days since the price addon last saw the item on the auction house (0: today); nil if never, or when the price is
--- from a price addon that gives no dates (TiboHub's next ones after the first). Disenchant from AH (seen today) and
--- Recipes to resell (most days ago) take nil as not known to be recent and leave such an item out, as they leave out a
+-- from a price addon that gives no dates (TiboHub's next ones after the first). Disenchant from the AH (seen today)
+-- and Resell (most days ago) take nil as not known to be recent and leave such an item out, as they leave out a
 -- price too old to have an age. The alerts take it as no sign of being old; Confidence lowers an undated price's chance
 -- as an old one's (Giver), but not a dated addon's price too old to have an age.
 local function AuctionAge(itemID)
@@ -319,22 +320,22 @@ end
 -- reads from at the time they're read (ProviderOf), so the switch checked is that addon's.
 ns.Integrations = {
   { use = "pace", surface = "sales",
-    features = L["Stock, usual price, Sell: Safe, how fast the suggested price sells, and the usual price in Recipes " ..
-      "to resell"],
+    features = L["Stock, usual price, Sell: Safe, how fast the suggested price sells, and the usual price in the " ..
+      "Resell view"],
     installed = function() return Data.Registry.Ok(PaceSource.provider) end },
   { use = "ledger", surface = "ledger",
     features = L["Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow " ..
-      "tab's purchases and sales"],
+      "view's purchases and sales"],
     installed = function() return Data.Registry.Ok(Ledger.provider) end },
   { use = "crafting", surface = "crafting",
     features = L["Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp " ..
       "path"],
     installed = function() return Crafting.Ok() and Crafting.Supports("RecipeRequirement") end },
   { use = "vendors", surface = "vendors",
-    features = L["Which vendors sell a recipe, where they stand and which faction they serve, in Recipes to resell"],
+    features = L["Which vendors sell a recipe, where they stand and which faction they serve, in the Resell view"],
     installed = function() return Vendors.Ok() end },
   { use = "travel", surface = "travel",
-    features = L["How long each vendor takes to reach and a route through the ones you pick, in Recipes to resell"],
+    features = L["How long each vendor takes to reach and a route through the ones you pick, in the Resell view"],
     installed = function() return Travel.Ok() end },
   { use = "inventory", surface = "inventory",
     features = L["Its count of the materials you and your other characters hold, in place of TiboCraftProfit's own"],
@@ -651,7 +652,7 @@ end
 -- answer (the traits may not be loaded yet at login). Other ranks to try, to see whether spending the points pays (set
 -- in Options), are kept apart in TiboCraftProfitCharDB.legacyTry = { on = true|nil, bartering = n, masterChef = n }:
 -- nil until first used, its ranks then the ones read; while `on`, they replace the read ones in every calculation
--- (Recipes to resell, its alert and marks, shopping lists and tooltips too). TiboCraftProfitDB.masterChef and
+-- (the Resell view, its alert and marks, shopping lists and tooltips too). TiboCraftProfitDB.masterChef and
 -- .bartering, set by hand before they were read, are no longer read. Tree 1187
 -- (Constants.LegacyConsts.LEGACY_TREE_PROFESSIONS_ID, as SkillUp Forever reads its Working Overtime node there,
 -- Core/Core.lua:378-414), nodes and their ranks from the client's TraitNode tables for build 1.60.1.71346
@@ -721,7 +722,7 @@ function ns.PerkRank(key, read)
   local try = TiboCraftProfitCharDB.legacyTry
   return try and try[key] or ReadRanks(key)
 end
--- Prices again everything priced: the Flow tab keeps its results a minute, its disenchants' shares priced too.
+-- Prices again everything priced: the Flow view keeps its results a minute, its disenchants' shares priced too.
 local function Repriced()
   if ns.FlowChanged then ns.FlowChanged() end -- Flow.lua loads after this file
   ns.Refresh()
@@ -781,7 +782,7 @@ function ns.CraftMaterials() return ns.CraftMode() ~= "buy" end
 -- The modes in menu order, with their labels (Options and the window's status line).
 ns.CraftModes = { { "cheapest", L["Cheapest"] }, { "goldh", L["Best gold/h"] }, { "buy", L["Fastest"] } }
 
--- Whether the window shows disenchanting: the Disenchant tab, Disenchant from AH and the details'
+-- Whether the window shows disenchanting: both Disenchant views, and the details'
 -- disenchant lines. TiboCraftProfitDB.showDisenchant = false (Options) hides them; tooltips have their own setting.
 function ns.ShowDisenchant() return not (TiboCraftProfitDB and TiboCraftProfitDB.showDisenchant == false) end
 
@@ -854,10 +855,16 @@ function ns.CooldownText(seconds, short)
   return table.concat(parts, " ")
 end
 
+-- One craft's `profit` for each day of the recipe's own cooldown, as if made every time it allows and all sold: the
+-- recipe cast is what a shared cooldown's group waits for. nil without a profit or a cooldown.
+function ns.CooldownPerDay(spellID, profit)
+  local r = ns.Recipes[spellID]
+  return profit and r and r.cd and profit * 86400 / r.cd or nil
+end
+
 -- The best use of a shared cooldown: among the recipes of `spellID`'s group (cg) this character knows that make a
--- profit at one craft for `sellTo`, the one with the most profit a day of cooldown (profit * 86400 / its own cd: the
--- recipe cast is what the group waits for). Returns its spell ID (nil when none, or no shared cooldown) and
--- { [spellID] = profit a day } of each counted.
+-- profit at one craft for `sellTo`, the one with the most profit a day of cooldown (ns.CooldownPerDay). Returns its
+-- spell ID (nil when none, or no shared cooldown) and { [spellID] = profit a day } of each counted.
 function ns.CooldownBest(spellID, sellTo)
   local group = ns.Recipes[spellID] and ns.Recipes[spellID].cg
   if not group then return nil, {} end
@@ -866,12 +873,33 @@ function ns.CooldownBest(spellID, sellTo)
     if r.cg == group and r.m and ns.IsKnown(id) then
       local profit = ns.Evaluate(id, sellTo, 1).profit
       if profit and profit > 0 then
-        perDay[id] = profit * 86400 / r.cd
+        perDay[id] = ns.CooldownPerDay(id, profit)
         if not best or perDay[id] > perDay[best] or perDay[id] == perDay[best] and id < best then best = id end
       end
     end
   end
   return best, perDay
+end
+
+-- The recipes with a cooldown to make together, of those this character knows: the best of each shared group
+-- (ns.CooldownBest) and each with a cooldown of its own that makes a profit at one craft for `sellTo`. Returns
+-- { [spellID] = profit a day } of them, and their total a day.
+function ns.CooldownSet(sellTo)
+  local set, done, total = {}, {}, 0
+  for id, r in pairs(ns.Recipes) do
+    if r.cd and r.m and ns.IsKnown(id) then
+      if r.cg and not done[r.cg] then
+        done[r.cg] = true
+        local best, perDay = ns.CooldownBest(id, sellTo)
+        if best then set[best] = perDay[best] end
+      elseif not r.cg then
+        local profit = ns.Evaluate(id, sellTo, 1).profit
+        if profit and profit > 0 then set[id] = ns.CooldownPerDay(id, profit) end
+      end
+    end
+  end
+  for _, perDay in pairs(set) do total = total + perDay end
+  return set, total
 end
 
 -- The cooldowns a craft casts, as sets of ns.Cooldown's keys (one local: Core.lua's main chunk is at Lua's 200):
@@ -1778,7 +1806,7 @@ end
 -- don't pile up, with the auction house materials
 -- for `crafts` crafts (see ns.Batch; `revenue` as there). Returns the lines that say what it did and what to buy from vendors. The crafted item
 -- goes last with no quantity: searching the list then refreshes its price too, since the addon
--- saves what its searches find. With `disenchant` (the Disenchant tab), so does what it disenchants into.
+-- saves what its searches find. With `disenchant` (the Disenchant view), so does what it disenchants into.
 -- "Indur 20, Khamul 4" from ns.Owned's counts by character, with first names.
 local function OwnedBy(by)
   local parts = {}
@@ -2356,7 +2384,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
     local include = recipe.m and not recipe.x
       and (not profession or recipe.p == profession or (type(profession) == "table" and profession[recipe.p]))
       and (not search or recipe.n:lower():find(search, 1, true))
-      -- the Disenchant tab lists only what disenchants
+      -- the Disenchant view lists only what disenchants
       and (sellTo ~= "disenchant" and sellTo ~= "desafe" or ns.DisenchantSkill(recipe.m[1]) ~= nil)
     if include and filter ~= "all" then
       local known = ns.IsKnown(spellID)
@@ -2385,7 +2413,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
         e.color = ns.Color(spellID, skill)
       end
       e.key, e.name, e.crafts, e.noBatch, e.mostCrafts, e.cooldownCut = spellID, recipe.n, n, why, most, cut
-      if sellTo == "disenchant" or sellTo == "desafe" then -- the Disenchant tab's Enchanting column
+      if sellTo == "disenchant" or sellTo == "desafe" then -- the Disenchant view's Enchanting column
         e.deCan, e.enchanting, e.deWho, e.deBop = ns.WhoDisenchants(recipe.m[1], spellID)
       end
       e.confidence = recipe.m and ns.Confidence(spellID, e, n or 1, sellTo)
@@ -2407,7 +2435,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
   return rows
 end
 
--- Disenchant from AH lists only gear the price addon saw today: it keeps an item's price after its auctions are gone.
+-- Disenchant from the AH lists only gear the price addon saw today: it keeps an item's price after its auctions are gone.
 local function SeenToday(itemID) return AuctionAge(itemID) == 0 end
 
 -- Item IDs the price addon has prices for (Prices.ItemIds), else, when its data can't be read that way, every item
@@ -2490,7 +2518,7 @@ function ns.DisenchantDeals(search)
   return rows, tooHigh
 end
 
--- Recipes to resell: recipe items vendors sell for gold and the auction house asks more for -------------------------
+-- The Resell view: recipe items vendors sell for gold and the auction house asks more for ---------------------------
 
 -- Who sells recipe item `itemID` for gold, the one to go to first: in stock when last visited, then not visited, then
 -- without it. { { npc, name, zone, x, y (on the zone's map, 0 to 100), usable (false: only the other faction's; nil:
@@ -3636,7 +3664,7 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
       for _ in pairs(perDay) do counted = counted + 1 end
       local function Day(copper) return Signed(math.floor(copper + 0.5)) end
       if best and best ~= spellID then
-        local own = perDay[spellID] or e.profit and e.profit * 86400 / cooldown
+        local own = perDay[spellID] or ns.CooldownPerDay(spellID, e.profit)
         Alert(L["%s pays more for the same cooldown: %s a day, against %s"], ns.Recipes[best].n, Day(perDay[best]),
           own and Day(own) or NO_PRICE)
       elseif best and counted > 1 then
@@ -4278,27 +4306,27 @@ local API_FEATURES = {
   { "Best batch: your gold", { "GetMoney", "GetMoney" }, optional = true },
   { "Your last sale and return", Via(Named("ledger", " logs"), Loaded(Ledger)), optional = true,
     integration = "ledger" },
-  { "Flow tab: purchases and sales", Via(Named("ledger", " logs"), Loaded(Ledger)), optional = true,
+  { "Flow view: purchases and sales", Via(Named("ledger", " logs"), Loaded(Ledger)), optional = true,
     integration = "ledger" },
-  { "Flow tab: sales by the client's item names", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" },
+  { "Flow view: sales by the client's item names", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" },
     optional = true },
   { "Trainer levels and fees", Via(Named("crafting"), Serves(Crafting, nil, CraftingHas("RecipeRequirement"))),
     optional = true, integration = "crafting" },
   { "Where patterns come from", Via(Named("crafting"), Serves(Crafting, nil, CraftingHas("RecipeSources"))),
     optional = true, integration = "crafting" },
-  { "Recipes to resell: their vendors", Via(Named("vendors"), Serves(Vendors)), optional = true,
+  { "Resell view: their vendors", Via(Named("vendors"), Serves(Vendors)), optional = true,
     integration = "vendors" },
-  { "Recipes to resell: zone names", { "C_Map", "C_Map.GetAreaInfo" }, optional = true },
-  { "Recipes to resell: mark on the map", { "C_Map", "C_Map.SetUserWaypoint", "C_Map.CanSetUserWaypointOnMap",
+  { "Resell view: zone names", { "C_Map", "C_Map.GetAreaInfo" }, optional = true },
+  { "Resell view: mark on the map", { "C_Map", "C_Map.SetUserWaypoint", "C_Map.CanSetUserWaypointOnMap",
     "C_Map.GetMapChildrenInfo", "UiMapPoint.CreateFromCoordinates" }, optional = true },
-  { "Recipes to resell: trips and routes", Via(Named("travel"), Serves(Travel)), optional = true,
+  { "Resell view: trips and routes", Via(Named("travel"), Serves(Travel)), optional = true,
     integration = "travel" },
-  { "Recipes to resell: marks in the vendor's window", { "MerchantFrame", "MerchantFrame_UpdateMerchantInfo",
+  { "Resell view: marks in the vendor's window", { "MerchantFrame", "MerchantFrame_UpdateMerchantInfo",
     "MerchantFrame_UpdateBuybackInfo", "MerchantItem1ItemButton", "GetMerchantItemID" }, optional = true },
-  { "Recipes to resell: alert", { "RaidNotice_AddMessage", "RaidNotice_AddMessage", "PlaySound" }, optional = true },
-  { "Recipes to resell: vendors' stock by visit", { "UnitGUID", "UnitGUID" }, optional = true },
-  { "Recipes to resell: usual price", Via(Named("prices", " price database"), PriceDatabase), optional = true },
-  { "Recipes to resell: your reputation", { "C_Reputation", "C_Reputation.GetNumFactions",
+  { "Resell view: alert", { "RaidNotice_AddMessage", "RaidNotice_AddMessage", "PlaySound" }, optional = true },
+  { "Resell view: vendors' stock by visit", { "UnitGUID", "UnitGUID" }, optional = true },
+  { "Resell view: usual price", Via(Named("prices", " price database"), PriceDatabase), optional = true },
+  { "Resell view: your reputation", { "C_Reputation", "C_Reputation.GetNumFactions",
     "C_Reputation.GetFactionDataByIndex" }, { "reputation list", "GetNumFactions", "GetFactionInfo" }, optional = true },
   { "Leveling path (/tcp path)", Via(Named("crafting"), Serves(Crafting, nil, CraftingHas("Professions"))),
     optional = true, integration = "crafting" },
@@ -4450,8 +4478,6 @@ SlashCmdList.TIBOCRAFTPROFIT = function(msg)
     if ns.ToggleMinimapButton then ns.ToggleMinimapButton() end
   elseif cmd == "tooltip" then
     if ns.ToggleTooltip then ns.ToggleTooltip() end
-  elseif cmd == "rested" then -- rested XP is TiboKit's: runs /tibo rested
-    TiboKit.RunCommand("rested " .. rest)
   else
     local spellID = FindRecipe(msg)
     if not spellID then print(string.format(L["No recipe matching \"%s\""], msg)) return end

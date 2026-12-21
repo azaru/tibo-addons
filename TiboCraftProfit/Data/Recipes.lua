@@ -2491,3 +2491,4 @@ ns.Recipes = {
   [1213534]={n="Qiraji Silk Scarf",p="Tailoring",s={"unknown"},m={233956,1},r={234009,9,234007,8,15407,4,12810,8,14341,1},y=320,g=340,x={"unnamed_reagent"}},
   [1292960]={n="Treads of Conviction",p="Tailoring",s={"item"},m={273923,1},r={274030,3,14342,2,14048,16,14341,8},l=300,y=320,g=330,ri={273991,300},w={"Vendor (Aisarra Nightmeadow)"}},
 }
+ns.CooldownGroups = {[97]="Camping Feature",[310]="Transmute - Alchemy"}
