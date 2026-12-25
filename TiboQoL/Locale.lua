@@ -396,4 +396,20 @@ if locale == "esES" or locale == "esMX" then
         "Registra la XP de descanso de cada personaje mientras juegas con él, y los muestra todos en una ventana: cuánta tiene ahora cada uno, calculada desde que se desconectó, y cuánto falta para que esté llena. Desactivado, no se registra nada; lo ya registrado se conserva."
     L["Opens the window with every character's rested XP. Also /tibo rested."] =
         "Abre la ventana con la XP de descanso de cada personaje. También /tibo rested."
+
+    -- Tour.lua
+    L["Welcome to TiboQoL"] = "Te damos la bienvenida a TiboQoL"
+    L["Small helpers for every day, each on its own. This tour shows where they are; you can see it again from General."] =
+        "Pequeñas ayudas para el día a día, cada una por separado. Esta visita enseña dónde están; puedes repetirla desde General."
+    L["The modules"] = "Los módulos"
+    L["One line each. Click one to read what it does and change its settings."] =
+        "Una línea cada uno. Haz clic en uno para leer qué hace y cambiar sus ajustes."
+    L["On or off"] = "Activar o desactivar"
+    L["The switch turns a module on or off at once. One that is off does nothing at all."] =
+        "El interruptor activa o desactiva un módulo al momento. Uno desactivado no hace nada."
+    L["Its page"] = "Su página"
+    L["What the module you picked does, and its settings. The ones with a window of their own open it from here."] =
+        "Qué hace el módulo que has elegido, y sus ajustes. Los que tienen ventana propia la abren desde aquí."
+    L["The minimap button, the size, theme and language of every Tibo window, and this tour."] =
+        "El botón del minimapa, el tamaño, el tema y el idioma de todas las ventanas Tibo, y esta visita."
 end

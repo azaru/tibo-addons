@@ -373,6 +373,10 @@ QuestTypes("quest-types", "Every group")
 dungeonsOn = false
 QuestTypes("quest-types-no-dungeons", "Without dungeon data")
 
+SlashCmdList.TIBO("qol")
+Draw.Tour(TiboQoLFrame, "window", "Settings window (/tibo qol)")
+TiboQoLFrame:Hide()
+
 -- The rested XP window: this character at the top level, and three alts on
 -- the same realm and faction (made up), one resting with its Well Rested
 -- rank read, one away, one never scanned; the rank set by hand for the

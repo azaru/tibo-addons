@@ -84,6 +84,13 @@ local function Build()
                 end
             end },
     })
+    Kit.Tour(frame, function() return ns.TourSteps(frame) end)
+    -- (this window has no settings, so no Look card to see it again from)
+    frame.tour = Kit.FlatButton(frame, 60, "", function() Kit.StartTour(frame) end)
+    Kit.SetLabel(frame.tour, L["Tour"], 60)
+    frame.tour.tipTitle, frame.tour.tipText = L["Tour"], L["What each part of this window is for."]
+    frame.tour:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
+    Kit.TitleBefore(frame.title, frame.tour)
     frame.line, frame.notice = frame.statusLine, frame.statusNotice
     local scroll = Kit.Scroll(frame, 48)
     scroll:SetPoint("TOPLEFT", PAD, -Kit.HEADER - PAD)

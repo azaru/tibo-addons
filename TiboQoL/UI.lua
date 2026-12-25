@@ -298,6 +298,7 @@ local function Build()
     frame = Kit.Shell("TiboQoLFrame", { width = WIDTH, height = HEIGHT, title = L["Quality of life"], icon = ns.ICON,
         resize = { minWidth = WIDTH, maxWidth = MAX_WIDTH, minHeight = MIN_HEIGHT, maxHeight = MAX_HEIGHT,
             auto = "height", onResize = function(_, width, height) Layout(width, height) end } })
+    Kit.Tour(frame, function() return ns.TourSteps(frame) end)
     frame.pages = pages
     local options = { redraws = redraws, onChanged = Redraw }
     BuildList()

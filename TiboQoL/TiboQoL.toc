@@ -24,4 +24,5 @@ Rested.lua
 Undercut.lua
 QuestItems.lua
 QuestTypes.lua
+Tour.lua
 UI.lua

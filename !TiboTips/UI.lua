@@ -1846,6 +1846,7 @@ local function Build()
                 Layout(width, height)
                 Refresh()
             end } })
+    Kit.Tour(window, function() return ns.TourSteps(window) end)
     window.Refresh = Refresh
     window.menu = menu
 

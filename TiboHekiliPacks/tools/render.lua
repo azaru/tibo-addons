@@ -104,4 +104,6 @@ Draw.Fire("PLAYER_REGEN_ENABLED")
 assert(TiboHekiliPacksFrame:IsShown(), "the window did not open after the rebuild")
 Shot("pending", "After a Hekili update, two edits waiting for an answer")
 
+Draw.Tour(TiboHekiliPacksFrame, "window", "The window (/tibo hekili)")
+
 Draw.Finish()

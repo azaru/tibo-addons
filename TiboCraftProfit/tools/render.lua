@@ -250,6 +250,11 @@ View(main, "crafts")
 SlashCmdList.TIBOCRAFTPROFIT("config")
 main:Hide()
 
+main:Show()
+Click(main.settings) -- (its panel closed)
+Draw.Tour(main, "window", MAIN)
+main:Hide()
+
 -- The copyable text window, and /tcp path's.
 SlashCmdList.TIBOCRAFTPROFIT("debug")
 Shot("text", "Copyable text (/tcp debug)", nil, { TiboCraftProfitTextWindow })

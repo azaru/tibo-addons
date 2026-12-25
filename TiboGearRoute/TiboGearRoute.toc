@@ -22,6 +22,7 @@ View.lua
 Others.lua
 Shopping.lua
 Hub.lua
+Tour.lua
 UI.lua
 AuctionTab.lua
 Settings.lua

@@ -1227,6 +1227,7 @@ local function Create()
         onClose = W.Safe(function() frame:Hide() end),
         resize = { minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_SIZE, maxHeight = MAX_SIZE,
             onResize = W.Safe(function() UI.Update() end) } })
+    Kit.Tour(frame, function() return ns.TourSteps(frame) end)
 
     frame.subtitle = W.Text(frame, "small")
     frame.subtitle:SetPoint("LEFT", frame.title, "RIGHT", 10, -1)

@@ -50,6 +50,7 @@ UI/Roles.lua
 UI/Share.lua
 UI/General.lua
 UI/Visuals.lua
+UI/Tour.lua
 UI/Window.lua
 UI/Welcome.lua
 Check.lua

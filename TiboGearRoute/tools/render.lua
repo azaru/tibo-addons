@@ -99,6 +99,8 @@ end
 ns.db.view = "level"
 ns.UI.Update()
 
+Draw.Tour(frame, "window", "Window (/tgr)")
+
 -- The window at its smallest size and at a larger one, dragged by the kit's
 -- grip as tools/ui_smoke.lua drags it, then at its default size again.
 frame._scripts.OnShow(frame) -- (the mock's Show runs no OnShow, which the kit lays the window out in)

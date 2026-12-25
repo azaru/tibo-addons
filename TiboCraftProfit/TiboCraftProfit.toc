@@ -28,6 +28,7 @@ Farm.lua
 Trades.lua
 Advice.lua
 Theme.lua
+Tour.lua
 UI.lua
 Tooltip.lua
 Changelog.lua

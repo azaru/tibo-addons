@@ -82,6 +82,7 @@ for _, tab in ipairs({ "Keyboard", "Mouse", "Roles", "Visuals", "Share", "Genera
     end
     Shot(tab:lower(), tab)
 end
+Draw.Tour(TiboRoleBindFrame, "window", "Main window (/trb)")
 -- Larger, as saved by the grip, then back to its base size.
 TiboKitDB = TiboKitDB or {}
 TiboKitDB.sizes = TiboKitDB.sizes or {}

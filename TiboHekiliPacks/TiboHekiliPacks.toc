@@ -13,4 +13,5 @@ Edits.lua
 Core.lua
 Immune.lua
 Dump.lua
+Tour.lua
 UI.lua

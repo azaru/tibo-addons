@@ -61,6 +61,8 @@ local function SelectTab(name)
     Refresh()
 end
 
+UI.SelectTab = SelectTab
+
 -- Calibration starts from the General tab and happens on the keyboard.
 function UI.StartCalibration()
     SelectTab("Keyboard")
@@ -166,6 +168,7 @@ local function CreateUI()
             onResize = function(_, width, height) Layout(width, height) end },
     })
     UI.frame = frame
+    Kit.Tour(frame, UI.TourSteps)
     frame:SetScript("OnHide", function()
         UI.CloseMenu()
         if UI.calibrating then
@@ -182,6 +185,7 @@ local function CreateUI()
         Refresh()
     end)
     power:SetPoint("RIGHT", frame.close, "LEFT", -16, 0)
+    UI.power = power
     power.tipTitle = L["Keybinds"]
     power.tipText = L["TiboRoleBind's keys work on this character. Off gives every key back to your own bindings."]
     power.tipAnchor = "ANCHOR_BOTTOMLEFT"

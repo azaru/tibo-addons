@@ -517,4 +517,30 @@ ns.LOCALES.esES = {
         "escribe el estado de las teclas y los errores internos de esta sesión",
     ["records the rotation helper's recommendations and your casts on this character, or stops and erases them"] =
         "graba las recomendaciones del ayudante de rotación y tus lanzamientos en este personaje, o deja de grabar y los borra",
+
+    -- UI/Tour.lua
+    ["Your keys, by role"] = "Tus teclas, por rol",
+    ["Each key has a role (interrupt, stun, builder...), and TiboRoleBind puts on it the spell this character has for that role. This tour shows where to change it."] =
+        "Cada tecla tiene un rol (interrumpir, aturdir, generador...), y TiboRoleBind pone en ella el hechizo que este personaje tiene para ese rol. Esta visita enseña dónde cambiarlo.",
+    ["The keyboard"] = "El teclado",
+    ["Every key shows what it casts. Click one to give it a role, or drag a spell or an item onto it. The Mouse tab does the same for your mouse."] =
+        "Cada tecla enseña lo que lanza. Haz clic en una para darle un rol, o arrastra encima un hechizo o un objeto. La pestaña Ratón hace lo mismo con tu ratón.",
+    ["The roles"] = "Los roles",
+    ["With a key selected, click a role to put it there. Undo, over them, takes the last change back."] =
+        "Con una tecla seleccionada, haz clic en un rol para ponerlo en ella. Deshacer, justo encima, revierte el último cambio.",
+    ["Modifiers"] = "Modificadores",
+    ["Shift, Ctrl and Alt give every key more roles: pick here which ones the drawing shows."] =
+        "Mayús, Ctrl y Alt dan más roles a cada tecla: elige aquí cuáles muestra el dibujo.",
+    ["What each role casts"] = "Qué lanza cada rol",
+    ["The spells of this character for each role. Change one for another spell, an item or a macro of your own."] =
+        "Los hechizos de este personaje para cada rol. Cambia uno por otro hechizo, un objeto o una macro tuya.",
+    ["The overlay on screen"] = "El visor en pantalla",
+    ["It shows what your keys cast while you play. Here you choose how it looks and what it shows."] =
+        "Enseña qué lanza cada tecla mientras juegas. Aquí eliges su aspecto y qué muestra.",
+    ["Settings"] = "Ajustes",
+    ["For this character and for the whole account. This tour is here too, under Look."] =
+        "De este personaje y de toda la cuenta. Esta visita también está aquí, en Aspecto.",
+    ["On or off"] = "Activar o desactivar",
+    ["Off gives every key back to your own keybinds on this character. Nothing of yours is changed."] =
+        "Desactivado, todas las teclas vuelven a tus propios atajos en este personaje. No se modifica nada tuyo.",
 }

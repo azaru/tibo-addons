@@ -201,4 +201,23 @@ if locale == "esES" or locale == "esMX" then
         "La primera línea muestra, por ejemplo, Ctrl +2 mientras haya líneas esperándola."
     L["Minimap button"] = "Botón del minimapa"
     L["Click: this window. Right-click: the report."] = "Clic: esta ventana. Clic derecho: el informe."
+
+    -- Tour.lua
+    L["Welcome to TiboTips"] = "Te damos la bienvenida a TiboTips"
+    L["It shows which addon added each line of a tooltip, and lets you hide the ones you don't want."] =
+        "Enseña qué addon añadió cada línea de un tooltip y te deja ocultar las que no quieras."
+    L["A tab for each kind of tooltip"] = "Una pestaña por tipo de tooltip"
+    L["Items, units, spells... What you switch off on one kind stays on the others."] =
+        "Objetos, unidades, hechizos... Lo que desactivas en un tipo sigue en los demás."
+    L["The addons"] = "Los addons"
+    L["Every addon that adds lines to this kind, with its switch. Right-click a switch to show its lines only while you hold a key."] =
+        "Todos los addons que añaden líneas a este tipo, con su interruptor. Clic derecho en un interruptor para ver sus líneas solo mientras mantienes una tecla."
+    L["The last tooltip"] = "El último tooltip"
+    L["With this window open, point at an item or a creature: its tooltip shows here, split by addon. Untick a line to hide it, or drag it to move it."] =
+        "Con esta ventana abierta, pasa el ratón por un objeto o una criatura: su tooltip aparece aquí, separado por addons. Desmarca una línea para ocultarla, o arrástrala para moverla."
+    L["Repeated and blank lines, each addon's name on its lines, the minimap button, and this tour."] =
+        "Las líneas repetidas y en blanco, el nombre de cada addon en sus líneas, el botón del minimapa, y esta visita."
+    L["Is something missing?"] = "¿Echas algo en falta?"
+    L["All on turns every addon on again and shows every hidden line."] =
+        "Activar todos vuelve a activar todos los addons y muestra todas las líneas ocultas."
 end

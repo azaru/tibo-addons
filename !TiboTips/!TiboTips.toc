@@ -11,5 +11,6 @@
 Core.lua
 Lines.lua
 Locale.lua
+Tour.lua
 UI.lua
 Minimap.lua

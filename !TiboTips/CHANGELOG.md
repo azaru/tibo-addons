@@ -2,6 +2,7 @@
 
 ## 0.5.0 (unreleased)
 
+- A tour: the first time the window opens, a few cards show what each part of it is for, with Next, Back and Skip. Options, Look, shows it again. Not tested in game.
 - Three states: an addon, for one kind of tooltip, or a single line can be shown always, never, or only while you hold Ctrl, Alt or Shift (or only the left or the right one). Right-click an addon's switch or a line in the window to choose; a left click turns it on or off. What waits for a key shows a small blue badge with the key's name.
 - Reorder: drag a line up or down inside its addon's block, or an addon's name among the other addons, in the tooltip shown in the window. Right-click gives Move up and Move down too. The game's own lines stay on top.
 - Options, a button at the top: sign each addon's lines in tooltips (off at first: a line with the addon's folder name, in its colour, under what it added), hide repeated lines, merge blank lines, a hint on the tooltip's first line when lines wait for a key (Ctrl +2), the minimap button, and the look of every Tibo window.

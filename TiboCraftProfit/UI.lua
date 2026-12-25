@@ -2886,7 +2886,10 @@ end
 -- Shows the window, made on first use with its settings panel if that was left open, and returns it.
 function ns.ShowWindow()
   local first = not window
-  if first then CreateWindow() end
+  if first then
+    CreateWindow()
+    Kit.Tour(window, function() return ns.TourSteps(window) end) -- (CreateWindow is at Lua's 60 upvalues)
+  end
   window:Show()
   if first and TiboCraftProfitDB.panelOpen then ns.OpenOptions() end
   return window
