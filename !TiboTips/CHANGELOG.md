@@ -20,4 +20,3 @@
 - The text report: `/tibotips report`, or a button in the window. `/tibotips off <folder>` and `/tibotips on <folder>` switch one addon's tooltip additions, and show the window.
 - It notes which addon adds what to tooltips. Everything shows in a window, in English or Spanish, with the text selected to copy; nothing goes to the chat. Needs TiboKit.
 - Seen in game: it loads first, names each addon correctly, switching an addon off removes its lines, and the report copies whole.
-- Not tested in game, but for the line above.

@@ -81,8 +81,7 @@ labels on an addon that places icons by line number, or one that rewrites the
 tooltip afterwards, may look different. A hidden line is known by its exact
 text: one whose text changes (a character's name, a quest's title) can only be
 hidden for that text, and the same text from the same addon is hidden (or
-waits for its key, or keeps its place) on every kind of tooltip. Hiding lines,
-keys, the order and the window are not tested in game yet; an
+waits for its key, or keeps its place) on every kind of tooltip. An
 addon that places icons by line number, or rewrites the tooltip afterwards, may
 not take a hidden line well. If tooltips misbehave or the game blames TiboTips for an action it
 blocked, disable it in the addon list and say so.

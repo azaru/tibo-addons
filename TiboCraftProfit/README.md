@@ -343,7 +343,7 @@ A red **!** means fewer were listed than the batch needs.
   until you open a flight master's map, once on each continent: that's how it learns your flights.
   Without Shortest Path Forever, Mapzeroth does the same, but it measures only from where you are, so **Route** hands
   it the vendors to put in its own quickest order: the details list them with what to buy at each, and its window
-  shows the order. Not tested in game.
+  shows the order.
 - **Alert at a vendor** (Settings, General): when the vendor you open sells one of those recipes, across the
   screen and with a sound. In the vendor's window each has a green border and the gold it makes; the others the vendor
   has few of have a yellow one, with a ? when there's no auction price yet (none that bind on pickup). The alert, its

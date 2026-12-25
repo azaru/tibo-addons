@@ -29,10 +29,6 @@ its settings are on the Look card of the other addons' settings, and in `/tibo`.
 TiboKit's own texts (the Look card, `/tibo` and its answers, the minimap buttons' "Drag: move") are in English and
 Spanish, and in French and German on a French or German game.
 
-Not tested in game: the window size, the theme and its reload dialog, the language, resizing a window, the Look
-card, windows staying on a small screen, and the French and German texts. `/tibo check` has run in game; the fix
-that makes it list every kind of widget has not.
-
 ## Install
 
 Copy the `TiboKit` folder into `World of Warcraft/_forever_/Interface/AddOns/` and enable it in the game's addon

@@ -30,9 +30,6 @@ immune its name is remembered, for all your characters, and that bleed is no lon
 forgotten when the bleed lands on it, or from the window. Players are never remembered. In a group, another
 player's spell can be taken for yours.
 
-Not tested in game: the Subtlety changes against anything but an enemy player, Preparation and Premeditation,
-Templar's Bulwark, and the immune targets.
-
 ## The window
 
 `/tibo hekili` opens it. It also opens by itself, out of combat (or once the fight ends), when a rebuild has
@@ -56,14 +53,14 @@ many priorities are managed and how many edits wait for you.
 
 The window can be resized from the grip in its bottom right corner, opens again where you left it and at the size
 you gave it; a double click on the grip goes back to its default size. Its texts are in English and Spanish,
-following the language chosen on TiboKit's Look card (in another Tibo addon's settings). Not tested in game.
+following the language chosen on TiboKit's Look card (in another Tibo addon's settings).
 
 ## What it changes in Hekili
 
 - It writes its priorities into your current Hekili profile. Hekili's own priorities are copied, never edited.
 - If your profile already has a priority with one of these names that TiboHekiliPacks did not build, it is kept
   as `<name> (before TiboHekiliPacks)` instead of being replaced, and the window says so: delete it in Hekili's
-  options once you have compared them. Not tested in game.
+  options once you have compared them.
 - It has no button to remove its priorities. One you delete in Hekili's options is built again the next time
   you enter the world while TiboHekiliPacks is enabled.
 

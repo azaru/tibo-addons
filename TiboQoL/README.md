@@ -185,8 +185,8 @@ Every setting is the same for all the characters of the account.
   days until it is full, with the time it would take in an inn when it is away
   from one.
 - The Legacy perk Well Rested adds 4% per rank to how much a character keeps and
-  how fast it fills. Each character's own rank is read as you play it (not
-  tested in game); for those not read yet, set one with the buttons 0 to 5 above
+  how fast it fills. Each character's own rank is read as you play it;
+  for those not read yet, set one with the buttons 0 to 5 above
   the list, on the module's page, or with `/tibo rested 0-5`.
 - Drag the grip in the window's bottom right corner to resize it; a double click
   on the grip makes it as tall as its lines again.
@@ -212,7 +212,7 @@ Every setting is the same for all the characters of the account.
 - At its bottom are what the price in the box leaves you after the auction
   house's 5% cut and what a vendor pays, in red when the vendor pays more.
 - Gear is compared only with auctions of the same item level and the same random
-  suffix (the suffix not tested in game yet), and only those with a buyout.
+  suffix, and only those with a buyout.
 
 ## Quest leftovers
 
@@ -293,7 +293,7 @@ Every setting is the same for all the characters of the account.
 - Without Dungeon Journal, dungeon and raid quests come from the game's tags
   alone and the window says that dungeon chains are not known.
 - Quests under a collapsed header in the game's quest log may not be listed:
-  expand them first (not tested in game).
+  expand them first.
 - The list follows your quest log while the window is open.
 - Drag the grip in the window's bottom right corner to make it wider, narrower,
   taller or shorter: the list and its rows follow, and the window opens at
