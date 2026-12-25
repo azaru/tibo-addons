@@ -1,7 +1,10 @@
 ## Interface: 16001
 ## Title: TiboHekiliPacks
 ## Notes: Keeps personal Hekili Forever priorities (rogue PvP lists, solo gates for tanks) rebuilt on top of the priorities Hekili ships, with your own edits to them put back.
+## Notes-esES: Mantiene al día prioridades propias de Hekili Forever (listas JcJ del pícaro, ajustes en solitario para tanques) sobre las que trae Hekili, y recupera tus cambios en ellas.
+## Notes-esMX: Mantiene al día prioridades propias de Hekili Forever (listas JcJ del pícaro, ajustes en solitario para tanques) sobre las que trae Hekili, y recupera tus cambios en ellas.
 ## Version: 0.2.0
+## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## X-License: GPL-3.0-or-later
 ## Dependencies: Hekili, TiboKit
 ## SavedVariables: TiboHekiliPacksDB, TiboHekiliPacksImmune

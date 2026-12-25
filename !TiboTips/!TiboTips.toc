@@ -4,6 +4,7 @@
 ## Notes-esES: Un solo lugar para gestionar lo que los addons añaden a los tooltips: mira qué addon añadió cada línea y desactiva cada uno por tipo de tooltip (/tibotips).
 ## Notes-esMX: Un solo lugar para gestionar lo que los addons añaden a los tooltips: mira qué addon añadió cada línea y desactiva cada uno por tipo de tooltip (/tibotips).
 ## Version: 0.5.0
+## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## X-License: GPL-3.0-or-later
 ## Dependencies: TiboKit
 ## SavedVariables: TiboTipsDB

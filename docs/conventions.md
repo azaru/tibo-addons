@@ -76,7 +76,8 @@ Not settled:
 ## A new addon
 
 Every addon has its `.toc` (`## Interface: 16001`, `## Title`, `## Notes`, `## Version`,
-`## X-License: GPL-3.0-or-later`), a `CLAUDE.md` for whoever changes it, and a `LICENSE` (GPL version 3). A
+`## X-License: GPL-3.0-or-later`), a `CLAUDE.md` for whoever changes it, a
+`CURSEFORGE.md` (its listing, not packaged) and a `LICENSE` (GPL version 3). A
 `NOTICE` keeps the notice of MIT-licensed code or data it copied (TiboHub, TiboCraftProfit, TiboQoL;
 [TiboHub/CLAUDE.md](../TiboHub/CLAUDE.md)). A `Hub.lua` is there only in an addon that gives a TiboHub surface
 ([architecture.md](architecture.md)). The rest, per addon:
@@ -115,8 +116,8 @@ Not settled:
 - Languages: TiboRoleBind keeps them in `Locales/`, which its `Locale.lua` reads, and checks them with its own
   `tools/test.lua` (`tools/locale_check.lua` skips it); the others have `Locale.lua` alone; TiboHub has no player
   texts and no file. style-code.md records TiboRoleBind as the exception.
-- `## Notes-esES` and `## Notes-esMX`: in six `.toc`s, not in TiboRoleBind's and TiboHekiliPacks'.
-- `## IconTexture` and `## AddonCompartmentFunc`: only TiboCraftProfit, TiboGearRoute and TiboRoleBind.
+- `## AddonCompartmentFunc`: only TiboCraftProfit, TiboGearRoute and TiboRoleBind. (`## IconTexture`: every addon with a
+  main window.)
 - An addon's main offline run: `golden.lua` and `ui_smoke.lua` (TiboCraftProfit, TiboGearRoute), `test.lua`
   (TiboRoleBind, TiboQoL, `!TiboTips`), or `test.lua` and `ui_smoke.lua` (TiboHekiliPacks).
 
@@ -143,9 +144,7 @@ Today: TiboKit, TiboHub, TiboRoleBind and TiboQoL 0.1.0, TiboHekiliPacks 0.2.0, 
 Not settled:
 
 - Tags: the ten local tags, `v0.1.0-beta` to `v0.3.4`, are TiboCraftProfit's releases from its own repository
-  before the merge: none is on `main` or on `origin`. Whether releases are tagged, and how a tag names one of
-  eight addons, is not decided.
-- Where a release goes: `tools/package.sh` only builds zips and installs them. TiboCraftProfit and TiboRoleBind
-  keep a `.pkgmeta` each for the BigWigs packager, from their own repositories; the workflows that ran it on a tag
-  (TiboCraftProfit's to CurseForge and GitHub Releases, TiboRoleBind's to CurseForge and Wago) never ran here and
-  were removed on 2026-12-21.
+  before the merge: none is on `main` or on `origin`. A release from here is tagged `<Addon>-<version>`, proposed in
+  [publishing.md](publishing.md) and not used yet.
+- Where a release goes: CurseForge, one project per addon, as [publishing.md](publishing.md) proposes with its steps;
+  no project exists yet.

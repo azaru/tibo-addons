@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: TiboRoleBind
 ## Notes: Role-based keybinds for every class, applied as override bindings.
+## Notes-esES: Atajos de teclado por rol para todas las clases, aplicados por encima de los tuyos sin cambiarlos.
+## Notes-esMX: Atajos de teclado por rol para todas las clases, aplicados por encima de los tuyos sin cambiarlos.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
 ## IconTexture: Interface\Icons\INV_Misc_Key_03

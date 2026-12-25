@@ -35,6 +35,7 @@ What spans more than one folder is in `docs/`:
 - [docs/style-code.md](docs/style-code.md): how the Lua, its comments and the player's texts are written.
 - [docs/conventions.md](docs/conventions.md): branches and commits, names, the files and listings of a new addon,
   versions and changelogs; what is not settled yet.
+- [docs/publishing.md](docs/publishing.md): how a release goes out, and what is left before the first one.
 
 ## Who does the work
 

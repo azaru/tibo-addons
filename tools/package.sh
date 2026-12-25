@@ -12,6 +12,8 @@
 #   tools/package.sh [addon...]           dist/<Addon>-<version>.zip at the repository root, for each addon asked
 #                                         (default: all eight), replacing a zip of the same name; it holds the
 #                                         addon's folder and its dependencies' folders
+#   tools/package.sh --alone [addon...]   the same into dist/alone/, each zip with its addon's folder only: for a site
+#                                         that installs the dependencies itself (docs/publishing.md)
 #   tools/package.sh --check [addon...]   builds nothing; one line per file a .toc lists that is missing, and per
 #                                         .lua or .xml in the addon's folder that its .toc does not list (but under
 #                                         tools/, tmp/, dist/ or docs/, and Bindings.xml)
@@ -41,6 +43,7 @@ ROOT=$(cd -P "$(dirname "$0")/.." && pwd) || exit 2
 
 usage() {
     echo "usage: tools/package.sh [addon...]" >&2
+    echo "       tools/package.sh --alone [addon...]" >&2
     echo "       tools/package.sh --check [addon...]" >&2
     echo "       tools/package.sh install <AddOns folder> [addon...]" >&2
     echo "addons: $ADDONS" >&2
@@ -48,7 +51,12 @@ usage() {
 }
 
 mode=build
+dist=dist
 case $1 in
+--alone)
+    dist=dist/alone
+    shift
+    ;;
 --check)
     mode=check
     shift
@@ -259,7 +267,7 @@ if [ $mode = install ]; then
     exit 0
 fi
 
-mkdir -p "$ROOT/dist" || exit 2
+mkdir -p "$ROOT/$dist" || exit 2
 status=0
 for addon in $addons; do
     # Each zip from its own folder: the addon, then its dependencies beside it (their versions don't name the zip).
@@ -268,9 +276,11 @@ for addon in $addons; do
         status=1
         continue
     fi
-    zipfile="dist/$addon-$version.zip"
+    zipfile="$dist/$addon-$version.zip"
     bad=
-    for dep in $(deps_of "$addon"); do
+    deps=
+    [ $dist = dist ] && deps=$(deps_of "$addon")
+    for dep in $deps; do
         stage "$dep" "$root" || bad=1
     done
     if [ -n "$bad" ]; then
