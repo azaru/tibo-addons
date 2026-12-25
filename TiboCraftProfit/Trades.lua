@@ -103,7 +103,7 @@ end
 -- has the item loaded; `n`: how many were listed in all.
 function ns.Bargain(itemID, rungs)
   local ok, sell = pcall(function() return select(11, GetItemInfo(itemID)) end)
-  sell = ok and type(sell) == "number" and sell or ns.SellValue(itemID)
+  sell = not ns.NoVendor[itemID] and ok and type(sell) == "number" and sell or ns.SellValue(itemID)
   local last = 0
   while rungs[last + 1] and rungs[last + 1] < sell * SURE do last = last + 2 end
   local usual = Usual(itemID)

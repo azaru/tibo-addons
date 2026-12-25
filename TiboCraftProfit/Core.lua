@@ -14,6 +14,7 @@ local addonName, ns = ...
 --     category's English name in the client ("Transmute - Alchemy"), shown through ns.L
 -- Data/Items.lua, keyed by item ID: n name, q quality, b vendor buy price, v vendor sell price (copper),
 --   vs sold by vendors in unlimited supply, vl sold by vendors in limited supply
+--   ns.NoVendor {[itemID] = 1, ...} items no vendor buys, whatever sell price they have (v and the game's)
 -- Data/Disenchant.lua, keyed by disenchant bracket: c item class, q quality, lo..hi item level,
 --   s Enchanting skill needed (the client's: 1 in Forever, where any Enchanting disenchants anything),
 --   id the lowest item ID it's for (a split of tools/disenchant.py, keyed by minus its client bracket),
@@ -70,11 +71,11 @@ ns.Adapters = {
 }
 local Market, PaceSource, Ledger = ns.Adapters.Market, ns.Adapters.Pace, ns.Adapters.Ledger
 
--- What a vendor pays for one of an item: the game's own price once it has the item's data (server hotfixes change it
+-- The sell price of one of an item: the game's own once it has the item's data (server hotfixes change it
 -- before TiboCraftProfit's data), else the last one it gave (TiboCraftProfitDB.liveSell, kept while it differs from the data), else
--- the data's. 0: vendors don't buy it. Read only for cached items, so pricing a list asks the server for nothing.
+-- the data's. Read only for cached items, so pricing a list asks the server for nothing.
 local sellRead = {}
-function ns.SellValue(itemID)
+function ns.SellPrice(itemID)
   local item = ns.Items[itemID]
   local cached = C_Item and C_Item.IsItemDataCachedByID
   if not sellRead[itemID] and cached and cached(itemID) and TiboCraftProfitDB then
@@ -89,6 +90,10 @@ function ns.SellValue(itemID)
   local live = TiboCraftProfitDB and TiboCraftProfitDB.liveSell and TiboCraftProfitDB.liveSell[itemID]
   return live or item and item.v or 0
 end
+
+-- What a vendor pays for one of an item; 0: vendors don't buy it, though the game may still give it a price
+-- (Blinding Powder, seen in game).
+function ns.SellValue(itemID) return ns.NoVendor[itemID] and 0 or ns.SellPrice(itemID) end
 
 local DisenchantBracket = {} -- itemID -> bracket, or false if it can't be disenchanted
 for bracket, de in pairs(ns.Disenchant) do
@@ -568,10 +573,10 @@ end
 
 -- The deposit for an auction of `count` of an item, lost if it doesn't sell, and the hours it's for (the auction
 -- addon's duration, Market.PostHours, else the middle one). This client's auction house charges 2.5% of the vendor
--- price an hour (checked in game).
+-- price an hour (checked in game); of an item no vendor buys, its sell price's all the same (not tested in game).
 local function Deposit(itemID, count, hours)
   if not hours then hours = Market.PostHours() or 8 end
-  return ns.Items[itemID] and math.floor(ns.SellValue(itemID) * count * 0.025 * hours), hours
+  return ns.Items[itemID] and math.floor(ns.SellPrice(itemID) * count * 0.025 * hours), hours
 end
 ns.Deposit = Deposit
 
@@ -1301,7 +1306,7 @@ local FormatMoney = ns.FormatMoney
 -- Returns nil if the item can't be disenchanted.
 -- With `safe`, each material as Sell: Safe counts it, for `count` items disenchanted: the auction house only while
 -- what they give sells fast, at no more than its usual price (SafePrice), the vendor otherwise. Each outcome then
--- has `safe`, the price counted, and `to`, "auction" or "vendor".
+-- has `safe`, the price counted (0 when no vendor buys it either), and `to`, "auction" or "vendor".
 function ns.DisenchantValue(itemID, safe, count)
   local bracket = FindBracket(itemID)
   if not bracket then return nil end
@@ -4320,7 +4325,11 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
       local name = ItemName(o.itemID)
       -- What Sell: Safe counts the material at, in the row's note: the value has no room beside the name.
       local safe
-      if o.to == "vendor" then
+      if o.to == "vendor" and o.safe == 0 then
+        safe = ns.SellVeto(o.itemID)
+          and L["Sell: Safe counts it at nothing: another source says it doesn't sell, and no vendor buys it."]
+          or L["Sell: Safe counts it at nothing: it doesn't sell fast, and no vendor buys it."]
+      elseif o.to == "vendor" then
         safe = string.format(ns.SellVeto(o.itemID)
           and L["Sell: Safe counts it at %s, the vendor's price: another source says it doesn't sell."]
           or L["Sell: Safe counts it at %s, the vendor's price: it doesn't sell fast."], FormatMoney(o.safe))

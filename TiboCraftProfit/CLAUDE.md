@@ -66,7 +66,8 @@ the data pipeline and the recording workflow. The repository's rules and map are
   professions and materials held account-wide (`TiboCraftProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`, less what `TiboCraftProfitDB.countBags`, `countBank` or `countAlts` switch off; `ns.Owned` takes an inventory addon's counts instead, `TiboHub.Inventory` through the "inventory" integration (Syndicator, else DataStore), only its bags and bank and other characters on this realm and faction as those settings say, never its mail, auctions or worn items, and its own record whole while that addon loads or can't give what a setting on asks: `OwnedFromInventory`), the game's
   own materials for known recipes over the data's (`TiboCraftProfitDB.liveRecipes`), and `ns.OpenRecipe`. Supports both
   modern `C_TradeSkillUI` and Classic trade skill / craft APIs. Vendor sell prices go through `ns.SellValue`
-  (Core.lua), which prefers the game's.
+  (Core.lua), which prefers the game's, and is 0 for `ns.NoVendor` (Data/Items.lua): the client flags them as
+  bought by no vendor, though the game gives them a price.
 - `Hub.lua`: TiboCraftProfit registers itself on `TiboHub.CraftCost`, for other addons to read, answered with
   `ns.CraftCost` (Core.lua's per-item cost, rounded to the copper); `tools/golden.lua` checks it. Its answer is public
   API: keep its meaning.

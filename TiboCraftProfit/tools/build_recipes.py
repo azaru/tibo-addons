@@ -42,6 +42,7 @@ EFFECT_LEARN_SPELL = "36"
 ACQUIRE_ON_SKILL_LEARN = "1"
 BIND_ON_PICKUP = "1"
 ITEM_FLAG_NO_DISENCHANT = 0x8000  # ItemSparse Flags_0, e.g. enchanting wands, PvP rewards
+ITEM_FLAG_NO_VENDOR = 0x1000  # ItemSparse Flags_1: no vendor buys it, whatever its SellPrice, e.g. Blinding Powder
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "export" / "recipes.json"
@@ -218,7 +219,10 @@ def build(build_id, refresh=False, use_zockify=True):
                                **({"min_item_id": ranges[b]["MinItemID"]} if "MinItemID" in ranges[b] else {}),
                                "results": disenchant[b], "items": sorted(by_bracket[b])}
                            for b in sorted(disenchant, key=int)},
-            "no_disenchant": sorted(no_disenchant)}
+            "no_disenchant": sorted(no_disenchant),
+            # Every item no vendor buys that has a sell price all the same, not just recipe items.
+            "no_vendor": sorted(int(i) for i, r in sparse.items()
+                                if int(r["Flags_1"]) & ITEM_FLAG_NO_VENDOR and int(r["SellPrice"]) > 0)}
 
 
 ZOCKIFY_LEARNED = ("drop", "vendor", "quest")
@@ -446,6 +450,7 @@ def write_lua(data):
         vendor = {"unlimited": ",vs=1", "limited": ",vl=1"}.get(it["vendor"], "")
         item_lines.append(f"  [{item_id}]={{n={lua_str(it['name'])},q={it['quality']},b={it['buy_price']},v={it['sell_price']}{vendor}}},")
     item_lines.append("}")
+    item_lines.append("ns.NoVendor = {" + ",".join(f"[{i}]=1" for i in data["no_vendor"]) + "}")
 
     de_lines = [header, "local _, ns = ...", "ns.Disenchant = {"]
     for bracket, de in data["disenchant"].items():

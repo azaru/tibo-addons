@@ -1289,6 +1289,19 @@ do
   Line("skill once gone " .. V(ns.SkillLevel("Poisons")))
 end
 
+-- An item no vendor buys, though the game gives it a sell price (Blinding Powder): its deposit counts that price.
+do
+  Line("# No vendor buys it")
+  local cached, info, global = C_Item.IsItemDataCachedByID, C_Item.GetItemInfo, GetItemInfo
+  C_Item.IsItemDataCachedByID = function() return true end
+  C_Item.GetItemInfo = function() return "Blinding Powder", nil, 1, 34, 0, "", "", 20, "", 0, 126 end
+  GetItemInfo = C_Item.GetItemInfo
+  Line("sell price " .. V(ns.SellPrice(5530)), "a vendor pays " .. V(ns.SellValue(5530)),
+    "auctions under it kept: " .. V(ns.Bargain(5530, { 10, 5, 200, 1, t = time() }) ~= nil))
+  C_Item.IsItemDataCachedByID, C_Item.GetItemInfo, GetItemInfo = cached, info, global
+  TiboCraftProfitDB.liveSell[5530] = nil
+end
+
 -- Every way of making gold that takes no profession, and recipes to learn: auctions to sell again or to a vendor, with a
 -- full scan and without, essences to convert, a vendor's goods, the bags, a zone to farm; then hiding one, the gold held.
 do

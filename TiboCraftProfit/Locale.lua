@@ -288,6 +288,10 @@ if ns.Spanish then
     "Venta: segura lo cuenta a %s, el precio del vendedor: otra fuente dice que no se vende."
   L["Sell: Safe counts it at %s, the vendor's price: it doesn't sell fast."] =
     "Venta: segura lo cuenta a %s, el precio del vendedor: no se vende rápido."
+  L["Sell: Safe counts it at nothing: another source says it doesn't sell, and no vendor buys it."] =
+    "Venta: segura no lo cuenta: otra fuente dice que no se vende, y ningún vendedor lo compra."
+  L["Sell: Safe counts it at nothing: it doesn't sell fast, and no vendor buys it."] =
+    "Venta: segura no lo cuenta: no se vende rápido, y ningún vendedor lo compra."
   L["Value, after the cut"] = "Valor, tras la comisión"
   L["Disenchant profit"] = "Beneficio al desencantar"
   L["better than selling"] = "mejor que venderlo"

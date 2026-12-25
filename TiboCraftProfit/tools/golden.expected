@@ -242,15 +242,15 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   7633 name="Blue Linen Robe" crafts=1 cost=760 revenue=1026.0000 soldTo="disenchant" profit=266.0000 margin=35.0000 perHour=112658.8235 seconds=8.5000 short=false confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=346.7500 vendorValue=243 deValue=1026.0000 deProfit=266.0000 deCan=true enchanting=1
   by profit: 3914 3840 2397 7623 7624 7630 7629 2386 3841 2389 7633 2395 3842 3845
 ## known, Sell: Safe disenchant, 2 crafts: 8 rows
-  2386 name="Linen Boots" crafts=2 cost=580 revenue=1.5000 soldTo="disenchant" profit=-578.5000 margin=-99.7414 perHour=-320400 seconds=13 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=2075.7500 vendorValue=87 deValue=1.5000 deProfit=-578.5000 deCan=true enchanting=1
-  2389 name="Red Linen Robe" crafts=2 cost=600 revenue=1.5000 soldTo="disenchant" profit=-598.5000 margin=-99.7500 perHour=-359100 seconds=12 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=true ahRevenue=46.5500 vendorValue=99 deValue=1.5000 deProfit=-598.5000 deCan=true enchanting=1
-  2395 name="Barbaric Linen Vest" crafts=2 cost=830 revenue=1.5000 soldTo="disenchant" profit=-828.5000 margin=-99.8193 perHour=-426085.7143 seconds=14 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=319.2000 vendorValue=224 deValue=1.5000 deProfit=-828.5000 deCan=true enchanting=1
-  2397 name="Reinforced Linen Cape" crafts=2 cost=350 revenue=1.5000 soldTo="disenchant" profit=-348.5000 margin=-99.5714 perHour=-209100 seconds=12 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=true ahRevenue=31.3500 vendorValue=67 deValue=1.5000 deProfit=-348.5000 deCan=true enchanting=1
-  2399 name="Green Woolen Vest" crafts=2 cost=1300 revenue=2.2250 soldTo="disenchant" profit=-1297.7750 margin=-99.8288 perHour=-667427.1429 seconds=14 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=307.8000 vendorValue=216 deValue=2.2250 deProfit=-1297.7750 deCan=true enchanting=1
-  2401 name="Woolen Boots" crafts=2 cost=2380 revenue=2.2250 soldTo="disenchant" profit=-2377.7750 margin=-99.9065 perHour=-1426665 seconds=12 short=false confidence=0 color="green" known=true canLearn=true belowVendor=false ahRevenue=7677.9000 vendorValue=359 deValue=2.2250 deProfit=-2377.7750 deCan=true enchanting=1
-  2402 name="Woolen Cape" crafts=2 cost=600 revenue=2.2250 soldTo="disenchant" profit=-597.7750 margin=-99.6292 perHour=-331075.3846 seconds=13 short=false confidence=0 color="grey" known=true canLearn=true vendorValue=142 deValue=2.2250 deProfit=-597.7750 deCan=true enchanting=1
-  2403 name="Gray Woolen Robe" crafts=2 cost=2650 revenue=4.0750 soldTo="disenchant" profit=-2645.9250 margin=-99.8462 perHour=-1360761.4286 seconds=14 short=false confidence=0 color="green" known=true canLearn=true belowVendor=false ahRevenue=9100.0500 vendorValue=638 deValue=4.0750 deProfit=-2645.9250 deCan=true enchanting=1
-  by profit: 2397 2386 2402 2389 2395 2399 2401 2403
+  2386 name="Linen Boots" crafts=2 cost=580 revenue=0 soldTo="disenchant" profit=-580 margin=-100 perHour=-321230.7692 seconds=13 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=2075.7500 vendorValue=87 deValue=0 deProfit=-580 deCan=true enchanting=1
+  2389 name="Red Linen Robe" crafts=2 cost=600 revenue=0 soldTo="disenchant" profit=-600 margin=-100 perHour=-360000 seconds=12 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=true ahRevenue=46.5500 vendorValue=99 deValue=0 deProfit=-600 deCan=true enchanting=1
+  2395 name="Barbaric Linen Vest" crafts=2 cost=830 revenue=0 soldTo="disenchant" profit=-830 margin=-100 perHour=-426857.1429 seconds=14 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=319.2000 vendorValue=224 deValue=0 deProfit=-830 deCan=true enchanting=1
+  2397 name="Reinforced Linen Cape" crafts=2 cost=350 revenue=0 soldTo="disenchant" profit=-350 margin=-100 perHour=-210000 seconds=12 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=true ahRevenue=31.3500 vendorValue=67 deValue=0 deProfit=-350 deCan=true enchanting=1
+  2399 name="Green Woolen Vest" crafts=2 cost=1300 revenue=0 soldTo="disenchant" profit=-1300 margin=-100 perHour=-668571.4286 seconds=14 short=false confidence=0 color="grey" known=true canLearn=true belowVendor=false ahRevenue=307.8000 vendorValue=216 deValue=0 deProfit=-1300 deCan=true enchanting=1
+  2401 name="Woolen Boots" crafts=2 cost=2380 revenue=0 soldTo="disenchant" profit=-2380 margin=-100 perHour=-1428000 seconds=12 short=false confidence=0 color="green" known=true canLearn=true belowVendor=false ahRevenue=7677.9000 vendorValue=359 deValue=0 deProfit=-2380 deCan=true enchanting=1
+  2402 name="Woolen Cape" crafts=2 cost=600 revenue=0 soldTo="disenchant" profit=-600 margin=-100 perHour=-332307.6923 seconds=13 short=false confidence=0 color="grey" known=true canLearn=true vendorValue=142 deValue=0 deProfit=-600 deCan=true enchanting=1
+  2403 name="Gray Woolen Robe" crafts=2 cost=2650 revenue=0 soldTo="disenchant" profit=-2650 margin=-100 perHour=-1362857.1429 seconds=14 short=false confidence=0 color="green" known=true canLearn=true belowVendor=false ahRevenue=9100.0500 vendorValue=638 deValue=0 deProfit=-2650 deCan=true enchanting=1
+  by profit: 2397 2386 2389 2402 2395 2399 2401 2403
 # ns.Evaluate
 ## 2385 Brown Linen Vest, auction, 1 crafts
   ahRevenue = 222.3000
@@ -3042,7 +3042,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
       "5 Maple Seed" "10|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t |cffa0a0a0vendor|r"
       "5 Empty Vial" "20|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t |cffa0a0a0vendor|r"
       "Per craft" "17|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 4|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
-  auctions to disenchant and sell: Heavy Woolen Pants, Greater Adept's Robe, Blue Linen Vest, Gemmed Copper Gauntlets after it -
+  auctions to disenchant and sell: Heavy Woolen Pants, Blue Linen Vest, Greater Adept's Robe, Gemmed Copper Gauntlets, Brown Linen Pants after it -
 ## dust for a helm and an oil, switched off
   "Minor Wizard Oil" extracted=- crafts=5 cost=8520 profit=10480 seconds=10 Tester
      "What to do" - -
@@ -5091,6 +5091,8 @@ least margin: 20, while planning 10
 skill 170 Blinding Powder true Greenhouse false
 asked to open Poisons or Herbalism: false
 skill once gone -
+# No vendor buys it
+sell price 126 a vendor pays 0 auctions under it kept: false
 # Every way
 ## no full scan: hidden 0
   have "item:900006" count=10 cost=0 profit=28500 each=- chance=0.7650 loss=-21903.3751 expected=26949.7931 seconds=-
@@ -5176,7 +5178,7 @@ skill once gone -
   vendor "item:900003" count=8 cost=1880 profit=5320 each=- chance=1 loss=0 expected=5320 seconds=-
   bid "item:900007" count=2 cost=4000 profit=24500 each=- chance=0.7650 loss=-17901.7950 expected=6884.8265 seconds=-
   bid "item:900008" count=1 cost=6500 profit=13500 each=- chance=1 loss=0 expected=4050 seconds=-
-  convert "item:10938" count=6 cost=6000 profit=1600 each=- chance=0.7650 loss=173.9075 expected=1183.1317 seconds=6
+  convert "item:10938" count=6 cost=6000 profit=1600 each=- chance=0.7650 loss=159.2317 expected=1186.5806 seconds=6
 ## with 25 silver: hidden 0
   have "item:900006" count=10 cost=0 profit=28500 each=- chance=0.7650 loss=-21903.3751 expected=26949.7931 seconds=-
   vendor "item:900003" count=8 cost=1880 profit=5320 each=- chance=1 loss=0 expected=5320 seconds=-
@@ -5191,7 +5193,7 @@ skill once gone -
   vendor "item:900003" count=8 cost=1880 profit=5320 each=- chance=1 loss=0 expected=5320 seconds=-
   bid "item:900007" count=2 cost=4000 profit=24500 each=- chance=0.7650 loss=-17901.7950 expected=6884.8265 seconds=-
   bid "item:900008" count=1 cost=6500 profit=13500 each=- chance=1 loss=0 expected=4050 seconds=-
-  convert "item:10938" count=6 cost=6000 profit=1600 each=- chance=0.7650 loss=173.9075 expected=1183.1317 seconds=6
+  convert "item:10938" count=6 cost=6000 profit=1600 each=- chance=0.7650 loss=159.2317 expected=1186.5806 seconds=6
 ## only the hidden: hidden 0
   have "item:900006" count=10 cost=0 profit=28500 each=- chance=0.7650 loss=-21903.3751 expected=26949.7931 seconds=-
 ## the scan 7 hours old: hidden 0
