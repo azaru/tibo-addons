@@ -1247,11 +1247,7 @@ local function Create()
         return { { "route", L["Route"], mode == "route" },
             { "veto", n > 0 and L["Vetoed (%d)"]:format(n) or L["Vetoed"], mode == "veto" },
             { "craft", orders > 0 and L["Crafts (%d for others)"]:format(orders) or L["Crafts"], mode == "craft" } }
-    end, W.Safe(function(picked)
-        mode = picked
-        if frame.shop.popup then frame.shop.popup.said = nil end -- (it was of the other list)
-        UI.View(picked ~= "veto" and viewing or nil) -- (what is vetoed is this character's)
-    end))
+    end, W.Safe(UI.List))
     frame.what:SetHeight(24)
     frame.what:SetPoint("RIGHT", filters, "LEFT", -4, 0)
     W.Tip(frame.what, L["What shows"], L["The route; the items you vetoed, to accept them again; or what to craft: for this character, whoever makes it, and by this character for your others."],
@@ -1278,6 +1274,7 @@ local function Create()
     frame.list:SetPoint("TOPLEFT", frame.bar, "BOTTOMLEFT", 0, -8)
     frame.list:SetPoint("BOTTOMRIGHT", -(PAD + 10), 34)
     frame.list.content:SetWidth(ListWidth())
+    frame.rows = rows -- (for Tour.lua)
     -- (a pop-up of the bar goes with the window)
     frame:HookScript("OnHide", W.Safe(W.ClosePopup))
 
@@ -1333,6 +1330,14 @@ local function CraftLines(steps, result)
         end
     end
     return lines
+end
+
+-- Shows list `picked` (mode's values).
+function UI.List(picked)
+    if picked == mode then return end
+    mode = picked
+    if frame.shop.popup then frame.shop.popup.said = nil end -- (it was of the other list)
+    UI.View(picked ~= "veto" and viewing or nil) -- (what is vetoed is this character's)
 end
 
 -- Shows character `name`'s route (nil: this one's).

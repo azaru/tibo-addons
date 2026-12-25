@@ -520,20 +520,45 @@ ns.LOCALES.esES = {
 
     -- UI/Tour.lua
     ["Your keys, by role"] = "Tus teclas, por rol",
-    ["Each key has a role, and casts the spell this character has for it."] =
-        "Cada tecla tiene un rol, y lanza el hechizo que este personaje tiene para él.",
+    ["Each key has a role, not a spell: the interrupt key is Kick on a rogue and Counterspell on a mage. Learn your keys once, for every character."] =
+        "Cada tecla tiene un rol, no un hechizo: la de cortar es Kick en un pícaro y Counterspell en un mago. Te aprendes las teclas una vez, para todos tus personajes.",
     ["click a key."] = "haz clic en una tecla.",
+    ["The key you picked"] = "La tecla que has elegido",
+    ["Here you see its role and what it casts now. Drop a spell or an item from your bags on a key and it casts that, on this character only."] =
+        "Aquí ves su rol y lo que lanza ahora. Suelta un hechizo o un objeto de tus bolsas en una tecla y lanzará eso, solo en este personaje.",
     ["Give it a role"] = "Dale un rol",
-    ["Click a role to put it on the selected key. Undo, over them, takes the last change back."] =
-        "Haz clic en un rol para ponerlo en la tecla seleccionada. Deshacer, encima, revierte el último cambio.",
+    ["With a key selected, click one of these and the key has that role. The free slots at the end are for whatever you like."] =
+        "Con una tecla seleccionada, haz clic en uno de estos y la tecla pasa a tener ese rol. Los huecos libres del final son para lo que quieras.",
+    ["For all, or only this one"] = "Para todos o solo este",
+    ["All characters changes the key everywhere. This character changes it only here, and the others keep theirs."] =
+        "Todos los personajes cambia la tecla en todos. Este personaje la cambia solo aquí, y los demás conservan la suya.",
+    ["Made a mistake?"] = "¿Te has equivocado?",
+    ["Undo takes back the last key change. Try things without fear: your own keybinds in the game are never touched."] =
+        "Deshacer revierte el último cambio de teclas. Prueba sin miedo: tus atajos del juego no se tocan nunca.",
     ["More with Shift, Ctrl and Alt"] = "Más con Mayús, Ctrl y Alt",
-    ["Each of them gives every key another role."] = "Cada una da otro rol a todas las teclas.",
+    ["The same key can have another role with each of them. The number says how many keys it already has."] =
+        "La misma tecla puede tener otro rol con cada una. El número dice cuántas teclas tiene ya.",
     ["pick another one here."] = "elige aquí otra.",
+    ["Your mouse"] = "Tu ratón",
+    ["Its buttons and the wheel work like keys. As it comes, the wheel interrupts and stuns, and Shift + wheel zooms. Choose your mouse model on the right."] =
+        "Sus botones y la rueda funcionan como teclas. De inicio, la rueda corta y aturde, y Mayús + rueda acerca la cámara. A la derecha eliges el modelo de tu ratón.",
     ["What each role casts"] = "Qué lanza cada rol",
-    ["There you change a role's spell for another, an item or a macro of your own."] =
-        "Ahí cambias el hechizo de un rol por otro, un objeto o una macro tuya.",
-    ["open the Roles tab."] = "abre la pestaña Roles.",
+    ["Every role, with its key and the spell this character has for it."] =
+        "Todos los roles, con su tecla y el hechizo que este personaje tiene para cada uno.",
+    ["click another role."] = "haz clic en otro rol.",
+    ["Change what it casts"] = "Cambia lo que lanza",
+    ["Click another spell, drop an item, or write your own macro. Potion and mount start empty: drop yours here."] =
+        "Haz clic en otro hechizo, suelta un objeto o escribe tu propia macro. Poción y montura empiezan vacíos: suelta aquí los tuyos.",
+    ["Your keys on screen"] = "Tus teclas en pantalla",
+    ["The overlay shows what each key would cast right now, with its cooldown: a help until you know them by heart. Here you change its size, its opacity and what it shows, or hide it."] =
+        "El visor en pantalla enseña lo que lanzaría cada tecla ahora mismo, con su reutilización: una ayuda hasta que te las sepas. Aquí cambias su tamaño, su opacidad y lo que muestra, o lo ocultas.",
+    ["Share your keys"] = "Comparte tus teclas",
+    ["Your whole layout in one line of text: Export it to keep a copy or give it to a friend, and Import loads one."] =
+        "Todas tus teclas en una línea de texto: Exportar te la da para guardarla o pasársela a alguien, e Importar carga una.",
+    ["Everything else"] = "Lo demás",
+    ["Dark keys on the drawing? Calibrate them here. At the bottom, which of your own game keybinds wait under these keys. Look has this tour again."] =
+        "¿Teclas oscuras en el dibujo? Aquí las calibras. Abajo, cuáles de tus atajos del juego quedan debajo de estas teclas. En Aspecto está esta visita otra vez.",
     ["On or off"] = "Activar o desactivar",
-    ["Off gives every key back to your own keybinds. The General tab has this tour again."] =
-        "Desactivado, todas las teclas vuelven a tus atajos. La pestaña General tiene esta visita otra vez.",
+    ["Off gives every key back to your own keybinds at once. In combat nothing changes: it waits until the fight ends."] =
+        "Desactivado, todas las teclas vuelven al momento a tus atajos. En combate no cambia nada: espera a que termine.",
 }

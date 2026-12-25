@@ -2,7 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
-- A tour: the first time the window opens, a few cards show what each part of it is for. It goes on where you left it until you finish or skip it. Its Tour button shows it again. Not tested in game.
+- A tour: the first time the window opens, its cards say what your class's priorities change, how to use one, and what happens to your own edits when Hekili updates. It goes on where you left it until you finish or skip it. Its Tour button shows it again. Not tested in game.
 - The window's texts follow the language chosen on TiboKit's Look card for every Tibo addon: Automatic (the game's, the default), English or Español, after the reload it offers.
 - Keeps personal Hekili Forever priorities (rogue PvP lists, solo gates for tanks) rebuilt on top of the priorities Hekili ships, whenever Hekili's change. Needs Hekili Forever and TiboKit.
 - The two Subtlety priorities, against anything but an enemy player: no Slice and Dice; Eviscerate at three combo points or more on a target with 6 seconds or less to live, ahead of everything else but never from Stealth (Death Mark pays only when its 6 seconds end); Rupture before Death Mark on a target with more than 14 seconds to live. From WoWSims simulations of a level 42 Subtlety rogue and its combat logs.

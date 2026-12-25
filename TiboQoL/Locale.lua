@@ -399,12 +399,54 @@ if locale == "esES" or locale == "esMX" then
 
     -- Tour.lua
     L["Welcome to TiboQoL"] = "Te damos la bienvenida a TiboQoL"
-    L["Small helpers for every day. Each line is one, with its own switch."] =
-        "Pequeñas ayudas para el día a día. Cada línea es una, con su interruptor."
+    L["Small helpers for every day. Each line is one: its switch turns it on or off, and a click opens its "
+        .. "page. The next cards go through them."] =
+        "Pequeñas ayudas para el día a día. Cada línea es una: su interruptor la activa o desactiva, y un clic "
+            .. "abre su página. Las próximas tarjetas las recorren."
     L["click a module."] = "haz clic en un módulo."
-    L["Its page"] = "Su página"
-    L["What it does, and its settings. Switched off, it does nothing at all."] =
-        "Qué hace, y sus ajustes. Desactivado, no hace nada."
-    L["The minimap button, the look of every Tibo window, and this tour again."] =
-        "El botón del minimapa, el aspecto de todas las ventanas Tibo, y esta visita otra vez."
+    L["On your next flight, a bar says where to and the time left. Move, on this page, shows a sample one: "
+        .. "drag it to where you want it."] =
+        "En tu próximo vuelo, una barra te dirá adónde vas y cuánto falta. Mover, en esta página, enseña una de "
+            .. "muestra: arrástrala adonde la quieras."
+    L["It sees enemies by their nameplates, so turn on the game's enemy ones. Here you choose the sound, "
+        .. "the message, the list, and from how many levels below you to ignore them."] =
+        "Ve a los enemigos por sus placas de nombre, así que activa las de enemigos en el juego. Aquí eliges el "
+            .. "sonido, el mensaje, la lista y desde cuántos niveles por debajo ignorarlos."
+    L["Drop an item on the button on your screen, and each click disenchants another copy from your bags. "
+        .. "Here you can give it a key. Only a character who knows Disenchant sees it."] =
+        "Suelta un objeto en el botón de tu pantalla y cada clic desencanta otra copia de tus bolsas. Aquí puedes "
+            .. "darle una tecla. Solo lo ve un personaje que sepa desencantar."
+    L["With the game's auto loot on, a corpse is emptied at once instead of item by item. There is nothing "
+        .. "to set."] =
+        "Con el botín automático del juego activado, vacías un cadáver de golpe en vez de objeto a objeto. No hay "
+            .. "nada que configurar."
+    L["Point at a potion or a healthstone in your bags: a new line says what else you can't use after it, "
+        .. "and for how long."] =
+        "Pasa el ratón por una poción o una piedra de salud de tus bolsas: una línea nueva dice qué más no podrás "
+            .. "usar después, y durante cuánto tiempo."
+    L["A small window with what you gain an hour and the time to your next level: good for comparing places "
+        .. "to level or farm. Drag it to move it; Reset starts counting again."] =
+        "Una ventanita con lo que ganas por hora y lo que falta para subir: sirve para comparar sitios donde "
+            .. "subir o farmear. Arrástrala para moverla; Reiniciar empieza a contar de nuevo."
+    L["Open lists your characters with their rested XP and when it will be full, to know which one to play. "
+        .. "Each appears once you have logged in on it. Also /tibo rested."] =
+        "Abrir muestra tus personajes con su XP de descanso y cuándo estará llena, para saber con cuál jugar. "
+            .. "Cada uno aparece cuando has entrado con él. También con /tibo rested."
+    L["At the auction house, put an item in the Sell tab: a panel beside it has the cheapest auction, and "
+        .. "one click sets your price just under it."] =
+        "En la casa de subastas, pon un objeto en la pestaña de vender: un panel al lado enseña la subasta más "
+            .. "barata, y un clic pone tu precio justo por debajo."
+    L["Open lists the old quest items filling your bags, from those that are surely useless to the doubtful "
+        .. "ones. Nothing is deleted until you click. It needs TiboHub and QuestieDB."] =
+        "Abrir muestra los objetos de misiones viejas que llenan tus bolsas, desde los que seguro que sobran "
+            .. "hasta los dudosos. No se borra nada hasta que haces clic. Necesita TiboHub y QuestieDB."
+    L["Is your quest log full? Open sorts it by kind: dungeon, class, profession, chain. Mark the ones to "
+        .. "keep and abandon the rest by group; it always asks first. It needs TiboHub and QuestieDB."] =
+        "¿Tienes el registro de misiones lleno? Abrir lo ordena por tipo: mazmorra, clase, profesión, cadena. "
+            .. "Marca las que quieres guardar y abandona el resto por grupos; siempre pregunta antes. Necesita "
+            .. "TiboHub y QuestieDB."
+    L["The minimap button, and the size, theme and language of every Tibo window. This tour is here too, in "
+        .. "Look."] =
+        "El botón del minimapa, y el tamaño, el tema y el idioma de todas las ventanas Tibo. Esta visita también "
+            .. "está aquí, en Aspecto."
 end

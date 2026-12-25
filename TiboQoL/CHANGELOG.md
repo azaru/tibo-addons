@@ -4,7 +4,7 @@
 
 First version: small quality-of-life modules under one settings window. Needs TiboKit.
 
-- A tour: the first time the settings window opens, a few cards show what each part of it is for, and some ask you to try it. It goes on where you left it until you finish or skip it. General, Look, shows it again. Not tested in game.
+- A tour: the first time the settings window opens, its cards go through every module, on its own page, with how to use it, and one asks you to try it. It goes on where you left it until you finish or skip it. General, Look, shows it again. Not tested in game.
 - The texts follow the language chosen on TiboKit's Look card for every Tibo addon: Automatic (the game's, the default), English or Español, after the reload it offers.
 - Flight bar: while you fly from a flight master, a bar shows where to and the time left, worked out from the route's legs, and filling as you fly. 20% shorter with the Legacy perk Frequent Flier. A flight with a leg not known shows the time flown instead.
 - The flight bar picks the flight up again after a `/reload` or a login in the middle of it.

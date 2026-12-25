@@ -100,6 +100,7 @@ local function Select(key)
     ns.Store().selected = key
     ShowPage()
 end
+ns.ShowEntry = Select -- (Tour.lua)
 
 -- A row of the list in `card`, `y` down: its title and its summary, one line
 -- each and cut with "..." when longer, and with `switch` a module's switch.

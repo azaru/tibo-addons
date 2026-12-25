@@ -204,19 +204,50 @@ if locale == "esES" or locale == "esMX" then
 
     -- Tour.lua
     L["Welcome to TiboTips"] = "Te damos la bienvenida a TiboTips"
-    L["See which addon added each line of a tooltip."] = "Descubre qué addon añadió cada línea de un tooltip."
+    L["Leave this window open and point at anything: its tooltip shows here, each addon's lines under its "
+        .. "name and in its colour."] =
+        "Deja esta ventana abierta y pasa el ratón por cualquier cosa: su tooltip sale aquí, con las líneas de "
+            .. "cada addon bajo su nombre y en su color."
     L["point at an item in your bags."] = "pasa el ratón por un objeto de tus bolsas."
-    L["Line by line"] = "Línea a línea"
-    L["Untick a line to hide it from the next tooltip, or drag it to move it."] =
-        "Desmarca una línea para ocultarla desde el próximo tooltip, o arrástrala para moverla."
-    L["Addon by addon"] = "Addon a addon"
-    L["A switch for each. Right-click one to see its lines only while you hold a key."] =
-        "Un interruptor para cada uno. Clic derecho para ver sus líneas solo mientras mantienes una tecla."
+    L["A line you don't want"] = "Una línea que no quieres"
+    L["Untick it, and it's gone from every tooltip from the next one on. Here it stays, struck through, to "
+        .. "tick it back."] =
+        "Desmárcala y desaparece de todos los tooltips a partir del próximo. Aquí sigue, tachada, para volver a "
+            .. "marcarla."
+    L["In your order"] = "En tu orden"
+    L["Drag a line up or down, or an addon's name to move all its lines. What matters most to you can go "
+        .. "first."] =
+        "Arrastra una línea arriba o abajo, o el nombre de un addon para mover todas las suyas. Lo que más te "
+            .. "importe puede ir primero."
+    L["A whole addon"] = "Un addon entero"
+    L["Its switch takes everything it adds off this kind of tooltip. Under its name, how many lines it put "
+        .. "in the one on the right."] =
+        "Su interruptor quita todo lo que añade a este tipo de tooltip. Bajo su nombre, cuántas líneas puso en el "
+            .. "de la derecha."
+    L["Only when you ask"] = "Solo cuando lo pidas"
+    L["Right-click an addon or a line and choose Ctrl, Alt or Shift: it hides, and comes back while you "
+        .. "hold that key. Good for what you only check now and then."] =
+        "Haz clic derecho en un addon o una línea y elige Ctrl, Alt o Mayús: se oculta, y vuelve mientras "
+            .. "mantienes esa tecla. Va bien para lo que solo miras de vez en cuando."
+    L["The ones before"] = "Los anteriores"
+    L["The last 8 tooltips of each kind are kept: go back to one without looking for the item again."] =
+        "Se guardan los 8 últimos tooltips de cada tipo: vuelve a uno sin buscar otra vez el objeto."
     L["Each kind apart"] = "Cada tipo por separado"
-    L["Items, units, spells...: what you switch off on one stays on the others."] =
-        "Objetos, unidades, hechizos...: lo que desactivas en uno sigue en los demás."
+    L["Items, units, spells... An addon you switch off on items goes on adding its lines to the others."] =
+        "Objetos, unidades, hechizos... Un addon que desactivas en los objetos sigue añadiendo sus líneas a los "
+            .. "demás."
     L["open another tab."] = "abre otra pestaña."
-    L["Something missing?"] = "¿Echas algo en falta?"
-    L["This brings back every addon and every hidden line. Options, above, has this tour again."] =
-        "Esto recupera todos los addons y todas las líneas ocultas. Opciones, arriba, tiene esta visita otra vez."
+    L["Tidier tooltips"] = "Tooltips más limpios"
+    L["Options can hide repeated lines, merge blank ones and sign each addon's lines with its name. This "
+        .. "tour is there too, in Look."] =
+        "Opciones puede ocultar líneas repetidas, juntar las que están en blanco y firmar las de cada addon con "
+            .. "su nombre. Esta visita también está ahí, en Aspecto."
+    L["Something looks wrong?"] = "¿Algo se ve mal?"
+    L["Report has what each addon did to your tooltips, as text ready to copy: send it to the addon's author."] =
+        "Informe tiene lo que cada addon ha hecho en tus tooltips, como texto listo para copiar: envíaselo al "
+            .. "autor del addon."
+    L["Start over"] = "Empezar de cero"
+    L["All on brings back every addon and every line you hid. What waits for a key, and your order, stay."] =
+        "Activar todos recupera todos los addons y todas las líneas que ocultaste. Lo que espera una tecla y tu "
+            .. "orden se quedan."
 end

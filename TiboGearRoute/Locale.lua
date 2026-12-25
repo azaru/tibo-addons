@@ -475,18 +475,66 @@ if locale == "esES" or locale == "esMX" then
 
     -- Tour.lua
     L["Welcome to TiboGearRoute"] = "Te damos la bienvenida a TiboGearRoute"
-    L["Your gear up to the level cap with as few swaps as possible: what to get, from which level and where."] =
-        "Tu equipo hasta el nivel máximo con los menos cambios posibles: qué conseguir, desde qué nivel y dónde."
-    L["Where items come from"] = "De dónde salen los objetos"
-    L["Turn each source on or off, and its arrow opens its options. The route follows."] =
-        "Activa o desactiva cada origen; su flecha abre sus opciones. La ruta se adapta."
-    L["Other lists"] = "Otras listas"
-    L["The cross on an item vetoes it. Here are the vetoed ones, to take back, and what to craft."] =
-        "La cruz de un objeto lo veta. Aquí están los vetados, para recuperarlos, y lo que hay que fabricar."
+    L["The gear to get from your level to the cap, in order, with as few swaps as possible: only items that "
+        .. "last or that are much better than yours."] =
+        "El equipo que te conviene conseguir desde tu nivel hasta el máximo, en orden y con los menos cambios "
+            .. "posibles: solo objetos que duran o que mejoran mucho lo que llevas."
+    L["How to read a step"] = "Cómo leer un paso"
+    L["On the left, the item, its slot and where it comes from. On the right, the points it adds and the "
+        .. "level it lasts to. Point at it for everything else: the quest, the boss, the vendor."] =
+        "A la izquierda, el objeto, su ranura y de dónde sale. A la derecha, los puntos que suma y hasta qué "
+            .. "nivel te dura. Pasa el ratón por encima para ver lo demás: la misión, el jefe, el vendedor."
+    L["You don't want it?"] = "¿No lo quieres?"
+    L["This cross vetoes the item: the route is worked out again without it, and something else takes its "
+        .. "place. You can take the veto back."] =
+        "Esta cruz veta el objeto: la ruta se calcula de nuevo sin él y otro ocupa su lugar. Puedes quitar el "
+            .. "veto cuando quieras."
+    L["Where items may come from"] = "De dónde pueden salir"
+    L["Turn off what you won't do: no dungeons, say, or nothing from the auction house. The arrow on each "
+        .. "has its own options: elite quests, which dungeons, a top price, who crafts it."] =
+        "Apaga lo que no vayas a hacer: por ejemplo, sin mazmorras o sin nada de la subasta. La flecha de cada "
+            .. "una tiene sus opciones: misiones de élite, qué mazmorras, precio máximo, quién lo fabrica."
+    L["One spec or several"] = "Una especialización o varias"
+    L["Pick the spec the gear is for. With Several, each gets its own route, or one set of armor serves "
+        .. "them all."] =
+        "Elige para qué especialización es el equipo. Con Varias, cada una tiene su ruta, o una misma armadura "
+            .. "sirve para todas."
+    L["Look at it another way"] = "Míralo de otra forma"
+    L["By level is the order to follow. By dungeon says what to go for in each one; by slot, how one piece "
+        .. "changes; by source, all your quests together."] =
+        "Por nivel es el orden a seguir. Por mazmorra dice a qué ir a cada una; por ranura, cómo cambia una "
+            .. "pieza; por fuente, todas tus misiones juntas."
+    L["Only what matters now"] = "Solo lo que toca ahora"
+    L["Now leaves the steps for your level; Next 5, those of the next five levels. The route itself doesn't "
+        .. "change."] =
+        "Ahora deja los pasos de tu nivel; Próximos 5, los de los cinco niveles siguientes. La ruta no cambia."
+    L["Leave a slot out if you're happy with what you wear there, or plan nothing above rare or uncommon."] =
+        "Deja fuera una ranura si ya te vale lo que llevas en ella, o no planees nada por encima de raro o poco "
+            .. "común."
+    L["Crafts and vetoed items"] = "Fabricaciones y vetados"
+    L["Crafts has what the route needs made, with its materials, and what this character can make for your "
+        .. "others. Vetoed has the items to take back."] =
+        "Fabricar tiene lo que la ruta necesita que se fabrique, con sus materiales, y lo que este personaje "
+            .. "puede hacer para los demás. Vetados, los objetos que puedes recuperar."
     L["pick another list here."] = "elige aquí otra lista."
-    L["Buying it"] = "Comprarlo"
-    L["Makes a shopping list with what the route buys and the materials of its crafts."] =
-        "Hace una lista de compra con lo que compra la ruta y los materiales de lo que fabrica."
-    L["How easily to swap an item, and which addons are missing. Look has this tour again."] =
-        "Con qué facilidad cambiar un objeto y qué addons faltan. En Aspecto está esta visita otra vez."
+    L["Your other characters"] = "Tus otros personajes"
+    L["See from here what another character needs, and make its shopping list. Open /tgr once on each one "
+        .. "first."] =
+        "Mira desde aquí lo que necesita otro personaje y haz su lista de compra. Antes, abre /tgr una vez con "
+            .. "cada uno."
+    L["Buy what's missing"] = "Comprar lo que falta"
+    L["Lists what the route buys at the auction house for your level and the materials of its crafts. "
+        .. "Untick what you don't want, and Make list sends it to Auctionator."] =
+        "Reúne lo que la ruta compra en la subasta para tu nivel y los materiales de lo que fabrica. Desmarca lo "
+            .. "que no quieras y Crear lista lo manda a Auctionator."
+    L["At the auction house"] = "En la casa de subastas"
+    L["Its window gets a Route tab. My route has what to buy; Best for gold, the best on sale for each "
+        .. "slot, and what gives you most for a budget you type."] =
+        "Su ventana tiene una pestaña Ruta. Mi ruta dice qué comprar; Mejor por oro, lo mejor a la venta para "
+            .. "cada ranura, y lo que más te da con el presupuesto que escribas."
+    L["Fewer swaps, or more"] = "Más o menos cambios"
+    L["Too many swaps, or too few? In Settings, Swapping says how much better an item must be to change and "
+        .. "how long it must last. The tour is there too, in Look."] =
+        "¿Demasiados cambios, o pocos? En Ajustes, Cambios dice cuánto mejor tiene que ser un objeto para cambiar "
+            .. "y cuánto debe durar. La visita también está ahí, en Aspecto."
 end
