@@ -17,8 +17,8 @@ ns.Changelog = {
       "each profession window once again.",
     "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
       "TiboCraftProfit window has its look.",
-    "A tour: the first time the window opens, a few cards show what each part of it is for, and some ask you to try " ..
-      "it. It goes on where you left it until you finish or skip it. The settings' General page, Look, shows it " ..
+    "A tour: the first time the window opens, its cards take you through a recipe, from whether to make it to buying " ..
+      "its materials, and then through every view, and some ask you to try it. It goes on where you left it until you finish or skip it. The settings' General page, Look, shows it " ..
       "again. Not tested in game.",
     "What to do, a view of the window: on top, your plan: what to do now, all of it, with the gold you have and " ..
       "without selling more of a thing than people buy, and what it leaves in all; under it, what else pays: crafts to " ..
@@ -318,8 +318,8 @@ ns.ChangelogSpanish = {
       "abrir cada ventana de profesión.",
     "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
       "las ventanas de TiboCraftProfit tienen su aspecto.",
-    "Una visita guiada: la primera vez que se abre la ventana, unas tarjetas enseñan para qué sirve cada parte, y " ..
-      "algunas te piden probarla. Sigue donde la dejaste hasta que la terminas o la omites. La página " ..
+    "Una visita guiada: la primera vez que se abre la ventana, sus tarjetas te llevan por una receta, desde si " ..
+      "compensa hacerla hasta comprar sus materiales, y luego por cada vista; algunas te piden probarlo. Sigue donde la dejaste hasta que la terminas o la omites. La página " ..
       "General de los ajustes, en Aspecto, la repite. Sin probar en el juego.",
     "Qué hacer, una vista de la ventana: arriba, tu plan: lo que hacer ahora, todo, con el oro que tienes y sin " ..
       "vender de una cosa más de lo que la gente compra, y lo que deja en total; debajo, lo demás que compensa: " ..

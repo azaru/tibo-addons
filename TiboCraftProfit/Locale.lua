@@ -1755,19 +1755,87 @@ if ns.Spanish then
 
   -- Tour.lua
   L["Welcome to TiboCraftProfit"] = "Te damos la bienvenida a TiboCraftProfit"
-  L["What you can make gold with: what each line costs, what it sells for and what is left."] =
-    "Con qué puedes ganar oro: lo que cuesta cada línea, por cuánto se vende y lo que queda."
-  L["click a line."] = "haz clic en una línea."
-  L["The details"] = "Los detalles"
-  L["Whether it pays and why, the best batch and the price to list it at."] =
-    "Si compensa y por qué, el mejor lote y a qué precio ponerlo a la venta."
-  L["What to look at"] = "Qué mirar"
-  L["What to do now with your gold, crafts, cooldowns, disenchanting, reselling and your sales."] =
-    "Qué hacer ahora con tu oro, fabricaciones, reutilización, desencantar, revender y tus ventas."
+  L["Your professions' recipes, priced at today's auctions: what pays most is on top. Click one to see whether to " ..
+    "make it."] =
+    "Las recetas de tus profesiones, a precios de subasta de hoy: lo que más deja está arriba. Haz clic en una " ..
+      "para ver si te compensa."
+  L["click a recipe."] = "haz clic en una receta."
+  L["Is it worth making?"] = "¿Compensa hacerla?"
+  L["The answer first: Craft it, With care or Don't craft it, and why. Then what you make, what you'd get if it " ..
+    "doesn't sell, the price to list it at and where to get each material."] =
+    "Primero la respuesta: Fabrícala, Con cuidado o No la fabriques, y por qué. Luego lo que ganas, lo que " ..
+      "sacarías si no se vende, a qué precio ponerla y de dónde sale cada material."
+  L["What the columns say"] = "Qué dicen las columnas"
+  L["Profit already has the auction house's cut off. Stock: how many days it would take to sell. Conf, 0 to 10: " ..
+    "how far to trust the profit. Click a title to sort by it, or point at it for what it means."] =
+    "El beneficio ya descuenta la comisión de la subasta. Stock: cuántos días tardaría en venderse. Conf, de 0 a " ..
+      "10: cuánto fiarte del beneficio. Haz clic en un título para ordenar, o pasa el ratón para ver qué " ..
+      "significa."
+  L["How many to make"] = "Cuántas hacer"
+  L["A number of crafts, the gold you want to spend or to earn, or Best batch: it stops where the next one's " ..
+    "materials get too dear, or where you'd have more than sells."] =
+    "Un número, el oro que quieres gastar o ganar, o Mejor lote: para cuando los materiales de la siguiente salen " ..
+      "demasiado caros, o cuando tendrías más de lo que se vende."
+  L["Where you sell"] = "Dónde vendes"
+  L["At the auction house, to a vendor, or to whichever pays more. Safe counts on the auction house only for what " ..
+    "sells fast, at no more than its usual price."] =
+    "En la subasta, al vendedor o donde paguen más. Segura solo cuenta con la subasta para lo que se vende " ..
+      "rápido, y nunca por encima de su precio habitual."
+  L["Buy the materials"] = "Comprar los materiales"
+  L["Makes an Auctionator list with what the batch needs, less what you already have. Search it at the auction " ..
+    "house and buy."] =
+    "Hace una lista de Auctionator con lo que necesita el lote, menos lo que ya tienes. Búscala en la casa de " ..
+      "subastas y compra."
+  L["Prices you can trust"] = "Precios de los que fiarte"
+  L["With the auction house open, this reads every auction of the materials, so a batch costs what all of it " ..
+    "costs, not what the cheapest one does."] =
+    "Con la casa de subastas abierta, lee todas las subastas de los materiales: así el lote cuesta lo que cuesta " ..
+      "entero, no lo que cuesta el más barato."
+  L["More ways to make gold"] = "Más formas de ganar oro"
+  L["Crafts is only one of the views. The next cards open the others one by one."] =
+    "Fabricaciones es solo una de las vistas. Las próximas tarjetas abren las demás, una a una."
   L["pick another view here."] = "elige aquí otra vista."
-  L["A shorter list"] = "Una lista más corta"
-  L["Search, or choose what to list and where you sell. Filters has the rest."] =
-    "Busca, o elige qué sale y dónde vendes. Filtros tiene lo demás."
-  L["Prices, columns and the addons it reads. General, Look, has this tour again."] =
-    "Precios, columnas y los addons que lee. En General, Aspecto, está esta visita otra vez."
+  L["If you only look at one view, this one. Your plan is on top: what to do now with the gold you have, from " ..
+    "crafts, gear to disenchant, things to resell and what's in your bags."] =
+    "Si solo miras una vista, que sea esta. Arriba está tu plan: qué hacer ahora con el oro que tienes, entre " ..
+      "fabricaciones, equipo para desencantar, cosas que revender y lo que llevas en las bolsas."
+  L["Step by step"] = "Paso a paso"
+  L["Each row of the plan has its steps in order: what to buy, make, mail, disenchant and sell, and with which of " ..
+    "your characters."] =
+    "Cada fila del plan tiene sus pasos en orden: qué comprar, fabricar, enviar, desencantar y vender, y con cuál " ..
+      "de tus personajes."
+  L["How much to risk"] = "Cuánto arriesgar"
+  L["Safest counts on low prices and small batches; Most profit, on high ones and big batches. At its sides: " ..
+    "whether your other characters help, and the most to spend."] =
+    "Más segura cuenta con precios bajos y lotes pequeños; Más beneficio, con precios altos y lotes grandes. A " ..
+      "los lados: si ayudan tus otros personajes y cuánto gastar como máximo."
+  L["Transmutes, Mooncloth and the like, by what they make a day. In gold, the ones to make: of those that share " ..
+    "a cooldown, only the best."] =
+    "Transmutaciones, tela lunar y similares, por lo que dejan al día. En dorado, las que hacer: de las que " ..
+      "comparten tiempo de reutilización, solo la mejor."
+  L["The same crafts, but disenchanted, their dust and essences sold: at times it makes more than the item. The " ..
+    "details say which of your characters can."] =
+    "Las mismas fabricaciones, pero desencantadas y vendiendo su polvo y sus esencias: a veces deja más que el " ..
+      "objeto. Los detalles dicen cuál de tus personajes puede."
+  L["Gear on sale for less than its materials are worth. Click one with the auction house open to search for it."] =
+    "Equipo a la venta por menos de lo que valen sus materiales. Haz clic en uno con la casa de subastas abierta " ..
+      "para buscarlo."
+  L["Recipes a vendor sells for less than the auction house asks: who has them, where, and what you make on each. " ..
+    "Show on the map takes you to the vendor."] =
+    "Recetas que un vendedor da por menos de lo que piden en la subasta: quién las tiene, dónde y lo que ganas " ..
+      "con cada una. Ver en el mapa te lleva al vendedor."
+  L["Your jobs"] = "Tus encargos"
+  L["Add to jobs, in a recipe's details, brings it here with all that's left to do: buy, craft, mail and sell. " ..
+    "What you craft and disenchant is ticked off by itself."] =
+    "Añadir a encargos, en los detalles de una receta, la trae aquí con todo lo que falta: comprar, fabricar, " ..
+      "enviar y vender. Lo que fabricas y desencantas se tacha solo."
+  L["What you really made"] = "Lo que ganaste de verdad"
+  L["Also in Flow: for each item, what it cost you, what it sold for and the lowest price that gets your gold " ..
+    "back. It needs Journalator, which notes what you buy and sell."] =
+    "En Flujo: de cada objeto, lo que te costó, por cuánto se vendió y el precio mínimo para recuperar tu oro. " ..
+      "Necesita Journalator, que anota lo que compras y vendes."
+  L["Which columns to show, which addons give the prices and what counts as already yours. The tour is in " ..
+    "General, Look, to see it again."] =
+    "Qué columnas se ven, qué addons dan los precios y qué cuenta como que ya tienes. La visita se repite en " ..
+      "General, Aspecto."
 end

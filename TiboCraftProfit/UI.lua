@@ -1809,6 +1809,20 @@ local function SelectView(key)
   Update()
 end
 
+-- For the tour (Tour.lua): whether View offers a view, and showing it, its first row selected too with `select` when
+-- none is.
+ns.OffersView = ViewOffered
+function ns.ShowView(key, select)
+  SelectView(key)
+  for _, e in ipairs(select and not state.selected and state.list or {}) do
+    if e.key then
+      state.selected = e.key
+      Update("drawn")
+      return
+    end
+  end
+end
+
 -- The control line, left to right, by the window's fields: those the view has (Applies), closed up. They fit the line
 -- at its widest, in every language: their widths are fixed, Reset's and Filters' aside.
 local LINE = { "search", "adviceWhoDropdown", "adviceGoalDropdown", "adviceMaxDropdown", "hiddenButton", "filterDropdown", "professionDropdown", "flowDaysDropdown",
