@@ -208,7 +208,8 @@ local function CreateVisualsPage(page)
             function() ns.SetHUDOption("hudHideTitle", not ns.opt.hudHideTitle or nil) end },
     })
     local _, icons = UI.SettingsCard(page, half + 12, 0, half, "Icons", {
-        { "Key highlight", "How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings.",
+        { "Key highlight", L["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need %s, which rotation helpers usually bring."]:format(
+            select(2, TiboHub.SourceKey("glow.Start")) or "?"),
             choices = {
                 function()
                     local items = {}

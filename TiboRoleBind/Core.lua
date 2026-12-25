@@ -569,7 +569,7 @@ local COMMANDS = {
     { "minimap", "", "shows or hides the minimap button" },
     { "check", "", "shows what the game answers TiboRoleBind, to copy into a bug report" },
     { "debug", "", "prints the state of the keys and this session's internal errors" },
-    { "record", "", "records Hekili's recommendations and your casts on this character, or stops and erases them" },
+    { "record", "", "records the rotation helper's recommendations and your casts on this character, or stops and erases them" },
 }
 
 local function Help()
@@ -627,7 +627,7 @@ SlashCmdList.TIBOROLEBIND = function(msg)
     elseif cmd == "hud" then
         Print("overlay " .. (ns.ToggleHUD() and "shown" or "hidden") .. ".")
     elseif cmd == "record" then
-        Print("recording of Hekili's recommendations and your casts " .. (ns.ToggleRecord() and "on" or "off (erased)")
+        Print("recording of the rotation helper's recommendations and your casts " .. (ns.ToggleRecord() and "on" or "off (erased)")
             .. " for this character.")
     elseif cmd == "ghub" or cmd == "setup" then
         ExternalSetup()

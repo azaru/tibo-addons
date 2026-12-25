@@ -279,11 +279,12 @@ ns.LOCALES.esES = {
     -- Roles tab
     ["Now casts:"] = "Ahora lanza:",
     ["Not installed"] = "No instalado",
-    ["TiboRoleBind: Hekili Forever now uses %s too."] = "TiboRoleBind: Hekili Forever usa ahora también %s.",
-    ["TiboRoleBind: Hekili Forever has nothing for %s and was left as it was."] =
-        "TiboRoleBind: Hekili Forever no tiene nada para %s y se ha dejado como estaba.",
-    ["The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
-        "El visor rodea la tecla que Hekili Forever recomienda: azul rotación, rojo corte, verde defensiva. Necesita ese addon.",
+    ["a rotation helper"] = "un ayudante de rotación",
+    ["TiboRoleBind: %s now uses %s too."] = "TiboRoleBind: %s usa ahora también %s.",
+    ["TiboRoleBind: %s has nothing for %s and was left as it was."] =
+        "TiboRoleBind: %s no tiene nada para %s y se ha dejado como estaba.",
+    ["The overlay rings the key %s recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
+        "El visor rodea la tecla que %s recomienda: azul rotación, rojo corte, verde defensiva. Necesita ese addon.",
     ["Level %d: %s"] = "Nivel %d: %s",
     ["Chained spells"] = "Hechizos encadenados",
     ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
@@ -460,8 +461,8 @@ ns.LOCALES.esES = {
         "Iconos",
     ["Visuals"] =
         "Aspecto",
-    ["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings."] =
-        "Cómo marca el visor la tecla que toca pulsar, y sus tres colores. Trazos, brillo y destello necesitan LibCustomGlow, que trae Hekili Forever.",
+    ["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need %s, which rotation helpers usually bring."] =
+        "Cómo marca el visor la tecla que toca pulsar, y sus tres colores. Trazos, brillo y destello necesitan %s, que suelen traer los ayudantes de rotación.",
     ["Highlight offset"] =
         "Separación del aviso",
     ["How far outside the icon the highlight runs. Raise it if the glow sits over the icon."] =
@@ -514,6 +515,6 @@ ns.LOCALES.esES = {
         "muestra lo que el juego responde a TiboRoleBind, para copiarlo en un informe de error",
     ["prints the state of the keys and this session's internal errors"] =
         "escribe el estado de las teclas y los errores internos de esta sesión",
-    ["records Hekili's recommendations and your casts on this character, or stops and erases them"] =
-        "graba las recomendaciones de Hekili y tus lanzamientos en este personaje, o deja de grabar y los borra",
+    ["records the rotation helper's recommendations and your casts on this character, or stops and erases them"] =
+        "graba las recomendaciones del ayudante de rotación y tus lanzamientos en este personaje, o deja de grabar y los borra",
 }

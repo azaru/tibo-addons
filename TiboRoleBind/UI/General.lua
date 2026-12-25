@@ -129,8 +129,9 @@ local function CreateGeneralPage(page)
     end
     local keysHeight, keys = UI.SettingsCard(page, 0, left + 12, half, "Keys", keyRows)
     left = left + 12 + keysHeight
+    local helper = ns.Recommender.Name()
     local right, addon = UI.SettingsCard(page, half + 12, 0, half, "Addon", {
-        { "Hekili Forever", "The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon.",
+        { helper, L["The overlay rings the key %s recommends: blue rotation, red interrupt, green defensive. Needs that addon."]:format(helper),
             function()
                 -- (a missing addon in the colour of what is missing; the
                 -- card paints the other states)

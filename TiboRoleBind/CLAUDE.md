@@ -34,7 +34,8 @@ are in [../CLAUDE.md](../CLAUDE.md).
 - Nothing changes in combat: the game forbids it. Changes are queued and applied when combat ends.
 - Override bindings only, owned by one frame, so turning the addon off gives the player's own binds back
   untouched. Never write the player's real keybinds.
-- Outside addons are read through TiboHub (`## Dependencies`): Hekili Forever as `TiboHub.Rotation`
+- Outside addons are read through TiboHub (`## Dependencies`), asked by feature (`TiboHub.Has`) and named in texts
+  by `TiboHub.SourceKey` (`ns.Recommender.Name()`): Hekili Forever as `TiboHub.Rotation`
   (`Recommendations.lua`), Masque as `TiboHub.Skins` and LibCustomGlow as `TiboHub.Glow` (`Integrations.lua`); all
   are optional. LibDataBroker-1.1 is read directly (`Integrations.lua`): a shared standard, not another addon's data. The display ids
   `"Primary"`, `"Defensives"`, `"Interrupts"` are the surface's; the `noHekili` setting and `ns.SpecKey` are this

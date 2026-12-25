@@ -114,7 +114,7 @@ local function Report()
             return table.concat(parts, "; ")
         end))
     end
-    Add(ns.Recommender.NAME .. " tree", ns.SpecProvider.Describe())
+    Add(ns.Recommender.Key() .. " tree", ns.SpecProvider.Describe())
     -- The game's points per tab (Apply.lua), the tabs in the order they are
     -- matched to ClassData `specs`. Not tested in game.
     Add("talent tabs", ns.TabPointsText() .. " | specs " .. table.concat(data.specs or {}, ", "))
@@ -237,9 +237,8 @@ local function Report()
     end
 
     -- Other addons TiboRoleBind talks to.
-    Add(ns.Recommender.NAME, ns.HelperState() .. " | " .. ns.Recommender.Describe())
-    local skins = TiboHub.Skins.Status()
-    Add(skins and skins.key or "skins", tostring(TiboHub.Skins.Ok())
+    Add(ns.Recommender.Key(), ns.HelperState() .. " | " .. ns.Recommender.Describe())
+    Add((TiboHub.SourceKey("skins.AddButton")) or "skins", tostring((TiboHub.Has("skins.AddButton")))
         .. " | LibDataBroker " .. tostring(LibStub and LibStub("LibDataBroker-1.1", true) ~= nil))
     Add("overlay", ns.HUDStatus())
     return table.concat(lines, "\n")

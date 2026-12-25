@@ -43,15 +43,14 @@ end
 -- reported once and skinning stops.
 local skinFailed = false
 function ns.SkinIcon(icon)
-    if skinFailed or not TiboHub.Skins.Ok() then
+    if skinFailed or not TiboHub.Has("skins.AddButton") then
         return
     end
     local ok, message = pcall(TiboHub.Skins.AddButton, "TiboRoleBind", "Overlay", icon,
         { Icon = icon.tex, Cooldown = icon.cooldown })
     if not ok then
         skinFailed = true
-        local skins = TiboHub.Skins.Status()
-        ns.ReportError(skins and skins.name or "skins", message)
+        ns.ReportError(select(2, TiboHub.SourceKey("skins.AddButton")) or "skins", message)
     end
 end
 
@@ -69,7 +68,7 @@ ns.Glow = Glow
 local glowFailed = false
 
 function Glow.Available()
-    return not glowFailed and TiboHub.Glow.Ok()
+    return not glowFailed and TiboHub.Has("glow.Start")
 end
 
 function Glow.Start(frame, style, rgba)

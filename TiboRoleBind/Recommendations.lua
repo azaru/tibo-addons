@@ -9,7 +9,9 @@
 --
 -- The helper as the rest of TiboRoleBind asks it, over TiboHub.Rotation:
 -- ns.Recommender, the recommendation source:
---   NAME                  short name, for /trb check
+--   Key(), Name()         the helper's folder name, for /trb check, and its
+--                         name for players: the one listened to, else the one
+--                         to install
 --   DISPLAYS              the display ids it reports: "Primary", "Defensives"
 --                         and "Interrupts" (Record.lua writes them, the
 --                         overlay colours are keyed by them)
@@ -32,12 +34,13 @@ local addonName, ns = ...
 local L = ns.L
 local Rotation = TiboHub.Rotation
 
-local helper = Rotation.Status()
+local FEATURE = "rotation.Subscribe" -- what a helper must give (TiboHub.Has)
 local Recommender = {
-    NAME = helper and helper.key or "rotation helper",
+    Key = function() return (TiboHub.SourceKey(FEATURE)) or "rotation helper" end,
+    Name = function() return select(2, TiboHub.SourceKey(FEATURE)) or L["a rotation helper"] end,
     DISPLAYS = Rotation.DISPLAYS,
     OFF_SETTING = "noHekili",
-    IsAvailable = function() return Rotation.Ok() end,
+    IsAvailable = function() return (TiboHub.Has(FEATURE)) end,
     Subscribe = Rotation.Subscribe,
     Unsubscribe = Rotation.Unsubscribe,
     RegisterButtons = Rotation.RegisterButtons,
@@ -54,7 +57,6 @@ ns.Recommender, ns.SpecProvider = Recommender, SpecProvider
 
 local listening = false
 local giving = false -- the helper took our keys
-local loggedIn = false
 local lastTree -- the tree ns.DetectSpec gave at the last look
 
 -- "on", "off" or "missing" (the helper is not loaded).
@@ -142,20 +144,20 @@ function ns.TellHelperSpec(index)
     if taken == nil then
         return -- the helper offers no way to set one
     end
-    ns.Say((taken and L["TiboRoleBind: Hekili Forever now uses %s too."]
-        or L["TiboRoleBind: Hekili Forever has nothing for %s and was left as it was."]):format(ns.SpecName(index)))
+    ns.Say((taken and L["TiboRoleBind: %s now uses %s too."]
+        or L["TiboRoleBind: %s has nothing for %s and was left as it was."]):format(Recommender.Name(),
+        ns.SpecName(index)))
 end
 
 -- At login every addon that loads at start is there; one that loads later
 -- (on demand) is picked up when it does.
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("PLAYER_LOGIN")
-watcher:RegisterEvent("ADDON_LOADED")
-watcher:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then
-        loggedIn = true
-    end
-    if loggedIn then
-        Sync()
-    end
+watcher:SetScript("OnEvent", function()
+    Sync()
+    TiboHub.OnFeatures(addonName, function(changed)
+        if changed[FEATURE] ~= nil then
+            Sync()
+        end
+    end)
 end)

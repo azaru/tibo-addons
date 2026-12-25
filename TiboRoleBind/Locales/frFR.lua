@@ -274,11 +274,12 @@ ns.LOCALES.frFR = {
     -- Roles tab
     ["Now casts:"] = "Lance maintenant :",
     ["Not installed"] = "Non installé",
-    ["TiboRoleBind: Hekili Forever now uses %s too."] = "TiboRoleBind : Hekili Forever utilise maintenant aussi %s.",
-    ["TiboRoleBind: Hekili Forever has nothing for %s and was left as it was."] =
-        "TiboRoleBind : Hekili Forever n'a rien pour %s et a été laissé tel quel.",
-    ["The overlay rings the key Hekili Forever recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
-        "L'affichage entoure la touche que recommande Hekili Forever : bleu rotation, rouge interruption, vert défensif. Nécessite cet addon.",
+    ["a rotation helper"] = "un assistant de rotation",
+    ["TiboRoleBind: %s now uses %s too."] = "TiboRoleBind : %s utilise maintenant aussi %s.",
+    ["TiboRoleBind: %s has nothing for %s and was left as it was."] =
+        "TiboRoleBind : %s n'a rien pour %s et a été laissé tel quel.",
+    ["The overlay rings the key %s recommends: blue rotation, red interrupt, green defensive. Needs that addon."] =
+        "L'affichage entoure la touche que recommande %s : bleu rotation, rouge interruption, vert défensif. Nécessite cet addon.",
     ["Level %d: %s"] = "Niveau %d : %s",
     ["Chained spells"] = "Sorts enchaînés",
     ["One key can cast a spell that skips the global cooldown before its own (Judgement before Holy Strike). Off, each of those spells has its own key."] =
@@ -460,8 +461,8 @@ ns.LOCALES.frFR = {
         "Icônes",
     ["Visuals"] =
         "Apparence",
-    ["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need LibCustomGlow, which Hekili Forever brings."] =
-        "Comment l'affichage signale la touche, et ses trois couleurs. Tirets, lueur et éclat nécessitent LibCustomGlow (fournie par Hekili Forever).",
+    ["How the overlay marks the key to press, and its three colours. Dashes, glow and burst need %s, which rotation helpers usually bring."] =
+        "Comment l'affichage signale la touche, et ses trois couleurs. Tirets, lueur et éclat nécessitent %s (souvent fournie par les assistants de rotation).",
     ["Highlight offset"] =
         "Écart de la mise en avant",
     ["How far outside the icon the highlight runs. Raise it if the glow sits over the icon."] =
@@ -514,6 +515,6 @@ ns.LOCALES.frFR = {
         "montre ce que le jeu répond à TiboRoleBind, à copier dans un rapport de bug",
     ["prints the state of the keys and this session's internal errors"] =
         "affiche l'état des touches et les erreurs internes de cette session",
-    ["records Hekili's recommendations and your casts on this character, or stops and erases them"] =
-        "enregistre les recommandations de Hekili et vos sorts lancés sur ce personnage, ou arrête et les efface",
+    ["records the rotation helper's recommendations and your casts on this character, or stops and erases them"] =
+        "enregistre les recommandations de l'assistant de rotation et vos sorts lancés sur ce personnage, ou arrête et les efface",
 }
