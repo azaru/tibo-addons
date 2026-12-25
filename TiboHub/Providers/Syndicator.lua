@@ -52,6 +52,11 @@ local function Ready(api)
     return ok and ready == true
 end
 
+function P.Loading()
+    local api = P.Api()
+    return api ~= nil and not Ready(api)
+end
+
 -- A row's name as its first name and surname (nil without one).
 local function Split(character)
     local consts = type(Constants) == "table" and Constants.CharacterNameSeparatorConsts

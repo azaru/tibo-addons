@@ -13,6 +13,8 @@
 --                       its users' own sales, so a floor)
 --   DBRegionSaleRate    share of postings that sold, 0 to 1, averaged over
 --                       the region's houses (its AuctionDB)
+--   DBRegionSaleAvg     what one goes for when it sells, copper, averaged
+--                       over the region's houses (its AuctionDB)
 --   DBNumAuctions       auctions (not units) on this auction house at the
 --                       app's last scan of this realm (its AuctionDB)
 --   SaleRate            the player's own units sold out of sold, cancelled
@@ -55,7 +57,8 @@ function P.Evidence(itemID)
     local item = "i:" .. itemID
     local perDay, rate = Fraction("DBRegionSoldPerDay", item), Fraction("DBRegionSaleRate", item)
     if not (perDay or rate) then return nil end
-    return { scope = "region", perDay = perDay, rate = rate, listed = Value("DBNumAuctions", item) }
+    return { scope = "region", perDay = perDay, rate = rate, price = Value("DBRegionSaleAvg", item),
+        listed = Value("DBNumAuctions", item) }
 end
 
 local Y = { key = P.key, name = P.name, Api = P.Api }

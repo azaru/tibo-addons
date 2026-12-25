@@ -1,10 +1,8 @@
 -- TiboHub: Pawn as a provider of Scores (Scores.lua), below Forever
 -- Leveling BiS (priority -1). It answers only SpecLines, Score and
--- Signature, three functions that provider also has: Live(name) finds that
--- one first for each while its addon is loaded, so Pawn is read only while
--- it is not, as a whole, and spec lines of one addon never meet scores of
--- the other. A function only this file had would be read beside it: keep it
--- to those three, or add a Supports that asks Registry.Pick.
+-- Signature, and is read only while that addon is not loaded: Scores is read
+-- whole from its first loaded provider, so spec lines of one addon never
+-- meet scores of the other.
 -- Read from Pawn's global functions (Pawn.lua's "Pawn API" heading, and
 -- PawnGetItemData beside it), Pawn 2.14.12 for Forever; it has no API
 -- version (ApiVersion: none) and no callback when its scales or the gear
@@ -61,6 +59,8 @@ local function Ready()
     local ok, ready = pcall(a.IsReady)
     return ok and ready == true and a or nil
 end
+
+function P.Loading() return P.Api() ~= nil and Ready() == nil end
 
 -- Its visible scales, in its order: { { Name, LocalizedName } }.
 local function Visible(a)

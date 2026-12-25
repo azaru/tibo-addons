@@ -10,7 +10,7 @@
 -- answered as unknown.
 -- AuctionHouse: only making shopping lists and searches are its public API
 -- (Auctionator.API.v1); the rest reads its own tables (Config, EventBus, AH,
--- Constants, Shopping.ListManager), each capability only while the paths it needs are there.
+-- Constants, State, Shopping.ListManager), each capability only while the paths it needs are there.
 -- Through the hub: not tested in game.
 -- Parts adapted from MIT-licensed code, (c) 2026 seth: see NOTICE.
 -- License: GPL-3.0-or-later.
@@ -272,6 +272,8 @@ local NEEDS = {
     duration = { "Auctionator.Config.Get", "Auctionator.Config.Options.AUCTION_DURATION" },
     fullScan = { "Auctionator.EventBus.Register", "Auctionator.FullScan.Events.ScanComplete" },
     quickScan = { "Auctionator.EventBus.Register", "Auctionator.IncrementalScan.Events.ScanComplete" },
+    startScan = { "Auctionator.Config.Get", "Auctionator.Config.Options.REPLICATE_SCAN",
+        "Auctionator.State.FullScanFrameRef.InitiateScan", "Auctionator.State.IncrementalScanFrameRef.InitiateScan" },
     searchItem = { "Auctionator.AH.SendSearchQueryByItemKey", "Auctionator.Constants.CommodityResultsSorts",
         "Auctionator.AH.Events.CommoditySearchResultsReady" },
     shoppingList = { "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
@@ -325,6 +327,25 @@ function H.OnQuickScan(func)
             if type(rawScan) == "table" then func(rawScan) end
         end }, { Auctionator.IncrementalScan.Events.ScanComplete })
     end)
+end
+
+-- (what the Scan button of its own tab does, Source_ModernAH/Tabs/Auctionator/
+-- Mixins/ScanButton.lua: its two scan frames exist once the auction house has
+-- opened; asked first, as InitiateScan only says in chat that it can't)
+function H.StartScan()
+    if not H.Capable("startScan") then return false end
+    local ok, started = pcall(function()
+        local state = Auctionator.State
+        if Auctionator.Config.Get(Auctionator.Config.Options.REPLICATE_SCAN) then
+            if not state.FullScanFrameRef:CanInitiate() then return false end
+            state.FullScanFrameRef:InitiateScan()
+        else
+            if state.IncrementalScanFrameRef.doingFullScan then return false end
+            state.IncrementalScanFrameRef:InitiateScan()
+        end
+        return true
+    end)
+    return ok and started
 end
 
 function H.OnSearchResults(func)

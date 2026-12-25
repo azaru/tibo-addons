@@ -86,12 +86,12 @@ end
 
 function I.Name(id)
     local Item = Entity("Item")
-    return Item and Item.Exists(id) and Item.name(id)
+    return Item and Item.Exists(id) and Item.name(id) or nil
 end
 
 function I.RequiredLevel(id)
     local Item = Entity("Item")
-    return Available() and Item.Exists(id) and Item.requiredLevel(id)
+    return Available() and Item.Exists(id) and Item.requiredLevel(id) or nil
 end
 
 -- One field of item `id`, nil when the data has no such field.
@@ -135,7 +135,7 @@ end
 
 function Q.Rewarding(id)
     local Item = Entity("Item")
-    return Available() and Item.Exists(id) and Item.questRewards(id)
+    return Available() and Item.Exists(id) and Item.questRewards(id) or nil
 end
 
 -- A table field of quest `quest`, nil when the data has no such field.
@@ -330,7 +330,7 @@ end
 
 function V.Sellers(id)
     local Item = Entity("Item")
-    return Available() and Item.Exists(id) and Item.vendors(id)
+    return Available() and Item.Exists(id) and Item.vendors(id) or nil
 end
 
 function V.Friendly(npc)

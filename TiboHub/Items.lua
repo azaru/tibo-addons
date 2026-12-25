@@ -25,51 +25,40 @@ Hub.Items = Items
 
 -- (also Items.Status(need), Items.Ok(need), Items.Version(), Items.Statuses(need),
 -- Items.Provider(name): Registry.Surface)
-local Live = Hub.Registry.Surface("items", Items)
+local Live, _, Ask = Hub.Registry.Surface("items", Items, {
+    fill = { "Name", "RequiredLevel", "NpcDrops", "ObjectDrops", "StartQuest", "TeachesSpell", "Npc", "Object" },
+})
 
 -- Whether a provider is loaded.
 function Items.Available() return Items.Ok() end
 
 -- Every item ID the data knows (a new list each call).
-function Items.Ids()
-    local p = Live("Ids")
-    if not p then return nil end
-    return p.Ids()
-end
+function Items.Ids() return Ask("Ids") end
 
 -- Item `id`'s name, if the data has it.
 function Items.Name(id)
+    if Live("Name") then return Ask("Name", id) end
     local p = Hub.Registry.Pick("items")
     if not p then return nil end
     return p.Name(id)
 end
 
 -- The level item `id` asks for, if the data has it.
-function Items.RequiredLevel(id)
-    local p = Live("RequiredLevel")
-    if not p then return nil end
-    return p.RequiredLevel(id)
-end
-
-local function Call(name, ...)
-    local p = Live(name)
-    if not p then return nil end
-    return p[name](...)
-end
+function Items.RequiredLevel(id) return Ask("RequiredLevel", id) end
 
 -- The NPCs that drop item `id` (NPC IDs, a new list each call), if any.
-function Items.NpcDrops(id) return Call("NpcDrops", id) end
+function Items.NpcDrops(id) return Ask("NpcDrops", id) end
 
 -- The objects (chests, ore veins...) that hold item `id` (object IDs, a new
 -- list each call), if any.
-function Items.ObjectDrops(id) return Call("ObjectDrops", id) end
+function Items.ObjectDrops(id) return Ask("ObjectDrops", id) end
 
 -- The quest item `id` begins when used (a quest ID), if any.
-function Items.StartQuest(id) return Call("StartQuest", id) end
+function Items.StartQuest(id) return Ask("StartQuest", id) end
 
 -- The spell item `id` teaches when used (a spell ID: a recipe's, a
 -- pattern's...), if any.
-function Items.TeachesSpell(id) return Call("TeachesSpell", id) end
+function Items.TeachesSpell(id) return Ask("TeachesSpell", id) end
 
 -- The quests that use item `id` other than as a reward: { { quest = <quest
 -- ID>, role = <role> }, ... }, by quest ID, then roles in this order:
@@ -82,7 +71,7 @@ function Items.TeachesSpell(id) return Call("TeachesSpell", id) end
 -- listed twice). A new list each call; nil when no quest uses the item.
 -- Without a list of every quest (an older QuestieDB), only "starts" and
 -- "related", the item's own fields.
-function Items.QuestUses(id) return Call("QuestUses", id) end
+function Items.QuestUses(id) return Ask("QuestUses", id) end
 
 -- Whether QuestUses (and Quests.Followups) know every quest: true when the
 -- data lists every quest, false when it cannot (an older QuestieDB: then
@@ -98,8 +87,8 @@ end
 -- NPC `npc`, as a source of drops: { name, minLevel, maxLevel, zone (an area
 -- ID), rank (0 normal, 1 elite, 2 rare elite, 3 boss, 4 rare) }, each nil
 -- when not known; nil when the NPC is unknown.
-function Items.Npc(npc) return Call("Npc", npc) end
+function Items.Npc(npc) return Ask("Npc", npc) end
 
 -- Object `object`, as a source of drops: { name, zone (an area ID) }, each
 -- nil when not known; nil when the object is unknown or the data has none.
-function Items.Object(object) return Call("Object", object) end
+function Items.Object(object) return Ask("Object", object) end

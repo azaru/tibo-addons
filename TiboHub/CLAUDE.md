@@ -6,23 +6,27 @@ LibStub library), published for any addon to use, Tibo or not. The repository's 
 [../docs/architecture.md](../docs/architecture.md).
 
 - `TiboHub.toc` is the load order; each file's header says what it holds. `Registry.lua` loads first and creates
-  `TiboHub`, its only global; the other files start `local Hub = TiboHub`. No saved variables, no frames, no
-  dependency: it needs neither TiboKit nor any addon it reads.
+  `TiboHub`, its only global; the other files start `local Hub = TiboHub`. No saved variables, no
+  dependency (neither TiboKit nor any addon it reads), and one hidden frame, made when someone first asks for
+  `OnFeatures`.
 - A *surface* (`Prices.lua`, `Scores.lua`, `Crafting.lua`, `Items.lua`, `Quests.lua`, `Vendors.lua`,
   `Dungeons.lua`, `Rotation.lua`, `Skins.lua`, `AuctionHouse.lua`, `Sales.lua`, `Ledger.lua`, `Glow.lua`,
-  `Travel.lua`, `CraftCost.lua`, `GearPlan.lua`, `Inventory.lua`) is
-  `TiboHub.<Name>`: one kind of data, whichever addon has it. Each function reads from the first of its providers,
-  by `priority` then `.toc` order, whose addon is loaded and that has the function (`Live(name)` from
-  `Registry.Surface`), answers nil, or empty, while none is, and does not catch the provider's errors. (`Rotation`'s tree and diagnostic functions and `UnregisterButtons` ask its first provider even then: each
-  guards its own calls, as the code it came from did. So does `AuctionHouse.Has`, to name what is missing: it asks
+  `AuctionTabs.lua`, `Travel.lua`, `CraftCost.lua`, `GearPlan.lua`, `Inventory.lua`) is
+  `TiboHub.<Name>`: one kind of data, whichever addon has it. How each function's answer is made of the providers' is
+  the rules its file passes to `Registry.Surface` (whose comment defines them: first by default, `whole`, `fill`,
+  `with`, `from`, `own`, `can`), read both by the calls (`Live`, `Each`, `Ask`) and by the flags of `Features.lua`
+  (`Hub.Has`, `Source`, `Sources`, `Features`, `OnFeatures`): a new function goes into its surface's rules, or its flag
+  would say something else than the call does. Providers are tried by `priority`, then `.toc` order; one loaded and too
+  old (`Has` false) gives way to the next that serves. A function answers nil, or empty, while no provider is loaded,
+  and does not catch the provider's errors. `fill` is only for what is asked by the game's own IDs; nil is a real answer
+  elsewhere, and a function whose keys came from another call stays with one provider. A provider answers nil, not
+  false, for what it doesn't know: `fill` stops at false. `Crafting.RecipeSources` keeps its own loop, for its third
+  answer naming who gave it. (`Rotation`'s tree and diagnostic functions and `UnregisterButtons` ask its first provider
+  even while none is loaded: each guards its own calls. So does `AuctionHouse.Has`, to name what is missing: it asks
   the provider's `Capable(capability)`. `Travel.Has` and `Travel.Tour` ask the provider that answers `Seconds`, the
-  first by its `Capable`.) `Glow` reads its first loaded provider whatever it has: its styles are
-  tables, not functions. `Registry.Surface` also gives every surface `Statuses(need)` (every provider's state) and
-  `Provider(name)` (the one that answers `name`), beside `Status`, `Ok` and `Version` (`Pick`'s). Only `Prices.Price`,
-  `Listed` and `History` ask the next provider when one answers nil (`Each(name)`), and `Crafting.RecipeSources`
-  when one answers nil and `"none"`, never past `"loading"` (its callers keep what they get), its third answer naming
-  who gave it: nil is a real answer
-  elsewhere, and a function whose keys came from another call stays with one provider. `Prices.Age` asks only the
+  first by its `Capable`.) `Glow`'s styles are tables, so its provider has a `Supports`. A provider with `Loading()`
+  makes `Has` add `"loading"`. `Registry.Surface` also gives every surface `Status`, `Ok`, `Version` (`Pick`'s),
+  `Statuses(need)` and `Provider(name)`: a caller asks `Hub.Has` instead. `Prices.Age` asks only the
   provider whose price `Prices.Price` answers, never another: another addon's age would date a price it did not give;
   `Prices.Source` (with whether it has `Age`, `dated`, and its optional `Bundled`) and `Prices.Credit` name that
   provider and give its credit line the same way. `Price`, `Age`, `Source` and `Credit` take an optional `skip` set
@@ -33,20 +37,19 @@ LibStub library), published for any addon to use, Tibo or not. The repository's 
   `Bundled` is its `snapshot`. Mapzeroth gives `Travel` below Shortest Path Forever (`priority` -1), so it is read
   only while that addon is not loaded: it measures only from where the player stands (`Capable("legs")` false) and
   orders a tour itself (`Tour`), and catches its addon's errors itself (its header). Pawn gives `Scores` below
-  Forever Leveling BiS (`priority` -1): only `SpecLines`, `Score` and `Signature`, functions that provider has too,
-  so `Live` reads Pawn whole while it is not loaded and never one function from each; a function only Pawn's file
-  had would break that (its header, with what Pawn can't answer and why). What's Training?'s recipe sources give `Crafting.RecipeSources` alone, below SkillUp
+  Forever Leveling BiS (`priority` -1): only `SpecLines`, `Score` and `Signature`, and is
+  read only while that one is not loaded, since the surface is `whole` (its header, with what Pawn can't answer and
+  why). What's Training?'s recipe sources give `Crafting.RecipeSources` alone, below SkillUp
   (`priority` -1), from load-on-demand data with no API: its `Api()` answers an empty table while the data is
   loadable and not loaded, so `Live` reaches it and it loads the data when first asked (its header). That makes it
-  `Pick`'s provider of "crafting" while SkillUp is absent: a caller that needs SkillUp's functions asks
-  `Provider(name)`, not `Ok`/`Status`.
+  `Pick`'s provider of "crafting" while SkillUp is absent: a caller asks `Has("crafting.Recipes")`, not `Ok`/`Status`.
   `Inventory` reads its first loaded provider whole (`Live()` without a name): Syndicator, then DataStore
   (`priority` -1), each with `Count` and `OnChange`, so one item's counts never come from both. It defines one
   character key that each provider maps its own to (`Inventory.Key`, the header says how), sums and sorts the
   entries itself, and answers nil with why (`"loading"`, `"faction"`...) where its provider can't answer. Both
   providers call their addon under `pcall`, and guard the callbacks the addon calls (their headers: Syndicator's
   `Ready` fires before its `IsReady()` turns true; DataStore has no bank count until its bank on Forever is seen).
-  `Sales.Evidence` asks every loaded sales provider, each under `pcall` (the one function that catches: one
+  `Sales.Evidence` asks every loaded sales provider, each under `pcall` (it and `Vendors.List` catch: one
   addon's error must not hide the others' evidence); a provider that only has evidence of another scope than this
   auction house (TradeSkillMaster's region and the player's own record) gives `Evidence` and no `Row`, so
   `Sales.Row` stays this house's. `Evidence` takes one entry per provider table, so `TradeSkillMaster.lua` registers
@@ -73,6 +76,10 @@ Checks: `tools/check.sh` runs its syntax, `tools/package.sh --check TiboHub` and
 providers have no test of their own here; other folders' runs load the real files
 ([../docs/checking.md](../docs/checking.md)):
 
+- `Features` (every answer of `Has`, `Source` with `skip`, `Sources`, `Features`, `OnFeatures` with a listener that
+  errors; every feature the Tibo addons name in quotes is a known one), the rules of `Registry.Surface` on a made-up
+  surface (`fill`, `with`, `from`, `own`, `can`, one provider too old), `Vendors.List`, `Prices.Usual` and
+  `FromScans`: TiboGearRoute's `tools/adapters.lua`.
 - `Registry`, `Prices`, `Scores`, `Crafting`: TiboGearRoute's `tools/adapters.lua`, their addons present and missing;
   several providers of one surface (priority, one absent, one lacking a function, one with `Supports`, `Prices.Price`
   asking the next, `Prices.Age` only from the provider that gives the price (a nil age kept, ahead of the others or
@@ -102,8 +109,9 @@ providers have no test of their own here; other folders' runs load the real file
 - `AuctionHouse`, `Sales`, `Ledger`: TiboCraftProfit's `tools/golden.lua` and `tools/ui_smoke.lua` with their
   addons, `ui_smoke.lua bare` without (which also reads `Prices.Source` and `Prices.Credit` from made-up price
   providers); `Ledger`'s sale IDs, deposits and characters also `ui_smoke.lua`'s own
-  check, on the stubs' "Ledger Test" entries, and `Ledger.OnChange` firing. `AuctionHouse.ListNames` and `DeleteList`, TiboCraftProfit's `tools/golden.lua`. `AuctionHouse`'s shopping lists also TiboGearRoute's `tools/ui_smoke.lua`
-  (`few`: without Auctionator).
+  check, on the stubs' "Ledger Test" entries, `Ledger.OnChange` firing, and `Ledger.Load` on a stand-in of Journalator's archive. `AuctionHouse.ListNames` and `DeleteList`, TiboCraftProfit's `tools/golden.lua`. `AuctionHouse`'s shopping lists also TiboGearRoute's `tools/ui_smoke.lua`
+  (`few`: without Auctionator), and so do `StartScan` (its full scan; the quick one isn't reached) and `AuctionTabs`,
+  with a stand-in of LibAHTab, present and missing.
 - `Rotation`, `Skins`, `Glow`: TiboRoleBind's `tools/test.lua`, with stand-ins for Hekili, Masque and
   LibCustomGlow, present and missing; for `Rotation` also an older Hekili, the listening per display and the
   button sources.

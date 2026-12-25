@@ -15,7 +15,7 @@ Hub.Dungeons = Dungeons
 
 -- (also Dungeons.Status(need), Dungeons.Ok(need), Dungeons.Version(), Dungeons.Statuses(need),
 -- Dungeons.Provider(name): Registry.Surface)
-Hub.Registry.Surface("dungeons", Dungeons)
+Hub.Registry.Surface("dungeons", Dungeons, { whole = true })
 
 -- Whether a provider is loaded.
 function Dungeons.Available() return Dungeons.Ok() end

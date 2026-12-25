@@ -64,6 +64,11 @@ end
 
 local function Number(n) return tonumber(n) or 0 end
 
+function P.Loading()
+    local ds = P.Api()
+    return ds ~= nil and (rawget(ds, "ThisCharID") == nil or type(rawget(ds, "ThisCharKey")) ~= "string")
+end
+
 function P.Count(itemID, need)
     local ds = DataStore
     local me, account, myRealm = rawget(ds, "ThisCharKey"), rawget(ds, "ThisAccount"), rawget(ds, "ThisRealm")

@@ -20,7 +20,10 @@ Hub.Travel = Travel
 
 -- (also Travel.Status(need), Travel.Ok(need), Travel.Version(), Travel.Statuses(need),
 -- Travel.Provider(name): Registry.Surface)
-local Live = Hub.Registry.Surface("travel", Travel)
+local Live = Hub.Registry.Surface("travel", Travel, {
+    whole = true,
+    can = { legs = {}, tour = { "Tour" } },
+})
 
 -- The seconds from place `from` (nil: where the player is) to place `to`, by
 -- whatever the character can take, an estimate. Else nil and why:

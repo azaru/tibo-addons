@@ -20,17 +20,18 @@ Nothing here has been tried in the game.
 
 ## How a second provider is reached
 
-This decides what a fallback can do. Most surface functions read `Live(name)`: the first loaded provider that has
-the function (read: `TiboHub/Registry.lua:150-168`). A lower-priority provider of that function is never asked
-while a higher one is loaded, even when the higher one answers nil.
+This decides what a fallback can do. Each surface says it in the rules it gives `Registry.Surface` (read:
+`TiboHub/Registry.lua`, the comment over that function):
 
-Only `Prices.Price`, `Listed` and `History` go on to the next provider after a nil (`Each`, read:
-`TiboHub/Prices.lua:30-59`, `:123-135`), and `Crafting.RecipeSources` after a nil with `"none"`, never past
-`"loading"` (read: `TiboHub/Crafting.lua:66-80`; built with section 4). `Dungeons` reads only `Registry.Pick`, the
-first loaded provider, whole (read: `TiboHub/Dungeons.lua:41-86`).
+- `fill`: the next provider is asked after a nil, never past `"loading"`: `Prices.Price`, `Listed` and `History`; of
+  `Crafting`, `Recipe`, `RecipeRequirement`, `RecipeSkill` and `RecipeSources`; what `Items`, `Quests` and `Vendors`
+  answer by one ID.
+- `whole`: a second provider is read only while the first is not loaded: `Scores`, `Inventory`, `Dungeons`, `Travel`,
+  `Rotation`, `Glow`.
+- Any other function: the first loaded provider that has it, its nil included.
 
-So a gap-filling provider of any other function needs that function changed to walk `Each` the way
-`Prices.Price` does.
+The passages below that say a function goes through `Live` were written before those rules: for a function under
+`fill`, a provider behind another now fills its gaps with no change to the surface.
 
 ## Ranking (value for effort)
 
@@ -64,7 +65,7 @@ Then (same day): `Prices.Source` says whether the giver dates its prices (`dated
 `Price`, `Age`, `Source` and `Credit` take an optional `skip` set of provider keys, so a caller can leave out an addon
 its player switched off (TiboCraftProfit's Settings switch now stops its prices too). TiboCraftProfit's Confidence
 lowers an undated price as one two days old; TiboGearRoute counts the auction house only with a provider that has
-`Age` (its `serves`), so TradeSkillMaster alone no longer reads as Auctionator.
+`Age` (it asks for `prices.Age`), so TradeSkillMaster alone no longer reads as Auctionator.
 
 - **Installed**:
   - TradeSkillMaster v4.15.14, `## Interface: 120107, 50504, 20506, 16001, 11509` (read:
@@ -216,7 +217,7 @@ and not again after a load that gave none. Names come from `WhatsTraining_Recipe
 written into its data. Vendors and drops only from NPC sources; quests per alternative with an ID (alternatives also
 carry `sides`, read: `Camelot/Alchemy.lua`). `[Game]` is `Camelot` by WhatsTraining's own toc, which excludes a file
 by `[ExcludeLoadGameType camelot]` (read: `WhatsTraining/WhatsTraining.toc:66`); not verified in game. Since `Pick`
-then answers for it while SkillUp is absent, TiboGearRoute's SkillUp entry reads `Provider("Recipes")` (`serves`)
+then answers for it while SkillUp is absent, TiboGearRoute asks for `crafting.Recipes`
 and TiboCraftProfit names its crafting integration by `RecipeRequirement`. TiboCraftProfit reads it only through
 its crafting integration (SkillUp loaded and on).
 
@@ -661,8 +662,8 @@ route handed to it unordered when legs can't be priced (`TiboCraftProfit/Core.lu
   - `Scores.ApiVersion` checks for the provider's `ApiVersion` first (read: `TiboHub/Scores.lua:34-38`).
   - **Stopped before TiboGearRoute**: its planner tests `Gain ~= nil` as "can wear" and asks `later` (read:
     `TiboGearRoute/Core.lua:485-491`, `:657`, `:694`), and places weapons by the line's setup (`GroupsOf`,
-    `:133-143`). From Pawn a route would be wrong, not poorer. Its Addons entry for scores reads the provider of `Spec`
-    (`serves`), so with only Pawn it says Forever Leveling BiS is missing and plans nothing.
+    `:133-143`). From Pawn a route would be wrong, not poorer. It asks for
+    `scores.Spec`, so with only Pawn it says Forever Leveling BiS is missing and plans nothing.
 - **Check in game**: scores against Forever Leveling BiS's for the same item; that Pawn's item data is there for an
   item the game has loaded (`PawnGetItemData` parses a tooltip); no chat line from Pawn while TiboHub asks.
 

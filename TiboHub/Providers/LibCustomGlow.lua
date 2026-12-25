@@ -16,6 +16,9 @@ function G.Api()
     return LibStub and LibStub("LibCustomGlow-1.0", true) or nil
 end
 
+-- (its styles are tables: the surface's functions over them)
+function G.Supports(name) return name == "Start" or name == "Stop" end
+
 -- style -> function(lib, owner, frame, color)
 G.START = {
     pixel = function(lib, owner, frame, color) lib.PixelGlow_Start(frame, color, 8, 0.25, nil, 2, 0, 0, false, owner) end,

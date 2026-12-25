@@ -1,6 +1,7 @@
 -- TiboHub: what an auction addon does beyond its prices (those are
 -- Prices.lua's): the auction duration set in it, its scans' auctions,
--- searching an item through its queue, shopping lists and its own search
+-- starting one, searching an item through its queue, shopping lists and its
+-- own search
 -- (Providers/Auctionator.lua today). Most of it is no public API of the
 -- addon's, so each capability is used only while what it needs is there:
 -- ask Has(capability), which asks the provider's Capable(capability) (true,
@@ -8,6 +9,7 @@
 --   "duration"      the auction duration set in the addon (PostHours)
 --   "fullScan"      every auction of a full scan (OnFullScan)
 --   "quickScan"     the browse results of a quick scan (OnQuickScan)
+--   "startScan"     starting a scan of the whole auction house (StartScan)
 --   "searchItem"    searching an item through the addon's queue, and hearing
 --                   that any search has results (SearchItem, OnSearchResults)
 --   "shoppingList"  shopping lists (SearchTerm, MakeList)
@@ -25,13 +27,24 @@ Hub.AuctionHouse = AuctionHouse
 
 -- (also AuctionHouse.Status(need), .Ok(need), .Version(), .Statuses(need),
 -- .Provider(name): Registry.Surface)
-local Live = Hub.Registry.Surface("auctionhouse", AuctionHouse)
+local CAN = {
+    duration = { "PostHours" },
+    fullScan = { "OnFullScan" },
+    quickScan = { "OnQuickScan" },
+    startScan = { "StartScan" },
+    searchItem = { "SearchItem", "CanSearchItem", "OnSearchResults" },
+    shoppingList = { "MakeList", "SearchTerm", "CanMakeLists" },
+    deleteLists = { "DeleteList", "ListNames" },
+    search = { "Search" },
+}
+local Live = Hub.Registry.Surface("auctionhouse", AuctionHouse, { can = CAN })
 
 -- Whether capability `name` is there; else false and what is missing
--- ("no <what>"), for diagnostics. Asks the first provider even while its
--- addon is not loaded, so the answer names what it lacks.
+-- ("no <what>"), for diagnostics. Asks the provider that answers the
+-- capability's functions, else the first one even while its addon is not
+-- loaded, so the answer names what it lacks.
 function AuctionHouse.Has(name)
-    local p = Hub.Registry.Pick("auctionhouse")
+    local p = CAN[name] and Live(CAN[name][1]) or Hub.Registry.Pick("auctionhouse")
     if not p then return false, "no addon for it" end
     if not p.Capable then return false, "no " .. name end
     return p.Capable(name)
@@ -58,6 +71,16 @@ end
 function AuctionHouse.OnQuickScan(func)
     local p = Live("OnQuickScan")
     if p then p.OnQuickScan(func) end
+end
+
+-- Starts the addon's own scan of the whole auction house, as its scan button
+-- does (while the auction house is open). True when it started; false when
+-- the addon can't scan now: one is under way, or the game's limit between
+-- two full scans hasn't passed.
+-- Not tested in game.
+function AuctionHouse.StartScan()
+    local p = Live("StartScan")
+    return p and p.StartScan() or false
 end
 
 -- Calls func() whenever the addon has any search's results (one the player

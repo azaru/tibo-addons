@@ -42,6 +42,18 @@ function Ledger.Log(since)
     return p.Log(since)
 end
 
+-- Readies the log from `since` on. A ledger addon may keep it packed, and Log
+-- unpacks what it reads in that one call, which can stop the game for a
+-- second or more. True when nothing is left to unpack (or no provider is
+-- loaded); else false: it is unpacked a piece at a time, some frames apart,
+-- and `func()` called once when all is there. A func waiting is kept once,
+-- however often it is given; an error in it goes to the game's error handler.
+-- Not tested in game.
+function Ledger.Load(since, func)
+    local p = Live("Load")
+    return not p or p.Load(since, func)
+end
+
 -- An item's auction totals for addon `caller` (its name: the ledger addon's
 -- API asks it) from that addon's own statistics, nil while it has none
 -- (Journalator without Journalator_Statistics, or while that builds its

@@ -46,6 +46,17 @@ local function Call(name, ...)
     return fn(...)
 end
 
+-- The API's function behind each of the surface's.
+local BEHIND = { Spec = "GetSpec", SpecLines = "GetSpecLines", Weights = "GetWeights", Gain = "GetGain",
+    Score = "ScoreItem", WishList = "GetWishList", WishLists = "GetWishLists", Totals = "GetTotals",
+    OnChanged = "OnChanged", OnWishListChanged = "OnWishListChanged", GainAnyArmor = "GetGain" }
+
+function F.Supports(name)
+    if type(F[name]) ~= "function" then return false end
+    local api = F.Api()
+    return not BEHIND[name] or api ~= nil and type(api[BEHIND[name]]) == "function"
+end
+
 function F.Spec() return Call("GetSpec") end
 function F.SpecLines() return Call("GetSpecLines") end
 function F.Weights(classFile, spec, level, setup) return Call("GetWeights", classFile, spec, level, setup) end

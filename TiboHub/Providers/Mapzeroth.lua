@@ -38,6 +38,8 @@ function P.Capable(name)
     return false, "no " .. tostring(name)
 end
 
+function P.Loading() return type(IsLoggedIn) == "function" and not IsLoggedIn() end
+
 -- Its API, when it serves and its data can be there: else nil.
 local function Ready()
     local api = P.Api()

@@ -13,7 +13,7 @@ Hub.Glow = Glow
 
 -- (also Glow.Status(need), Glow.Ok(need), Glow.Version(), Glow.Statuses(need),
 -- Glow.Provider(name): Registry.Surface)
-local Live = Hub.Registry.Surface("glow", Glow)
+local Live = Hub.Registry.Surface("glow", Glow, { whole = true })
 
 -- Draws mark `style` around `frame`, in colour rgba ({ r, g, b, a }), under
 -- key `owner` (the caller's addon name, so two addons' marks on one frame

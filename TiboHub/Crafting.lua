@@ -3,7 +3,8 @@
 -- Providers/WhatsTraining.lua after it). Each function answers what the
 -- provider does, every value it returns (often a value and the reason there
 -- is none: "loading", "none"); nil while no provider loaded has that
--- function. RecipeSources alone asks the next provider when one has no
+-- function. What is asked of one recipe (Recipe, RecipeRequirement,
+-- RecipeSkill, RecipeSources) is asked of the next provider when one has no
 -- answer ("none"). Errors of the provider's API are not caught: a caller
 -- that wants them caught wraps the call in pcall.
 -- License: GPL-3.0-or-later.
@@ -14,17 +15,14 @@ Hub.Crafting = Crafting
 
 -- (also Crafting.Status(need), Crafting.Ok(need), Crafting.Version(), Crafting.Statuses(need),
 -- Crafting.Provider(name): Registry.Surface)
-local Live, Each = Hub.Registry.Surface("crafting", Crafting)
+local Live, Each, Ask = Hub.Registry.Surface("crafting", Crafting, {
+    fill = { "Recipe", "RecipeRequirement", "RecipeSkill", "RecipeSources" },
+    with = { Knows = "Characters" }, -- (a character's key is its addon's)
+})
 
 -- Whether a provider loaded now has function `name` (one of this file's).
 function Crafting.Supports(name)
     return Live(name) and true or false
-end
-
-local function Call(name, ...)
-    local p = Live(name)
-    if not p then return nil end
-    return p[name](...)
 end
 
 -- Calls `callback(changes)` on the frame after the provider's answers go
@@ -33,7 +31,7 @@ end
 -- changes: { professions = true, shopping = true }, what moved. Returns the
 -- function that unsubscribes (safe to call twice). The provider calls back
 -- through its own error handler. Not tested in game.
-function Crafting.Subscribe(callback) return Call("Subscribe", callback) end
+function Crafting.Subscribe(callback) return Ask("Subscribe", callback) end
 
 -- This character's professions with their next steps, reason. limits:
 -- { steps, recipes }, each 1 to 25 (default 3 and 5). Each entry:
@@ -46,22 +44,22 @@ function Crafting.Subscribe(callback) return Call("Subscribe", callback) end
 --       pattern's price, copper); both nil when the route learns nothing } },
 --     reagents = { { itemID, need, have, source ("gather", "vendor",
 --       "auction", "craft", or nil) } }, sourceEvidence, recipeEvidence }
-function Crafting.Professions(limits) return Call("Professions", limits) end
+function Crafting.Professions(limits) return Ask("Professions", limits) end
 
 -- The recipe IDs (of skill line `skillLineID`, or all), reason.
-function Crafting.Recipes(skillLineID) return Call("Recipes", skillLineID) end
+function Crafting.Recipes(skillLineID) return Ask("Recipes", skillLineID) end
 
 -- Recipe `recipeID`: { skillLineID, output = { itemID, quantity } or false, reagents }, reason.
-function Crafting.Recipe(recipeID) return Call("Recipe", recipeID) end
+function Crafting.Recipe(recipeID) return Ask("Recipe", recipeID) end
 
 -- Where recipe `recipeID` is learned and at what skill: { skill, source
 -- ("trainer", "item"), trainerFee, recipeItem }, reason.
-function Crafting.RecipeRequirement(recipeID) return Call("RecipeRequirement", recipeID) end
+function Crafting.RecipeRequirement(recipeID) return Ask("RecipeRequirement", recipeID) end
 
 -- Recipe `recipeID`'s skill colours, as base skill: { orange, yellow, green,
 -- grey, chanceBonus (percentage points), chanceMultiplier (the factor its
 -- skill-up chance gets; nil from an older provider) }, reason.
-function Crafting.RecipeSkill(recipeID) return Call("RecipeSkill", recipeID) end
+function Crafting.RecipeSkill(recipeID) return Ask("RecipeSkill", recipeID) end
 
 -- Where recipe `recipeID`'s pattern comes from: { itemID, vendors, quests, drops, world }, reason.
 -- The first provider's answer; when it has none and says why not ("none":
@@ -83,12 +81,12 @@ function Crafting.RecipeSources(recipeID)
 end
 
 -- The crafts that make recipe `recipeID`'s materials for `crafts` crafts, deepest first, reason.
-function Crafting.SubComponents(recipeID, crafts) return Call("SubComponents", recipeID, crafts) end
+function Crafting.SubComponents(recipeID, crafts) return Ask("SubComponents", recipeID, crafts) end
 
 -- What `crafts` crafts (a whole number, default 1) of recipe `recipeID` take
 -- to buy or gather, after its sub-crafts: { { itemID, count } }, reason
 -- ("none": an unknown recipe or a bad count).
-function Crafting.RequiredMaterials(recipeID, crafts) return Call("RequiredMaterials", recipeID, crafts) end
+function Crafting.RequiredMaterials(recipeID, crafts) return Ask("RequiredMaterials", recipeID, crafts) end
 
 -- The shopping lists of the tracked professions' routes (of skill line
 -- `skillLineID`, or every one), empty while loading:
@@ -97,10 +95,10 @@ function Crafting.RequiredMaterials(recipeID, crafts) return Call("RequiredMater
 --     supplySummary, items = { { itemID, need, have, missing, source
 --     ("gather", "vendor", "auction", "unknown"), price, priceAge (days),
 --     cost, alt = { { name, count } }, inventoryScope } } } }
-function Crafting.ShoppingList(skillLineID) return Call("ShoppingList", skillLineID) end
+function Crafting.ShoppingList(skillLineID) return Ask("ShoppingList", skillLineID) end
 
 -- The account's characters the provider has recorded (their keys), reason.
-function Crafting.Characters() return Call("Characters") end
+function Crafting.Characters() return Ask("Characters") end
 
 -- Whether character `characterKey` (Characters') knows recipe `recipeID`, reason.
-function Crafting.Knows(characterKey, recipeID) return Call("Knows", characterKey, recipeID) end
+function Crafting.Knows(characterKey, recipeID) return Ask("Knows", characterKey, recipeID) end

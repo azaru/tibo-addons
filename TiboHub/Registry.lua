@@ -4,12 +4,10 @@
 -- Quests (Quests.lua), Vendors (Vendors.lua), Dungeons
 -- (Dungeons.lua), Rotation (Rotation.lua), Skins (Skins.lua), AuctionHouse
 -- (AuctionHouse.lua), Sales (Sales.lua), Ledger (Ledger.lua), Glow
--- (Glow.lua), Travel (Travel.lua), CraftCost (CraftCost.lua), GearPlan
--- (GearPlan.lua) and Inventory (Inventory.lua). Each
--- surface reads from the first of its providers, by priority, whose addon is
--- loaded and that has the function asked; a few per-item lookups ask the
--- next one when the first has no answer (Prices.lua, and
--- Crafting.RecipeSources). A provider is one
+-- (Glow.lua), AuctionTabs (AuctionTabs.lua), Travel (Travel.lua), CraftCost
+-- (CraftCost.lua), GearPlan (GearPlan.lua) and Inventory (Inventory.lua). How
+-- a surface combines its providers is in its rules (Registry.Surface); what
+-- can be asked now, and of whom, is in Features.lua. A provider is one
 -- file (Providers/*.lua) that fills the surface's functions, all or some,
 -- from its addon's API. Swapping an addon for another means writing that one file and listing
 -- it in TiboHub.toc. An addon may also register itself as a provider, from
@@ -36,6 +34,8 @@ Hub.Registry = Registry
 --   priority         optional: a number, higher tried first (default 0)
 --   Supports(name)   optional: whether it has the surface's function `name`
 --                    now (nil: it has those it defines)
+--   Loading()        optional: true while its addon is loaded and its data is
+--                    not in yet
 -- `need` is the caller's: { minVersion = n } (a provider may read more).
 -- A surface's provider also has the surface's functions (see its file), or
 -- some of them: a surface skips it for those it lacks.
@@ -43,11 +43,12 @@ Hub.Registry = Registry
 -- surface -> { provider, ... }, higher priority first, equal ones in the order
 -- added (TiboHub.toc's)
 local lists = {}
+Registry.lists = lists -- (for Features.lua, which only reads it: Providers makes a copy)
 
 -- Adds provider `provider` to surface `surface` ("prices", "scores", "crafting",
 -- "items", "quests", "vendors", "dungeons", "rotation", "skins",
--- "auctionhouse", "sales", "ledger", "glow", "travel", "craftcost",
--- "gearplan", "inventory").
+-- "auctionhouse", "sales", "ledger", "glow", "auctiontabs", "travel",
+-- "craftcost", "gearplan", "inventory").
 function Registry.Add(surface, provider)
     local list = lists[surface] or {}
     lists[surface] = list
@@ -57,6 +58,7 @@ function Registry.Add(surface, provider)
     end
     table.insert(list, at, provider)
     provider.surface = surface
+    if Registry.Changed then Registry.Changed() end -- (Features.lua's)
 end
 
 -- The providers of `surface`, in the order they are tried.
@@ -66,14 +68,29 @@ function Registry.Providers(surface)
     return out
 end
 
--- The provider `surface` reads from now: the first whose API is there. Else
--- its first provider and false (to name it in messages), or nil for none.
+local NO_NEED = {} -- (Has reads it, never writes it)
+
+-- Whether provider `p`'s addon is loaded, and whether it serves (it may be
+-- loaded and too old).
+local function Loaded(p)
+    local api = p.Api()
+    if not api then return false, false end
+    return true, (not p.Has or p.Has(api, NO_NEED)) and true or false
+end
+
+-- The provider `surface` reads from now: the first whose addon is loaded and
+-- serves, so that one too old doesn't hide the next; else the first loaded.
+-- Else its first provider and false (to name it in messages), or nil for none.
 function Registry.Pick(surface)
     local list = lists[surface]
     if not list then return nil end
+    local old
     for _, p in ipairs(list) do
-        if p.Api() then return p, true end
+        local loaded, serves = Loaded(p)
+        if serves then return p, true end
+        if loaded and not old then old = p end
     end
+    if old then return old, true end
     return list[1], false
 end
 
@@ -113,10 +130,16 @@ function Registry.Status(p, need)
         minVersion = need and need.minVersion or nil }
 end
 
-local function HasFunction(p, name)
-    if p.Supports then return p.Supports(name) end
+-- Whether provider `p` has its surface's function `name` now.
+function Registry.Gives(p, name)
+    if p.Supports then return p.Supports(name) and true or false end
     return type(p[name]) == "function"
 end
+local Gives = Registry.Gives
+
+-- What Registry.Surface was given, for Features.lua: surface ->
+-- { key, api (the surface's table), rules }
+Registry.surfaces = {}
 
 -- The functions every surface has, over its provider list:
 --   Surface.Status(need)    Registry.Status of the provider it reads (nil: none registered)
@@ -128,14 +151,40 @@ end
 --                           (Live(name)), or nil; no `name`: Pick's first
 --                           value (to name it in messages), or nil
 -- (Status, Ok and Version describe Pick's provider, which need not be the one
--- a function reads from: Provider(name) names that one.)
--- Returns two functions for the surface's own file:
---   Live(name)  the first loaded provider that has function `name` (no
---               `name`: the first loaded one), or nil
---   Each(name)  an iterator over the loaded providers that have function
---               `name`, in order: `for p in Each("Price") do`
+-- a function reads from: Hub.Has and Hub.Source, in Features.lua, answer by
+-- function.)
+-- `rules` (optional) says how each function's answer is made of the
+-- providers'. A function it doesn't name is answered by the first provider
+-- that has it, nil included: one addon's nil is a real answer there.
+--   whole = true   every function by the surface's first loaded provider
+--                  alone, nil for one it lacks: answers of two addons don't
+--                  mix (their scores, or their counts, don't compare)
+--   fill = { name, ... }  the next provider is asked when one answers nil
+--                  (what one never saw another may know), never past nil with
+--                  "loading" (it may answer soon). Only for what is asked by
+--                  the game's own IDs, the same in every addon
+--   with = { name = other }  by the provider that answers function `other`,
+--                  nil when it lacks this one: what only fits its answers
+--   from = { name = { other, ... } }  the surface's own work over the
+--                  providers' functions `other`: there while any is
+--   own = { name, ... }  needs no provider: always there
+--   can = { capability = { name, ... } }  what a provider may do or not
+--                  though its addon is loaded, as the surface's
+--                  Has(capability) says, and the functions that need it
+-- Returns three functions for the surface's own file:
+--   Live(name)      the first loaded provider that has function `name` (no
+--                   `name`: the first loaded one), or nil; one that serves
+--                   goes before one loaded and too old
+--   Each(name)      an iterator over the loaded providers that have function
+--                   `name`, in order: `for p in Each("Price") do`
+--   Ask(name, ...)  function `name`'s answer by the rules, every value of it
+--                   (at most four arguments with `fill`); nil with no provider
 -- (Two loaded providers of one surface: not tested in game.)
-function Registry.Surface(surface, S)
+function Registry.Surface(surface, S, rules)
+    rules = rules or {}
+    Registry.surfaces[surface] = { key = surface, api = S, rules = rules }
+    local with, fill = rules.with or {}, {}
+    for _, name in ipairs(rules.fill or {}) do fill[name] = true end
     function S.Status(need)
         local p = Registry.Pick(surface)
         return p and Registry.Status(p, need) or nil
@@ -148,24 +197,69 @@ function Registry.Surface(surface, S)
         local p = Registry.Pick(surface)
         return p and Registry.AddonVersion(p) or nil
     end
+    -- The next loaded provider after place `i` that has `name`, and its place.
+    local function Next(name, i)
+        local list = lists[surface] or {}
+        for at = i + 1, #list do
+            local p = list[at]
+            if p.Api() and Gives(p, name) then return p, at end
+        end
+        return nil
+    end
     local function Each(name)
-        local list, i = lists[surface] or {}, 0
+        local i = 0
         return function()
-            while true do
-                i = i + 1
-                local p = list[i]
-                if not p then return nil end
-                if p.Api() and HasFunction(p, name) then return p end
-            end
+            local p
+            p, i = Next(name, i)
+            return p
         end
     end
-    local function Live(name)
-        if name == nil then
+    local Live
+    function Live(name)
+        if name == nil or rules.whole then
             local p, live = Registry.Pick(surface)
-            if live then return p end
+            if live and (name == nil or Gives(p, name)) then return p end
             return nil
         end
-        return Each(name)()
+        if with[name] then
+            local p = Live(with[name])
+            return p and Gives(p, name) and p or nil
+        end
+        local old
+        for _, p in ipairs(lists[surface] or {}) do
+            local loaded, serves = Loaded(p)
+            if loaded and Gives(p, name) then
+                if serves then return p end
+                old = old or p
+            end
+        end
+        return old
+    end
+    -- (`why`: the first provider's reason for no answer. Two functions that
+    -- call each other, so that an answer's values pass on uncounted.)
+    local Fill
+    local function Settle(name, i, why, a, b, c, d, ...)
+        local answer, reason = ...
+        if answer ~= nil or reason == "loading" then return ... end
+        if why == nil then why = reason end
+        return Fill(name, i, why, a, b, c, d)
+    end
+    function Fill(name, i, why, a, b, c, d)
+        local p, at = Next(name, i)
+        if not p then
+            if why == nil then return nil end
+            return nil, why
+        end
+        return Settle(name, at, why, a, b, c, d, p[name](a, b, c, d))
+    end
+    local function Ask(name, ...)
+        if fill[name] then
+            local a, b, c, d = ...
+            return Fill(name, 0, nil, a, b, c, d)
+        end
+        local p = Live(name)
+        if not p then return nil end
+        return p[name](...)
     end
     function S.Statuses(need)
         local out = {}
@@ -176,5 +270,5 @@ function Registry.Surface(surface, S)
         if name == nil then return (Registry.Pick(surface)) end
         return Live(name)
     end
-    return Live, Each
+    return Live, Each, Ask
 end

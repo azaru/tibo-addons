@@ -13,7 +13,8 @@
 --     them; "yours": the player's own auctions), perDay (units sold a day,
 --     in scope: for "region", per auction house), rate (share of auctions
 --     that end in a sale, 0 to 1, in scope; for "yours", units sold out of
---     sold, cancelled and expired), days (for "yours": the days the rate is
+--     sold, cancelled and expired), price (what one sells for on average, in
+--     scope, copper: sales, not listings), days (for "yours": the days the rate is
 --     over), listed (on this auction house now, whatever scope: a provider
 --     may count units or auctions), updated (Unix time its data is from),
 --     seed (true: the addon's bundled table, not data it has synced) }
@@ -32,7 +33,10 @@ Hub.Sales = Sales
 
 -- (also Sales.Status(need), Sales.Ok(need), Sales.Version(), Sales.Statuses(need),
 -- Sales.Provider(name): Registry.Surface)
-local Live, Each = Hub.Registry.Surface("sales", Sales)
+local Live, Each = Hub.Registry.Surface("sales", Sales, {
+    with = { Credit = "Row" },
+    from = { Evidence = { "Evidence", "Row" } },
+})
 
 -- Item `itemID`'s sales row, or nil without one.
 function Sales.Row(itemID)
@@ -45,9 +49,8 @@ end
 -- when it has none (the caller then writes its own). Never another
 -- provider's: the credit goes with the rows.
 function Sales.Credit()
-    local p = Live("Row")
-    if not (p and p.Credit) then return nil end
-    return p.Credit()
+    local p = Live("Credit")
+    return p and p.Credit() or nil
 end
 
 -- Provider `p`'s evidence from its row, for one that has Row and no Evidence.
@@ -75,7 +78,7 @@ function Sales.Evidence(itemID)
         end
         if ok and type(e) == "table" and (e.perDay or e.rate) then
             out[#out + 1] = { key = p.key, name = p.name, scope = e.scope, perDay = e.perDay, rate = e.rate,
-                days = e.days, listed = e.listed, updated = e.updated, seed = e.seed }
+                price = e.price, days = e.days, listed = e.listed, updated = e.updated, seed = e.seed }
         end
     end
     return out

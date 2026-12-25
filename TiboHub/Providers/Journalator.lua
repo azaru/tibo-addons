@@ -15,6 +15,11 @@
 -- stack posted, and deposit GetAuctionDeposit's for the stacks asked for
 -- (which may be more than were posted). Seen in Auctionator's code
 -- (Source_LegacyAH/Tabs/Selling/Mixins/SaleItem.lua), not in game.
+-- Load: its logs are kept in stores of some 1,500 entries, each compressed
+-- text until Journalator.State.Archive:Open unpacks it (then it stays open,
+-- in the archive's activeStores); GetRange opens at once every one it
+-- needs. JOURNALATOR_ARCHIVE_TIMES: when each store begins, oldest first.
+-- Seen in its code (Archiving/, Embeds/Archivist), not in game.
 -- Totals: its API (Journalator.API.v1). Journalator alone has only stubs
 -- there (0 and nil); its companion addon Journalator_Statistics replaces
 -- them with counts and prices from a cache it keeps in its saved variables.
@@ -119,6 +124,51 @@ function J.Log(since)
         end
     end
     return log
+end
+
+-- Load ------------------------------------------------------------------
+
+local APART = 0.3 -- seconds from one store to the next: each takes a while
+local STORE = "SometimesLocked" -- Journalator's type of store
+local waiting, failed = {}, {} -- func -> since; store -> true, not tried again
+
+-- The newest store closed among those GetRange(since) reads: from the last
+-- one begun by `since` on. Nil with none, or when they can't be told.
+local function Closed(since)
+    local open, times = Journalator.State.Archive.activeStores, JOURNALATOR_ARCHIVE_TIMES
+    local prefix = Journalator.Constants and Journalator.Constants.STORE_PREFIX
+    open = type(open) == "table" and open[STORE]
+    if not (type(open) == "table" and type(times) == "table" and prefix) then return nil end
+    for i = #times, 1, -1 do
+        local store = prefix .. times[i]
+        if not open[store] and not failed[store] then return store end
+        if times[i] <= since then return nil end
+    end
+end
+
+local function OpenNext()
+    local oldest
+    for _, since in pairs(waiting) do oldest = math.min(since, oldest or since) end
+    local store = Closed(oldest)
+    if store then
+        local archive = Journalator.State.Archive
+        failed[store] = not pcall(archive.Open, archive, STORE, store, true) or nil
+        C_Timer.After(APART, OpenNext)
+        return
+    end
+    local ready = waiting
+    waiting = {}
+    for func in pairs(ready) do
+        local ok, err = pcall(func)
+        if not ok and geterrorhandler then geterrorhandler()(err) end
+    end
+end
+
+function J.Load(since, func)
+    if not Closed(since) then return true end
+    if not next(waiting) then C_Timer.After(APART, OpenNext) end
+    waiting[func] = math.min(since, waiting[func] or since)
+    return false
 end
 
 -- Totals ----------------------------------------------------------------

@@ -24,7 +24,7 @@ Rotation.DISPLAYS = { "Primary", "Defensives", "Interrupts" }
 -- (also Rotation.Status(need), Rotation.Ok(need), Rotation.Version(),
 -- Rotation.Statuses(need), Rotation.Provider(name): Registry.Surface. Ok() is
 -- whether a helper can be listened to now.)
-local Live = Hub.Registry.Surface("rotation", Rotation)
+local Live = Hub.Registry.Surface("rotation", Rotation, { whole = true })
 
 -- The provider it reads, else its first one even while that addon is not
 -- loaded (each of its functions guards itself), or nil.

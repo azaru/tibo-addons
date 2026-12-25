@@ -29,7 +29,7 @@ Hub.Scores = Scores
 -- (also Scores.Status(need), Scores.Ok(need), Scores.Version(), Scores.Statuses(need),
 -- Scores.Provider(name): Registry.Surface; need = { minVersion = n }, n the
 -- provider API's version)
-local Live = Hub.Registry.Surface("scores", Scores)
+local Live = Hub.Registry.Surface("scores", Scores, { whole = true })
 
 -- The provider API's version number, or nil (none loaded, or it has none).
 function Scores.ApiVersion()

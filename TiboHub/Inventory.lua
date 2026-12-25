@@ -42,7 +42,7 @@ Hub.Inventory = Inventory
 
 -- (also Inventory.Status(need), Inventory.Ok(need), Inventory.Version(),
 -- Inventory.Statuses(need), Inventory.Provider(name): Registry.Surface)
-local Live = Hub.Registry.Surface("inventory", Inventory)
+local Live = Hub.Registry.Surface("inventory", Inventory, { whole = true, own = { "Key" } })
 
 local PLACES = { "bags", "bank", "mail", "auctions", "equipped" }
 

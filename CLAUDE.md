@@ -10,7 +10,7 @@ game client to run here.
 | Folder | What it is | Slash | Its own notes |
 |---|---|---|---|
 | `TiboKit/` | The shared look: theme, widgets, windows. Every other addon but TiboHub depends on it | `/tibo` | [TiboKit/CLAUDE.md](TiboKit/CLAUDE.md) |
-| `TiboHub/` | One place for any addon to read other addons' data (prices, scores, crafting, items, quests, vendors, dungeons, rotation helper, button skins, auction house, sales, ledger, highlight marks, travel, inventory, and from Tibo addons that register themselves: craft costs, gear plans); the bridge through which Tibo addons read each other; published for addons outside this repository too | | [TiboHub/CLAUDE.md](TiboHub/CLAUDE.md) |
+| `TiboHub/` | One place for any addon to read other addons' data (prices, scores, crafting, items, quests, vendors, dungeons, rotation helper, button skins, auction house, sales, ledger, highlight marks, tabs in the auction house, travel, inventory, and from Tibo addons that register themselves: craft costs, gear plans); the bridge through which Tibo addons read each other; published for addons outside this repository too | | [TiboHub/CLAUDE.md](TiboHub/CLAUDE.md) |
 | `TiboCraftProfit/` | Ranks profession crafts by profit from Auctionator prices | `/tcp` | [TiboCraftProfit/CLAUDE.md](TiboCraftProfit/CLAUDE.md) |
 | `TiboGearRoute/` | Plans a character's gear with as few swaps as possible | `/tgr` | [TiboGearRoute/CLAUDE.md](TiboGearRoute/CLAUDE.md) |
 | `TiboRoleBind/` | Role-based keybinds for every class, and an on-screen overlay | `/trb` | [TiboRoleBind/CLAUDE.md](TiboRoleBind/CLAUDE.md) |
@@ -60,7 +60,9 @@ is already known; the session keeps the conclusion and checks the facts it will 
   hub, one that registers itself on it). A widget two addons need goes into the kit; what only one needs stays in
   that addon.
 - Every outside addon is read only through TiboHub: one provider file per outside addon (`TiboHub/Providers/`),
-  behind a surface the addons call ([docs/architecture.md](docs/architecture.md) lists them). Two exceptions:
+  behind a surface the addons call ([docs/architecture.md](docs/architecture.md) lists them). An addon asks what is
+  there by feature (`TiboHub.Has("prices.Age")`), never by which addon gives it, and takes that addon's name, for a
+  text, from `TiboHub.Source`. Two exceptions:
   TiboHekiliPacks exists to rewrite Hekili and names it directly; LibDataBroker-1.1 is read directly
   (`TiboRoleBind/Integrations.lua`), being itself the shared standard for broker bars, not another addon's data.
   Every outside addon but the `## Dependencies` of the `.toc` is

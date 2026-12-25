@@ -21,19 +21,13 @@ Hub.Prices = Prices
 
 -- (also Prices.Status(need), Prices.Ok(need), Prices.Version(), Prices.Statuses(need),
 -- Prices.Provider(name): Registry.Surface)
-local Live, Each = Hub.Registry.Surface("prices", Prices)
-
--- The first answer other than nil to function `name` among the providers that
--- have it, in order: one may know an item another has never seen. Not for Age:
--- another provider's age would date a price it did not give.
--- Not tested in game.
-local function First(name, ...)
-    for p in Each(name) do
-        local answer = p[name](...)
-        if answer ~= nil then return answer end
-    end
-    return nil
-end
+-- (Age is not Price's `with`: Has("prices.Age") says whether a loaded addon
+-- dates prices, and Age itself asks the one that gave the item's.)
+local Live, Each, Ask = Hub.Registry.Surface("prices", Prices, {
+    fill = { "Price", "Listed", "History" },
+    from = { Source = { "Price" }, Credit = { "Price" }, Usual = { "History" }, FromScans = { "Price" } },
+    own = { "ItemString" },
+})
 
 -- The provider whose price Prices.Price answers for item `itemID`, for
 -- `caller`, and that price; nil when none has one. Providers whose key is in
@@ -121,7 +115,7 @@ end
 -- How many of item `itemID` were listed in the last scan that saw it (its
 -- highest count that day); nil when unknown.
 function Prices.Listed(itemID)
-    return First("Listed", itemID)
+    return Ask("Listed", itemID)
 end
 
 -- Item `itemID`'s lowest price on each day it was seen, for as many days as
@@ -131,7 +125,30 @@ end
 -- unknown.
 -- Not tested in game.
 function Prices.History(itemID)
-    return First("History", itemID)
+    return Ask("History", itemID)
+end
+
+-- What item `itemID` usually goes for by those days (History): the middle one
+-- of its lowest prices of each day, and how many days that is; nil without
+-- any. Worked out on every call: a caller that asks often keeps it until
+-- OnChanged.
+-- Not tested in game.
+function Prices.Usual(itemID)
+    local days = Prices.History(itemID)
+    if not (days and days[1]) then return nil end
+    local lows = {}
+    for i, day in ipairs(days) do lows[i] = day.low end
+    table.sort(lows)
+    return lows[math.ceil(#lows / 2)], #lows
+end
+
+-- Whether a scan at the auction house fills the prices: the first addon that
+-- gives them now is the auction addon loaded (TiboHub.AuctionHouse), whose own
+-- scans they are; another's come from elsewhere. `skip` as Price's.
+function Prices.FromScans(skip)
+    local prices, _, priced = Hub.SourceKey("prices.Price", skip)
+    local market, _, there = Hub.SourceKey("auctionhouse")
+    return priced == "ok" and there == "ok" and prices == market
 end
 
 -- The last time (Unix time) the provider scanned the whole auction house;
