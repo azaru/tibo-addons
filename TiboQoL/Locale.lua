@@ -109,6 +109,19 @@ if locale == "esES" or locale == "esMX" then
     L["Loot taken at once"] = "El botín, de una vez"
     L["With the game's auto loot on, takes everything as the loot window opens, without waiting for it to draw each item. The auto loot key (Shift at first) switches it as it does auto loot. Turn off any other addon that does the same."] =
         "Con el despojo automático del juego activado, lo recoge todo en cuanto se abre la ventana de botín, sin esperar a que dibuje cada objeto. La tecla del despojo automático (Mayús al principio) lo cambia como cambia el despojo automático. Desactiva cualquier otro addon que haga lo mismo."
+    L["Consumable cooldowns"] = "CD de consumibles"
+    L["The one they share"] = "El que comparten"
+    L["Adds to the tooltip of potions, healthstones, bombs and other consumables the cooldown they share, which the game leaves out: how long it is and what else it stops you using."] =
+        "Añade al tooltip de pociones, piedras de salud, bombas y otros consumibles el CD que comparten, que el juego no muestra: cuánto dura y qué más te impide usar."
+    L["Shared cooldown: %s (%s)"] = "CD compartido: %s (%s)"
+    L["%d h"] = "%d h"
+    L["potions"] = "pociones"
+    L["bombs and other devices"] = "bombas y otros artefactos"
+    L["healthstones, mana gems, runes"] = "piedras de salud, gemas de maná, runas"
+    L["soulstones"] = "piedras de alma"
+    L["camp objects"] = "objetos de campamento"
+    L["campfire kits"] = "kits de hoguera"
+    L["Blasted Lands consumables"] = "consumibles de las Tierras Devastadas"
     L["XP and gold"] = "XP y oro"
     L["Per hour and this session"] = "Por hora y en esta sesión"
     L["A small window with the XP and the gold gained this session, how much an hour, and the time to the next level. A session starts when you log in (a reload keeps it); Reset starts it over. Gold counts only money looted, your share in a group too: not mail, auctions, trades, quests or sales. Drag the window to move it."] =

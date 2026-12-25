@@ -12,6 +12,8 @@ quality-of-life modules, each turned on and off in one settings window:
   another copy of it from your bags.
 - **Fast loot**: with the game's auto loot on, everything in the loot window
   is taken at once.
+- **Consumable cooldowns**: the tooltip of a potion, a healthstone, a bomb and
+  other consumables says the cooldown they share, which the game leaves out.
 - **XP and gold**: a small window with the XP and the gold you have gained
   this session, how much an hour, and the time to your next level.
 - **Rested XP**: a window with the rested XP of each of your characters on this
@@ -84,6 +86,7 @@ Every setting is the same for all the characters of the account.
 | Disenchant button | Key | click it, then press a key (with Shift, Ctrl or Alt if you like; Esc cancels): that key disenchants the next one, as a left click on the button does (none at first) |
 | Disenchant button | Remove the key | the key goes back to what the game binds it to |
 | Fast loot | on/off switch | turns fast loot on or off (on at first) |
+| Consumable cooldowns | on/off switch | adds the shared cooldown to tooltips or not (on at first) |
 | XP and gold | on/off switch | shows the XP and gold window or hides it (on at first) |
 | XP and gold | XP; Gold; Next level in | each line of the window shown or hidden (all on at first); XP and Next level in hide at the top level anyway |
 | XP and gold | Size of the window, % | how big the window is drawn, 50 to 200 (100 at first); it stays where you placed it |

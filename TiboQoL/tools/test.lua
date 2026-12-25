@@ -23,7 +23,9 @@
 -- no provider, an item planned, one not, not read in combat), turned off
 -- in combat); fast loot against stand-ins for the loot window,
 -- the auto loot setting and its key (every slot, the last first, once per
--- window, the key switching it, turned off); the undercut panel against
+-- window, the key switching it, turned off); the consumable cooldowns
+-- against a stand-in TooltipDataProcessor (a line by group, an item with
+-- none, turned off and on, registered once); the undercut panel against
 -- stand-ins for the game's two sell frames and its search results (loaded
 -- late, the three prices, the boxes typed in, a cut bigger than the price,
 -- the player's own auction, a bait price skipped, another suffix or only a
@@ -136,6 +138,16 @@ hooksecurefunc = function(name, hook, method)
     hooks[name] = hook
 end
 TakeTaxiNode = function() end
+-- The item tooltip's post-calls the addon registers.
+local itemPostCalls = {}
+Enum = Enum or {}
+Enum.TooltipDataType = { Item = 0 }
+TooltipDataProcessor = {
+    AddTooltipPostCall = function(kind, call)
+        assert(kind == Enum.TooltipDataType.Item)
+        itemPostCalls[#itemPostCalls + 1] = call
+    end,
+}
 
 -- The flight master's map the player stands at: its slots (slot -> node id
 -- and the name the game shows), the hops to each slot ({ source slot,
@@ -210,6 +222,7 @@ for line in io.lines("../TiboKit/TiboKit.toc") do
 end
 local function LoadAddon()
     ns = {}
+    itemPostCalls = {} -- (a reload forgets them)
     for line in io.lines("TiboQoL.toc") do
         if line:match("%.lua$") then assert(loadfile((line:gsub("\\", "/"))))("TiboQoL", ns) end
     end
@@ -1107,6 +1120,44 @@ do
     Check(Loot(2) == "2,1", "fast loot: on again, taken")
     Send("LOOT_CLOSED")
     held, cvars.autoLootDefault = false, nil
+end
+
+-- Consumable cooldowns -----------------------------------------------------------
+do
+    local cooldowns
+    for _, m in ipairs(ns.modules) do
+        if m.key == "cooldowns" then cooldowns = m end
+    end
+    -- What the module adds to the tooltip of item `id`, or "".
+    local function Line(id)
+        local added = {}
+        local tooltip = { AddLine = function(_, line) added[#added + 1] = line end }
+        for _, call in ipairs(itemPostCalls) do
+            call(tooltip, { id = id })
+        end
+        return table.concat(added, "|")
+    end
+    local function Shared(length, group)
+        return L["Shared cooldown: %s (%s)"]:format(length, L[group])
+    end
+    Check(Line(13446) == Shared("2 min", "potions") and Line(13444) == Line(13446),
+        "cooldowns: a healing and a mana potion, 2 min with the potions")
+    Check(Line(17348) == Shared("5 min", "potions"), "cooldowns: a draught, 5 min with the potions")
+    Check(Line(5512) == Shared("2 min", "healthstones, mana gems, runes") and Line(5514) == Line(5512)
+        and Line(20520) == Line(5512) and Line(7676) == Line(5512),
+        "cooldowns: a healthstone, a mana gem, a rune and Thistle Tea share theirs")
+    Check(Line(10646) == Shared("1 min", "bombs and other devices"), "cooldowns: a sapper charge, 1 min")
+    Check(Line(279978) == Shared("1 h", "camp objects"), "cooldowns: a camp object, in hours")
+    Check(Line(1401) == Shared("30 s", "potions"), "cooldowns: under a minute, in seconds")
+    Check(Line(2589) == "" and Line(nil) == "", "cooldowns: nothing on an item that shares none, or on no item")
+    if LOCALE == "esES" then
+        Check(Line(13446) == "CD compartido: 2 min (pociones)", "esES: the cooldown's line is in Spanish")
+    end
+    ns.SetEnabled(cooldowns, false)
+    Check(Line(13446) == "", "cooldowns: turned off, no line")
+    ns.SetEnabled(cooldowns, true)
+    Check(Line(13446) == Shared("2 min", "potions") and #itemPostCalls == 1,
+        "cooldowns: on again, one line, registered once")
 end
 
 -- Undercut -------------------------------------------------------------------------
@@ -2377,13 +2428,14 @@ do
     -- The list: General, then the modules in their order, each with its
     -- summary and its switch; no scroll bar for so few.
     local flight, alert = Row("flightBar"), Row("pvpAlert")
-    Check(Row("general") and flight and alert and Row("disenchant") and Row("fastLoot") and Row("xpGold")
-        and Row("rested") and Row("undercut") and Row("questItems") and Row("questTypes") and #TiboQoLFrame.rows == 9
-        and TiboQoLFrame.rows[1] == flight, "the list: General, then the nine modules in their order")
+    Check(Row("general") and flight and alert and Row("disenchant") and Row("fastLoot") and Row("cooldowns")
+        and Row("xpGold") and Row("rested") and Row("undercut") and Row("questItems") and Row("questTypes")
+        and #TiboQoLFrame.rows == 10
+        and TiboQoLFrame.rows[1] == flight, "the list: General, then the ten modules in their order")
     Check(flight.title:GetText() == L["Flight bar"] and flight.summary:GetText() == L["Time left on a flight"]
         and alert.summary:GetText() == L["Enemy players nearby"] and flight.switch and alert.switch
         and not Row("general").switch, "the list: titles, summaries and switches, in " .. LOCALE)
-    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for ten entries")
+    Check(not TiboQoLFrame.listBar._shown, "the list: no scroll bar for eleven entries")
     Check(Shows("general") and HasText(L["Minimap button"]) and HasText(kitNs.L["Look"]),
         "General is shown at first, with the minimap button and the Look card")
     if LOCALE == "esES" then

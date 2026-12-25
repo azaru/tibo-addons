@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: TiboQoL
-## Notes: Small quality-of-life modules under one settings window: a bar with the time left on a flight-master flight, an alert when an enemy player comes near, a button that disenchants one item's copies, one click each, fast loot, the XP and gold gained this session and per hour, every character's rested XP and when it is full, a panel that undercuts the cheapest auction in the Sell tab, a window that clears old quest items out of your bags, and a window that sorts your quests by kind and abandons them by group.
-## Notes-esES: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, un aviso cuando se acerca un jugador enemigo, un botón que desencanta las copias de un objeto, un clic cada una, botín rápido, la XP y el oro ganados en la sesión y por hora, la XP de descanso de cada personaje y cuándo está llena, un panel que recorta la subasta más barata en la pestaña Vender, una ventana que limpia tus bolsas de objetos de misiones antiguas, y una ventana que ordena tus misiones por tipo y las abandona por grupos.
-## Notes-esMX: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, un aviso cuando se acerca un jugador enemigo, un botón que desencanta las copias de un objeto, un clic cada una, botín rápido, la XP y el oro ganados en la sesión y por hora, la XP de descanso de cada personaje y cuándo está llena, un panel que recorta la subasta más barata en la pestaña Vender, una ventana que limpia tus bolsas de objetos de misiones antiguas, y una ventana que ordena tus misiones por tipo y las abandona por grupos.
+## Notes: Small quality-of-life modules under one settings window: a bar with the time left on a flight-master flight, an alert when an enemy player comes near, a button that disenchants one item's copies, one click each, fast loot, the cooldown consumables share in their tooltips, the XP and gold gained this session and per hour, every character's rested XP and when it is full, a panel that undercuts the cheapest auction in the Sell tab, a window that clears old quest items out of your bags, and a window that sorts your quests by kind and abandons them by group.
+## Notes-esES: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, un aviso cuando se acerca un jugador enemigo, un botón que desencanta las copias de un objeto, un clic cada una, botín rápido, el CD que comparten los consumibles en su tooltip, la XP y el oro ganados en la sesión y por hora, la XP de descanso de cada personaje y cuándo está llena, un panel que recorta la subasta más barata en la pestaña Vender, una ventana que limpia tus bolsas de objetos de misiones antiguas, y una ventana que ordena tus misiones por tipo y las abandona por grupos.
+## Notes-esMX: Pequeños módulos de comodidad en una sola ventana de ajustes: una barra con el tiempo que queda de un vuelo de maestro de vuelo, un aviso cuando se acerca un jugador enemigo, un botón que desencanta las copias de un objeto, un clic cada una, botín rápido, el CD que comparten los consumibles en su tooltip, la XP y el oro ganados en la sesión y por hora, la XP de descanso de cada personaje y cuándo está llena, un panel que recorta la subasta más barata en la pestaña Vender, una ventana que limpia tus bolsas de objetos de misiones antiguas, y una ventana que ordena tus misiones por tipo y las abandona por grupos.
 ## Version: 0.1.0
 ## X-License: GPL-3.0-or-later
 ## Dependencies: TiboKit
@@ -17,6 +17,8 @@ FlightBar.lua
 PvPAlert.lua
 Disenchant.lua
 FastLoot.lua
+CooldownData.lua
+Cooldowns.lua
 XPGold.lua
 Rested.lua
 Undercut.lua

@@ -1,7 +1,7 @@
 # TiboQoL
 
 Small quality-of-life modules under one settings window (`/tibo qol`, the minimap button, the game's options): the
-flight bar, the PvP alert, the disenchant button, fast loot, XP and gold, rested XP, the undercut panel, the quest leftovers and the
+flight bar, the PvP alert, the disenchant button, fast loot, the consumable cooldowns, XP and gold, rested XP, the undercut panel, the quest leftovers and the
 quest types. The repository's rules and map are in
 [../CLAUDE.md](../CLAUDE.md); the look in [../docs/style-ui.md](../docs/style-ui.md). Depends on TiboKit only
 (`## Dependencies`); TiboHub is optional (`## OptionalDeps`) and read by three modules: the quest leftovers
@@ -48,6 +48,10 @@ other module reads another addon.
 - `FastLoot.lua`: the fast loot module. On `LOOT_READY`, once per loot window (again after `LOOT_CLOSED`: the
   event may come twice), with the game's auto loot on (its CVar, switched by the `AUTOLOOTTOGGLE` modified click),
   `LootSlot` on every slot from the last. Anything the game asks then is left to it. No settings but its switch.
+- `Cooldowns.lua`: the consumable cooldowns module, a line in an item's tooltip (`TooltipDataProcessor`) with the
+  cooldown its use puts on its whole group; never the item's own, which is left to the game. The items and lengths
+  are `CooldownData.lua`'s, generated: after a client build, `python3 tools/build_cooldowns.py --build <build>` (it
+  reads the DB2 tables through TiboCraftProfit's `tools/db2.py`; a group is a `SpellCategory`), never by hand.
 - `XPGold.lua`: the XP and gold module, a small window always up while it is on (its place and size in its
   settings, the place in the screen's units as the PvP alert's messages). The session is per character
   (`TiboQoLCharDB.xpGold`): restored at load, started over on `PLAYER_ENTERING_WORLD`'s `isInitialLogin`, by
@@ -167,7 +171,8 @@ no macro while busy, nothing changed in combat, a click holding an item, a right
 the next key pressed and bound while it shows, a gear plan's warning in its tooltip (no TiboHub, one without
 `GearPlan`, no provider, the item planned for two characters with the click still running, an item nobody plans, not
 read in combat), turned off in combat); fast loot against stand-ins for the loot window,
-the auto loot CVar and its key (every slot, once per window, the key, off); the undercut panel against stand-ins for the
+the auto loot CVar and its key (every slot, once per window, the key, off); the consumable cooldowns against a stand-in
+`TooltipDataProcessor` (each group's line, an item with none, off and on, registered once); the undercut panel against stand-ins for the
 game's two sell frames and its search results; the quest leftovers against stand-ins for the bags, the cursor,
 `C_QuestLog`'s flags, the items' class, price and Use effect, the game's delete dialogs, tooltip and recipe
 requirements, and a small
