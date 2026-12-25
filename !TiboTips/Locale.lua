@@ -204,20 +204,19 @@ if locale == "esES" or locale == "esMX" then
 
     -- Tour.lua
     L["Welcome to TiboTips"] = "Te damos la bienvenida a TiboTips"
-    L["It shows which addon added each line of a tooltip, and lets you hide the ones you don't want."] =
-        "Enseña qué addon añadió cada línea de un tooltip y te deja ocultar las que no quieras."
-    L["A tab for each kind of tooltip"] = "Una pestaña por tipo de tooltip"
-    L["Items, units, spells... What you switch off on one kind stays on the others."] =
-        "Objetos, unidades, hechizos... Lo que desactivas en un tipo sigue en los demás."
-    L["The addons"] = "Los addons"
-    L["Every addon that adds lines to this kind, with its switch. Right-click a switch to show its lines only while you hold a key."] =
-        "Todos los addons que añaden líneas a este tipo, con su interruptor. Clic derecho en un interruptor para ver sus líneas solo mientras mantienes una tecla."
-    L["The last tooltip"] = "El último tooltip"
-    L["With this window open, point at an item or a creature: its tooltip shows here, split by addon. Untick a line to hide it, or drag it to move it."] =
-        "Con esta ventana abierta, pasa el ratón por un objeto o una criatura: su tooltip aparece aquí, separado por addons. Desmarca una línea para ocultarla, o arrástrala para moverla."
-    L["Repeated and blank lines, each addon's name on its lines, the minimap button, and this tour."] =
-        "Las líneas repetidas y en blanco, el nombre de cada addon en sus líneas, el botón del minimapa, y esta visita."
-    L["Is something missing?"] = "¿Echas algo en falta?"
-    L["All on turns every addon on again and shows every hidden line."] =
-        "Activar todos vuelve a activar todos los addons y muestra todas las líneas ocultas."
+    L["See which addon added each line of a tooltip."] = "Descubre qué addon añadió cada línea de un tooltip."
+    L["point at an item in your bags."] = "pasa el ratón por un objeto de tus bolsas."
+    L["Line by line"] = "Línea a línea"
+    L["Untick a line to hide it from the next tooltip, or drag it to move it."] =
+        "Desmarca una línea para ocultarla desde el próximo tooltip, o arrástrala para moverla."
+    L["Addon by addon"] = "Addon a addon"
+    L["A switch for each. Right-click one to see its lines only while you hold a key."] =
+        "Un interruptor para cada uno. Clic derecho para ver sus líneas solo mientras mantienes una tecla."
+    L["Each kind apart"] = "Cada tipo por separado"
+    L["Items, units, spells...: what you switch off on one stays on the others."] =
+        "Objetos, unidades, hechizos...: lo que desactivas en uno sigue en los demás."
+    L["open another tab."] = "abre otra pestaña."
+    L["Something missing?"] = "¿Echas algo en falta?"
+    L["This brings back every addon and every hidden line. Options, above, has this tour again."] =
+        "Esto recupera todos los addons y todas las líneas ocultas. Opciones, arriba, tiene esta visita otra vez."
 end

@@ -4,31 +4,26 @@
 local _, ns = ...
 local L = ns.L
 
--- The cards for `frame`, in order, each { title, text, target, show }.
+-- The cards for `frame`, in order, each as Kit.Tour takes it.
 function ns.TourSteps(frame)
     return {
         { title = L["Welcome to TiboGearRoute"],
-            text = L["It plans your gear from your level to the cap with as few swaps as possible: items that "
-                .. "last, from quests, dungeons, professions, vendors and, if you want, the auction house."] },
-        { title = L["Your route"],
-            text = L["What to get, from which level and where. Point at an item for its details; the cross at "
-                .. "its right vetoes it, and the route is worked out without it."],
+            text = L["Your gear up to the level cap with as few swaps as possible: what to get, from which level "
+                .. "and where."],
             target = function() return frame.list end },
-        { title = L["Where items may come from"],
-            text = L["Turn each source on or off here; the arrow on one opens its own options. Filters, above, "
-                .. "folds this bar away."],
+        { title = L["Where items come from"],
+            text = L["Turn each source on or off, and its arrow opens its options. The route follows."],
             target = function() return frame.bar end },
-        { title = L["What the window lists"],
-            text = L["The route, the items you vetoed, or what there is to craft for you and for your other "
-                .. "characters."],
-            target = function() return frame.what end },
+        { title = L["Other lists"],
+            text = L["The cross on an item vetoes it. Here are the vetoed ones, to take back, and what to craft."],
+            target = function() return frame.what end,
+            task = L["pick another list here."],
+            state = function() return frame.what.text:GetText() end },
         { title = L["Buying it"],
-            text = L["Makes a shopping list with what the route buys at the auction house and the materials of "
-                .. "what it crafts."],
+            text = L["Makes a shopping list with what the route buys and the materials of its crafts."],
             target = function() return frame.shop end },
         { title = L["Settings"],
-            text = L["How easily to swap an item and how far ahead to plan. Addons, there, says which addons "
-                .. "the route is read from and which are missing. This tour is under Look."],
+            text = L["How easily to swap an item, and which addons are missing. Look has this tour again."],
             target = function() return frame.settings end },
     }
 end

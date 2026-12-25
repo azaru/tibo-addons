@@ -5,35 +5,32 @@ local L = ns.L
 -- settings' Look card. Texts are read as it starts.
 -- License: GPL-3.0-or-later.
 
--- The cards for window `f`, in order, each { title, text, target }.
+-- The cards for window `f`, in order (Kit.Tour's fields).
 function ns.TourSteps(f)
+  -- Where the list is: from the control line down, left of the details.
+  local list = f.tourList or CreateFrame("Frame", nil, f)
+  f.tourList = list
+  list:SetPoint("TOPLEFT", f.bar, "BOTTOMLEFT", 0, -6)
+  list:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMLEFT", -8, 0)
   return {
     { title = L["Welcome to TiboCraftProfit"],
-      text = L["It works out which of your crafts make gold: what the materials cost, what the item sells for and " ..
-        "what is left. This tour shows where to look."] },
-    { title = L["Before you start"],
-      text = L["Scan the auction house with your auction addon, for the prices, and open each of your profession " ..
-        "windows once, for your recipes. Until then, this line says what is missing."],
-      target = function() return f.status end },
-    { title = L["What to look at"],
-      text = L["Crafts by profit, what to do now with the gold you have, cooldowns, what to disenchant or resell, " ..
-        "and what your sales really made."],
-      target = function() return f.view end },
-    { title = L["Narrow the list"],
-      text = L["Search, choose which recipes to list and where you sell. Filters opens the rest, and Reset puts " ..
-        "them back."],
-      target = function() return f.bar end },
-    { title = L["The columns"],
-      text = L["Click a title to sort by it, and point at it for what it means. Right-click one with gold to " ..
-        "switch between one craft and the whole batch."],
-      target = function() return f.headers.profit end },
+      text = L["What you can make gold with: what each line costs, what it sells for and what is left."],
+      target = function() return list end,
+      task = L["click a line."],
+      state = function() return f.detailTitle:IsShown() and f.detailTitle:GetText() end },
     { title = L["The details"],
-      text = L["Click a row and they show here: whether to craft it and why, the best batch, the price to list it " ..
-        "at and where to get what it takes."],
+      text = L["Whether it pays and why, the best batch and the price to list it at."],
       target = function() return f.card end },
+    { title = L["What to look at"],
+      text = L["What to do now with your gold, crafts, cooldowns, disenchanting, reselling and your sales."],
+      target = function() return f.view end,
+      task = L["pick another view here."],
+      state = function() return f.view.text:GetText() end },
+    { title = L["A shorter list"],
+      text = L["Search, or choose what to list and where you sell. Filters has the rest."],
+      target = function() return f.bar end },
     { title = L["Settings"],
-      text = L["Prices, selling, columns, the other addons it reads and the minimap button. This tour is on its " ..
-        "General page, under Look."],
+      text = L["Prices, columns and the addons it reads. General, Look, has this tour again."],
       target = function() return f.settings end },
   }
 end

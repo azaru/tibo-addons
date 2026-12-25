@@ -4,7 +4,7 @@
 
 First beta.
 
-- A tour: the first time the window opens, a few cards show what each part of it is for, with Next, Back and Skip. The General tab's Look card shows it again. Not tested in game.
+- A tour: the first time the window opens, a few cards show what each part of it is for, and some ask you to try it. It goes on where you left it until you finish or skip it. The General tab's Look card shows it again. Not tested in game.
 - The texts that name the rotation helper take its name from TiboHub, and it is picked up when it loads after login, as before.
 - The window and the welcome panel can be resized, wider and taller, with the grip in their bottom right corner, and open again at the size you left them; a double click on the grip gives back the default size. Neither goes under its default size, where the keyboard and mouse drawings fit. Wider, the inspector beside the drawing, the palette, the Roles tab's card, the Share tab's cards and the settings cards and help panels of the Visuals and General tabs widen; taller, the Roles tab's card, the Share tab's list and the help panels of the Visuals and General tabs grow. The `/trb check` window can be resized too, and smaller.
 - The texts follow the language chosen on TiboKit's Look card for every Tibo addon: Automatic (the game's, the default), English or Español (French and German with Automatic on a French or German game), after the reload it offers.

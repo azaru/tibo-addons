@@ -399,17 +399,12 @@ if locale == "esES" or locale == "esMX" then
 
     -- Tour.lua
     L["Welcome to TiboQoL"] = "Te damos la bienvenida a TiboQoL"
-    L["Small helpers for every day, each on its own. This tour shows where they are; you can see it again from General."] =
-        "Pequeñas ayudas para el día a día, cada una por separado. Esta visita enseña dónde están; puedes repetirla desde General."
-    L["The modules"] = "Los módulos"
-    L["One line each. Click one to read what it does and change its settings."] =
-        "Una línea cada uno. Haz clic en uno para leer qué hace y cambiar sus ajustes."
-    L["On or off"] = "Activar o desactivar"
-    L["The switch turns a module on or off at once. One that is off does nothing at all."] =
-        "El interruptor activa o desactiva un módulo al momento. Uno desactivado no hace nada."
+    L["Small helpers for every day. Each line is one, with its own switch."] =
+        "Pequeñas ayudas para el día a día. Cada línea es una, con su interruptor."
+    L["click a module."] = "haz clic en un módulo."
     L["Its page"] = "Su página"
-    L["What the module you picked does, and its settings. The ones with a window of their own open it from here."] =
-        "Qué hace el módulo que has elegido, y sus ajustes. Los que tienen ventana propia la abren desde aquí."
-    L["The minimap button, the size, theme and language of every Tibo window, and this tour."] =
-        "El botón del minimapa, el tamaño, el tema y el idioma de todas las ventanas Tibo, y esta visita."
+    L["What it does, and its settings. Switched off, it does nothing at all."] =
+        "Qué hace, y sus ajustes. Desactivado, no hace nada."
+    L["The minimap button, the look of every Tibo window, and this tour again."] =
+        "El botón del minimapa, el aspecto de todas las ventanas Tibo, y esta visita otra vez."
 end

@@ -47,15 +47,12 @@ if locale == "esES" or locale == "esMX" then
     L["Tour"] = "Visita guiada"
     L["What each part of this window is for."] = "Para qué sirve cada parte de esta ventana."
     L["Your Hekili priorities"] = "Tus prioridades de Hekili"
-    L["TiboHekiliPacks builds its own priorities on top of the ones Hekili ships, and builds them again when Hekili updates its own. Choose one by its name in Hekili's options to use it."] =
-        "TiboHekiliPacks crea sus propias prioridades sobre las que trae Hekili, y las rehace cuando Hekili actualiza las suyas. Para usar una, elígela por su nombre en las opciones de Hekili."
-    L["A card for each one"] = "Una tarjeta por prioridad"
-    L["Which of Hekili's versions it was built on, and what Hekili added or dropped since the last time."] =
-        "Sobre qué versión de Hekili se creó, y qué ha añadido o quitado Hekili desde la última vez."
+    L["Copies of Hekili's own with changes on top, rebuilt when Hekili updates them. Choose one by its name in Hekili's options."] =
+        "Copias de las de Hekili con cambios encima, que se rehacen cuando Hekili las actualiza. Elige una por su nombre en las opciones de Hekili."
     L["Your own edits"] = "Tus cambios"
-    L["Change them in Hekili's options as you like: your edits are put back after each rebuild. When one can't go back by itself, its card asks you what to do."] =
-        "Modifícalas a tu gusto en las opciones de Hekili: tus cambios se recuperan cada vez que se rehacen. Si uno no puede volver solo, su tarjeta te pregunta qué hacer."
+    L["Change them in Hekili as you like: your edits are put back after each rebuild. If one can't be, its card asks you."] =
+        "Modifícalas en Hekili a tu gusto: tus cambios se recuperan cada vez que se rehacen. Si uno no puede, su tarjeta te pregunta."
     L["What waits for you"] = "Lo que te espera"
-    L["How many priorities are kept up to date, and how many edits wait for your answer. The window opens by itself when there is something new; /tibo hekili opens it too."] =
-        "Cuántas prioridades se mantienen al día y cuántos cambios esperan tu respuesta. La ventana se abre sola cuando hay novedades; también con /tibo hekili."
+    L["How many edits need your answer. The window opens by itself when there is something new."] =
+        "Cuántos cambios esperan tu respuesta. La ventana se abre sola cuando hay novedades."
 end

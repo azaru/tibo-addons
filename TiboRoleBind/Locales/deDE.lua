@@ -520,27 +520,20 @@ ns.LOCALES.deDE = {
 
     -- UI/Tour.lua
     ["Your keys, by role"] = "Deine Tasten, nach Rolle",
-    ["Each key has a role (interrupt, stun, builder...), and TiboRoleBind puts on it the spell this character has for that role. This tour shows where to change it."] =
-        "Jede Taste hat eine Rolle (Unterbrechen, Betäuben, Aufbau...), und TiboRoleBind legt den Zauber darauf, den dieser Charakter für die Rolle hat. Dieser Rundgang zeigt, wo du das änderst.",
-    ["The keyboard"] = "Die Tastatur",
-    ["Every key shows what it casts. Click one to give it a role, or drag a spell or an item onto it. The Mouse tab does the same for your mouse."] =
-        "Jede Taste zeigt, was sie wirkt. Klicke eine an, um ihr eine Rolle zu geben, oder ziehe einen Zauber oder Gegenstand darauf. Der Reiter Maus macht dasselbe für deine Maus.",
-    ["The roles"] = "Die Rollen",
-    ["With a key selected, click a role to put it there. Undo, over them, takes the last change back."] =
-        "Klicke bei ausgewählter Taste auf eine Rolle, um sie darauf zu legen. Rückgängig, direkt darüber, nimmt die letzte Änderung zurück.",
-    ["Modifiers"] = "Zusatztasten",
-    ["Shift, Ctrl and Alt give every key more roles: pick here which ones the drawing shows."] =
-        "Umschalt, Strg und Alt geben jeder Taste weitere Rollen: Wähle hier, welche die Zeichnung zeigt.",
+    ["Each key has a role, and casts the spell this character has for it."] =
+        "Jede Taste hat eine Rolle und wirkt den Zauber, den dieser Charakter dafür hat.",
+    ["click a key."] = "klicke eine Taste an.",
+    ["Give it a role"] = "Gib ihr eine Rolle",
+    ["Click a role to put it on the selected key. Undo, over them, takes the last change back."] =
+        "Klicke auf eine Rolle, um sie auf die ausgewählte Taste zu legen. Rückgängig, darüber, nimmt die letzte Änderung zurück.",
+    ["More with Shift, Ctrl and Alt"] = "Mehr mit Umschalt, Strg und Alt",
+    ["Each of them gives every key another role."] = "Jede davon gibt jeder Taste eine weitere Rolle.",
+    ["pick another one here."] = "wähle hier eine andere.",
     ["What each role casts"] = "Was jede Rolle wirkt",
-    ["The spells of this character for each role. Change one for another spell, an item or a macro of your own."] =
-        "Die Zauber dieses Charakters für jede Rolle. Ersetze einen durch einen anderen Zauber, einen Gegenstand oder ein eigenes Makro.",
-    ["The overlay on screen"] = "Die Anzeige auf dem Bildschirm",
-    ["It shows what your keys cast while you play. Here you choose how it looks and what it shows."] =
-        "Sie zeigt beim Spielen, was deine Tasten wirken. Hier wählst du ihr Aussehen und was sie zeigt.",
-    ["Settings"] = "Einstellungen",
-    ["For this character and for the whole account. This tour is here too, under Look."] =
-        "Für diesen Charakter und für den ganzen Account. Auch dieser Rundgang ist hier, unter Aussehen.",
+    ["There you change a role's spell for another, an item or a macro of your own."] =
+        "Dort ersetzt du den Zauber einer Rolle durch einen anderen, einen Gegenstand oder ein eigenes Makro.",
+    ["open the Roles tab."] = "öffne den Reiter Rollen.",
     ["On or off"] = "An oder aus",
-    ["Off gives every key back to your own keybinds on this character. Nothing of yours is changed."] =
-        "Aus gibt auf diesem Charakter jede Taste an deine eigenen Belegungen zurück. An deinen Einstellungen wird nichts geändert.",
+    ["Off gives every key back to your own keybinds. The General tab has this tour again."] =
+        "Aus gibt jede Taste an deine eigenen Belegungen zurück. Der Reiter Allgemein zeigt diesen Rundgang noch einmal.",
 }

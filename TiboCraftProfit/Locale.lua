@@ -1755,23 +1755,19 @@ if ns.Spanish then
 
   -- Tour.lua
   L["Welcome to TiboCraftProfit"] = "Te damos la bienvenida a TiboCraftProfit"
-  L["It works out which of your crafts make gold: what the materials cost, what the item sells for and what is left. This tour shows where to look."] =
-    "Calcula qué fabricaciones tuyas dan oro: lo que cuestan los materiales, por cuánto se vende el objeto y lo que queda. Esta visita enseña dónde mirar."
-  L["Before you start"] = "Antes de empezar"
-  L["Scan the auction house with your auction addon, for the prices, and open each of your profession windows once, for your recipes. Until then, this line says what is missing."] =
-    "Escanea la casa de subastas con tu addon de subastas, para tener los precios, y abre una vez la ventana de cada profesión, para tener tus recetas. Mientras tanto, esta línea dice lo que falta."
-  L["What to look at"] = "Qué mirar"
-  L["Crafts by profit, what to do now with the gold you have, cooldowns, what to disenchant or resell, and what your sales really made."] =
-    "Las fabricaciones por beneficio, qué hacer ahora con el oro que tienes, los tiempos de reutilización, qué desencantar o revender, y lo que dejaron de verdad tus ventas."
-  L["Narrow the list"] = "Acota la lista"
-  L["Search, choose which recipes to list and where you sell. Filters opens the rest, and Reset puts them back."] =
-    "Busca, elige qué recetas salen y dónde vendes. Filtros abre los demás, y Limpiar los deja como al principio."
-  L["The columns"] = "Las columnas"
-  L["Click a title to sort by it, and point at it for what it means. Right-click one with gold to switch between one craft and the whole batch."] =
-    "Haz clic en un título para ordenar por él, y pasa el ratón por encima para ver qué significa. Clic derecho en uno de oro para cambiar entre una fabricación y todo el lote."
+  L["What you can make gold with: what each line costs, what it sells for and what is left."] =
+    "Con qué puedes ganar oro: lo que cuesta cada línea, por cuánto se vende y lo que queda."
+  L["click a line."] = "haz clic en una línea."
   L["The details"] = "Los detalles"
-  L["Click a row and they show here: whether to craft it and why, the best batch, the price to list it at and where to get what it takes."] =
-    "Haz clic en una fila y salen aquí: si conviene fabricarlo y por qué, el mejor lote, a qué precio ponerlo a la venta y dónde conseguir lo que pide."
-  L["Prices, selling, columns, the other addons it reads and the minimap button. This tour is on its General page, under Look."] =
-    "Los precios, la venta, las columnas, los otros addons que lee y el botón del minimapa. Esta visita está en su página General, en Aspecto."
+  L["Whether it pays and why, the best batch and the price to list it at."] =
+    "Si compensa y por qué, el mejor lote y a qué precio ponerlo a la venta."
+  L["What to look at"] = "Qué mirar"
+  L["What to do now with your gold, crafts, cooldowns, disenchanting, reselling and your sales."] =
+    "Qué hacer ahora con tu oro, fabricaciones, reutilización, desencantar, revender y tus ventas."
+  L["pick another view here."] = "elige aquí otra vista."
+  L["A shorter list"] = "Una lista más corta"
+  L["Search, or choose what to list and where you sell. Filters has the rest."] =
+    "Busca, o elige qué sale y dónde vendes. Filtros tiene lo demás."
+  L["Prices, columns and the addons it reads. General, Look, has this tour again."] =
+    "Precios, columnas y los addons que lee. En General, Aspecto, está esta visita otra vez."
 end

@@ -4,24 +4,19 @@
 local _, ns = ...
 local L = ns.L
 
--- The cards for `frame`, in order, each { title, text, target, show }.
+-- The cards for `frame`, in order, each as Kit.Tour takes it.
 function ns.TourSteps(frame)
     return {
         { title = L["Your Hekili priorities"],
-            text = L["TiboHekiliPacks builds its own priorities on top of the ones Hekili ships, and builds "
-                .. "them again when Hekili updates its own. Choose one by its name in Hekili's options to use "
-                .. "it."] },
-        { title = L["A card for each one"],
-            text = L["Which of Hekili's versions it was built on, and what Hekili added or dropped since the "
-                .. "last time."],
+            text = L["Copies of Hekili's own with changes on top, rebuilt when Hekili updates them. Choose one by "
+                .. "its name in Hekili's options."],
             target = function() return frame.scroll end },
         { title = L["Your own edits"],
-            text = L["Change them in Hekili's options as you like: your edits are put back after each rebuild. "
-                .. "When one can't go back by itself, its card asks you what to do."],
+            text = L["Change them in Hekili as you like: your edits are put back after each rebuild. If one can't "
+                .. "be, its card asks you."],
             target = function() return frame.scroll end },
         { title = L["What waits for you"],
-            text = L["How many priorities are kept up to date, and how many edits wait for your answer. The "
-                .. "window opens by itself when there is something new; /tibo hekili opens it too."],
+            text = L["How many edits need your answer. The window opens by itself when there is something new."],
             target = function() return frame.line end },
     }
 end

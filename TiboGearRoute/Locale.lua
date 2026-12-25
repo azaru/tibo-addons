@@ -475,20 +475,18 @@ if locale == "esES" or locale == "esMX" then
 
     -- Tour.lua
     L["Welcome to TiboGearRoute"] = "Te damos la bienvenida a TiboGearRoute"
-    L["It plans your gear from your level to the cap with as few swaps as possible: items that last, from quests, dungeons, professions, vendors and, if you want, the auction house."] =
-        "Planea tu equipo desde tu nivel hasta el máximo con los menos cambios posibles: objetos que duran, de misiones, mazmorras, profesiones, vendedores y, si quieres, la casa de subastas."
-    L["Your route"] = "Tu ruta"
-    L["What to get, from which level and where. Point at an item for its details; the cross at its right vetoes it, and the route is worked out without it."] =
-        "Qué conseguir, desde qué nivel y dónde. Pasa el ratón por un objeto para ver sus detalles; la cruz de su derecha lo veta, y la ruta se calcula sin él."
-    L["Where items may come from"] = "De dónde pueden salir los objetos"
-    L["Turn each source on or off here; the arrow on one opens its own options. Filters, above, folds this bar away."] =
-        "Activa o desactiva aquí cada origen; su flecha abre sus propias opciones. Filtros, arriba, pliega esta barra."
-    L["What the window lists"] = "Qué muestra la ventana"
-    L["The route, the items you vetoed, or what there is to craft for you and for your other characters."] =
-        "La ruta, los objetos que has vetado, o lo que hay que fabricar para ti y para tus otros personajes."
+    L["Your gear up to the level cap with as few swaps as possible: what to get, from which level and where."] =
+        "Tu equipo hasta el nivel máximo con los menos cambios posibles: qué conseguir, desde qué nivel y dónde."
+    L["Where items come from"] = "De dónde salen los objetos"
+    L["Turn each source on or off, and its arrow opens its options. The route follows."] =
+        "Activa o desactiva cada origen; su flecha abre sus opciones. La ruta se adapta."
+    L["Other lists"] = "Otras listas"
+    L["The cross on an item vetoes it. Here are the vetoed ones, to take back, and what to craft."] =
+        "La cruz de un objeto lo veta. Aquí están los vetados, para recuperarlos, y lo que hay que fabricar."
+    L["pick another list here."] = "elige aquí otra lista."
     L["Buying it"] = "Comprarlo"
-    L["Makes a shopping list with what the route buys at the auction house and the materials of what it crafts."] =
-        "Hace una lista de compra con lo que la ruta compra en la casa de subastas y los materiales de lo que fabrica."
-    L["How easily to swap an item and how far ahead to plan. Addons, there, says which addons the route is read from and which are missing. This tour is under Look."] =
-        "Con qué facilidad cambiar un objeto y cuántos niveles planear. Addons, ahí mismo, dice de qué addons sale la ruta y cuáles faltan. Esta visita está en Aspecto."
+    L["Makes a shopping list with what the route buys and the materials of its crafts."] =
+        "Hace una lista de compra con lo que compra la ruta y los materiales de lo que fabrica."
+    L["How easily to swap an item, and which addons are missing. Look has this tour again."] =
+        "Con qué facilidad cambiar un objeto y qué addons faltan. En Aspecto está esta visita otra vez."
 end

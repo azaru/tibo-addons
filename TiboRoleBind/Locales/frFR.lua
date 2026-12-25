@@ -520,27 +520,20 @@ ns.LOCALES.frFR = {
 
     -- UI/Tour.lua
     ["Your keys, by role"] = "Vos touches, par rôle",
-    ["Each key has a role (interrupt, stun, builder...), and TiboRoleBind puts on it the spell this character has for that role. This tour shows where to change it."] =
-        "Chaque touche a un rôle (interruption, étourdissement, générateur...), et TiboRoleBind y met le sort que ce personnage a pour ce rôle. Cette visite montre où le changer.",
-    ["The keyboard"] = "Le clavier",
-    ["Every key shows what it casts. Click one to give it a role, or drag a spell or an item onto it. The Mouse tab does the same for your mouse."] =
-        "Chaque touche montre ce qu'elle lance. Cliquez sur une touche pour lui donner un rôle, ou glissez-y un sort ou un objet. L'onglet Souris fait de même pour votre souris.",
-    ["The roles"] = "Les rôles",
-    ["With a key selected, click a role to put it there. Undo, over them, takes the last change back."] =
-        "Avec une touche sélectionnée, cliquez sur un rôle pour l'y mettre. Annuler, juste au-dessus, revient sur le dernier changement.",
-    ["Modifiers"] = "Modificateurs",
-    ["Shift, Ctrl and Alt give every key more roles: pick here which ones the drawing shows."] =
-        "Maj, Ctrl et Alt donnent d'autres rôles à chaque touche : choisissez ici lesquels le dessin montre.",
+    ["Each key has a role, and casts the spell this character has for it."] =
+        "Chaque touche a un rôle, et lance le sort que ce personnage a pour ce rôle.",
+    ["click a key."] = "cliquez sur une touche.",
+    ["Give it a role"] = "Donnez-lui un rôle",
+    ["Click a role to put it on the selected key. Undo, over them, takes the last change back."] =
+        "Cliquez sur un rôle pour le mettre sur la touche sélectionnée. Annuler, au-dessus, revient sur le dernier changement.",
+    ["More with Shift, Ctrl and Alt"] = "Plus avec Maj, Ctrl et Alt",
+    ["Each of them gives every key another role."] = "Chacune donne un autre rôle à toutes les touches.",
+    ["pick another one here."] = "choisissez-en une autre ici.",
     ["What each role casts"] = "Ce que lance chaque rôle",
-    ["The spells of this character for each role. Change one for another spell, an item or a macro of your own."] =
-        "Les sorts de ce personnage pour chaque rôle. Remplacez-en un par un autre sort, un objet ou une macro à vous.",
-    ["The overlay on screen"] = "L'affichage à l'écran",
-    ["It shows what your keys cast while you play. Here you choose how it looks and what it shows."] =
-        "Il montre ce que lancent vos touches pendant que vous jouez. Choisissez ici son apparence et ce qu'il montre.",
-    ["Settings"] = "Réglages",
-    ["For this character and for the whole account. This tour is here too, under Look."] =
-        "Pour ce personnage et pour tout le compte. Cette visite est ici aussi, sous Apparence.",
+    ["There you change a role's spell for another, an item or a macro of your own."] =
+        "Vous y remplacez le sort d'un rôle par un autre, un objet ou une macro à vous.",
+    ["open the Roles tab."] = "ouvrez l'onglet Rôles.",
     ["On or off"] = "Activer ou désactiver",
-    ["Off gives every key back to your own keybinds on this character. Nothing of yours is changed."] =
-        "Désactivé, toutes les touches reviennent à vos propres raccourcis sur ce personnage. Rien de vous n'est modifié.",
+    ["Off gives every key back to your own keybinds. The General tab has this tour again."] =
+        "Désactivé, toutes les touches reviennent à vos raccourcis. L'onglet Général propose à nouveau cette visite.",
 }
