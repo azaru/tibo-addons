@@ -31,6 +31,10 @@ widget is a change to that page too.
   screen instead (TiboQoL's settings window, its height). The kit's own: `Kit.TextWindow`
   and `/tibo check`'s probe. What the game answers about resizing is tried on TiboQoL's window, steps 45 to 52 of
   [../docs/checking.md](../docs/checking.md).
+- `Tour.lua`: `Kit.Tour(frame, steps)`, a window's tour, whose cards its addon writes in its own `Tour.lua`. Which
+  tours were shown is `TiboKitDB.tours`, by window name. An addon calls it before it builds its settings:
+  `Kit.LookCard` adds its Tour row when `Kit.TourOf(page)` finds one. `Draw.Tour`
+  (`../TiboRoleBind/tools/draw.lua`) draws every card for `tools/render.sh`.
 - Two themes (`Theme.lua`): dark draws with colour textures (`SetColorTexture`), classic with the game's own
   textures by path, each path with the installed addon that shows it on this client. No image files of its own,
   no game templates, in either. A widget made in classic carries `look` and is painted by it, not by the theme:
@@ -44,7 +48,7 @@ widget is a change to that page too.
 Checks, from `TiboKit/`: `luajit tools/commands_test.lua` (`/tibo`), `luajit tools/shell_test.lua` (a window fitting the
 screen, `/tibo scale`, saved places, the side panel kept on the screen, a resizable window's base, automatic and
 saved size and its grip on both axes, a value box's Enter and Escape, a title cut before the header's controls, the
-text window resized) and
+text window resized, a tour's start, cards and places) and
 `luajit tools/check_test.lua` (`/tibo check`, and the comparison `tools/methods_check.lua` makes of its dump with the
 mock's widget methods) and `luajit tools/theme_test.lua` (the themes, `/tibo theme`, and every widget built and
 drawn in classic, and in both themes the status bar, settings labels, a settings card given a new width, tabs, a resizable window's grip, a folding filter card's toggles and their dot and count, minimap tip, options page and look card, the kit's French and German, and the language chosen on the look card shown whatever the client's). These load the kit alone, without TiboHub. `tools/themed.lua` runs another addon's tool with

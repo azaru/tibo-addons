@@ -4,6 +4,7 @@
 
 First version: the look and the widgets the Tibo addons share, taken out of TiboRoleBind.
 
+- A tour of a window, one card at a time beside the part it is about: every Tibo addon with a window has one, shown the first time it opens out of combat and again from its Look card. Not tested in game.
 - A settings card can fold to its title, a click on the title opening it: TiboGearRoute's Look card does. Not tested in game.
 - `/tibo` lists the commands the Tibo addons add to it.
 - `/tibo check` records what this game client's widgets and windows answer, for the addons' own tests; `/reload` afterwards saves it.

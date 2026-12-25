@@ -1129,6 +1129,78 @@ built = pcall(function()
 end)
 Check(built, "a text window is resized")
 
+-- A tour -----------------------------------------------------------------------
+
+do
+    TiboKitDB.tours = nil
+    InCombatLockdown = function() return true end
+    local toured = Shell("TiboKitTestTour", 700, 500, { resize = { maxWidth = 900 } })
+    toured:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    local part = CreateFrame("Frame", nil, toured)
+    part:SetSize(200, 30)
+    part:SetPoint("TOPLEFT", toured, "TOPLEFT", 20, -80)
+    local low = CreateFrame("Frame", nil, toured)
+    low:SetSize(200, 30)
+    low:SetPoint("BOTTOMRIGHT", toured, "BOTTOMRIGHT", -20, 20)
+    local hidden, opened = CreateFrame("Frame", nil, toured), 0
+    hidden:Hide()
+    Kit.Tour(toured, function()
+        return { { title = "One", text = "First" },
+            { title = "Two", text = "Second", target = function() return part end },
+            { title = "Three", text = "Third", target = function() return low end, show = function() opened = opened + 1 end },
+            { title = "Four", text = "Fourth", target = function() return hidden end } }
+    end)
+    local card, outline
+    -- (the outline is made just before the card)
+    local function Find()
+        for index, frame in ipairs(made) do
+            if frame._parent == toured and frame.skip and frame.count then
+                card, outline = frame, made[index - 1]
+            end
+        end
+    end
+    local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+    toured:Show()
+    Find()
+    Check(card == nil and not (TiboKitDB.tours or {}).TiboKitTestTour, "a tour does not start in combat, and waits")
+    toured:Hide()
+    InCombatLockdown = function() return false end
+    toured:Show()
+    Find()
+    Check(card and card:IsShown() and card.title._text == "One" and TiboKitDB.tours.TiboKitTestTour == true,
+        "a tour starts the first time its window opens out of combat, and is saved as shown")
+    Check(card._points[1].point == "CENTER" and not outline:IsShown() and card.back.state == "disabled",
+        "a card about no part: in the middle, with no outline, nothing to go back to")
+    Click(card.next)
+    Check(card.title._text == "Two" and outline:IsShown() and outline._points[1].rel == part
+        and card._points[1].point == "TOPLEFT" and card._points[1].x == 20 and card._points[1].y == -(80 + 30 + 8),
+        "the next card: under its part, which is outlined")
+    Click(card.next)
+    local at = card._points[1]
+    Check(card.title._text == "Three" and opened == 1 and at.y == -(500 - 20 - 30 - 8 - card._h)
+        and at.x == 700 - card._w - 8, "a part at the bottom right: show() ran, the card over it, inside the window")
+    toured.grip._scripts.OnMouseDown(toured.grip, "LeftButton")
+    toured:SetSize(900, 500)
+    toured.grip._scripts.OnMouseUp(toured.grip, "LeftButton")
+    Check(card._points[1].x == 900 - card._w - 8, "the window resized: the card follows its part")
+    Click(card.next)
+    Check(card._points[1].point == "CENTER" and not outline:IsShown() and card.next.text._text == kitNs.L["Done"],
+        "a part that doesn't show: the card in the middle; the last one says Done")
+    Click(card.back)
+    Check(card.title._text == "Three", "Back goes back a card")
+    Click(card.next)
+    Click(card.next)
+    Check(not card:IsShown() and not outline:IsShown(), "Done ends it")
+    toured:Hide()
+    toured:Show()
+    Check(not card:IsShown(), "once shown it does not start by itself again")
+    Kit.StartTour(toured)
+    Check(card:IsShown() and card.title._text == "One", "Kit.StartTour shows it again from the start")
+    Click(card.skip)
+    Check(not card:IsShown(), "Skip ends it")
+    Check(Kit.TourOf(toured) == toured and Kit.TourOf(nil) == nil, "Kit.TourOf: the window with a tour, or nil")
+end
+
 if failures > 0 then
     io.write(failures, " of ", checks, " shell checks failed\n")
     os.exit(1)

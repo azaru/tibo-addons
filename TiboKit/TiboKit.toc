@@ -17,4 +17,5 @@ Minimap.lua
 OptionsPage.lua
 Inputs.lua
 List.lua
+Tour.lua
 Check.lua

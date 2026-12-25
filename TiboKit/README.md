@@ -14,6 +14,7 @@ its settings are on the Look card of the other addons' settings, and in `/tibo`.
   - **Language**: the language every Tibo addon shows its texts in: Automatic (the game's, at first), English or
     Español. A change offers to reload the interface, after which it shows. An addon with no texts in that
     language shows them in English.
+  - **Tour**: shows again the cards that say what each part of that window is for, as the first time it opened.
 - **Windows.** Every Tibo window fits the screen, opens again where you left it, and can be resized from the grip
   in its bottom right corner, in width and height; it opens at the size you gave it. A double click on the grip
   goes back to its default size. The windows of text to copy can be resized too.

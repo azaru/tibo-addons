@@ -97,7 +97,7 @@ Checklist for a new addon, from what adding `!TiboTips` touched (commits `2bbf07
 
 - [ ] Its folder: the `.toc` with the fields above and `## Dependencies: TiboKit` (TiboHub too when it reads a
       surface, or in `## OptionalDeps` as TiboQoL), `CLAUDE.md` linking the root one, `README.md`,
-      `CHANGELOG.md`, `Locale.lua`, `LICENSE`, and in `tools/` a test run of its windows and a `render.lua`.
+      `CHANGELOG.md`, `Locale.lua`, `Tour.lua` when it has a main window ([style-ui.md](style-ui.md)), `LICENSE`, and in `tools/` a test run of its windows and a `render.lua`.
 - [ ] `tools/check.sh`: the folder in `FOLDERS` and `ADDON_FOLDERS`, and its own `if wanted` block (syntax, its
       tests, a classic run through `themed.lua`). Its package and locale checks follow from `ADDON_FOLDERS`.
 - [ ] `tools/package.sh`: the folder in `ADDONS`, and the count ("all eight") in its header.

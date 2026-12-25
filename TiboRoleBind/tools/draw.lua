@@ -440,6 +440,9 @@ function Draw.Theme(theme)
     elseif theme ~= "dark" then
         Draw.Note(("TiboKit has no SetTheme yet: drawn in the dark theme, not %s."):format(theme))
     end
+    -- No window's tour starts by itself over the pictures: Draw.Tour draws them.
+    TiboKitDB = TiboKitDB or {}
+    TiboKitDB.tours = setmetatable({}, { __index = function() return true end })
 end
 
 -- Sends `event` to the frames that registered it, oldest first.
@@ -1344,6 +1347,27 @@ function Draw.Render(name, spec)
 end
 
 -- The index ------------------------------------------------------------------
+
+-- Draws every card of the tour of `frame` (TiboKit's Kit.Tour), shown now,
+-- as <prefix>-tour-<n>, under the heading `window`.
+function Draw.Tour(frame, prefix, window)
+    TiboKit.StartTour(frame)
+    local card
+    for _, w in ipairs(all) do
+        if w._frame and w._parent == frame and w.skip and w.count then
+            card = w
+        end
+    end
+    local index = 1
+    while card:IsShown() do
+        Draw.Pump()
+        Draw.Settle()
+        Draw.Render(("%s-tour-%d"):format(prefix, index), { window = window,
+            tab = ("Tour %d: %s"):format(index, card.title:GetText()), roots = { frame, card }, scale = 1 })
+        card.next._scripts.OnClick(card.next, "LeftButton")
+        index = index + 1
+    end
+end
 
 -- Writes `<out>/index.part.html` (index.<part>.part.html with Setup's
 -- `part`): the notes, headings, pictures and problems of this run, for

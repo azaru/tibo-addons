@@ -58,6 +58,16 @@ function ns.FillTexts(locale)
         L["Language"] = "Idioma"
         L["The language every Tibo addon shows its texts in. Automatic: the game's. An addon with no texts in that language shows them in English. Changing it offers to reload the interface, after which it shows. On all your characters."] = "El idioma en que cada addon Tibo muestra sus textos. Automático: el del juego. Un addon sin textos en ese idioma los muestra en inglés. Al cambiarlo se ofrece recargar la interfaz, tras lo cual se muestra. En todos tus personajes."
         L["Automatic"] = "Automático"
+        L["Tour"] = "Visita guiada"
+        L["The cards that show what each part of this window is for, as the first time it opened."] = "Las tarjetas que enseñan para qué sirve cada parte de esta ventana, como la primera vez que se abrió."
+        L["Show"] = "Ver"
+
+        -- Tour.lua: the buttons and the count of a tour's cards
+        L["Skip"] = "Omitir"
+        L["Back"] = "Atrás"
+        L["Next"] = "Siguiente"
+        L["Done"] = "Hecho"
+        L["%d of %d"] = "%d de %d"
 
         -- Minimap.lua: the last line of a minimap button's tip
         L["Drag: move"] = "Arrastrar: mover"
@@ -99,6 +109,16 @@ function ns.FillTexts(locale)
         L["Language"] = "Langue"
         L["The language every Tibo addon shows its texts in. Automatic: the game's. An addon with no texts in that language shows them in English. Changing it offers to reload the interface, after which it shows. On all your characters."] = "La langue dans laquelle chaque addon Tibo affiche ses textes. Automatique : celle du jeu. Un addon sans textes dans cette langue les affiche en anglais. La changer propose de recharger l'interface, après quoi elle s'affiche. Sur tous vos personnages."
         L["Automatic"] = "Automatique"
+        L["Tour"] = "Visite guidée"
+        L["The cards that show what each part of this window is for, as the first time it opened."] = "Les cartes qui montrent à quoi sert chaque partie de cette fenêtre, comme à sa première ouverture."
+        L["Show"] = "Voir"
+
+        -- Tour.lua: the buttons and the count of a tour's cards
+        L["Skip"] = "Passer"
+        L["Back"] = "Retour"
+        L["Next"] = "Suivant"
+        L["Done"] = "Terminé"
+        L["%d of %d"] = "%d sur %d"
 
         -- Minimap.lua: the last line of a minimap button's tip
         L["Drag: move"] = "Glisser : déplacer"
@@ -140,6 +160,16 @@ function ns.FillTexts(locale)
         L["Language"] = "Sprache"
         L["The language every Tibo addon shows its texts in. Automatic: the game's. An addon with no texts in that language shows them in English. Changing it offers to reload the interface, after which it shows. On all your characters."] = "Die Sprache, in der jedes Tibo-Addon seine Texte zeigt. Automatisch: die des Spiels. Ein Addon ohne Texte in dieser Sprache zeigt sie auf Englisch. Beim Ändern wird angeboten, die Oberfläche neu zu laden; danach wird sie gezeigt. Auf allen deinen Charakteren."
         L["Automatic"] = "Automatisch"
+        L["Tour"] = "Rundgang"
+        L["The cards that show what each part of this window is for, as the first time it opened."] = "Die Karten, die zeigen, wofür jeder Teil dieses Fensters da ist, wie beim ersten Öffnen."
+        L["Show"] = "Zeigen"
+
+        -- Tour.lua: the buttons and the count of a tour's cards
+        L["Skip"] = "Überspringen"
+        L["Back"] = "Zurück"
+        L["Next"] = "Weiter"
+        L["Done"] = "Fertig"
+        L["%d of %d"] = "%d von %d"
 
         -- Minimap.lua: the last line of a minimap button's tip
         L["Drag: move"] = "Ziehen: bewegen"

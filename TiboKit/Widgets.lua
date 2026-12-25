@@ -750,7 +750,7 @@ function Kit.LookCard(page, x, y, width, options)
             end
         end
     end
-    return Kit.SettingsCard(page, x, y, width, L["Look"], {
+    local rows = {
         { L["Window size, %"], L["How big every Tibo window is drawn, from 70 to 150; smaller when the screen has "
             .. "no room for it. On all your characters. Also /tibo scale."],
             boxes = { { function() return tostring(math.floor(Kit.WindowScale() * 100 + 0.5)) end,
@@ -762,7 +762,13 @@ function Kit.LookCard(page, x, y, width, options)
             .. "texts in that language shows them in English. Changing it offers to reload the interface, after which "
             .. "it shows. On all your characters."],
             choices = { Languages, Kit.ChooseLanguage, Chosen } },
-    }, options)
+    }
+    local toured = Kit.TourOf(page)
+    if toured then
+        rows[#rows + 1] = { L["Tour"], L["The cards that show what each part of this window is for, as the first time "
+            .. "it opened."], function() return L["Show"] end, function() Kit.StartTour(toured) end, action = true }
+    end
+    return Kit.SettingsCard(page, x, y, width, L["Look"], rows, options)
 end
 
 -- Edit boxes -----------------------------------------------------------------
