@@ -51,7 +51,8 @@ end
 ---------------------------------------------------------------- loading the addon
 
 -- The window's files aren't loaded: the logic only asks it to redraw.
-local SKIP = { ["Widgets.lua"] = true, ["Others.lua"] = true, ["UI.lua"] = true, ["Settings.lua"] = true, ["Minimap.lua"] = true }
+local SKIP = { ["Widgets.lua"] = true, ["Others.lua"] = true, ["Shopping.lua"] = true, ["UI.lua"] = true,
+    ["AuctionTab.lua"] = true, ["Settings.lua"] = true, ["Minimap.lua"] = true }
 local function Noop() end
 
 -- A session: TiboHub's files, then the addon's, as the game loads them,
@@ -138,7 +139,7 @@ local function RouteText(ns)
     return table.concat(lines, "\n")
 end
 
-local DEBUG_KEYS = { "status", "complete", "bisApi", "questieItems", "dungeonJournal", "skillUp", "sources", "specs",
+local DEBUG_KEYS = { "status", "complete", "scoresApi", "catalogItems", "dungeons", "crafting", "sources", "specs",
     "itemsWithSource", "judged", "wearable", "loading", "setAside", "missing", "weightsTo", "heavierArmorFrom",
     "auction", "owned", "addons", "vendorKinds", "vendorSample", "setAsideSample", "vetoed", "multiSpec", "route", "skipped" }
 
@@ -754,6 +755,135 @@ for _, target in ipairs({ "beast", "humanoid" }) do
     Pump()
     P("== scores after the Enemy type is " .. target, ns.Core.timing.cache)
     Errors()
+end
+
+---------------------------------------------------------------- the auction house's offers
+
+-- (Core.WantsOffers: each group's offers against what is worn and owned, and
+-- the same route as without them, with the auction house as a source or not)
+do
+    local function Offers(title)
+        P("== offers: " .. title)
+        for _, g in ipairs(ns.Core.GROUPS) do
+            for _, o in ipairs(ns.Core.result.offers[g.key] or {}) do
+                P(StepText(o), "value", Fixed(o.value * 10000, 4))
+            end
+        end
+    end
+    local auction, price = ns.db.auction, ns.db.auctionMaxPrice
+    -- (what is priced asks for 21 and 22; the leggings with one suffix are 1.1 better than those in the bags)
+    local minGain = ns.db.minGain
+    Fake.level, ns.db.minGain = 22, 1
+    for _, on in ipairs({ true, false }) do
+        ns.db.auction, ns.db.auctionMaxPrice = on, 1
+        ns.Core.WantsOffers = function() return false end
+        ns.Core.Refresh()
+        Pump()
+        local plain = RouteText(ns)
+        assert(ns.Core.result.offers == nil, "offers worked out unasked")
+        ns.Core.WantsOffers = function() return true end
+        ns.Core.Open()
+        Pump()
+        assert(RouteText(ns) == plain, "the offers change the route")
+        Offers("the auction house a source " .. tostring(on) .. ", over a price cap of 1 gold")
+    end
+    ns.Core.WantsOffers = function() return false end
+    ns.db.auction, ns.db.auctionMaxPrice = auction, price
+    Fake.level, ns.db.minGain = 20, minGain
+    ns.Core.Refresh()
+    Pump()
+
+    -- (the rule alone: hands, two rings, gear owned)
+    local function One(id, score, price, twoHand)
+        return { id = id, score = score, price = price, age = 0, twoHand = twoHand }
+    end
+    local function Owned(id, score, twoHand)
+        return { id = id, score = score, twoHand = twoHand, sources = { { type = "owned", level = 1, owned = true } } }
+    end
+    local function Rule(title, groups)
+        for _, g in ipairs(groups) do g.tolerance, g.candidates = 0.15, g.candidates or {} end
+        P("== offers: " .. title)
+        local found = ns.Route.Offers(groups, 20, 30, 2, 3)
+        for _, g in ipairs(groups) do
+            for _, o in ipairs(found[g.key] or {}) do P(StepText(o), "value", Fixed(o.value * 10000, 4)) end
+        end
+    end
+    local function Pair(main, off)
+        main.key, off.key, main.pair, off.pair = "MAINHAND", "OFFHAND", "OFFHAND", "MAINHAND"
+        return { main, off }
+    end
+    Rule("a two-hander against both hands", Pair(
+        { worn = { { id = 1, score = 10 } }, offers = { One(2, 17, 10000, true), One(3, 20, 10000, true), One(4, 13, 10000) } },
+        { worn = { { id = 5, score = 6 } }, offers = { One(6, 9, 10000) } }))
+    Rule("one hand against a worn two-hander, with the shield owned", Pair(
+        { worn = { { id = 1, score = 15, twoHand = true } }, offers = { One(4, 13, 10000), One(7, 7, 10000) } },
+        { worn = { { score = 0 } }, candidates = { Owned(5, 6) }, offers = { One(6, 9, 10000) } }))
+    Rule("the worse ring, one owned", { { key = "FINGER", worn = { { id = 1, score = 3 }, { id = 2, score = 5 } },
+        candidates = { Owned(3, 6), { id = 9, score = 20, sources = { { type = "quest", level = 24 } } } },
+        offers = { One(4, 6, 100), One(5, 8, 100), One(6, 9, 1000000) } } })
+
+    -- (a budget: against every combination there is, on small worlds made by a fixed sequence; prices of few
+    -- different sums, so the shares keep the exact best)
+    local seed = 7
+    local function Next(n)
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        return math.floor(seed / 65536) % n + 1
+    end
+    local function Sold(id, price, gain, twoHand, prevId, prevScore)
+        return { id = id, gain = gain, twoHand = twoHand, prevId = prevId, prevScore = prevScore or 5,
+            source = { type = "auction", price = price * 100 } }
+    end
+    local function Sum(plan)
+        local price, gain = 0, 0
+        for _, o in pairs(plan) do price, gain = price + o.source.price, gain + o.gain end
+        return price, gain
+    end
+    local function Both(plan, heldTwo)
+        local main, off = plan.MAINHAND, plan.OFFHAND
+        return main and off and (main.twoHand or heldTwo or main.id == off.id)
+    end
+    for world = 1, 200 do
+        local heldTwo, lists, keys = world % 3 == 0, {}, { "HEAD", "LEGS", "MAINHAND", "OFFHAND" }
+        for _, key in ipairs(keys) do
+            lists[key] = {}
+            for n = 1, Next(4) do
+                lists[key][n] = Sold(Next(12), Next(20), Next(30), key == "MAINHAND" and Next(3) == 1 or nil,
+                    heldTwo and 99 or 1, heldTwo and key == "OFFHAND" and 0 or 5)
+            end
+        end
+        local musts = world % 4 == 0 and { MAINHAND = lists.MAINHAND[1] } or world % 5 == 0 and { HEAD = lists.HEAD[1] } or {}
+        local budget, best = (20 + Next(30)) * 100, 0
+        local function Try(i, plan)
+            local price, gain = Sum(plan)
+            if price > budget or Both(plan, heldTwo) then return end
+            if i > #keys then best = math.max(best, gain) return end
+            if not musts[keys[i]] then Try(i + 1, plan) end
+            for _, o in ipairs(musts[keys[i]] and { musts[keys[i]] } or lists[keys[i]]) do
+                plan[keys[i]] = o
+                Try(i + 1, plan)
+                plan[keys[i]] = nil
+            end
+        end
+        Try(1, {})
+        local plan = ns.Route.Spend(lists, musts, budget)
+        local price, gain = Sum(plan)
+        assert(price <= budget and not Both(plan, heldTwo), "a budget passed, or both hands beside a two-hander")
+        assert(gain == best, ("a budget not spent on the best: %d, not %d (world %d)"):format(gain, best, world))
+        for key, o in pairs(musts) do assert(plan[key] == o, "what must be bought isn't") end
+    end
+    local dear = Sold(1, 500, 3)
+    local plan = ns.Route.Spend({ HEAD = { dear }, LEGS = { Sold(2, 1, 1) } }, { HEAD = dear }, 100 * 100)
+    assert(plan.HEAD == dear and not plan.LEGS, "what must be bought over the budget doesn't stop the rest")
+    -- (as many offers as a full auction house: near the best, within the budget, and how long it takes)
+    local many = {}
+    for _, g in ipairs(ns.Core.GROUPS) do
+        many[g.key] = {}
+        for n = 1, 60 do many[g.key][n] = Sold(n, Next(30000), Next(300) / 10) end
+    end
+    local at = os.clock()
+    plan = ns.Route.Spend(many, {}, 200000)
+    io.stderr:write(("a budget over %d slots: %.1f ms\n"):format(#ns.Core.GROUPS, (os.clock() - at) * 1000))
+    assert(Sum(plan) <= 200000, "a budget passed with many offers")
 end
 
 ---------------------------------------------------------------- a fresh start while the job runs

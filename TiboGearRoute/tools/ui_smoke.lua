@@ -7,7 +7,8 @@
 -- the account's, kept when off, defaulted when lacking a key, read only
 -- once the name is known), the shopping list (Buy's pop-up, empty and with items, the list
 -- Make list makes, the route worked out again after new prices, and "only my
--- last scan" after a full scan), crafts' materials in it, another
+-- last scan" after a full scan), the auction house's tab (its two views, on a stand-in of the library that adds
+-- it), crafts' materials in Buy, another
 -- character's route and what this one crafts for it (Others.lua) and TiboHub.GearPlan's answers from the kept
 -- routes (Hub.lua), the auction house's, the crafting addon's and the scoring addon's state beside a price addon with
 -- no ages, recipe sources alone and Pawn alone (`few`), what the price caps leave out (its group,
@@ -244,7 +245,9 @@ end
 -- (Settings.KEYS) or where things were left, the specs' or the panel's own:
 -- one of them, and never two.
 local LEFT = { view = true, folded = true, settingsOpen = true, panelOpen = true, minimapAngle = true,
-    filtersFolded = true, advancedOpen = true, multiSpec = true, specMix = true }
+    filtersFolded = true, advancedOpen = true, multiSpec = true, specMix = true,
+    auctionTabView = true, auctionTabOrder = true, auctionTabMaxPrice = true,
+    auctionTabMinGain = true, auctionTabBudget = true }
 local owner = {}
 for _, key in ipairs(ns.UI.FILTERS) do
     assert(not owner[key] and not LEFT[key] and DEFAULTS[key] ~= nil, "bar filter " .. key)
@@ -443,9 +446,9 @@ if few then
     TSM_API = { GetCustomPriceValue = function() return 100 end }
     AHledgerAPI = { GetPrice = function() return { minBuyout = 100 } end }
     assert(TiboHub.Prices.Price("TiboGearRoute", 1001) == 100, "the price stand-ins don't answer")
-    assert(not ns.Sources.Has("auctionator"), "prices with no ages count as the auction house's")
+    assert(not ns.Sources.Has("auction"), "prices with no ages count as the auction house's")
     for _, a in ipairs(ns.Sources.Addons()) do
-        if a.key == "auctionator" then
+        if a.key == "auction" then
             assert(a.state ~= "ok" and a.name == "Auctionator" and a.missing,
                 "the auction house's addon not said missing beside prices with no ages")
         end
@@ -455,9 +458,9 @@ if few then
     -- crafting addon still reads as missing)
     WhatsTraining_RecipeSourcesData = { sources = {}, recipes = {} }
     assert(TiboHub.Crafting.Supports("RecipeSources"), "the recipe sources stand-in isn't read")
-    assert(not ns.Sources.Has("skillup"), "recipe sources alone count as the crafting addon")
+    assert(not ns.Sources.Has("crafting"), "recipe sources alone count as the crafting addon")
     for _, a in ipairs(ns.Sources.Addons()) do
-        if a.key == "skillup" then
+        if a.key == "crafting" then
             assert(a.state ~= "ok" and a.name == "SkillUp Forever", "the crafting addon not said missing beside recipe sources")
         end
     end
@@ -472,9 +475,9 @@ if few then
     PawnGetSingleValueFromItem = function() return 10 end
     PawnGetAllStatValues = function() return {} end
     assert(TiboHub.Scores.Score(1001) == 10, "the Pawn stand-in isn't read")
-    assert(not ns.Sources.Has("bis"), "Pawn counts as the scoring addon")
+    assert(not ns.Sources.Has("scores"), "Pawn counts as the scoring addon")
     for _, a in ipairs(ns.Sources.Addons()) do
-        if a.key == "bis" then
+        if a.key == "scores" then
             assert(a.state ~= "ok" and a.name == "Forever Leveling BiS" and a.missing,
                 "the scoring addon not said missing beside Pawn")
         end
@@ -606,6 +609,303 @@ else
     Pump()
 end
 Check("the shopping list")
+
+---------------------------------------------------------------- the auction house's tab
+
+-- The tab (AuctionTab.lua), added through the library's stand-in when the
+-- auction house opens: none without the library or with its setting off, one
+-- however often it opens. Its two views, the ticks, the total, Make list and
+-- Search, the offers worked out only once wanted, and the route followed
+-- while only the tab shows.
+do
+    local Tab, L, LibStubWas = ns.AuctionTab, ns.L, LibStub
+    local added = {}
+    local lib = { CreateTab = function(_, id, panel, text)
+        assert(AuctionHouseFrame and not added[id], "the tab is added twice, or before the auction house")
+        added[id] = { panel = panel, text = text }
+        panel:Hide()
+    end, DoesIDExist = function(_, id) return added[id] ~= nil end }
+    AuctionHouseFrame = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
+    AuctionHouseFrame:SetSize(800, 538)
+    local function OpenHouse()
+        Send("AUCTION_HOUSE_SHOW")
+        Fake.Advance(1, Send)
+        Pump()
+        Check("the auction house opening")
+    end
+    LibStub = nil
+    OpenHouse()
+    assert(not next(added), "a tab without the library")
+    LibStub = function(name) return name == "LibAHTab-1-0" and lib or nil end
+    ns.db.auctionTab = false
+    OpenHouse()
+    assert(not next(added), "a tab with its setting off")
+    ns.db.auctionTab = true
+    OpenHouse()
+    OpenHouse()
+    local panel = added.TiboGearRoute and added.TiboGearRoute.panel
+    assert(panel and added.TiboGearRoute.text == L["Route"] and not Tab.IsShown(), "no tab, or it shows unpicked")
+    panel.GetWidth, panel.GetHeight = function() return 792 end, function() return 489 end -- (the mock places nothing)
+
+    -- (the window closed: the tab alone)
+    if ns.UI.Frame():IsShown() then ns.UI.Toggle() end
+    local function Pick(view)
+        panel:Hide()
+        ns.db.auctionTabView = view
+        panel:Show()
+        panel._scripts.OnShow(panel)
+        Pump()
+        Check("the auction house's tab, " .. view)
+    end
+    local function Rows(list)
+        local out = {}
+        for _, row in ipairs(list.rows) do if row:IsShown() then out[#out + 1] = row end end
+        return out
+    end
+    local function Hover(list)
+        for _, row in ipairs(Rows(list)) do row._scripts.OnEnter(row) row._scripts.OnLeave(row) end
+    end
+    if few then
+        Pick("route")
+        assert(#Rows(panel.left) == 0 and panel.message:GetText() ~= "" and not panel.search:IsShown(),
+            "the tab doesn't say the auction addon is missing")
+        Pick("value")
+        assert(#Rows(panel.left) == 0 and panel.message:GetText() ~= "", "the offers without the auction addon")
+    else
+        local searched
+        Auctionator.API.v1.MultiSearchExact = function(_, names) searched = names end
+        local level, minGain = Fake.level, ns.db.minGain
+        Fake.level, ns.db.minGain = 22, 1
+        ns.db.quests, ns.db.dungeons, ns.db.vendors, ns.db.crafting = false, false, false, false
+        ns.Core.Stale("test")
+        Pick("route")
+        assert(Tab.IsShown() and ns.UI.IsShown() and not ns.UI.Frame():IsShown(), "the tab alone doesn't count as showing")
+        assert(ns.Core.result.level == 22 and ns.Core.result.offers == nil, "the tab doesn't work the route out, or the offers unasked")
+        local rows = Rows(panel.left)
+        assert(#rows > 0 and #rows == #ns.Shopping.Items(ns.Core.result), "the tab doesn't list what the route buys")
+        Hover(panel.left)
+        local total = panel.total:GetText()
+        Click(panel.search)
+        assert(searched and #searched == #rows, "Search doesn't search what is ticked")
+        Click(rows[1].check)
+        assert(panel.total:GetText() ~= total, "the total doesn't follow a tick")
+        searched = nil
+        Click(rows[1].search)
+        assert(searched and #searched == 1, "a line's Search doesn't search it")
+        Fake.lists = {}
+        Click(rows[1].check)
+        Click(panel.list)
+        assert(#(Fake.lists["TiboGearRoute: " .. UnitName("player")] or {}) == #rows and panel.said:GetText() ~= "",
+            "the tab's Make list doesn't make it, or doesn't say so")
+
+        -- (a scan: the addon's own, and the word that it can't now)
+        assert(not panel.scan:IsShown(), "Scan shows without the auction addon's scan")
+        local scans = 0
+        Auctionator.Config = { Options = { REPLICATE_SCAN = "replicate" }, Get = function() return true end }
+        local full = { CanInitiate = function() return scans == 0 end, InitiateScan = function() scans = scans + 1 end }
+        Auctionator.State = { FullScanFrameRef = full, IncrementalScanFrameRef = { InitiateScan = function() error("the other scan") end } }
+        Tab.Update()
+        assert(panel.scan:IsShown(), "no Scan with the auction addon's scan")
+        Click(panel.scan)
+        assert(scans == 1 and panel.said:GetText() == L["Scanning: the list changes once it ends."], "Scan doesn't start one")
+        Click(panel.scan)
+        assert(scans == 1 and panel.said:GetText() ~= L["Scanning: the list changes once it ends."], "a second scan at once")
+        Auctionator.Config, Auctionator.State = nil, nil
+
+        -- (new prices with only the tab showing: the route again)
+        local runs, refresh = 0, ns.Core.Refresh
+        ns.Core.Refresh = function(...) runs = runs + 1 return refresh(...) end
+        for _, fn in ipairs(Fake.dbUpdates) do fn() end
+        Fake.Advance(5, Send)
+        Pump()
+        assert(runs == 1, "new prices don't work the route out again with only the tab showing")
+        ns.Core.Refresh = refresh
+
+        -- (each slot's best, its alternatives, and a pick among them. The leggings of the bags put away: both
+        -- suffixes are better than those worn)
+        local bags = Fake.bags[0]
+        Fake.bags[0] = {}
+        ns.Core.Stale("test")
+        Pick("value")
+        assert(ns.Core.result.offers and ns.Core.result.offers.LEGS and #ns.Core.result.offers.LEGS == 2,
+            "the offers aren't worked out once wanted, or not each suffix apart")
+        local Modified = IsModifiedClick
+        IsModifiedClick = function() return false end -- (a plain click)
+        local legs
+        for _, row in ipairs(Rows(panel.left)) do
+            if row.line.step.group == "LEGS" then legs = row end
+        end
+        assert(legs and #Rows(panel.left) > 1, "a slot with something for sale isn't listed")
+        Click(legs)
+        local offers = Rows(panel.right)
+        assert(#offers == 2 and offers[1].line.lit and not offers[2].line.lit, "the slot's offers don't show, its best lit")
+        Hover(panel.left)
+        Hover(panel.right)
+        local first, second = legs.line.step.suffix, offers[2].line.step.suffix
+        Click(offers[2])
+        for _, row in ipairs(Rows(panel.left)) do
+            if row.line.step.group == "LEGS" then legs = row end
+        end
+        IsModifiedClick = Modified
+        assert(first ~= second and legs.line.step.suffix == second, "an offer picked doesn't take the first one's place")
+        Click(panel.search)
+        assert(#searched == #Rows(panel.left), "Search doesn't search each slot's best")
+        local auction = ns.db.auctionMaxPrice
+        ns.db.auctionTabMaxPrice = 1.2
+        Tab.Update()
+        for _, row in ipairs(Rows(panel.left)) do assert(row.line.price <= 12000, "an offer over the view's price cap") end
+        assert(ns.db.auctionMaxPrice == auction, "the view's price cap changes the route's")
+        ns.db.auctionTabMaxPrice = 0
+        panel.right.rows[1].line.pick() -- (the first put in, then taken out: nothing of the player's left)
+        Tab.Update()
+        if panel.right.rows[1].line.sub:find(L["your pick"], 1, true) then
+            panel.right.rows[1].line.pick()
+            Tab.Update()
+        end
+        for _, row in ipairs(Rows(panel.right)) do
+            assert(not row.line.sub:find(L["your pick"], 1, true), "a pick taken out still shows as the player's")
+        end
+        -- (each order's own first; the cheapest per point is not the best for its price)
+        local Cost = { cheap = function(o) return o.source.price / o.gain end, gain = function(o) return -o.gain end,
+            value = function(o) return -o.value end }
+        for _, order in ipairs({ "gain", "cheap", "value" }) do
+            ns.db.auctionTabOrder = order
+            Tab.Update()
+            for _, list in ipairs({ panel.left, panel.right }) do
+                local before
+                for _, row in ipairs(Rows(list)) do
+                    local cost = Cost[order](row.line.step)
+                    assert(not before or cost >= before, "the offers aren't in the order picked: " .. order)
+                    before = cost
+                end
+            end
+            Check("the offers by " .. order)
+        end
+        -- (the smallest gain: of what is replaced, an empty slot always in)
+        local all = #Rows(panel.left)
+        ns.db.auctionTabMinGain = 100
+        Tab.Update()
+        local few, empty = Rows(panel.left), false
+        for _, row in ipairs(few) do
+            local o = row.line.step
+            assert(o.gain >= o.base, "an offer under the smallest gain")
+            empty = empty or o.base == 0
+        end
+        assert(#few > 0 and #few < all and empty, "the smallest gain leaves out nothing, or an empty slot")
+        ns.db.auctionTabMinGain = 5
+        -- (a budget: never passed; what is put in or unticked stays, and the rest goes around it)
+        local function Spent()
+            Tab.Update()
+            local sum, on = 0, {}
+            for _, row in ipairs(Rows(panel.left)) do
+                if row.check.on then sum, on[row.line.step.group] = sum + row.line.price, row end
+            end
+            return sum, on
+        end
+        local sum = Spent()
+        ns.db.auctionTabBudget = 9
+        local within, on = Spent()
+        assert(within <= 90000 and within > 0 and within < sum and on.LEGS, "the budget is passed, or not used")
+        assert(panel.total:GetText():find(L["%s left of the budget"]:format(ns.W.Money(90000 - within)), 1, true),
+            "the total doesn't say what is left")
+        Click(on.LEGS.check)
+        within, on = Spent()
+        assert(within <= 90000 and not on.LEGS and next(on), "a slot unticked is bought, or its gold not spent elsewhere")
+        local kept = false
+        for _, row in ipairs(Rows(panel.left)) do
+            local legs = row.line.step.group == "LEGS"
+            kept = kept or legs
+            assert(row.check.on or legs, "a slot the budget leaves out is listed")
+        end
+        assert(kept, "a slot the player unticked is gone from the list")
+        -- (what the whole budget can't buy isn't listed)
+        ns.db.auctionTabBudget = 0
+        Spent()
+        local prices = {}
+        for _, row in ipairs(Rows(panel.left)) do prices[#prices + 1] = row.line.price end
+        table.sort(prices)
+        local budget = prices[2]
+        assert(budget < prices[#prices], "no slot's best is dearer than the budget to try")
+        ns.db.auctionTabBudget = budget / 10000
+        Spent()
+        for _, list in ipairs({ panel.left, panel.right }) do
+            assert(#Rows(list) > 0, "nothing listed within the budget")
+            for _, row in ipairs(Rows(list)) do
+                assert(row.line.price <= budget, "an offer the whole budget can't buy is listed")
+            end
+        end
+        -- (ticked by the player, both are bought, over it)
+        ns.db.auctionTabBudget = 0
+        Spent()
+        for i = 1, #Rows(panel.left) do
+            Click(Rows(panel.left)[i].check)
+            if not Rows(panel.left)[i].check.on then Click(Rows(panel.left)[i].check) end
+        end
+        ns.db.auctionTabBudget = budget / 10000
+        within = Spent()
+        assert(within > budget and panel.total:GetText():find(L["%s over the budget"]:format(ns.W.Money(within - budget)), 1, true),
+            "what is ticked over the budget isn't bought, or isn't said")
+        ns.db.auctionTabMaxPrice = 0.01
+        Tab.Update()
+        assert(#Rows(panel.left) == 0 and panel.message:GetText() ~= "", "nothing within the limits isn't said")
+        ns.db.auctionTabMaxPrice, ns.db.auctionTabBudget = 0, 0
+        Tab.Update()
+
+        -- (a two-hander first for the main hand: nothing ticked for the other; two specs: whose offers they are)
+        local real, specs, helm = ns.Core.result.offers, ns.Core.result.specs, ns.Core.result.offers.HEAD[1]
+        local function Weapon(group, twoHand)
+            return setmetatable({ group = group, twoHand = twoHand }, { __index = helm })
+        end
+        for _, two in ipairs({ true, false }) do
+            ns.Core.result.offers = { MAINHAND = { Weapon("MAINHAND", two) }, OFFHAND = { Weapon("OFFHAND", false) } }
+            ns.Core.result.specs = { "One", "Two" }
+            Tab.Update()
+            local hands = Rows(panel.left)
+            assert(#hands == 2, "a hand's offers aren't listed")
+            for _, row in ipairs(hands) do
+                assert(row.check.on == not (two and row.line.step.group == "OFFHAND"), "the off hand's tick beside a two-hander")
+            end
+            assert(panel.left.notes[1]:IsShown() and panel.left.notes[1]:GetText() == L["By your first spec, %s."]:format("One"),
+                "Best for gold doesn't say whose spec it goes by")
+        end
+        ns.Core.result.offers, ns.Core.result.specs = real, specs
+
+        -- (another character's kept route, which never has the offers)
+        local me = UnitName("player")
+        assert(ns.db.chars[me].route and ns.db.chars[me].route.offers == nil, "the offers are kept with the route")
+        ns.db.chars.Planner = { route = { at = time() - 3 * 86400, level = 30, specs = {}, steps = {
+            { group = "HEAD", id = helm.id, level = 28, score = 9, gain = 4, base = 5,
+                source = { type = "auction", price = 52000, age = 1 } } } } }
+        Pick("route")
+        local function PickWho(name)
+            Click(panel.who)
+            for i = 1, #frames do
+                local f = frames[i]
+                if f.value == name and f.mark and f.hover and f:IsShown() then return Click(f) end
+            end
+            error("the list of characters lacks " .. name)
+        end
+        PickWho("Planner")
+        rows = Rows(panel.left)
+        assert(#rows == 1 and rows[1].line.under == ns.Shopping.AuctionText(52000, 4),
+            "another character's route doesn't show, or its prices' age is as of then")
+        Click(panel.list)
+        assert(#(Fake.lists["TiboGearRoute: Planner"] or {}) == 1, "Make list isn't the character's whose route shows")
+        PickWho("")
+        ns.db.chars.Planner = nil
+
+        Fake.bags[0], Fake.level, ns.db.minGain = bags, level, minGain
+        ns.db.quests, ns.db.dungeons, ns.db.vendors, ns.db.crafting = true, true, true, true
+    end
+    panel:Hide()
+    assert(not Tab.IsShown() and not ns.Core.WantsOffers(), "the tab counts as showing once left")
+    LibStub, AuctionHouseFrame = LibStubWas, nil
+    Send("AUCTION_HOUSE_CLOSED")
+    ns.UI.Toggle()
+    ns.Core.Refresh()
+    Pump()
+end
+Check("the auction house's tab")
 
 -- A right-click on a step, while the auction house is open, puts its name
 -- in the game's search bar and searches; closed, or a left click, doesn't.

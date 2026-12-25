@@ -10,7 +10,10 @@ local _, ns = ...
 --      with auctionMissed, also the upgrades a price cap leaves out now
 --      (Route.Missed, Core.result.missed); and always those the levels rule
 --      (minLast) skips now (Route.Build's second list, Core.result.skipped),
---      which the window lists with showSkipped.
+--      which the window lists with showSkipped;
+--   4. while something shows them (Core.WantsOffers), what the auction house
+--      has now for the first spec line, whatever its price (Route.Offers,
+--      Core.result.offers): the route is the same with or without them.
 -- Settings are saved for the account in TiboGearRouteDB; so is a dump of the
 -- last run (ns.db.debug), to read from the SavedVariables file, with the
 -- session's measures in its `timing` (Measure.lua). ns.db is
@@ -85,6 +88,12 @@ Core.DEFAULTS = {
     auctionMissed = false, -- show what the price caps leave out at your level
     auctionOnlyAlone = false, -- ...and only items no other source gives
     auctionMinLast = 0,   -- ...and that last N levels (when above minLast), crafts with a cost too
+    auctionTab = true,    -- a tab of this addon's in the auction house's window (AuctionTab.lua)...
+    auctionTabView = "route", -- ...showing what the "route" buys, or each slot's best "value" for sale
+    auctionTabOrder = "value", -- ...sorted by "value" (gain for its price), "cheap" (gold per point) or "gain"
+    auctionTabMaxPrice = 0, -- ...and at most N gold each there (0: any price; the route's caps are apart)
+    auctionTabMinGain = 5, -- ...that improve at least N% what they replace
+    auctionTabBudget = 0, -- ...ticking the best to buy with N gold in all (0: each slot's first)
     auctionHint = true,   -- a step from another source says its auction price too
     showSkipped = false,  -- show what the levels rule (minLast) skips at your level
     showPerPoint = false, -- a step with a price says what each score point it adds costs
@@ -268,7 +277,7 @@ local function Scan()
     -- (an addon installed but not loaded still has a version: whether it is there counts too)
     local has = ns.Sources.Has
     local key = table.concat({ SCAN_FORMAT, GameBuild(), Version(ns.Catalog), Version(ns.DungeonSource),
-        Version(TiboHub.Crafting), tostring(has("questie")), tostring(has("journal")), tostring(has("skillup")) }, "|")
+        Version(TiboHub.Crafting), tostring(has("catalog")), tostring(has("dungeons")), tostring(has("crafting")) }, "|")
     local list, seen = {}, {}
     local function Add(id, known)
         if seen[id] then return end
@@ -315,19 +324,26 @@ local function Settings()
     return out
 end
 
+-- Whether the auction house's offers are to be worked out too: AuctionTab.lua
+-- says, while its tab shows them.
+function Core.WantsOffers() return false end
+local offering = false -- (whether the last run, or the one under way, does)
+
 -- Adds to `items` those the auction house is a source for (ns.db) and no
 -- other addon knew a source for: on every run, since prices change with the
 -- player's scans (the scan cache never holds them). The items come from
 -- the item catalog's list of item IDs; without it only items with another
 -- source are looked up. What it added stays for the session; Sources.Of filters it.
 -- With the auction house off as a source it still finds the last scan's day
--- when "only my last scan" applies to recipe patterns (Sources.Of).
+-- when "only my last scan" applies to recipe patterns (Sources.Of). With
+-- `offering`, whatever the source's switch and the price cap say.
 local function ScanAuction()
     Core.auction = nil
     local db = Settings()
+    if offering then db.auction, db.auctionMaxPrice = true, 0 end
     local patterns = db.auctionLastScan and db.crafting and db.craftBy == "known" and db.craftLearnable
         and db.craftObtainable
-    if not ((db.auction or patterns) and ns.Sources.Has("auctionator")) then return end
+    if not ((db.auction or patterns) and ns.Sources.Has("auction")) then return end
     local all = ns.Catalog.Ids()
     if not all then
         all = {}
@@ -372,9 +388,9 @@ end
 local LATER = { later = true }
 
 local function Ready()
-    -- (the BiS addon for the scores, and any one of the addons with sources)
+    -- (the scores, and any one of the kinds of source)
     local has = ns.Sources.Has
-    return has("bis") and (has("questie") or has("journal") or has("skillup")) and ns.db and true or false
+    return has("scores") and (has("catalog") or has("dungeons") or has("crafting")) and ns.db and true or false
 end
 
 -- The spec lines now: { { key, number (the API's line; nil for the main
@@ -764,8 +780,10 @@ end
 
 -- What Route.Build plans from for spec line `line`: its slot groups, each
 -- with what is worn, its candidates and (with auctionMissed) those over a
--- price cap (`dear`), by the line's own scores and weapon setup.
-local function Gather(line, level)
+-- price cap (`dear`), by the line's own scores and weapon setup. With
+-- `offers`, each group also has what is for sale for it and can be worn now
+-- (Route.Offers' `offers`).
+local function Gather(line, level, offers)
     local player, db = Player(), Settings()
     local setup = line.setup
     local wantDear = db.auction and db.auctionMissed
@@ -786,7 +804,7 @@ local function Gather(line, level)
     local byKey, groups = {}, {}
     for _, g in ipairs(Core.GROUPS) do
         if not db.slotsOff[g.key] then
-            local group = { key = g.key, candidates = {}, dear = {}, worn = {},
+            local group = { key = g.key, candidates = {}, dear = {}, offers = {}, worn = {},
                 tolerance = (WEAPON_GROUP[g.key] and db.weaponTolerance
                     or JEWELRY_GROUP[g.key] and db.jewelryTolerance or db.tolerance) / 100 }
             for i, slot in ipairs(g.slots) do
@@ -849,6 +867,27 @@ local function Gather(line, level)
             end
         end
     end
+    -- Adds what is for sale of `item`, each random suffix apart, to the
+    -- groups of `entry` and `offEntry` (its candidates, in groups `main` and `off`).
+    local function Offer(item, entry, main, offEntry, off)
+        for _, o in ipairs(ns.Sources.Offers(item.id, db)) do
+            for _, place in ipairs({ { entry, main, main == "OFFHAND" and item.loc == "INVTYPE_WEAPONOFFHAND" },
+                { offEntry, off, true } }) do
+                local own = place[1]
+                if own and not veto[item.id .. ":" .. tostring(o.suffix)] then
+                    local score, wait = own.score, nil
+                    if o.suffix then score, wait = VariantScore(item, o.suffix, line, place[3]) end
+                    if score then
+                        table.insert(byKey[place[2]].offers, { id = item.id, suffix = o.suffix, score = score,
+                            twoHand = own.twoHand, price = o.price, age = o.age })
+                    elseif wait and not asked[item.id] and not missing[item.id] then
+                        asked[item.id], pending[item.id] = true, true
+                        if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item.id) end
+                    end
+                end
+            end
+        end
+    end
     local answers = stores[line.key].items
     for _, item in ipairs(items) do
         local own = answers[item.id]
@@ -864,6 +903,7 @@ local function Gather(line, level)
             local sources, loading, cut = {}, true, nil
             if reqLevel then
                 local wearLevel = WearLevel(item.id, reqLevel, item.armor)
+                if offers and wearLevel <= level then Offer(item, entry, main, offEntry, off) end
                 sources, loading, cut = ns.Sources.Of(item.id, reqLevel, player, db, wantDear and wearLevel <= level)
                 -- (raised here: the cap per level in Sources.Of goes by the item's own level)
                 for _, list in ipairs({ sources, cut or {} }) do
@@ -973,6 +1013,13 @@ end
 -- The route for spec line `line`: its own scores, its own weapon setup.
 local function Build(line, level, maxLevel, quests)
     return RouteOf(Gather(line, level), level, maxLevel, quests)
+end
+
+-- What the auction house has now for spec line `line` (Route.Offers).
+local function Offers(line, level, maxLevel)
+    local db = ns.db
+    return ns.Route.Offers(Gather(line, level, true), level, maxLevel, db.minGain, db.minLast,
+        db.auction and db.auctionPerPoint * 10000 or 0, db.auction and db.auctionPerUse * 10000 or 0)
 end
 
 -- The routes of several spec lines as one list: `routes[n]` is the steps of
@@ -1250,6 +1297,7 @@ local function Work()
     ns.Sources.StartRun()
     FollowCrafting()
     if not (items and itemsWhole) then Scan() end
+    offering = Core.WantsOffers()
     ScanAuction()
     Core.timing.scan = GetTime() - started
     local all = Lines()
@@ -1298,11 +1346,13 @@ local function Work()
             if missed[1] and #lines > 1 then missed = { Merge(missed, lines) } end
             if #lines > 1 then skipped = { Merge(skipped, lines) } end
         end
+        local offers = offering and Offers(lines[1], level, maxLevel) or nil
         Core.timing.build = GetTime() - building -- (the last one's)
         Core.result = {
             steps = steps,
             missed = missed[1], -- (with auctionMissed: what the price caps leave out now, as steps)
             skipped = skipped[1], -- (what the levels rule skips now, as steps)
+            offers = offers, -- (while wanted: what the auction house has now, by slot group: Route.Offers)
             level = level,
             maxLevel = maxLevel,
             weightsTo = weightsTo, -- steps past it: provisional
@@ -1392,11 +1442,12 @@ function Core.Refresh(fresh, why)
     if shown then ns.UI.Progress() else ns.UI.Update() end
 end
 
--- Opening the window: the last route stays when nothing it was worked out
+-- Opening the window, or the auction house's tab: the last route stays when nothing it was worked out
 -- from has changed since (Stale, OpenSig), and a run still going goes on;
--- else it is worked out again.
+-- else, or when it lacks the offers now wanted, it is worked out again.
 function Core.Open()
-    if job then return end
+    local lacking = Core.WantsOffers() and not offering
+    if job and not lacking then return end
     -- (the clauses in order, OpenSig last: it notes the professions)
     local why
     if Core.status ~= "done" then
@@ -1405,6 +1456,8 @@ function Core.Open()
         why = "stale: " .. tostring(staleWhy)
     elseif not Ready() then
         why = "not ready"
+    elseif lacking then
+        why = "offers wanted"
     else
         local sig = OpenSig()
         if sig == lastOpen then return end
@@ -1636,10 +1689,10 @@ function Core.Dump(whole)
         lastCommand = ns.db.lastCommand,
         error = Core.error,
         timing = timing, -- (the last run's, and the session's: Measure.lua)
-        bisApi = Scores.ApiVersion() or "missing",
-        questieItems = catalog and #catalog or "missing",
-        dungeonJournal = ns.Sources.Has("journal"),
-        skillUp = ns.Sources.Has("skillup"),
+        scoresApi = Scores.ApiVersion() or "missing",
+        catalogItems = catalog and #catalog or "missing",
+        dungeons = ns.Sources.Has("dungeons"),
+        crafting = ns.Sources.Has("crafting"),
         sources = Ready() and ns.Sources.Counts() or nil,
         specs = specs,
         itemsWithSource = items and #items or 0,

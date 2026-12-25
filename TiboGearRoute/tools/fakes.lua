@@ -665,7 +665,8 @@ local BIS_KEY = "Tester-Realm"
 
 Fake.scoreCalls = 0
 -- API version `version` (default 6, 1.16.1's): GetWishList, GetWishLists,
--- OnWishListChanged (api.FireWishList() calls its listeners) and GetTotals.
+-- OnWishListChanged (api.FireWishList() calls its listeners) and GetTotals;
+-- below 4 there is no GetSpecLines.
 function Fake.BiS(version)
     local api = { version = version or 6 }
     local listeners, wishListeners = {}, {}
@@ -720,6 +721,7 @@ function Fake.BiS(version)
         if (opts and opts.later) then return nil end
         return (line == 2 and PROT[id] or SCORE[id]) - 3
     end
+    if api.version < 4 then api.GetSpecLines = nil end
     if api.version >= 6 then
         local lists = { { name = "Leveling", open = true, items = { { id = 1003 }, { id = 1402, itemString = ItemString(1402, 12722) } } },
             { name = "Account", account = true, items = { { id = 1105, by = "Alt" } } } }

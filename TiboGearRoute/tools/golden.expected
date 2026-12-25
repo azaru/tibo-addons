@@ -1,9 +1,9 @@
 == addons: all there
-bis ok 1.16.1 false has=true
-questie ok 4.2.1 false has=true
-journal ok 2.0.3 false has=true
-skillup ok 1.13.0 false has=true
-auctionator ok 11.0.5 false has=true
+scores ok 1.16.1 false has=true
+catalog ok 4.2.1 false has=true
+dungeons ok 2.0.3 false has=true
+crafting ok 1.13.0 false has=true
+auction ok 11.0.5 false has=true
 == Sources: lists
 dungeons {[1]={from=10,level="10-14",name="Old Mine"},[2]={from=15,level="15-25",name="Wailing Caverns"},[3]={from=17,level="17-26",name="The Deadmines"},[4]={from=52,level="52-60",name="Blackrock Depths"}}
 ready true counts {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -138,10 +138,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -635,10 +635,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -703,10 +703,10 @@ missed L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,dear=true,level=2
 cache Arms:twohand:Arms default other weights
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -771,10 +771,10 @@ missed L21 LEGS/1 1402:12722 11.05 <- 2002 4 until 44 | {age=1,level=21,minLast=
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -839,10 +839,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default other weights
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -911,10 +911,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use; Protection:shield:Protection default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -985,10 +985,10 @@ L52 HEAD/1 1105 30.7217 <- 1001 9.2759 until nil | {boss="Emperor",dungeon="Blac
 cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1060,10 +1060,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1136,10 +1136,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1210,10 +1210,10 @@ skipped L42 LEGS/1 1402:12722 11.05 <- 2002 4 until nil | {age=1,level=21,minLas
 cache Arms:twohand:Arms default other weights; Protection:shield:Protection default other weights
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1283,10 +1283,10 @@ L52 HEAD/1 1105 33 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Protection:shield:Protection default other weights
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Protection:shield:Protection default
@@ -1355,10 +1355,10 @@ L52 HEAD/1 1105 30.803 <- 1001 9.2994 until nil | {boss="Emperor",dungeon="Black
 cache Arms:twohand:Arms default none; Protection:shield:Protection default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1426,10 +1426,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1477,6 +1477,21 @@ dump.route
 dump.skipped
 == scores after the Enemy type is beast Arms:twohand:Arms default other weights
 == scores after the Enemy type is humanoid Arms:twohand:Arms default other weights
+== offers: the auction house a source true, over a price cap of 1 gold
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {age=2,price=52000,type="auction"} value 0.6306
+L22 LEGS/1 1402:12722 11.05 <- 1402 9.95 until 44 | {age=1,price=15000,type="auction"} value 0.3201
+== offers: the auction house a source false, over a price cap of 1 gold
+L22 HEAD/1 1001 9.5 <- 2001 5 until 52 | {age=2,price=52000,type="auction"} value 0.6306
+L22 LEGS/1 1402:12722 11.05 <- 1402 9.95 until 44 | {age=1,price=15000,type="auction"} value 0.3201
+== offers: a two-hander against both hands
+L20 MAINHAND/1 3 20 <- 1 10 until nil | {age=0,price=10000,type="auction"} value 1.5385
+L20 MAINHAND/1 4 13 <- 1 10 until nil | {age=0,price=10000,type="auction"} value 1.1538
+L20 OFFHAND/1 6 9 <- 5 6 until nil | {age=0,price=10000,type="auction"} value 1.1538
+== offers: one hand against a worn two-hander, with the shield owned
+L20 MAINHAND/1 4 13 <- 1 15 until nil | {age=0,price=10000,type="auction"} value 1.5385
+== offers: the worse ring, one owned
+L20 FINGER/2 5 8 <- 2 5 until nil | {age=0,price=100,type="auction"} value 1.8634
+L20 FINGER/2 6 9 <- 2 5 until nil | {age=0,price=1000000,type="auction"} value 0.0394
 == race: Refresh(true) mid-run (status working)
 errors 0 status done same route as an undisturbed run: true
 == race: Reset mid-run (status working)
@@ -1499,10 +1514,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default used, 44 checked
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1549,11 +1564,11 @@ dump.route
   L52 HEAD Depths Helm (1105) 30.0 <- Ridge Helm (1001) 9.5 | dungeon L52 Emperor | until nil
 dump.skipped
 == addons: old BiS, Auctionator without its API, SkillUp disabled, QuestieDB absent
-bis old 1.16.1 true has=false
-questie absent nil true has=false
-journal ok 2.0.3 false has=true
-skillup disabled 1.13.0 true has=false
-auctionator disabled 11.0.5 true has=false
+scores old 1.16.1 true has=false
+catalog absent nil true has=false
+dungeons ok 2.0.3 false has=true
+crafting disabled 1.13.0 true has=false
+auction old 11.0.5 true has=false
 == TiboHub answers: QuestieDB absent
 quest uses complete nil
 quest uses 9101 nil
@@ -1579,10 +1594,10 @@ status missing
 cache nil
 dump.status "missing"
 dump.complete false
-dump.bisApi 3
-dump.questieItems "missing"
-dump.dungeonJournal true
-dump.skillUp false
+dump.scoresApi 3
+dump.catalogItems "missing"
+dump.dungeons true
+dump.crafting false
 dump.sources nil
 dump.specs
 dump.itemsWithSource 0
@@ -1600,7 +1615,7 @@ dump.addons
   QuestieDB: absent nil
   Dungeon Journal: ok 2.0.3
   SkillUp Forever: disabled 1.13.0
-  Auctionator: disabled 11.0.5
+  Auctionator: old 11.0.5
 dump.vendorKinds {}
 dump.vendorSample
 dump.setAsideSample
@@ -1609,11 +1624,11 @@ dump.multiSpec false
 dump.route
 dump.skipped
 == addons: none
-bis disabled 1.16.1 true has=false
-questie absent nil true has=false
-journal absent nil true has=false
-skillup disabled 1.13.0 true has=false
-auctionator absent nil true has=false
+scores disabled 1.16.1 true has=false
+catalog absent nil true has=false
+dungeons absent nil true has=false
+crafting disabled 1.13.0 true has=false
+auction absent nil true has=false
 dungeons {} counts {chainQuests=0,crafted=0,dungeonQuests=0,loot=0}
 == TiboHub answers: Dungeon Journal absent
 quest index dungeon {}
@@ -1639,10 +1654,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=0,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1707,10 +1722,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1762,11 +1777,11 @@ scan kept true
 scan 2|60001|4.2.1|2.0.3|1.13.0|true|true|true
 sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.16.1|60001|light|Tester-Realm|20|humanoid|{item={1007=Raid Trinket}}|nil
 == addons: Forever Leveling BiS and Dungeon Journal only
-bis ok 1.16.1 false has=true
-questie absent nil true has=false
-journal ok 2.0.3 false has=true
-skillup disabled 1.13.0 true has=false
-auctionator absent nil true has=false
+scores ok 1.16.1 false has=true
+catalog absent nil true has=false
+dungeons ok 2.0.3 false has=true
+crafting disabled 1.13.0 true has=false
+auction absent nil true has=false
 == run: BiS and Dungeon Journal only, auction house on
 status done 
 result {average=false,complete=true,level=20,loading=0,maxLevel=60,several=false,specs={[1]="Arms"},weightsTo=30}
@@ -1780,10 +1795,10 @@ L52 HEAD/1 1105 30 <- 2001 5 until nil | {boss="Emperor",dungeon="Blackrock Dept
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems "missing"
-dump.dungeonJournal true
-dump.skillUp false
+dump.scoresApi 6
+dump.catalogItems "missing"
+dump.dungeons true
+dump.crafting false
 dump.sources {chainQuests=1,crafted=0,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -1905,11 +1920,11 @@ SkillUp told, loading its recipes again: later runs 1
 SkillUp told, its recipes were loading: later runs 2
 == professions noted, C_SkillInfo {Tester={[164]=120,[393]=140}}
 == addons: QuestieDB through GetLibQuestieDB
-bis ok 1.16.1 false has=true
-questie ok 4.2.1 false has=true
-journal ok 2.0.3 false has=true
-skillup ok 1.13.0 false has=true
-auctionator ok 11.0.5 false has=true
+scores ok 1.16.1 false has=true
+catalog ok 4.2.1 false has=true
+dungeons ok 2.0.3 false has=true
+crafting ok 1.13.0 false has=true
+auction ok 11.0.5 false has=true
 == TiboHub answers: QuestieDB's GetLibQuestieDB
 items {noNpc=false,noObject=false,noQuest=false,npc={maxLevel=19,minLevel=18,name="Defias Smith",rank=1,zone=40},npcDrops={[1]=901},object={name="Dusty Chest",zone=40},objectDrops={[1]=1901},startQuest=515,teaches=3004}
 quest 512 {classes=0,name="Skyborne Call",questLevel=20,races=4294967296,raid=false,repeatable=false,requires=18}
@@ -1949,11 +1964,11 @@ asked 6 TiboHub
 1301 {[1]={kind="ordinary",level=15,name="Smith Argus",title="Armor Merchant",type="vendor",zone="Elwynn Forest"}} false
 1302 {[1]={kind="limited",level=19,name="Kurran Steele",title="Armor Merchant",type="vendor",zone="Westfall"}} false
 == addons: QuestieDB refusing the contract
-bis ok 1.16.1 false has=true
-questie disabled 4.2.1 true has=false
-journal ok 2.0.3 false has=true
-skillup ok 1.13.0 false has=true
-auctionator ok 11.0.5 false has=true
+scores ok 1.16.1 false has=true
+catalog disabled 4.2.1 true has=false
+dungeons ok 2.0.3 false has=true
+crafting ok 1.13.0 false has=true
+auction ok 11.0.5 false has=true
 items nil rewarding nil
 == Sources.Of: crafts' costs, auction house on
 1209 {[1]={by="Tester-Realm",level=19,minLast=0,price=2000,recipe=3010,skill=50,type="craft"},[2]={age=0,level=19,minLast=0,price=5000,type="auction"}} false nil
@@ -2031,10 +2046,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2103,10 +2118,10 @@ missed L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",dear=tru
 cache Arms:twohand:Arms default other weights
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2175,10 +2190,10 @@ missed L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2246,10 +2261,10 @@ missed L21 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2316,10 +2331,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 61
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 61
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2418,10 +2433,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status nil
 dump.complete nil
-dump.bisApi nil
-dump.questieItems nil
-dump.dungeonJournal nil
-dump.skillUp nil
+dump.scoresApi nil
+dump.catalogItems nil
+dump.dungeons nil
+dump.crafting nil
 dump.sources nil
 dump.specs nil
 dump.itemsWithSource nil
@@ -2463,10 +2478,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 63
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 63
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2536,10 +2551,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 63
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 63
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2609,10 +2624,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 63
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 63
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
 dump.specs
   Arms:twohand:Arms default
@@ -2685,10 +2700,10 @@ L52 HEAD/1 1105 30 <- 1001 9.5 until nil | {boss="Emperor",dungeon="Blackrock De
 cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
-dump.bisApi 6
-dump.questieItems 67
-dump.dungeonJournal true
-dump.skillUp true
+dump.scoresApi 6
+dump.catalogItems 67
+dump.dungeons true
+dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=6,loot=12}
 dump.specs
   Arms:twohand:Arms default

@@ -20,7 +20,9 @@ Core.lua
 Widgets.lua
 View.lua
 Others.lua
+Shopping.lua
 Hub.lua
 UI.lua
+AuctionTab.lua
 Settings.lua
 Minimap.lua

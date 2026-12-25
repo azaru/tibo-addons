@@ -22,9 +22,10 @@ Plans a character's gear from its level to the cap with as few swaps as possible
   `TiboHub.AuctionHouse` (`ns.Market`). No file here names another addon's globals.
   `Sources.lua` puts them together.
 - Only TiboKit and TiboHub are hard dependencies. With any other addon missing the addon still loads, and the window
-  and the settings' Addons section say what is lost: keep that true for a new source. An addon whose surface another
-  provider can answer without what this addon needs (a price addon with no ages, recipe sources alone, Pawn's scores with no `Spec`) is read by
-  `serves` in `Sources.lua`'s `ADDONS`: its state is the provider's that has that function, not the surface's.
+  and the settings' Addons section say what is lost: keep that true for a new source. Each
+  kind of data (`KINDS` in `Sources.lua`) is asked of TiboHub by its features (`TiboHub.Has("prices.Age")`), so one
+  another addon gives without what this one needs (prices with no ages, recipe sources alone, Pawn's scores with no
+  `Spec`) reads as missing. A text that names an addon takes its name from `Sources.Name(feature)` when shown.
 - Settings are account-wide in `TiboGearRouteDB`, defaults in `Core.DEFAULTS`, unless a character turns on its own
   (the panel's first switch): then the keys of `Core.OWN` (`UI.FILTERS` and `Settings.KEYS` but `minimap`) are read
   and written in its copy, `chars[name].settings`. `ns.db` is a proxy that routes each key (`Core.lua`, "whose
@@ -43,6 +44,11 @@ Plans a character's gear from its level to the cap with as few swaps as possible
 - `Others.lua`: each character's last complete route, kept in `chars[name].route` (`Others.Save`, from `Core.lua`'s
   `Work`), so another one can look at it (`UI.View`; `Shown()` in `UI.lua` is the route that shows, whoever's) and is
   told what it crafts for it, in the window's Crafts list. `tools/golden.lua` leaves it out.
+- `Shopping.lua`: what a route has to buy and how (the names searched, the materials, the auction addon's list), for
+  the window's Buy (`UI.lua`) and the auction house's tab (`AuctionTab.lua`, through `TiboHub.AuctionTabs`).
+  `UI.IsShown()` is true for either: ask `UI.Frame()` for the window alone. The tab's offers (`Core.result.offers`, `Route.Offers`)
+  are worked out by the same run, only while `Core.WantsOffers()`, and must leave the route as it is
+  (`tools/golden.lua` compares, and checks the budget, `Route.Spend`, against every combination of small worlds).
 - `Hub.lua`: this addon registers itself on `TiboHub.GearPlan`, answered from those kept routes, for other addons
   to read; `tools/ui_smoke.lua` checks it. Its answers are public API: they keep their shape.
 - `Widgets.lua` wires TiboKit's widgets to this addon, and builds its own from them: the chips' chevron, their

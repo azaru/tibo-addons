@@ -4,7 +4,7 @@
 -- to a larger one, with a chip's pop-up open (then
 -- the longer pop-ups alone), with More's line (one of its filters changed,
 -- for its count) and its slots' pop-up, with
--- the bar folded away, then with the route settings docked beside it, each
+-- the bar folded away, the auction house's tab in both views, then with the route settings docked beside it, each
 -- section open in turn. Loads TiboKit and the addon
 -- against TiboRoleBind's game mock (the top of its tools/preview.lua) and its
 -- render engine (TiboRoleBind/tools/draw.lua).
@@ -173,6 +173,52 @@ for _, key in ipairs({ "addons", "swapping", "display" }) do
 end
 
 panel:Hide()
+
+-- The auction house's tab, both views, in a stand-in of the game's window.
+do
+    local house = CreateFrame("Frame", "AuctionHouseFrame", UIParent)
+    AuctionHouseFrame = house
+    house:SetSize(800, 538)
+    house:SetPoint("LEFT", 20, 0)
+    local Stub, panel = LibStub, nil
+    LibStub = function(name)
+        return name == "LibAHTab-1-0" and { DoesIDExist = function() return false end,
+            CreateTab = function(_, _, frame) panel = frame end } or Stub and Stub(name)
+    end
+    Auctionator.API.v1.MultiSearchExact = function() end
+    Auctionator.Config = { Options = { REPLICATE_SCAN = "replicate" }, Get = function() return true end }
+    Auctionator.State = { FullScanFrameRef = { InitiateScan = function() end },
+        IncrementalScanFrameRef = { InitiateScan = function() end } }
+    ns.AuctionTab.Attach()
+    LibStub = Stub
+    panel.GetWidth, panel.GetHeight = function() return 792 end, function() return 489 end
+    local db, bags, minGain, Materials = ns.db, Fake.bags[0], ns.db.minGain, ns.Sources.Materials
+    -- (the fake SkillUp knows no materials for these recipes)
+    ns.Sources.Materials = function() return { { itemID = 9003, count = 4 }, { itemID = 9006, count = 1 } } end
+    Fake.level, Fake.bags[0], db.minGain = 22, {}, 1
+    db.quests, db.dungeons, db.vendors = false, false, false
+    db.chars.Khamul = {} -- (for the list of characters)
+    for _, view in ipairs({ "route", "value" }) do
+        db.auctionTabView = view
+        ns.Core.Stale("render")
+        panel:Hide()
+        panel:Show()
+        panel._scripts.OnShow(panel)
+        Pump()
+        Shot("auction-" .. view, "Auction house tab", "View: " .. view, { house })
+    end
+    db.auctionTabBudget = 7
+    ns.AuctionTab.Update()
+    Shot("auction-budget", "Auction house tab", "View: value, with a budget", { house })
+    db.auctionTabBudget = 0
+    panel:Hide()
+    db.chars.Khamul, ns.Sources.Materials = nil, Materials
+    Fake.level, Fake.bags[0], db.minGain, db.auctionTabView = 20, bags, minGain, "route"
+    db.quests, db.dungeons, db.vendors = true, true, true
+    AuctionHouseFrame, Auctionator.Config, Auctionator.State = nil, nil, nil
+    ns.Core.Refresh()
+    Pump()
+end
 
 -- The account's other characters: one's route looked at, with Buy's pop-up,
 -- and what this one is to craft for them. Last, as the

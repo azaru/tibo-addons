@@ -62,6 +62,14 @@ Is(#D.Registry.Providers("prices"), 3, "three price providers: Auctionator, Trad
 local questie = { key = "QuestieDB", name = "QuestieDB", Api = function() return ItemDB end }
 Is(D.Registry.Status(questie).state, "ok", "a descriptor of the caller's own")
 
+Is(D.Has("scores.Totals"), true, "BiS v6 gives totals")
+do
+    local totals = ForeverLevelingBiS_API.GetTotals
+    ForeverLevelingBiS_API.GetTotals = nil
+    Is(select(2, D.Has("scores.Totals")), "old", "...an older one doesn't")
+    ForeverLevelingBiS_API.GetTotals = totals
+end
+
 ---------------------------------------------------------------- prices
 
 Fake.callers = {}
@@ -452,6 +460,171 @@ Is(T.Statuses()[1].surface, "test", "...each its own Status")
 Is(T.Statuses() ~= T.Statuses(), true, "...a new list each call")
 Is(T.Status().key, "Asked", "Status: still the first loaded one only")
 
+-- (the rules a surface gives: a surface of made-up providers, some too old
+-- (Has false), `reason` what the first says when it has no answer)
+do
+    local U, reason, on = {}, "none", { A = true, B = true }
+    local LiveU, _, AskU = R.Surface("rules", U, { fill = { "Fact" }, with = { Detail = "List" }, own = { "Own" },
+        from = { Work = { "Fact", "List" } }, can = { fly = { "Fly" }, swim = {} } })
+    local function Made(key, functions)
+        functions.key, functions.name = key, "Addon " .. key
+        function functions.Api() if on[key] then return { old = on[key] == "old" } end end
+        function functions.Has(api) return not api.old end
+        function functions.Old(api) return api.old end
+        R.Add("rules", functions)
+        return functions
+    end
+    function U.Fact(...) return AskU("Fact", ...) end
+    function U.List() return AskU("List") end
+    function U.Detail() return AskU("Detail") end
+    function U.Fly() return AskU("Fly") end
+    function U.Work() end
+    function U.Own() end
+    function U.Has(name)
+        local p = LiveU("Fly") or R.Pick("rules")
+        return p.Capable ~= nil and p.Capable(name)
+    end
+    Is(select(2, D.Has("rules.Fact")), "absent", "a feature no addon is known to give")
+    Is(D.Source("rules.Fact"), nil, "...no one to name")
+    Made("A", { Fact = function(id) if id == 1 then return "a", nil, "third" end return nil, reason end,
+        List = function() return "a's" end, Fly = function() return "a flies" end,
+        Capable = function(name) return name == "fly" end })
+    local b = Made("B", { Fact = function(id, x) if id ~= 9 then return "b" .. tostring(x) end return nil, "b's" end,
+        Detail = function() return "b's" end, List = function() return "b's" end, Late = function() end })
+    Is(select("#", U.Fact(1)) .. select(3, U.Fact(1)), "3third", "fill: every value of the first's answer")
+    Is(U.Fact(2, "x"), "bx", "...nil: the next one's, its arguments passed on")
+    Is(select(2, U.Fact(9)), "none", "...neither: the first's reason")
+    reason = "loading"
+    Is(U.Fact(2), nil, "...never past loading")
+    Is(select(2, U.Fact(2)), "loading", "...which it says")
+    reason = "none"
+    Is(U.Detail(), nil, "with: not from another than List's")
+    Is(D.Has("rules.Detail"), false, "...nor is it a feature then")
+    Is(D.Has("rules.List"), true, "a feature an addon answers")
+    Is(D.Has("rules.Work") and D.Has("rules.Own") and D.Has("rules"), true, "the surface's own work, and the surface")
+    Is(D.Has("rules.fly") and D.Has("rules.Fly"), true, "a capability, and the function that needs it")
+    Is(select(2, D.Has("rules.swim")), "unsupported", "a capability it lacks")
+    Is(select(2, D.Has("rules.Nothing")), "unknown", "a function the surface has not")
+    Is(select(2, D.Has("rules.Status")), "unknown", "...nor one that only tells about it")
+    Is(select(2, D.Has("nowhere.Fact")), "unknown", "...nor a surface there is not")
+    on.A = "old"
+    Is(U.List(), "b's", "the first too old: the next that serves")
+    Is(U.Detail(), "b's", "...with its detail")
+    Is(R.Pick("rules").key .. D.Source("rules.List").key, "BB", "...which Pick and Source name")
+    Is(select(2, D.Has("rules.Fly")), "old", "only one too old has it")
+    Is(D.Source("rules.Fly").state .. D.Source("rules.Fly").key, "oldA", "...which Source names")
+    Is(U.Fly(), "a flies", "...still asked: it guards itself")
+    on.A = nil
+    Is(select(2, D.Has("rules.Fly")), "absent", "its addon gone")
+    Is(D.Source("rules.Fly").name, "Addon A", "...named, to install")
+    on.A = true
+    Is(D.Source("rules.List").key .. D.Source("rules.List", { A = true }).key, "AB", "Source leaves out one switched off")
+    Is(table.concat({ D.SourceKey("rules.List", { A = true }) }, " "), "B Addon B ok", "...SourceKey the same")
+    on.A = nil
+    Is(D.Source("rules.List", { B = true }).key, "B", "...unless no other answers")
+    b.Loading = function() return true end
+    b.Credit = function() return "by B" end
+    Is(select(2, D.Has("rules.List")), "loading", "there, its data still coming")
+    Is(D.Source("rules.List").credit, "by B", "the credit line it asks for")
+    Made("B", { List = function() end }) -- (a second table of one addon)
+    local names = {}
+    for i, source in ipairs(D.Sources("rules.List")) do names[i] = source.key .. "=" .. source.state end
+    Is(table.concat(names, ","), "A=absent,B=ok", "every source, each addon once")
+    Is(D.Features()["rules.List"], true, "Features: one there")
+    Is(D.Features()["rules.Fly"], false, "...one not")
+    Is(D.Features()["rules.swim"], false, "...a capability")
+    Is(D.Features()["rules.Status"], nil, "...only features")
+
+    -- (listeners: told of what changed, on an addon loading or registering)
+    local events, script = {}, nil
+    local Create = CreateFrame
+    CreateFrame = function()
+        return { RegisterEvent = function(_, event) events[event] = true end,
+            SetScript = function(_, _, func) script = func end }
+    end
+    local told, handled = {}, nil
+    local Handler = geterrorhandler
+    geterrorhandler = function() return function(err) handled = err end end
+    Is(D.OnFeatures("Asker"), false, "OnFeatures: no function")
+    Is(D.OnFeatures("Asker", function(changed) told[#told + 1] = changed end), true, "OnFeatures")
+    Is(D.OnFeatures("Another", function() error("made-up listener") end), true, "...a second listener")
+    CreateFrame = Create
+    Is(events.ADDON_LOADED and events.PLAYER_LOGIN, true, "...listening to addons loading")
+    script()
+    Is(#told, 0, "nothing changed: not told")
+    on.A = true
+    script()
+    Is(#told, 1, "an addon loaded: told once")
+    Is(told[1]["rules.Fly"], true, "...of the feature that came")
+    Is(told[1]["rules.List"], nil, "...not of one that was there")
+    Is(handled ~= nil, true, "a listener's error to the handler, the others still told")
+    Made("C", { Fly = function() end, Detail = function() end })
+    Is(#told, 1, "a provider that adds nothing: not told")
+    on.A, on.B, on.C = nil, nil, nil
+    script()
+    Is(told[2].rules, false, "all gone: told so")
+    geterrorhandler = Handler
+end
+
+-- (every feature an addon of this repository names is one there is: a
+-- misspelt one would read as missing for ever)
+do
+    local named = 0
+    for _, folder in ipairs({ "TiboCraftProfit", "TiboGearRoute", "TiboRoleBind", "TiboQoL" }) do
+        for file in io.lines("../" .. folder .. "/" .. folder .. ".toc") do
+            file = file:gsub("\\", "/"):match("^([^#].-%.lua)%s*$")
+            local open = file and assert(io.open("../" .. folder .. "/" .. file, "rb"))
+            for key, name in (open and open:read("*a") or ""):gmatch('"(%l+)%.(%a+)"') do
+                if R.surfaces[key] then
+                    named = named + 1
+                    Is(select(2, D.Has(key .. "." .. name)) ~= "unknown", true,
+                        folder .. "/" .. file .. ": feature " .. key .. "." .. name)
+                end
+            end
+            if open then open:close() end
+        end
+    end
+    Is(named > 20, true, "the addons' features found: " .. named)
+end
+
+-- (the vendors of both kinds of addon in one list; an item's usual price by
+-- its days)
+do
+    local List, Sellers, Sources = D.Vendors.List, D.Vendors.Sellers, D.Crafting.RecipeSources
+    local Describe, History = D.Vendors.Describe, D.Prices.History
+    D.Vendors.Sellers = function(id) return id == 1 and { 10, 11, 12 } or nil end
+    D.Vendors.Describe = function(npc)
+        if npc == 12 then error("made-up vendor data") end
+        return { npc = npc, name = "Npc " .. npc, x = npc, y = 1, zone = "There", usable = npc ~= 11 }
+    end
+    D.Crafting.RecipeSources = function(id)
+        if id == 6 then return nil, "loading" end
+        return { vendors = { { npcID = 10, name = "Npc 10" }, { npcID = 13, name = "Npc 13", zone = "Here" },
+            { name = "Nobody", zone = "Here", usable = false } } }
+    end
+    local function Names(...)
+        local out = {}
+        for i, v in ipairs((List(...))) do
+            out[i] = v.name .. ":" .. tostring(v.x) .. ":" .. tostring(v.zone) .. ":" .. tostring(v.usable)
+        end
+        return table.concat(out, " ")
+    end
+    Is(Names(1), "Npc 10:10:There:true Npc 11:11:There:false", "the vendor data's, one that errors left out")
+    Is(Names(1, 5), "Npc 10:10:There:true Npc 11:11:There:false Npc 13:13:There:true Nobody:nil:Here:false",
+        "...the recipe's sources beside them, each once, placed by the vendor data")
+    Is(Names(nil, 5), "Npc 10:nil:nil:nil Npc 13:nil:Here:nil Nobody:nil:Here:false", "...without the vendor data")
+    Is(select(2, List(1, 6)), "loading", "...the sources still coming")
+    Is(#List(2), 0, "...nobody")
+    D.Vendors.Sellers, D.Vendors.Describe, D.Crafting.RecipeSources = Sellers, Describe, Sources
+    D.Prices.History = function(id)
+        return id == 1 and { { low = 9 }, { low = 1 }, { low = 5 }, { low = 7 } } or id == 2 and {} or nil
+    end
+    Is(table.concat({ D.Prices.Usual(1) }, " "), "5 4", "the usual price: the middle of the days' lowest")
+    Is(D.Prices.Usual(2), nil, "...no days")
+    Is(D.Prices.Usual(3), nil, "...never seen")
+    D.Prices.History = History
+end
+
 -- (sales: the credit goes with the rows, never from another provider)
 R.Add("sales", Provider("RowsOnly", 1, { Row = function() return { perDay = 3 } end }))
 R.Add("sales", Provider("CreditToo", nil, { Row = function() return { perDay = 9 } end,
@@ -465,14 +638,27 @@ Is(D.Sales.Row(1401).perDay, 5, "a row from the first that has Row")
 Is(D.Sales.Credit(), "both", "...and its credit, not the first one's that gives no rows")
 Is(D.Sales.Provider("Row").key, "Both", "...which Provider names")
 
+Is(D.Prices.FromScans(), true, "a scan fills the prices of the auction addon loaded")
+do
+    local Api = Auctionator.API
+    Auctionator.API = nil
+    Is(D.Prices.FromScans(), false, "...nothing without it")
+    Auctionator.API = Api
+    R.Add("prices", Provider("ByAnother", 5, { Price = function() return 1 end }))
+    Is(D.Prices.FromScans(), false, "...not those of a price addon that isn't it")
+    Is(D.Prices.FromScans({ ByAnother = true }), true, "...unless that one is left out")
+    absent.ByAnother = true
+end
 -- (an auction house provider with one function, no Capable; Auctionator's
 -- global hidden meanwhile, so nothing else answers)
 local saved = Auctionator
 R.Add("auctionhouse", Provider("OneThing", 1, { PostHours = function() return 8 end }))
+Is(select(2, D.AuctionHouse.Has("search")) ~= "no search", true, "a capability asked of the one that answers its functions")
+Auctionator = nil
 local has, why = D.AuctionHouse.Has("search")
 Is(has, false, "no Capable: no capability")
 Is(why, "no search", "...and what is missing")
-Auctionator = nil
+Is(select(2, D.Has("auctionhouse.search")), "disabled", "...the feature: the addon that has it is not loaded")
 Is(D.AuctionHouse.PostHours(), 8, "the one function it has")
 Is(D.AuctionHouse.CanMakeLists(), false, "lacking the others: as with no provider")
 Is(D.AuctionHouse.SearchTerm("SecondAddon", "Linen Cloth"), nil, "...a term")
@@ -489,7 +675,7 @@ Is(D.AuctionHouse.Provider("PostHours").key, "OneThing", "...the one it has from
 R.Add("prices", Provider("MorePrices", nil, {
     Price = function(_, itemID) return ({ [4242] = 777, [1401] = 1 })[itemID] end,
     VariantPrice = function() return 5, 0 end, LastScan = function() return 1 end }))
-Is(#R.Providers("prices"), 4, "a fourth price provider")
+Is(#R.Providers("prices"), 5, "a price provider more")
 Is(D.Prices.Price("SecondAddon", 1401), 24000, "a price from the first")
 Is(D.Prices.Price("SecondAddon", 4242), 777, "...from the second when the first has none")
 Is(D.Prices.Price("SecondAddon", 9999), nil, "...nil when neither has one")
@@ -526,7 +712,7 @@ Is(why, "no Auctionator.API.v1.MultiSearchExact", "...and what it lacks")
 -- "<source> * 1000", rounded to a whole number, nil for 0)
 local tsm = { DBRegionSoldPerDay = { [1401] = 11633.946, [1404] = 0.3 },
     DBRegionSaleRate = { [1401] = 0.906, [1402] = 0.5, [1404] = 0.27 },
-    DBNumAuctions = { [1401] = 24, [1403] = 7 }, SaleRate = { [1404] = 0.43, [1405] = 0.8 } }
+    DBRegionSaleAvg = { [1401] = 850 }, DBNumAuctions = { [1401] = 24, [1403] = 7 }, SaleRate = { [1404] = 0.43, [1405] = 0.8 } }
 local tsmRaises = false
 local tsmApi = { GetCustomPriceValue = function(source, item)
     if tsmRaises then error("TSM stand-in raising") end
@@ -558,6 +744,8 @@ Is(evidence[2].key .. "/" .. evidence[2].name, "TradeSkillMaster/TradeSkillMaste
 Is(evidence[2].scope, "region", "...the region's")
 Is(evidence[2].perDay, 11633.946, "...sold a day")
 Is(evidence[2].rate, 0.906, "...its sale rate, 0 to 1")
+Is(evidence[2].price, 850, "...what one sells for there")
+Is(evidence[1].price, nil, "...which AHledger does not say")
 Is(evidence[2].listed, 24, "...this auction house's auctions")
 Is(evidence[2].updated, nil, "...no date")
 Is(evidence[2].seed, nil, "...not a bundled table")
@@ -1079,6 +1267,9 @@ Is(D.CraftCost.Recipe(3010), nil, "its addon not loaded: nil")
 Auctionator, ForeverLevelingBiS_API, SkillUpForever = nil, nil, nil
 Fake.addons.Auctionator = nil
 Is(D.Prices.Status().state, "absent", "Auctionator absent")
+Is(select(2, D.Has("prices.ItemIds")), "absent", "...its features too")
+Is(D.Source("prices.ItemIds").name, "Auctionator", "...naming it")
+Is(select(2, D.Has("scores.Spec")), "disabled", "BiS's features: installed, not loaded")
 Is(D.Scores.Status().state, "disabled", "BiS installed, not loaded")
 Is(D.Prices.Price("SecondAddon", 1401), nil, "no price")
 Is(D.Prices.ItemIds(), nil, "no item IDs")

@@ -37,31 +37,27 @@ local Catalog, QuestSource, VendorSource, DungeonSource = ns.Catalog, ns.QuestSo
 
 -- None is a hard dependency: the addon loads without them and says what is
 -- missing (the window, and the settings' Addons section). The scores are the
--- one it can't do without; of the other three it uses those there are.
--- Each is a TiboHub surface (with what this addon needs of it): its name,
--- state and version are those of the provider the surface reads from when
--- asked (TiboHub.Registry). `gives` and `without` are only shown, in the
--- player's language. `serves` (optional): { surface key, function }, the
--- function this addon reads that surface for: then the provider is the
--- first loaded that has it, else the first registered that has it (to name
--- it missing), not the surface's first loaded one, which may lack it (a
--- price addon without ages or item lists, a crafting addon with only
--- recipe sources, a scoring addon with no main spec and no weapon setup: the
--- planner needs both, and a gain for any gear it can wear, ever).
-local ADDONS = {
-    { key = "bis", surface = Data.Scores, serves = { "scores", "Spec" }, need = { minVersion = 4 }, required = true,
+-- one it can't do without; of the other four it uses those there are.
+-- Each is a kind of data asked of TiboHub by its features (TiboHub.Has), all
+-- needed: which addon gives it is the hub's to know, and its name, state and
+-- version are asked when shown (TiboHub.Source). `gives` and `without` are
+-- only shown, in the player's language.
+local KINDS = {
+    -- (the planner needs a main spec, spec lines, weapon setups and a gain for
+    -- any gear it can wear, ever: a scoring addon without them won't do)
+    { key = "scores", features = { "scores.Spec", "scores.SpecLines" }, required = true,
         gives = L["item scores, specs and stat weights"], without = L["there is no route at all"] },
-    { key = "questie", surface = Catalog,
+    { key = "catalog", features = { "items.Ids" },
         gives = L["quest rewards and vendor gear"],
         without = L["no open-world quests and no vendors are planned"] },
-    { key = "journal", surface = DungeonSource,
+    { key = "dungeons", features = { "dungeons.Journal" },
         gives = L["dungeon loot, dungeon quests and the list of dungeons"], without = L["no dungeon loot is planned"] },
-    { key = "skillup", surface = Crafting, serves = { "crafting", "Recipes" },
+    { key = "crafting", features = { "crafting.Recipes" },
         gives = L["crafted gear and profession quests"], without = L["no crafted gear is planned"] },
-    -- (only wanted while the auction house is a source, its prices show, or
-    -- recipes to learn count patterns seen there; crafts' costs alone don't
-    -- ask for it: without them crafts plan as they always did)
-    { key = "auctionator", surface = Prices, serves = { "prices", "Age" },
+    -- (prices with a date. Only wanted while the auction house is a source,
+    -- its prices show, or recipes to learn count patterns seen there; crafts'
+    -- costs alone don't ask for it: without them crafts plan as they always did)
+    { key = "auction", features = { "prices.Age" },
         gives = L["the prices its scans saw at the auction house, and a shopping list of what to buy there"],
         without = L["nothing is planned from the auction house and no pattern counts as sold there"],
         wanted = function()
@@ -70,51 +66,45 @@ local ADDONS = {
                 or (db.crafting and db.craftBy == "known" and db.craftLearnable and db.craftObtainable)) or false
         end },
 }
-
--- The provider entry `a` reads, by its `serves`; nil with none registered.
-local function Serving(a)
-    local p = a.surface.Provider(a.serves[2])
-    if p then return p end
-    for _, q in ipairs(Data.Registry.Providers(a.serves[1])) do
-        if type(q[a.serves[2]]) == "function" then return q end
-    end
-    return nil
-end
-
-local function Status(a)
-    if not a.serves then return a.surface.Status(a.need) end
-    local p = Serving(a)
-    return p and Data.Registry.Status(p, a.need) or nil
-end
+local KIND = {}
+for _, kind in ipairs(KINDS) do KIND[kind.key] = kind end
 
 -- An addon's state in words, after its name, in the player's language.
 Sources.STATE = { ok = L["is enabled"], old = L["is too old a version: update it"],
     disabled = L["is installed but not enabled"], absent = L["is not installed"] }
 
--- Whether addon `key` ("bis", "questie", "journal", "skillup", "auctionator") is there to read.
+-- Whether there is data of kind `key` ("scores", "catalog", "dungeons",
+-- "crafting", "auction") to read.
 function Sources.Has(key)
-    for _, a in ipairs(ADDONS) do
-        if a.key == key and a.serves then
-            local p = a.surface.Provider(a.serves[2])
-            return p ~= nil and Data.Registry.Ok(p, a.need)
-        end
-        if a.key == key then return a.surface.Ok(a.need) end
+    for _, feature in ipairs(KIND[key].features) do
+        if not Data.Has(feature) then return false end
     end
-    return false
+    return true
 end
 
--- The addons this one reads, each { key, name, folder, required, gives,
--- without, state, version, missing }; state: "ok", "old" (there, but too old
--- a version), "disabled" (installed, not loaded) or "absent"; missing: not
--- "ok" and wanted (the price addon isn't while no setting uses it).
+-- The name of the addon that gives TiboHub's feature `feature`, or would, for
+-- the texts that name it. Asked when shown: another may answer by then.
+function Sources.Name(feature)
+    local source = Data.Source(feature)
+    return source and source.name or "?"
+end
+
+-- The addons this one reads, one for each kind of data, each { key, name,
+-- folder, required, gives, without, state, version, missing }; state: "ok",
+-- "old" (there, but too old a version), "disabled" (installed, not loaded) or
+-- "absent"; missing: not "ok" and wanted (the price addon isn't while no
+-- setting uses it).
 function Sources.Addons()
     local out = {}
-    for i, a in ipairs(ADDONS) do
-        local s = Status(a)
-        local state = s.state
-        out[i] = { key = a.key, name = s.name, folder = s.key, required = a.required, gives = a.gives,
-            without = a.without, state = state, version = s.version,
-            missing = state ~= "ok" and (not a.wanted or a.wanted()) }
+    for i, kind in ipairs(KINDS) do
+        local s
+        for _, feature in ipairs(kind.features) do
+            s = Data.Source(feature)
+            if s.state ~= "ok" then break end
+        end
+        out[i] = { key = kind.key, name = s.name, folder = s.key, required = kind.required, gives = kind.gives,
+            without = kind.without, state = s.state, version = s.version,
+            missing = s.state ~= "ok" and (not kind.wanted or kind.wanted()) }
     end
     return out
 end
@@ -208,7 +198,7 @@ local craftedRead = 0 -- (raised when what is being read is out of date already)
 local recipesWaiting = false -- the crafting addon was still loading its recipes at the last ask
 local function Crafted()
     if crafted then return crafted end
-    if not Sources.Has("skillup") then -- (not Crafting.Ok: recipe sources alone answer it)
+    if not Sources.Has("crafting") then
         crafted = {}
         return crafted
     end
@@ -298,7 +288,7 @@ end
 -- (Core/Plan.lua, ns.RecipeMaterials); nil when the crafting addon lacks
 -- RequiredMaterials (an older version) or has no answer. Not tested in game.
 function Sources.Materials(recipe)
-    if not Crafting.Supports("RequiredMaterials") then return nil end
+    if not Data.Has("crafting.RequiredMaterials") then return nil end
     local ok, materials = pcall(Crafting.RequiredMaterials, recipe, 1)
     if not ok or type(materials) ~= "table" or not materials[1] then return nil end
     for _, m in ipairs(materials) do
@@ -328,7 +318,7 @@ local function CraftCost(recipe)
         costs[recipe] = math.floor(tonumber(priced) + 0.5)
         return costs[recipe]
     end
-    local materials = Sources.Has("auctionator") and Sources.Materials(recipe)
+    local materials = Sources.Has("auction") and Sources.Materials(recipe)
     if not materials then return nil end
     local cost = 0
     for _, m in ipairs(materials) do
@@ -518,7 +508,7 @@ end
 function Sources.Auction(id)
     local kept = prices[id]
     if kept == nil then
-        if not Sources.Has("auctionator") then return end
+        if not Sources.Has("auction") then return end
         local price = Prices.Price(addonName, id)
         local age = price and Prices.Age(addonName, id)
         kept = age and { price, age } or false
@@ -690,6 +680,22 @@ function Sources.AuctionVariants(id)
     return variants[id]
 end
 
+-- What item `id` is for sale at the auction house for, whatever the price
+-- caps and whether it is a source of the route, seen recently enough for
+-- settings `db`: { { suffix (nil: the plain item), price, age } }, each random
+-- suffix seen apart.
+function Sources.Offers(id, db)
+    local sightings, out = variants[id], {}
+    if not sightings then
+        local price, age = Sources.Auction(id)
+        sightings = { price and { price = price, age = age } or nil }
+    end
+    for _, v in ipairs(sightings) do
+        if Recent(v.age, db, id, v.suffix) then out[#out + 1] = v end
+    end
+    return out
+end
+
 -- The item string of item `id` with random suffix `suffix` (a bonus ID):
 -- what the game's item functions take for it.
 function Sources.ItemString(id, suffix)
@@ -736,28 +742,30 @@ end
 
 -- Where a recipe's pattern comes from, as far as it matters here: recipe ->
 -- { item (its item ID), vendor (true: a vendor this character's faction can
--- use sells it) }, or false when the crafting addon has no answer. Read once
+-- use sells it) }, or false when nothing is known of it. Read once
 -- a session, or until the crafting addon says its answers changed
 -- (Sources.WatchCrafting); not kept while the crafting addon is still
 -- reading it (it starts on the first ask): the next run asks again.
 local patterns = {}
 local patternsWaiting = false -- a pattern was still being read since the last PatternsWaiting
 
--- (the crafting addon's RecipeSources: an older version lacks it. Not tested in game)
-local function Pattern(recipe)
+-- (`item`: the pattern as the recipe itself names it, if it does. Its vendors
+-- are those of every addon that knows any. Not tested in game)
+local function Pattern(recipe, item)
     if patterns[recipe] ~= nil then return patterns[recipe] or nil end
-    if not Crafting.Supports("RecipeSources") then return nil end
     local ok, where, why = pcall(Crafting.RecipeSources, recipe)
     if ok and why == "loading" then patternsWaiting = true end
     if not ok or why == "loading" then return nil end
-    local p = false
-    if type(where) == "table" then
-        p = { item = where.itemID, vendor = false }
-        for _, v in ipairs(type(where.vendors) == "table" and where.vendors or {}) do
-            if v.usable ~= false then p.vendor = true end
+    where = type(where) == "table" and where or nil
+    local p = where and { item = where.itemID, vendor = false } or false
+    for _, v in ipairs(Data.Vendors.List(where and where.itemID or item, recipe)) do
+        if v.usable ~= false then
+            p = p or {}
+            p.vendor = true
         end
     end
-    patterns[recipe] = p
+    -- (not kept while no addon tells sources: one may load later)
+    if Data.Has("crafting.RecipeSources") then patterns[recipe] = p end
     return p or nil
 end
 
@@ -783,7 +791,7 @@ end
 -- Patterns that only drop or come from quests don't count.
 local function Obtainable(c, db)
     if not db.craftObtainable or c.source == "trainer" or Seen(c.recipeItem, db) then return true end
-    local p = Pattern(c.recipe)
+    local p = Pattern(c.recipe, c.recipeItem)
     return p and (p.vendor or (p.item ~= c.recipeItem and Seen(p.item, db))) or false
 end
 
@@ -926,7 +934,7 @@ end
 -- one found its recipes or a pattern still loading. True when followed;
 -- false: PatternsWaiting is the caller's to poll. Not tested in game.
 function Sources.WatchCrafting(onChange)
-    if not Crafting.Supports("Subscribe") then return false end
+    if not Data.Has("crafting.Subscribe") then return false end
     Crafting.Subscribe(function()
         local waiting = patternsWaiting or recipesWaiting
         patternsWaiting, recipesWaiting = false, false

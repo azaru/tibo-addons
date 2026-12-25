@@ -35,7 +35,8 @@ local addonName, ns = ...
 --                see "shopping list"), Undo veto, and the kit's red notice
 --                while addons are missing (Settings' Addons section says
 --                which)
--- The route is worked out again while the window is open when gear, level,
+-- The route is worked out again while the window, or the auction house's tab
+-- (AuctionTab.lua; UI.IsShown: either), is open when gear, level,
 -- spec, quests or the price addon's prices change.
 -- /tgr debug | reset | refresh | shot (a screenshot of the window, for
 -- checking how it looks).
@@ -52,7 +53,8 @@ local addonName, ns = ...
 local UI = {}
 ns.UI = UI
 
-local Core, W, View, Others, L = ns.Core, ns.W, ns.View, ns.Others, ns.L
+local Core, W, View, Others, Shopping, L = ns.Core, ns.W, ns.View, ns.Others, ns.Shopping, ns.L
+local ItemName, AuctionText = Shopping.ItemName, Shopping.AuctionText
 local Kit = TiboKit
 local C_GOLD, C_MUTED, C_BOUND, C_EMPTY, C_WHITE = Kit.C_GOLD, Kit.C_MUTED, Kit.C_BOUND, Kit.C_EMPTY, Kit.C_WHITE
 
@@ -92,17 +94,6 @@ local Icon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 
 ---------------------------------------------------------------- texts
 
--- Item `id`'s name in its quality colour, and its quality (nil: not loaded).
--- With random suffix `suffix` (a bonus ID), its name with it.
-local function ItemName(id, suffix)
-    local name, _, quality = Info(id)
-    name = suffix and Info(ns.Sources.ItemString(id, suffix)) or name
-        or ns.Catalog.Name(id) or L["item %d"]:format(id)
-    local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
-    if c and c.hex then return c.hex .. name .. "|r", quality end
-    return name, quality
-end
-
 -- A veto key (Core.Veto's) as its item ID and its random suffix, if any.
 local function KeyParts(key)
     if type(key) == "number" then return key end
@@ -117,6 +108,7 @@ local function RingColour(quality)
     if quality == 0 then return 0.38, 0.38, 0.38, 1 end
     return Kit.C_EDGE_STRONG[1], Kit.C_EDGE_STRONG[2], Kit.C_EDGE_STRONG[3], 1
 end
+UI.RingColour = RingColour
 
 local VENDOR_KIND = { ordinary = L["Vendor"], limited = L["Vendor (limited stock?)"],
     reputation = L["Reputation vendor"], battleground = L["Battleground vendor"], pvp = L["PvP rank vendor"] }
@@ -124,13 +116,6 @@ local VENDOR_KIND = { ordinary = L["Vendor"], limited = L["Vendor (limited stock
 -- A source as text: its kind in the kind's colour, then where (`short`:
 -- without the dungeon's name, under that dungeon's header).
 local Money = W.Money
-
--- "12g, seen today": what the price addon last saw of an item.
-local function AuctionText(price, age)
-    if age == 0 then return L["%s, seen today"]:format(Money(price)) end
-    if age == 1 then return L["%s, seen yesterday"]:format(Money(price)) end
-    return L["%s, seen %d days ago"]:format(Money(price), age)
-end
 
 -- The age `age` (days) an item of the route that shows was last seen at: a
 -- route kept for another character has it as of then.
@@ -175,6 +160,7 @@ end
 local function Lasts(step)
     return step.untilLevel and L["until level %d"]:format(step.untilLevel) or L["to the end"]
 end
+UI.Lasts = Lasts
 
 -- "+6.1 (+8%)": the score a step (or one spec's part of it) adds, and its
 -- share of what it replaces (of both hands, for a hand: Route.Build), as
@@ -188,6 +174,7 @@ local function Gain(step)
     end
     return text
 end
+UI.Gain = Gain
 
 -- "1g 20s per point" (`short`: "1g 20s/point"): what each score point a
 -- step with a price (bought, or a craft's materials) adds costs; nil when it
@@ -197,6 +184,7 @@ local function PerPoint(step, short)
     if not price or gain <= 0 then return nil end
     return (short and L["%s/point"] or L["%s per point"]):format(Money(math.floor(price / gain + 0.5)))
 end
+UI.PerPoint = PerPoint
 
 -- The specs a step is for, with several planned at once: "All specs" or
 -- their names; nil with one spec.
@@ -219,6 +207,7 @@ local function MissingText()
     end
     return table.concat(parts, "\n\n")
 end
+UI.MissingText = MissingText
 
 local function MissingCount()
     local n = 0
@@ -247,41 +236,9 @@ end
 
 ---------------------------------------------------------------- list lines
 
--- The game's own auction house search bar, nil without it.
-local function SearchBar()
-    local house = _G.AuctionHouseFrame
-    local bar = type(house) == "table" and house.SearchBar
-    local box = type(bar) == "table" and bar.SearchBox
-    if type(box) ~= "table" or not box.SetText then return nil end
-    return house, bar, box
-end
-
 -- Whether a right-click on a step searches it now.
 local function CanSearch()
-    return auctionOpen and SearchBar() ~= nil
-end
-
--- Searches `name` in that bar, on Buy (from Sell, Auctions or another
--- addon's tab too); buying stays in the game's window. Not tested in game:
--- Forever Leveling BiS searches the same way.
-local function SearchAuctionHouse(name)
-    local house, bar, box = SearchBar()
-    if not house then return end
-    if bar.IsVisible and not bar:IsVisible() then
-        local tab = _G.AuctionHouseFrameBuyTab
-        if tab and tab.Click then tab:Click() end
-        if not bar:IsVisible() and house.SetDisplayMode and _G.AuctionHouseFrameDisplayMode then
-            house:SetDisplayMode(_G.AuctionHouseFrameDisplayMode.Buy)
-        end
-    end
-    box:SetText(name)
-    -- (an addon that replaces the window may take the name and empty the box: nothing left to search here)
-    if box:GetText() ~= name then return end
-    if bar.StartSearch then
-        bar:StartSearch()
-    elseif bar.SearchButton and bar.SearchButton.Click then
-        bar.SearchButton:Click()
-    end
+    return auctionOpen and Shopping.SearchBar() ~= nil
 end
 
 -- A line of the game tooltip in colour `c` (TiboKit's palette).
@@ -421,7 +378,7 @@ local function Row(i)
             -- (with its random suffix by its whole name, "... of the Bear"; without one, by the item's, so
             -- every suffix shows)
             name = name or not self.suffix and ns.Catalog.Name(self.id)
-            if name then SearchAuctionHouse(name) end
+            if name then Shopping.SearchGame(name) end
         end
     end)
     rows[i] = row
@@ -620,28 +577,44 @@ local function Rerun()
     Core.Refresh(nil, "filter")
 end
 
--- The addons each kind of source is read from.
-local function Has(key) return ns.Sources.Has(key) end
-local SOURCE_NEEDS = {
-    quest = { text = L["QuestieDB (or Dungeon Journal, for dungeon quests)"],
-        has = function() return Has("questie") or Has("journal") end },
-    dungeon = { text = "Dungeon Journal", has = function() return Has("journal") end },
-    craft = { text = "SkillUp Forever", has = function() return Has("skillup") end },
-    vendor = { text = "QuestieDB", has = function() return Has("questie") end },
-    auction = { text = "Auctionator", has = function() return Has("auctionator") end },
-    owned = { text = L["nothing"], has = function() return true end },
-}
+local Name = ns.Sources.Name
 
--- Each chip's tooltip: its title, what it plans, and a hint (the chevron's
--- otherwise).
+-- What each kind of source is read from: TiboHub's features, any of which will
+-- do, and the addons that give them, as a text says them.
+local SOURCE_NEEDS = {
+    quest = { "quests.Rewarding", "dungeons.Journal", text = function()
+        return L["%s (or %s, for dungeon quests)"]:format(Name("quests.Rewarding"), Name("dungeons.Journal"))
+    end },
+    dungeon = { "dungeons.Journal" },
+    craft = { "crafting.Recipes" },
+    vendor = { "vendors.Sellers" },
+    auction = { "prices.Age" },
+    owned = {},
+}
+local function Needed(needs) return needs.text and needs.text() or Name(needs[1]) end
+local function There(needs)
+    for _, feature in ipairs(needs) do
+        if TiboHub.Has(feature) then return true end
+    end
+    return needs[1] == nil
+end
+
+-- Each chip's tooltip: its title, what it plans (a function for one that names
+-- an addon, asked when shown), and a hint (the chevron's otherwise).
 local TIPS = {
     quest = { L["Quest rewards"], L["Gear given by quests you haven't done, open to your faction, race and class. One reward is planned per quest."] },
-    dungeon = { L["Dungeon loot"], L["Gear dropped in dungeons, as Dungeon Journal lists it. A drop is never certain: these steps may take several runs."],
+    dungeon = { L["Dungeon loot"], function()
+        return L["Gear dropped in dungeons, as %s lists it. A drop is never certain: these steps may take several runs."]:format(Name("dungeons.Journal"))
+    end,
         L["The arrow at its right: this kind's own options."] .. " " .. L["Dungeon quests are under Quests."] },
-    craft = { L["Crafted gear"], L["Gear made with professions, as SkillUp Forever lists it."] },
+    craft = { L["Crafted gear"], function()
+        return L["Gear made with professions, as %s lists it."]:format(Name("crafting.Recipes"))
+    end },
     vendor = { L["Vendor gear"], L["Gear sold by vendors friendly to your faction. A step names the vendor, its title and its zone."] },
-    auction = { L["Auction house gear"], L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows, unless it is a craft whose materials cost more here. The price caps apply to crafts too, by what their materials cost."]
-        .. "\n\n" .. L["What Auctionator's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer."] },
+    auction = { L["Auction house gear"], function()
+        return L["Gear seen for sale at the auction house counts as a source, from the level the item asks for. It also brings in items no quest, dungeon, recipe or vendor gives (world drops). When an item has another source at the same level, that one shows, unless it is a craft whose materials cost more here. The price caps apply to crafts too, by what their materials cost."]
+            .. "\n\n" .. L["What %s's scans last saw for sale. It is as fresh as your last scan there, not live: an item may be gone, or dearer."]:format(Name("prices.Age"))
+    end },
     owned = { L["Gear you already have"], L["Gear in your bags or bank that beats what you wear is planned first: a step says where it is. Each copy is scored as it is, its random suffix included, and it stands in for the same item from any other source."] },
 }
 
@@ -654,9 +627,9 @@ local OPTIONS = {}
 function OPTIONS.quest(F)
     local quest = { needs = On("quests") }
     F:Tick("worldQuests", L["Open world quests"], L["Quests done outside dungeons. Off: only dungeon quests count."], quest)
-    F:Tick("dungeonQuests", L["Dungeon quests"], L["Quests done inside a dungeon, as Dungeon Journal lists them. Off: only quests of the open world count."], quest)
+    F:Tick("dungeonQuests", L["Dungeon quests"], L["Quests done inside a dungeon, as %s lists them. Off: only quests of the open world count."]:format(Name("dungeons.Journal")), quest)
     F:Tick("questClass", L["Class quests"], L["Quests only your class can do."], quest)
-    F:Tick("questProfession", L["Profession quests"], L["Quests that ask for a profession: counted when this character has it at the skill asked (as SkillUp Forever knows it). Off: never."], quest)
+    F:Tick("questProfession", L["Profession quests"], L["Quests that ask for a profession: counted when this character has it at the skill asked (as %s knows it). Off: never."]:format(Name("crafting.Professions")), quest)
     F:Tick("questRepeatable", L["Repeatable quests"], L["Quests you can hand in again and again, usually for tokens or materials."], quest)
     F:Tick("questRaid", L["Raid quests"], L["Quests marked as raid quests."], quest)
     F:Choice("questRep", L["Quests that ask for reputation:"], nil, {
@@ -706,7 +679,7 @@ function OPTIONS.craft(F)
     F:Stepper("craftSkillAhead", L["or are %d skill points short of"], L["at the skill they have now"],
         L["Recipes to learn count too when a character is this many skill points short of them: gear you could make after a little skilling up."], 0, 75, 5,
         learnable)
-    F:Tick("craftObtainable", L["only patterns you can get now"], L["A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or Auctionator's scans saw the pattern (as recently as the Auction chip's options ask, at any price). Patterns that only drop or come from quests are left out. Vendors are only known with a recent SkillUp Forever."], learnable)
+    F:Tick("craftObtainable", L["only patterns you can get now"], L["A recipe to learn counts only when a trainer teaches it, a vendor of your faction sells its pattern, or %s's scans saw the pattern (as recently as the Auction chip's options ask, at any price). Patterns that only drop or come from quests are left out. Vendors are known with %s or a recent %s."]:format(Name("prices.Age"), Name("vendors.Sellers"), Name("crafting.RecipeSources")), learnable)
 end
 
 function OPTIONS.vendor(F)
@@ -724,12 +697,12 @@ local SMALL_PRICES = { 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 
 
 function OPTIONS.auction(F)
     local auction = { needs = On("auction") }
-    F:Note(L["%sThis version of Auctionator keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats."]:format(W.Hex(C_EMPTY)),
+    F:Note(L["%sThis version of %s keeps its prices another way:|r items with a random suffix (\"of the Bear\") can't be told apart, and count as the plain item, without the suffix's stats."]:format(W.Hex(C_EMPTY), Name("prices.Variants")),
         { needs = function()
             local a = Core.auction
             return ns.db.auction and a and a.suffixes and a.suffixes.unreadable or false
         end })
-    F:Tick("auctionLastScan", L["Only my last scan"], L["Only what your last scan saw. After a full scan, exactly what it listed; after a quick scan, what was for sale that day (Auctionator keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."], auction)
+    F:Tick("auctionLastScan", L["Only my last scan"], L["Only what your last scan saw. After a full scan, exactly what it listed; after a quick scan, what was for sale that day (%s keeps sightings by day, so an earlier scan the same day counts too). Scan right before planning and this is as close to live as it gets."]:format(Name("prices.Age")), auction)
     F:Stepper("auctionMaxAge", L["Seen in the last %d days"], L["Seen today"], L["How old a sighting still counts. Lower: closer to what is really for sale, if you scan often."], 0, 21, 1,
         { indent = 1, needs = function() return ns.db.auction and not ns.db.auctionLastScan end })
     F:Price("auctionMaxPrice", L["Price cap"], L["At any price"],
@@ -916,7 +889,7 @@ function UpdateBar()
     frame.filters:SetOpen(not folded, changed)
     if mode == "veto" then Kit.SetState(frame.filters, "disabled") end
     W.Tip(frame.filters, L["Filters"], L["Shows or hides the filters above the list. A blue dot: one of them isn't its default."],
-        #lines < 2 and L["Add off specs in Forever Leveling BiS's settings to plan for them too, instead or as well."] or nil)
+        #lines < 2 and L["Add off specs in %s's settings to plan for them too, instead or as well."]:format(Name("scores.Spec")) or nil)
     bar:SetShown(not folded)
     frame.list:ClearAllPoints()
     if folded then
@@ -930,13 +903,13 @@ function UpdateBar()
 
     for _, chip in ipairs(bar.sources) do
         chip:Update()
-        local has = chip.needs.has()
+        local has = There(chip.needs)
         chip:SetAlpha(has and 1 or 0.35) -- (its addon is missing)
         local tip = TIPS[chip.kind]
         if has then
-            W.Tip(chip, tip[1], tip[2], tip[3] or L["The arrow at its right: this kind's own options."])
+            W.Tip(chip, tip[1], type(tip[2]) == "function" and tip[2]() or tip[2], tip[3] or L["The arrow at its right: this kind's own options."])
         else
-            W.Tip(chip, tip[1], L["%sNothing to plan from here:|r it needs %s, which isn't installed or enabled."]:format(W.Hex(C_EMPTY), chip.needs.text),
+            W.Tip(chip, tip[1], L["%sNothing to plan from here:|r it needs %s, which isn't installed or enabled."]:format(W.Hex(C_EMPTY), Needed(chip.needs)),
                 L["Settings' Addons section says what each addon gives."])
         end
         local applies = chip.popup.form:Any()
@@ -960,7 +933,7 @@ function UpdateBar()
                     UpdateBar()
                 end)
             W.Tip(chip, L["Spec"], L["The spec the route is for, by its own scores. With Several lit, the route is for every spec lit, as the choice beside it says: each its own route in the same list (an item they share shows once, the others say which spec they are for), or one route by their mean."],
-                L["The specs are the lines set up in Forever Leveling BiS."])
+                L["The specs are the lines set up in %s."]:format(Name("scores.Spec")))
             bar.specs[i] = chip
         end
         chip:SetLabel(line.label)
@@ -1033,39 +1006,6 @@ local function Ticked(item)
     return not item.missed and not item.later
 end
 
--- The route's auction house steps and crafts at the character's level now,
--- once each, then the auction sources the price caps leave out (`missed`);
--- not what the levels rule skips (result.skipped):
--- { { key, id, suffix, price (a craft's: its materials', if known), age,
---     craft (its source, for a craft), missed }, ... },
--- and the names of the crafts whose materials aren't known, left out.
-local function ShopItems()
-    local result = Shown()
-    local items, seen, unknown = {}, {}, {}
-    for _, step in ipairs(result and result.steps or {}) do
-        local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
-        local craft = step.source.type == "craft" and step.source or nil
-        if step.level <= result.level and craft and not seen[key] and not ns.Sources.Materials(craft.recipe) then
-            seen[key] = true
-            unknown[#unknown + 1] = (ItemName(step.id))
-        elseif step.level <= result.level and (craft or step.source.type == "auction") and not seen[key] then
-            seen[key] = true
-            items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
-                age = step.source.age, craft = craft }
-        end
-    end
-    -- (a craft left out by price isn't bought here)
-    for _, step in ipairs(result and result.missed or {}) do
-        local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
-        if step.source.type == "auction" and not seen[key] then
-            seen[key] = true
-            items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
-                age = step.source.age, missed = true }
-        end
-    end
-    return items, unknown
-end
-
 -- The name of the account's other character that crafts source `s`, or nil.
 local function OtherCrafter(s)
     return s.by and not ns.Sources.IsMe(s.by) and s.by:match("^[^-]+") or nil
@@ -1089,7 +1029,7 @@ local function CraftsShown(steps, level)
     return mine, not viewing and Others.Orders() or {}
 end
 
--- The same as ShopItems for the crafts' list, but what is made already:
+-- The same as Shopping.Items for the crafts' list, but what is made already:
 -- { { key, id, suffix, price, craft (what says its recipe),
 --     text (whose it is or who crafts it), later (the level it is for, above the character's) }, ... }.
 local function CraftItems()
@@ -1126,63 +1066,40 @@ local function ShopTicked(shop)
     return n
 end
 
--- Adds to `terms` (MakeList's) the materials of `crafts`, shop
--- items, the same material once; `less`: but what this character holds.
--- Returns those vendors sell, as names.
-local function AddMaterials(crafts, terms, unknown, less)
-    local faction = UnitFactionGroup("player") == "Horde" and "H" or "A"
-    local count, order, vendor = {}, {}, {}
-    for _, item in ipairs(crafts) do
-        for _, m in ipairs(ns.Sources.Materials(item.craft.recipe) or {}) do
-            if not count[m.itemID] then order[#order + 1] = m.itemID end
-            count[m.itemID] = (count[m.itemID] or 0) + m.count
-        end
-    end
-    for _, id in ipairs(order) do
-        local name = Info(id) or ns.Catalog.Name(id)
-        if less then count[id] = count[id] - Others.Held(id) end
-        local text = ("%dx %s"):format(count[id], name or ItemName(id))
-        if count[id] <= 0 then
-            -- (all here)
-        elseif ns.Sources.VendorKind(id, faction) then
-            vendor[#vendor + 1] = text
-        elseif name then
-            terms[#terms + 1] = ns.Market.SearchTerm(addonName, name, count[id])
-        else
-            unknown[#unknown + 1] = text
-        end
-    end
-    return vendor
-end
+-- Shopping.Items of the route that shows.
+local function ItemsShown() return Shopping.Items(Shown()) end
 
 local FillShop
 
 local function MakeList(shop)
-    local terms, unknown, crafts = {}, {}, {}
+    local wanted, unknown, crafts, vendor = {}, {}, {}, {}
     for _, item in ipairs(shop.items) do
         if item.craft then
             if Ticked(item) then crafts[#crafts + 1] = item end
         elseif Ticked(item) then
-            -- (an item with a random suffix only by its whole name, "... of the Bear": the exact search
-            -- finds nothing by the item's own)
-            local name
-            if item.suffix then
-                name = Info(ns.Sources.ItemString(item.id, item.suffix))
-            else
-                name = Info(item.id) or ns.Catalog.Name(item.id)
-            end
+            local name = Shopping.SearchName(item.id, item.suffix)
             if name then
-                terms[#terms + 1] = ns.Market.SearchTerm(addonName, name)
+                wanted[#wanted + 1] = { name = name }
             else
                 unknown[#unknown + 1] = (ItemName(item.id))
             end
         end
     end
-    local vendor = AddMaterials(crafts, terms, unknown, mode == "craft")
-    local list = "TiboGearRoute: " .. (viewing or UnitName("player") or "?")
+    for _, m in ipairs(Shopping.Materials(crafts, mode == "craft")) do
+        local text = ("%dx %s"):format(m.short, m.name or ItemName(m.id))
+        if m.short <= 0 then
+            -- (all here)
+        elseif m.vendor then
+            vendor[#vendor + 1] = text
+        elseif m.name then
+            wanted[#wanted + 1] = { name = m.name, count = m.short }
+        else
+            unknown[#unknown + 1] = text
+        end
+    end
     local said = {}
-    if terms[1] then
-        ns.Market.MakeList(addonName, list, terms)
+    if wanted[1] then
+        local list = Shopping.MakeList(viewing or UnitName("player") or "?", wanted)
         said[1] = L["List \"%s\" made: search it from the auction house's Shopping tab."]:format(list)
     end
     if vendor[1] then said[#said + 1] = L["Vendors sell, not in the list: %s."]:format(table.concat(vendor, ", ")) end
@@ -1196,7 +1113,7 @@ end
 -- Fills the pop-up from the route, or the crafts' list, as it is now.
 function FillShop(shop)
     local unknown
-    shop.items, unknown = (mode == "craft" and CraftItems or ShopItems)()
+    shop.items, unknown = (mode == "craft" and CraftItems or ItemsShown)()
     local y = 6
     local missed = shop.items[#shop.items] and shop.items[#shop.items].missed
     local note
@@ -1397,6 +1314,7 @@ local function Ago(at)
     if hours == 0 then return L["less than 1 h ago"] end
     return hours < 48 and L["%d h ago"]:format(hours) or L["%d days ago"]:format(math.floor(hours / 24))
 end
+UI.Ago = Ago
 
 -- The crafts' list: CraftsShown's, as lines for Draw.
 local function CraftLines(steps, result)
@@ -1425,6 +1343,7 @@ function UI.View(name)
 end
 
 function UI.Update()
+    ns.AuctionTab.Update()
     if not (frame and frame:IsShown()) then return end
     local began = debugprofilestop()
     UpdateBar()
@@ -1489,7 +1408,7 @@ function UI.Update()
         message = shown == 0 and L["Nothing to get for %s."]:format(viewing) or ""
     elseif Core.status == "missing" then
         message = MissingText()
-        if message == "" then message = L["Pick a spec in Forever Leveling BiS: the route is worked out for it."] end
+        if message == "" then message = L["Pick a spec in %s: the route is worked out for it."]:format(Name("scores.Spec")) end
     elseif Core.status == "error" then
         message = L["Something went wrong:\n%s"]:format(tostring(Core.error))
     elseif not result then
@@ -1543,6 +1462,7 @@ UI.Update = ns.Measure.Timed("UI.Update", UI.Update)
 
 -- The job's progress line alone (Core.progress), without redrawing the list.
 function UI.Progress()
+    ns.AuctionTab.Progress()
     if viewing or not (frame and frame:IsShown()) then return end
     if Core.status == "missing" or Core.status == "error" then
         UI.Update()
@@ -1560,8 +1480,10 @@ function UI.UpdateSettings()
     ns.Settings.Update()
 end
 
+-- Whether something of the route shows: the window, or the auction house's
+-- tab (AuctionTab.lua). The route follows what changes while it does.
 function UI.IsShown()
-    return frame ~= nil and frame:IsShown()
+    return frame ~= nil and frame:IsShown() or ns.AuctionTab.IsShown()
 end
 
 function UI.Frame()
@@ -1591,8 +1513,8 @@ local function Command(msg)
     if msg:match("^%s*debug") then
         Core.Dump(true)
         local d = ns.db.debug
-        print(("TiboGearRoute: %s | BiS API %s | QuestieDB items %s | with a source %d | wearable %d | loading %d | set aside %d | missing %d | steps %d")
-            :format(tostring(d.status), tostring(d.bisApi), tostring(d.questieItems), d.itemsWithSource, d.wearable,
+        print(("TiboGearRoute: %s | scores API %s | catalog items %s | with a source %d | wearable %d | loading %d | set aside %d | missing %d | steps %d")
+            :format(tostring(d.status), tostring(d.scoresApi), tostring(d.catalogItems), d.itemsWithSource, d.wearable,
                 d.loading, d.setAside, d.missing, #d.route))
         print("TiboGearRoute: " .. ns.Sources.FullScanText())
         print("TiboGearRoute: the full dump is saved on /reload (SavedVariables/TiboGearRoute.lua).")
@@ -1623,11 +1545,11 @@ end
 -- While the window is open, follow gear, level, spec and quest changes.
 local queued = false
 local function Changed()
-    if queued or not (frame and frame:IsShown()) then return end
+    if queued or not UI.IsShown() then return end
     queued = true
     C_Timer.After(1, W.Safe(function()
         queued = false
-        if frame:IsShown() then
+        if UI.IsShown() then
             UI.UpdateSettings() -- (the spec lines may have changed)
             Core.Changed()
         end
@@ -1648,12 +1570,12 @@ local function PricesWait()
         return
     end
     pricesQueued = false
-    if frame and frame:IsShown() then Core.Refresh(nil, "prices changed") else Core.Stale("prices changed") end
+    if UI.IsShown() then Core.Refresh(nil, "prices changed") else Core.Stale("prices changed") end
 end
 local function PricesChanged()
     pricesAt = GetTime()
     ns.Sources.ForgetPrices()
-    if not (frame and frame:IsShown()) then Core.Stale("prices changed") return end
+    if not UI.IsShown() then Core.Stale("prices changed") return end
     if pricesQueued then return end
     pricesQueued = true
     C_Timer.After(PRICES_QUIET, W.Safe(PricesWait))
@@ -1675,7 +1597,7 @@ W.On(events, "OnEvent", function(_, event)
         TiboHub.Scores.OnChanged(Changed)
         TiboHub.Prices.OnChanged(addonName, PricesChanged)
         ns.Sources.WatchFullScans(PricesChanged)
-    elseif frame and frame:IsShown() then
+    elseif UI.IsShown() then
         -- (a quest turned in: its rewards are no longer a source)
         Core.Refresh(nil, "quest turned in")
     else

@@ -31,7 +31,8 @@ local state = setmetatable({}, {
 
 local function OnClick(which)
     if which == "RightButton" then
-        if not ns.UI.IsShown() then ns.UI.Toggle() end
+        local frame = ns.UI.Frame()
+        if not (frame and frame:IsShown()) then ns.UI.Toggle() end
         ns.Settings.Show()
     else
         ns.UI.Toggle()

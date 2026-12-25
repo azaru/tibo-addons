@@ -49,6 +49,27 @@ don't want, then **Make list**: it fills Auctionator's one list for this charact
 with the items to buy and the materials of every craft, added up. What vendors sell is named under the button instead. What you already
 hold isn't taken off.
 
+### At the auction house
+
+With Auctionator, the auction house's window has a **Route** tab, with two views:
+
+- **My route**: what the route buys there at your level, and the materials of what it crafts, less what the character
+  you are on holds. The list at the top shows another character's. It is empty of gear while the Auction chip of
+  `/tgr` is off, as the route then buys nothing.
+- **Best for gold**: for each slot, the best thing for sale over what you wear and own, whether the route takes it or
+  not. Click a slot to see everything for sale for it, and one of those to buy it instead (again to take it out). "Gain
+  for gold" sorts by points for the price, a price that is small for your level hardly counting; "Cheapest" by the gold
+  each point costs; "Most gain" by points alone. Its price cap and smallest gain (5% of what you wear in the slot, to
+  begin with) don't change the route; how old a price may be, the slots left out, the best quality and the points
+  under which a gain is ignored are the route's. Type a **budget** and it lists only what gives the most points together for
+  that gold, one item a slot, around what you put in or untick yourself (what you untick stays,
+  to tick it again). A two-hander counts against both hands, and no pair of weapons to buy is proposed. With several specs
+  it goes by the first.
+
+**Search** looks up everything ticked in Auctionator's window, where you buy it; **Make list** keeps it in the
+character's list instead. **Scan** starts Auctionator's scan. The settings' Display section has a switch for the tab:
+turned off, it goes after a `/reload`.
+
 ### Your other characters
 
 Each character's route is kept as it was last worked out, once you have opened `/tgr` on it. From any other one, pick

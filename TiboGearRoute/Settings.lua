@@ -24,6 +24,7 @@ local Settings = {}
 ns.Settings = Settings
 
 local Core, W, L = ns.Core, ns.W, ns.L
+local Name = ns.Sources.Name
 local Kit = TiboKit
 local C_EMPTY = Kit.C_EMPTY
 
@@ -33,7 +34,7 @@ local HEAD = 28
 
 -- The settings of the sections: what "Reset to defaults" puts back.
 Settings.KEYS = { "tolerance", "jewelryTolerance", "weaponTolerance", "minGain", "minLast", "showSkipped", "ahead",
-    "minimap", "showScores", "showPerPoint", "auctionHint" }
+    "minimap", "showScores", "showPerPoint", "auctionHint", "auctionTab" }
 -- (a character may keep its own, but not the minimap button: Core.lua)
 for _, key in ipairs(Settings.KEYS) do
     if key ~= "minimap" then Core.OWN[key] = true end
@@ -121,7 +122,7 @@ local function Build()
     F:Note(L["Keep an item until the best one you can get scores this much more:"])
     F:Stepper("tolerance", L["Armor: +%d%%"], L["Armor: any gain"], L["For armor pieces and cloaks. Higher: fewer swaps, further from the best."], 0, 100, 5)
     F:Stepper("jewelryTolerance", L["Jewelry: +%d%%"], L["Jewelry: any gain"], L["For necks, rings and trinkets."], 0, 100, 5)
-    F:Stepper("weaponTolerance", L["Weapons: +%d%%"], L["Weapons: any gain"], L["For weapons, shields, off-hand items and ranged weapons. The two hands count together, as Forever Leveling BiS's tooltip counts them: a new main hand has to add this share of both hands' score, and a two-hander has to beat both hands."], 0, 100, 5)
+    F:Stepper("weaponTolerance", L["Weapons: +%d%%"], L["Weapons: any gain"], L["For weapons, shields, off-hand items and ranged weapons. The two hands count together, as %s's tooltip counts them: a new main hand has to add this share of both hands' score, and a two-hander has to beat both hands."]:format(Name("scores.Spec")), 0, 100, 5)
     F:Stepper("minGain", L["Ignore gains under %d points"], L["No minimum gain"],
         L["Whatever the percentages, a swap worth fewer score points than this is left out. It stops slots with tiny scores (trinkets) from filling the route."], 0, 20, 1)
     F:Stepper("minLast", L["Skip items replaced within %d levels"], L["Take items however briefly they last"],
@@ -139,9 +140,11 @@ local function Build()
     F = section.form
     F:Switch("minimap", L["Minimap button"], L["The button on the minimap's edge that opens this window. /tgr opens it too."], {
         set = function(on) ns.db.minimap = on ns.Minimap.Update() end, display = true })
-    F:Switch("showScores", L["Show scores"], L["Each step's score beside its gain, as Forever Leveling BiS scores it."], { display = true })
+    F:Switch("showScores", L["Show scores"], L["Each step's score beside its gain, as %s scores it."]:format(Name("scores.Spec")), { display = true })
     F:Switch("showPerPoint", L["Show gold per point"], L["A step bought at the auction house, or crafted from materials with a known price, says what each score point it adds costs: its price split over its gain. Its tooltip always says it."], { display = true })
     F:Switch("auctionHint", L["Show auction prices"], L["A step from a quest, a dungeon, a recipe or a vendor says in its tooltip what the item cost at the auction house, if it was seen there in the last three weeks."], { display = true })
+    F:Switch("auctionTab", L["Tab in the auction house"], L["A \"Route\" tab in the auction house's window: what the route buys there, and for each slot the best buy for its price. It needs %s, which auction house addons bring. Turned off, it goes after a /reload."]:format(Name("auctiontabs.Add")),
+        { set = function(on) ns.db.auctionTab = on ns.AuctionTab.Attach() end, display = true })
 end
 
 ---------------------------------------------------------------- the panel

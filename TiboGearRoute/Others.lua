@@ -154,7 +154,8 @@ ns.W.On(events, "OnEvent", function(_, event, unit, _, spell)
     elseif event == "BAG_UPDATE_DELAYED" then
         Sweep()
         -- (an open window says which materials are here)
-        if ns.UI.IsShown() and Others.Orders()[1] then ns.UI.Update() end
+        -- (and the auction house's tab how many are left to buy)
+        if ns.AuctionTab.IsShown() or ns.UI.IsShown() and Others.Orders()[1] then ns.UI.Update() end
     elseif unit == "player" then
         Crafted(spell)
     end
