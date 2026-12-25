@@ -123,8 +123,12 @@ local function Lowest(frame, item)
 end
 
 -- What a vendor pays for one of the item at `item`, in copper; nil when
--- nothing or not known.
+-- nothing or not known. The game gives a price to some items no vendor buys
+-- (NoVendorData.lua).
 local function VendorPrice(item)
+    if ns.NoVendor[Ask(C_Item.GetItemID, item) or 0] then
+        return nil
+    end
     local link = Ask(C_Item.GetItemLink, item)
     local price = link and select(11, C_Item.GetItemInfo(link))
     return type(price) == "number" and price > 0 and price or nil

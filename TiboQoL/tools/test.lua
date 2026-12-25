@@ -1297,6 +1297,12 @@ do
     commodities.PriceInput:SetAmount(102)
     Check(not panel.better and panel.vendorLabel:GetText() == L["A vendor pays"],
         "undercut: a better price typed by hand, no warning")
+    vendor = 125
+    commodities:SetItem(Location(5530, 0, 0))
+    Found({ { unitPrice = 100 } })
+    commodities.PriceInput:SetAmount(100)
+    Check(not panel.better and panel.vendor:GetText() == "-", "undercut: a price for what no vendor buys, not counted")
+    commodities:SetItem(Location(2, 0, 0))
     vendor = 0
 
     Found({ { unitPrice = 1000 } })

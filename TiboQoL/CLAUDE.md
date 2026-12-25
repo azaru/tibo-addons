@@ -78,6 +78,8 @@ other module reads another addon.
   Auctionator does, not as the game's own frame does (which lumps a green's suffixes together);
   that the item key carries the suffix on this client is not tested in game. Its two cuts are
   typed in the panel, so its page has no `Rows`.
+  What no vendor buys though the game prices it is `NoVendorData.lua`'s, generated after a client build with
+  `python3 tools/build_no_vendor.py --build <build>`, as `CooldownData.lua`.
 - `QuestItems.lua`: the quest leftovers module, a `Kit.Shell` window of its own (`/tibo qol items`, the module's
   `command`, or the Open row on its page) listing the items of bags 0 to 4 in four groups (its header has each
   rule): leftovers, doubtful, starts a quest, no known use. Leftovers, the one group deleted with no dialog, also
