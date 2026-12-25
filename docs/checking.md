@@ -234,8 +234,10 @@ used by other Forever addons; what is not known is how they behave here.
     13c. The tours, on each window with one (`/tcp`, `/tgr`, `/trb`, `/tibo qol`, `/tibo hekili`, `/tibotips`): opened
     for the first time with this build, out of combat, a card shows in it shortly after. Pass: Next goes through every
     card, each beside the part it is about with a gold outline around that part, inside the window and over
-    everything in it, no text cut; the window still works meanwhile; Skip and Done end it; closed and opened again, it
-    does not come back; the Look card's Tour row (in `/tibo hekili`, the Tour button) shows it again. Report: a
+    everything in it, no text cut; the window still works meanwhile; a card with "Try it" pulses its outline, says
+    "Well done!" once you have, and goes on by itself, a drop-down list it asks for opening over the card; a
+    `/reload` half way, and opening the window again: it goes on from the same card; a fight hides it, and it comes
+    back after; Skip and Done end it for good; the Look card's Tour row (in `/tibo hekili`, the Tour button) shows it again. Report: a
     screenshot of a card out of place. Settles: the note in `TiboKit/Tour.lua` on `Place`.
 
 ### TiboCraftProfit

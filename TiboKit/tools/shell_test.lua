@@ -1133,24 +1133,35 @@ Check(built, "a text window is resized")
 
 do
     TiboKitDB.tours = nil
-    InCombatLockdown = function() return true end
-    local toured = Shell("TiboKitTestTour", 700, 500, { resize = { maxWidth = 900 } })
-    toured:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    local part = CreateFrame("Frame", nil, toured)
-    part:SetSize(200, 30)
-    part:SetPoint("TOPLEFT", toured, "TOPLEFT", 20, -80)
-    local low = CreateFrame("Frame", nil, toured)
-    low:SetSize(200, 30)
-    low:SetPoint("BOTTOMRIGHT", toured, "BOTTOMRIGHT", -20, 20)
-    local hidden, opened = CreateFrame("Frame", nil, toured), 0
-    hidden:Hide()
-    Kit.Tour(toured, function()
-        return { { title = "One", text = "First" },
-            { title = "Two", text = "Second", target = function() return part end },
-            { title = "Three", text = "Third", target = function() return low end, show = function() opened = opened + 1 end },
-            { title = "Four", text = "Fourth", target = function() return hidden end } }
-    end)
-    local card, outline
+    local function Combat(on)
+        InCombatLockdown = function() return on end
+        Fire(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+    end
+    local function Kept() return (TiboKitDB.tours or {}).TiboKitTestTour end
+    local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+    local picked, opened, there = 1, 0, false
+    -- A window with a tour; Window() again, as after a reload, makes another of the same name.
+    local toured, part, low, gone, card, outline
+    local function Window()
+        toured = Shell("TiboKitTestTour", 700, 500, { resize = { maxWidth = 900 } })
+        toured:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        part, low, gone = CreateFrame("Frame", nil, toured), CreateFrame("Frame", nil, toured), CreateFrame("Frame", nil, toured)
+        part:SetSize(200, 30)
+        part:SetPoint("TOPLEFT", toured, "TOPLEFT", 20, -80)
+        low:SetSize(200, 30)
+        low:SetPoint("BOTTOMRIGHT", toured, "BOTTOMRIGHT", -20, 20)
+        gone:Hide()
+        card, outline = nil, nil
+        Kit.Tour(toured, function()
+            return { { title = "One", text = "First" },
+                { title = "Two", text = "Second", target = function() return part end, task = "pick one.",
+                    state = function() return picked end },
+                { title = "Gone", text = "Never", target = function() return gone end },
+                { title = "Three", text = "Third", target = function() return low end,
+                    show = function() opened = opened + 1 end },
+                { title = "Maybe", text = "Fourth", target = function() return there and part or gone end } }
+        end)
+    end
     -- (the outline is made just before the card)
     local function Find()
         for index, frame in ipairs(made) do
@@ -1159,45 +1170,63 @@ do
             end
         end
     end
-    local function Click(button) button._scripts.OnClick(button, "LeftButton") end
+    local function Wait(seconds) card._scripts.OnUpdate(card, seconds) end
+    Window()
+    Combat(true)
     toured:Show()
     Find()
-    Check(card == nil and not (TiboKitDB.tours or {}).TiboKitTestTour, "a tour does not start in combat, and waits")
-    toured:Hide()
-    InCombatLockdown = function() return false end
-    toured:Show()
+    Check(card == nil and Kept() == nil, "a tour does not start in combat")
+    Combat(false)
     Find()
-    Check(card and card:IsShown() and card.title._text == "One" and TiboKitDB.tours.TiboKitTestTour == true,
-        "a tour starts the first time its window opens out of combat, and is saved as shown")
-    Check(card._points[1].point == "CENTER" and not outline:IsShown() and card.back.state == "disabled",
-        "a card about no part: in the middle, with no outline, nothing to go back to")
+    Check(card and card:IsShown() and card.title._text == "One" and Kept() == 1,
+        "it starts after the fight, the window still open; its card is kept")
+    Check(card._points[1].point == "CENTER" and not outline:IsShown() and card.back.state == "disabled"
+        and card.count._text == kitNs.L["%d of %d"]:format(1, 3) and card.task._text == "",
+        "a card about no part: in the middle, no outline, nothing to go back to; cards with nothing to show not counted")
     Click(card.next)
     Check(card.title._text == "Two" and outline:IsShown() and outline._points[1].rel == part
-        and card._points[1].point == "TOPLEFT" and card._points[1].x == 20 and card._points[1].y == -(80 + 30 + 8),
-        "the next card: under its part, which is outlined")
-    Click(card.next)
+        and card._points[1].point == "TOPLEFT" and card._points[1].x == 20 and card._points[1].y == -(80 + 30 + 8)
+        and card.task._text == kitNs.L["Try it: %s"]:format("pick one."),
+        "the next card: under its part, which is outlined, saying what to try")
+    Wait(5)
+    Check(card.title._text == "Two", "it waits for the player")
+    picked = 2
+    Wait(0.1)
+    Check(card.title._text == "Two" and card.task._text == kitNs.L["Well done!"], "tried: it says so")
+    Wait(1.3)
     local at = card._points[1]
     Check(card.title._text == "Three" and opened == 1 and at.y == -(500 - 20 - 30 - 8 - card._h)
-        and at.x == 700 - card._w - 8, "a part at the bottom right: show() ran, the card over it, inside the window")
+        and at.x == 700 - card._w - 8 and card.next.text._text == kitNs.L["Done"],
+        "then the next one that has its part: show() ran, the card over it, inside the window, the last")
     toured.grip._scripts.OnMouseDown(toured.grip, "LeftButton")
     toured:SetSize(900, 500)
     toured.grip._scripts.OnMouseUp(toured.grip, "LeftButton")
     Check(card._points[1].x == 900 - card._w - 8, "the window resized: the card follows its part")
-    Click(card.next)
-    Check(card._points[1].point == "CENTER" and not outline:IsShown() and card.next.text._text == kitNs.L["Done"],
-        "a part that doesn't show: the card in the middle; the last one says Done")
     Click(card.back)
-    Check(card.title._text == "Three", "Back goes back a card")
+    Check(card.title._text == "Two", "Back goes back, over the card left out")
+    Combat(true)
+    Check(not card:IsShown() and not outline:IsShown(), "a fight hides it")
+    Combat(false)
+    Check(card:IsShown() and card.title._text == "Two", "and it comes back after, on the same card")
+    toured:Hide()
+    Window()
+    toured:Show()
+    Find()
+    Check(card and card.title._text == "Two", "not finished: after a reload it goes on from the same card")
+    there = true
+    Click(card.next)
+    Check(card.count._text == kitNs.L["%d of %d"]:format(3, 4) and card.next.text._text == kitNs.L["Next"],
+        "a card whose part shows by now is counted")
     Click(card.next)
     Click(card.next)
-    Check(not card:IsShown() and not outline:IsShown(), "Done ends it")
+    Check(not card:IsShown() and not outline:IsShown() and Kept() == true, "Done ends it")
     toured:Hide()
     toured:Show()
-    Check(not card:IsShown(), "once shown it does not start by itself again")
+    Check(not card:IsShown(), "finished, it does not start by itself again")
     Kit.StartTour(toured)
     Check(card:IsShown() and card.title._text == "One", "Kit.StartTour shows it again from the start")
     Click(card.skip)
-    Check(not card:IsShown(), "Skip ends it")
+    Check(not card:IsShown() and Kept() == true, "Skip ends it too")
     Check(Kit.TourOf(toured) == toured and Kit.TourOf(nil) == nil, "Kit.TourOf: the window with a tour, or nil")
 end
 

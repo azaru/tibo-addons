@@ -62,12 +62,14 @@ function ns.FillTexts(locale)
         L["The cards that show what each part of this window is for, as the first time it opened."] = "Las tarjetas que enseñan para qué sirve cada parte de esta ventana, como la primera vez que se abrió."
         L["Show"] = "Ver"
 
-        -- Tour.lua: the buttons and the count of a tour's cards
+        -- Tour.lua: a tour's cards
         L["Skip"] = "Omitir"
         L["Back"] = "Atrás"
         L["Next"] = "Siguiente"
         L["Done"] = "Hecho"
         L["%d of %d"] = "%d de %d"
+        L["Try it: %s"] = "Pruébalo: %s"
+        L["Well done!"] = "¡Muy bien!"
 
         -- Minimap.lua: the last line of a minimap button's tip
         L["Drag: move"] = "Arrastrar: mover"
@@ -113,12 +115,14 @@ function ns.FillTexts(locale)
         L["The cards that show what each part of this window is for, as the first time it opened."] = "Les cartes qui montrent à quoi sert chaque partie de cette fenêtre, comme à sa première ouverture."
         L["Show"] = "Voir"
 
-        -- Tour.lua: the buttons and the count of a tour's cards
+        -- Tour.lua: a tour's cards
         L["Skip"] = "Passer"
         L["Back"] = "Retour"
         L["Next"] = "Suivant"
         L["Done"] = "Terminé"
         L["%d of %d"] = "%d sur %d"
+        L["Try it: %s"] = "Essayez : %s"
+        L["Well done!"] = "Bravo !"
 
         -- Minimap.lua: the last line of a minimap button's tip
         L["Drag: move"] = "Glisser : déplacer"
@@ -164,12 +168,14 @@ function ns.FillTexts(locale)
         L["The cards that show what each part of this window is for, as the first time it opened."] = "Die Karten, die zeigen, wofür jeder Teil dieses Fensters da ist, wie beim ersten Öffnen."
         L["Show"] = "Zeigen"
 
-        -- Tour.lua: the buttons and the count of a tour's cards
+        -- Tour.lua: a tour's cards
         L["Skip"] = "Überspringen"
         L["Back"] = "Zurück"
         L["Next"] = "Weiter"
         L["Done"] = "Fertig"
         L["%d of %d"] = "%d von %d"
+        L["Try it: %s"] = "Probier es aus: %s"
+        L["Well done!"] = "Gut gemacht!"
 
         -- Minimap.lua: the last line of a minimap button's tip
         L["Drag: move"] = "Ziehen: bewegen"

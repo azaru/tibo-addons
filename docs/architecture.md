@@ -137,7 +137,7 @@ but TiboHub, from its quest leftovers, quest types and disenchant button.
 
 | Addon | Account | Character |
 |---|---|---|
-| TiboKit | `TiboKitDB` (the windows' scale and places, and `sizes`, the size the player gave a resizable window, `Window.lua`; the theme, `theme`; the language of every Tibo addon's texts, `language`; which windows' tours were shown, `tours`, `Tour.lua`; the last `/tibo check`; `characters`, `wellRested` and `importedTiboCraftProfit` are rested XP's from before TiboQoL kept it, read once by its `Rested.lua`) | |
+| TiboKit | `TiboKitDB` (the windows' scale and places, and `sizes`, the size the player gave a resizable window, `Window.lua`; the theme, `theme`; the language of every Tibo addon's texts, `language`; which windows' tours were finished, or the card each was left at, `tours`, `Tour.lua`; the last `/tibo check`; `characters`, `wellRested` and `importedTiboCraftProfit` are rested XP's from before TiboQoL kept it, read once by its `Rested.lua`) | |
 | TiboHub | none | |
 | TiboCraftProfit | `TiboCraftProfitDB` | `TiboCraftProfitCharDB` |
 | TiboGearRoute | `TiboGearRouteDB` | |

@@ -1,13 +1,16 @@
 -- TiboKit tour: a few cards, one at a time, that show a player what the
 -- parts of an addon's window are for. Each stands beside the part it is
 -- about, with a gold outline around that part, and has Back, Next and Skip;
--- the window works as always meanwhile. It starts by itself the first time
--- the window opens, out of combat, and again from the window's Look card
--- (Kit.LookCard's Tour row) or wherever its addon calls Kit.StartTour.
+-- the window works as always meanwhile. Some ask the player to try the part:
+-- the next card comes by itself once they have (Next is there all the same).
+-- It starts by itself when the window opens, until it is finished or
+-- skipped: closed or reloaded half way, it goes on from the same card. It
+-- hides in combat and comes back after. The window's Look card (Kit.LookCard's
+-- Tour row), or its addon through Kit.StartTour, starts it again.
 --
 -- Account-wide, in TiboKitDB:
---   tours[name] = true: the tour of the window of global name `name` was
---     shown, so it doesn't start by itself again
+--   tours[name], for the window of global name `name`: true once its tour was
+--     finished or skipped, else the number of the card it was left at
 -- License: GPL-3.0-or-later.
 local Kit = TiboKit
 local L = select(2, ...).L
@@ -17,24 +20,29 @@ local WIDTH, PAD = 330, 14 -- a card's, and its margin inside
 local GAP = 8 -- between the card and the part it is about, and the window's edges
 local OUT, LINE = 3, 2 -- how far outside the part its outline is, and how thick
 local WAIT = 0.3 -- seconds after the window shows: its addon has filled it, and it has faded in
+local PRAISE = 1.2 -- seconds a card stays once what it asked for is done
+local PULSE = 1.6 -- seconds the outline takes to dim and light again while a card waits for the player
 
 -- Each window's tour: { steps (Kit.Tour's), list (steps()'s answer while it
--- runs), at (the step shown, nil while none is), card, outline }.
+-- runs), at (the card it is on, nil while it doesn't run), card, outline,
+-- before (step.state()'s answer as the card came), tried (seconds since it
+-- changed; nil until then) }.
 local tours = setmetatable({}, { __mode = "k" })
 
-local function Seen(name)
+-- What is kept of the tour of window `name`: true, a card's number or nil.
+local function Kept(name)
     local saved = type(TiboKitDB) == "table" and TiboKitDB.tours
-    return type(saved) == "table" and saved[name] == true
+    return type(saved) == "table" and saved[name] or nil
 end
 
-local function MarkSeen(name)
+local function Keep(name, value)
     if type(TiboKitDB) ~= "table" then
         TiboKitDB = {}
     end
     if type(TiboKitDB.tours) ~= "table" then
         TiboKitDB.tours = {}
     end
-    TiboKitDB.tours[name] = true
+    TiboKitDB.tours[name] = value
 end
 
 local function Clamp(value, low, high)
@@ -78,31 +86,86 @@ local function Target(step)
     return target and target:IsVisible() and target or nil
 end
 
-local function Stop(tour)
-    tour.at, tour.list = nil, nil
-    tour.card:Hide()
-    tour.outline:Hide()
+local function Hide(tour)
+    if tour.card then
+        tour.card:Hide()
+        tour.outline:Hide()
+    end
 end
 
--- Shows step `index` of `frame`'s tour, or ends it past the last.
-local function Go(frame, index)
+local function Finish(frame)
     local tour = tours[frame]
-    local step = tour.list[index]
+    tour.at, tour.list = nil, nil
+    Hide(tour)
+    Keep(frame:GetName(), true)
+end
+
+-- Whether `step` has something to show: it is about no part, about one that
+-- shows, or opens what its part is in first (`show`).
+local function Applies(step)
+    return not step.target or step.show ~= nil or Target(step) ~= nil
+end
+
+-- Writes what the card asks for, or that it was done, and sets its height.
+local function DrawTask(tour, step)
+    local card = tour.card
+    local text = ""
+    if step.task then
+        text = tour.tried and L["Well done!"] or L["Try it: %s"]:format(step.task)
+    end
+    local color = tour.tried and Kit.C_BOUND or Kit.C_GOLD
+    card.task:SetText(text)
+    card.task:SetTextColor(color[1], color[2], color[3])
+    card:SetHeight(PAD + 16 + 8 + (card.body:GetStringHeight() or 12)
+        + (step.task and 8 + (card.task:GetStringHeight() or 12) or 0) + 14 + 24 + PAD)
+end
+
+-- Shows card `index` of `frame`'s tour, or, when its part doesn't show, the
+-- next one that does the way `way` goes (1 or -1); past the last it ends.
+local function Go(frame, index, way)
+    local tour = tours[frame]
+    local list = tour.list
+    local step = list[index]
+    while step do
+        if step.show then
+            step.show()
+        end
+        if not step.target or Target(step) then
+            break
+        end
+        index = index + way
+        step = list[index]
+    end
     if not step then
-        return Stop(tour)
+        if way < 0 and index < 1 then
+            return Go(frame, 1, 1)
+        end
+        return Finish(frame)
+    end
+    if not tour.card then
+        tour.Create()
     end
     tour.at = index
-    if step.show then
-        step.show()
+    Keep(frame:GetName(), index)
+    local position, total = 0, 0
+    for number, other in ipairs(list) do
+        if number == index or Applies(other) then
+            total = total + 1
+            if number <= index then
+                position = total
+            end
+        end
     end
+    tour.before, tour.tried = step.state and step.state(), nil
     local card, outline, target = tour.card, tour.outline, Target(step)
     card.title:SetText(step.title)
     card.body:SetText(step.text)
-    card.count:SetText(L["%d of %d"]:format(index, #tour.list))
-    Kit.SetLabel(card.next, index < #tour.list and L["Next"] or L["Done"], 70)
-    Kit.SetState(card.back, index > 1 and "normal" or "disabled")
-    card:SetHeight(PAD + 16 + 8 + (card.body:GetStringHeight() or 12) + 14 + 24 + PAD)
+    card.count:SetText(L["%d of %d"]:format(position, total))
+    Kit.SetLabel(card.next, position < total and L["Next"] or L["Done"], 70)
+    Kit.SetState(card.back, position > 1 and "normal" or "disabled")
+    DrawTask(tour, step)
     outline:ClearAllPoints()
+    outline:SetAlpha(1)
     if target then
         outline:SetPoint("TOPLEFT", target, "TOPLEFT", -OUT, OUT)
         outline:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", OUT, -OUT)
@@ -114,8 +177,36 @@ local function Go(frame, index)
     card:Show()
 end
 
+-- While a card waits for the player to try something: its outline pulses,
+-- and once step.state() answers something else, the next card comes.
+local function Watch(frame, elapsed)
+    local tour = tours[frame]
+    local step = tour.at and tour.list[tour.at]
+    if not (step and step.state) then
+        return
+    end
+    if tour.tried then
+        tour.tried = tour.tried + elapsed
+        if tour.tried >= PRAISE then
+            Go(frame, tour.at + 1, 1)
+        end
+    elseif step.state() ~= tour.before then
+        tour.tried = 0
+        tour.outline:SetAlpha(1)
+        DrawTask(tour, step)
+    else
+        tour.phase = ((tour.phase or 0) + elapsed / PULSE) % 1
+        tour.outline:SetAlpha(0.7 + 0.3 * math.cos(2 * math.pi * tour.phase))
+    end
+end
+
 local function Create(frame)
     local tour = tours[frame]
+    local function Step(way)
+        if tour.at then
+            Go(frame, tour.at + way, way)
+        end
+    end
 
     -- (both over everything in the window, whatever its strata)
     local outline = CreateFrame("Frame", nil, frame)
@@ -150,51 +241,58 @@ local function Create(frame)
     card.body:SetWidth(WIDTH - 2 * PAD)
     card.body:SetJustifyH("LEFT")
     card.body:SetSpacing(2)
-    card.next = Kit.FlatButton(card, 70, "", function() Go(frame, tour.at + 1) end, "primary")
+    card.task = Text(card, "GameFontHighlightSmall", Kit.C_GOLD, 12)
+    card.task:SetPoint("TOPLEFT", card.body, "BOTTOMLEFT", 0, -8)
+    card.task:SetWidth(WIDTH - 2 * PAD)
+    card.task:SetJustifyH("LEFT")
+    card.next = Kit.FlatButton(card, 70, "", function() Step(1) end, "primary")
     card.next:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    card.back = Kit.FlatButton(card, 60, "", function() Go(frame, tour.at - 1) end)
+    card.back = Kit.FlatButton(card, 60, "", function() Step(-1) end)
     Kit.SetLabel(card.back, L["Back"], 60)
     card.back:SetPoint("RIGHT", card.next, "LEFT", -6, 0)
-    card.skip = Kit.FlatButton(card, 60, "", function() Stop(tour) end)
+    card.skip = Kit.FlatButton(card, 60, "", function() Finish(frame) end)
     Kit.SetLabel(card.skip, L["Skip"], 60)
     card.skip:SetPoint("BOTTOMLEFT", PAD, PAD)
     card.count = Text(card, "GameFontHighlightSmall", Kit.C_MUTED)
     card.count:SetPoint("LEFT", card.skip, "RIGHT", 10, 0)
+    card:SetScript("OnUpdate", function(_, elapsed) Watch(frame, elapsed) end)
     tour.card, tour.outline = card, outline
 end
 
--- Shows the tour of `frame` (Kit.Tour's) from its first step.
-function Kit.StartTour(frame)
+-- Shows the tour of `frame` (Kit.Tour's) from its first card, or from `at`.
+function Kit.StartTour(frame, at)
     local tour = tours[frame]
-    if not tour.card then
-        Create(frame)
-    end
-    MarkSeen(frame:GetName())
     tour.list = tour.steps()
-    Go(frame, 1)
+    Go(frame, tour.list[at or 1] and at or 1, 1)
+end
+
+-- Shows the tour of `frame` from where it was left, a moment from now, when
+-- it isn't finished, the window is open and the player out of combat.
+local function Resume(frame)
+    C_Timer.After(WAIT, function()
+        local tour, kept = tours[frame], Kept(frame:GetName())
+        if kept == true or not frame:IsShown() or InCombatLockdown() or (tour.at and tour.card:IsShown()) then
+            return
+        end
+        Kit.StartTour(frame, tour.at or kept)
+    end)
 end
 
 -- Gives `frame`, a kit window, a tour. `steps()` returns its cards in
--- order, each { title =, text =, target =, show = }: `target()` returns the
--- region it is about (none, or a hidden one: the card stands in the middle
--- of the window, with no outline), and `show()`, if any, runs before, to
--- open the tab it is on. Titles are one line of a card WIDTH wide. Call it
--- right after the window is made, before its settings: the Look card reads
--- whether there is a tour as it is built. Closing the window half way keeps
--- the step, shown again with the window until the interface reloads.
+-- order, each { title =, text =, target =, show =, task =, state = }:
+--   target()  the region it is about; the card is left out while that
+--             doesn't show. Without it, the card stands in the middle
+--   show()    runs before, to open the tab the part is on
+--   task      what the player can try ("click a module."): something that
+--             changes no setting and nothing of theirs
+--   state()   what trying it changes: the next card comes once it answers
+--             something else than as this one came
+-- Titles are one line of a card WIDTH wide. Call it right after the window is
+-- made, before its settings: the Look card reads whether there is a tour as
+-- it is built.
 function Kit.Tour(frame, steps)
-    tours[frame] = { steps = steps }
-    local name = frame:GetName()
-    frame:HookScript("OnShow", function()
-        if Seen(name) or InCombatLockdown() then
-            return
-        end
-        C_Timer.After(WAIT, function()
-            if frame:IsShown() and not Seen(name) then
-                Kit.StartTour(frame)
-            end
-        end)
-    end)
+    tours[frame] = { steps = steps, Create = function() Create(frame) end }
+    frame:HookScript("OnShow", function() Resume(frame) end)
     frame:HookScript("OnSizeChanged", function()
         local tour = tours[frame]
         if tour.at then
@@ -202,6 +300,19 @@ function Kit.Tour(frame, steps)
         end
     end)
 end
+
+local fights = CreateFrame("Frame")
+fights:RegisterEvent("PLAYER_REGEN_DISABLED")
+fights:RegisterEvent("PLAYER_REGEN_ENABLED")
+fights:SetScript("OnEvent", function(_, event)
+    for frame, tour in pairs(tours) do
+        if event == "PLAYER_REGEN_DISABLED" then
+            Hide(tour)
+        elseif frame:IsShown() then
+            Resume(frame)
+        end
+    end
+end)
 
 -- The window with a tour that `region` is in, itself included, or nil.
 function Kit.TourOf(region)
