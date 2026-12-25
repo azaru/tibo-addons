@@ -274,11 +274,8 @@ end
 
 -- The rules ---------------------------------------------------------------------
 
--- A provider's name from a surface's Status, else `fallback`.
-local function ProviderName(surface, fallback)
-    local ok, status = Call(type(surface) == "table" and surface.Status)
-    return ok and type(status) == "table" and type(status.name) == "string" and status.name or fallback
-end
+-- What this window asks of TiboHub (its features, TiboHub.Has).
+local NEEDS = { "quests.Get", "quests.Sort", "quests.Followups" }
 
 -- TiboHub, or nil and the line that says what is missing: TiboHub, its
 -- quest functions (an older one), its quest data, or the game's quest log.
@@ -287,15 +284,13 @@ local function Hub()
     if type(hub) ~= "table" then
         return nil, L["TiboHub is missing: install and enable it to sort your quests."]
     end
-    local quests = hub.Quests
-    if not (type(quests) == "table" and type(quests.Get) == "function" and type(quests.Sort) == "function"
-            and type(quests.Followups) == "function") then
+    local lacking, feature = ns.HubLacks(hub, NEEDS)
+    if lacking == "unknown" then
         return nil, L["This TiboHub is too old: update it to sort your quests."]
     end
-    local ok, on = Call(quests.Available)
-    if not (ok and on) then
+    if lacking then
         return nil, L["TiboHub has no quest data: install and enable %s to sort your quests."]
-            :format(ProviderName(quests, L["a quest database addon"]))
+            :format(ns.HubName(hub, feature) or L["a quest database addon"])
     end
     if not LogFunctions() then
         return nil, L["The game does not show your quest log to this addon: nothing can be sorted."]
@@ -307,13 +302,11 @@ end
 -- shape, and groups 2 and 3 go by the game's tag alone).
 local function DungeonIndex(hub)
     local empty = { dungeon = {}, raid = {}, hidden = {}, leadsTo = {} }
-    local dungeons = hub.Dungeons
-    if not (type(dungeons) == "table" and type(dungeons.QuestIndex) == "function") then
+    if ns.HubLacks(hub, { "dungeons.QuestIndex" }) then
         return empty, false
     end
-    local okOn, on = Call(dungeons.Available)
-    local ok, index = Call(dungeons.QuestIndex)
-    if not (okOn and on and ok and type(index) == "table") then
+    local ok, index = Call(hub.Dungeons.QuestIndex)
+    if not (ok and type(index) == "table") then
         return empty, false
     end
     for key in pairs(empty) do
@@ -473,7 +466,8 @@ local function Sort(hub)
     end
     local index
     index, dungeonsKnown = DungeonIndex(hub)
-    dungeonsName = not dungeonsKnown and ProviderName(hub.Dungeons, L["a dungeon database addon"]) or nil
+    dungeonsName = not dungeonsKnown
+        and (ns.HubName(hub, "dungeons.QuestIndex") or L["a dungeon database addon"]) or nil
     for _, entry in ipairs(log) do
         entry.group, entry.detail = Classify(hub, index, entry)
         table.insert(groups[entry.group], entry)

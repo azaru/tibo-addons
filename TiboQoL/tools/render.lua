@@ -43,6 +43,7 @@ local preview = Read("../TiboRoleBind/tools/preview.lua")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
 arg = { [0] = "render", OUT, LOCALE } -- (the mock reads its locale from arg)
 assert(loadstring(preview:sub(1, cut), "=mock"))()
+local FakeFeatures = dofile("tools/fake_hub.lua")
 local Draw = dofile("../TiboRoleBind/tools/draw.lua").Setup({ out = OUT .. "/TiboQoL", addon = "TiboQoL",
     locale = LOCALE })
 
@@ -309,6 +310,7 @@ TiboHub = {
         RaceMask = function(race) return 2 ^ (race - 1) end,
         MaskAllows = function(mask, value) return not mask or mask == 0 or mask % (2 * value) >= value end },
 }
+FakeFeatures(TiboHub)
 local function QuestItems(file, tab)
     questItems.Command()
     Draw.Pump()
@@ -358,6 +360,7 @@ TiboHub = {
         return quest == 301 and { { character = "Aldric", item = 6002, level = 20 } } or {}
     end },
 }
+FakeFeatures(TiboHub)
 TiboQoLCharDB.questTypesKeep = { [311] = true }
 local function QuestTypes(file, tab)
     questTypes.Command()

@@ -92,6 +92,7 @@ local preview = Read("../TiboRoleBind/tools/preview.lua")
 local cut = assert(preview:find("\n-- TiboKit first", 1, true), "mock marker not found in preview.lua")
 arg = { [0] = arg[0], ".", LOCALE, "ROGUE" } -- (the mock reads its locale and class from arg)
 assert(loadstring(preview:sub(1, cut), "=mock"))()
+local FakeFeatures = dofile("tools/fake_hub.lua")
 
 -- Every frame made, with the events it registers, for Send and Pump.
 local frames = {}
@@ -1354,6 +1355,7 @@ do
     local hub = {
         Items = {
             Available = function() return true end,
+            Status = function() return { name = "QuestDB" } end,
             QuestUsesComplete = function() return allQuests end,
             QuestUses = function(id)
                 useCalls = useCalls + 1
@@ -1375,6 +1377,7 @@ do
         },
         Prices = { Ok = function() return true end, Price = function(_, id) return prices[id] end },
     }
+    FakeFeatures(hub)
     local shownDialog
     StaticPopupDialogs = {
         DELETE_ITEM = { OnAccept = function() DeleteCursorItem() end, OnCancel = function() ClearCursor() end },
@@ -1893,6 +1896,7 @@ do
         },
         Scores = { Gain = function(item, line) return line == 1 and gains[item] or nil end },
     }
+    FakeFeatures(hub)
     -- 101 kept (also a dungeon's), 102 a dungeon's, 103 a raid's, 104
     -- tagged dungeon, 105 leads to 102, 106 an optional lead, 107 class by
     -- kind, 108 class by mask, 109 profession by kind, 110 by skill, 111

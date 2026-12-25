@@ -253,6 +253,9 @@ end
 
 -- The rules ---------------------------------------------------------------------
 
+-- What this window asks of TiboHub (its features, TiboHub.Has).
+local NEEDS = { "items.QuestUses", "items.QuestUsesComplete", "quests.Rewarding", "quests.Get" }
+
 -- TiboHub, or nil and the line that says what is missing: TiboHub, its
 -- quest functions (an older one), its quest data, a list of every quest,
 -- or the game's quest flags.
@@ -261,22 +264,16 @@ local function Hub()
     if type(hub) ~= "table" then
         return nil, L["TiboHub is missing: install and enable it to see what old quests left in your bags."]
     end
-    local items, quests = hub.Items, hub.Quests
-    if not (type(items) == "table" and type(quests) == "table" and type(items.QuestUses) == "function"
-            and type(items.QuestUsesComplete) == "function" and type(quests.Rewarding) == "function"
-            and type(quests.Get) == "function") then
+    local lacking, feature = ns.HubLacks(hub, NEEDS)
+    if lacking == "unknown" then
         return nil, L["This TiboHub is too old: update it to see what old quests left in your bags."]
     end
-    local ok, status = Call(quests.Status)
-    local name = ok and type(status) == "table" and type(status.name) == "string" and status.name
-        or L["a quest database addon"]
-    local okItems, itemsOn = Call(items.Available)
-    local okQuests, questsOn = Call(quests.Available)
-    if not (okItems and itemsOn and okQuests and questsOn) then
+    local name = ns.HubName(hub, feature or "items.QuestUsesComplete") or L["a quest database addon"]
+    if lacking then
         return nil, L["TiboHub has no quest data: install and enable %s to see what old quests left in your bags."]
             :format(name)
     end
-    local okAll, all = Call(items.QuestUsesComplete)
+    local okAll, all = Call(hub.Items.QuestUsesComplete)
     if not (okAll and all == true) then
         return nil, L["This quest data cannot list every quest: update %s to see what old quests left in your bags."]
             :format(name)
@@ -357,37 +354,23 @@ local function StateText(hub, state)
 end
 
 -- Whether item `id` has no auction price where prices can be read (true
--- when the hub has no prices or says they are off: the rule goes without
--- them); false when a price is known, or asking whether prices are on or
--- reading the price fails.
+-- when the hub has none to give: the rule goes without them); false when a
+-- price is known, or asking whether there are prices or reading one fails.
 local function NoAuctionPrice(hub, id)
-    local prices = hub.Prices
-    if not (type(prices) == "table" and type(prices.Ok) == "function") then
-        return true
+    local lacking = ns.HubLacks(hub, { "prices.Price" })
+    if lacking then
+        return lacking ~= "error"
     end
-    local okPrices, pricesOn = Call(prices.Ok)
-    if not okPrices then
-        return false
-    end
-    if not pricesOn then
-        return true
-    end
-    local okPrice, price = Call(prices.Price, CALLER, id)
+    local okPrice, price = Call(hub.Prices.Price, CALLER, id)
     return okPrice and not price
 end
 
--- Item `id`'s auction price, for the tooltip; nil when prices are off or
--- cannot be read, or none is known.
+-- Item `id`'s auction price, for the tooltip; nil when there is none to read.
 local function AuctionPrice(hub, id)
-    local prices = hub.Prices
-    if not (type(prices) == "table" and type(prices.Ok) == "function") then
+    if ns.HubLacks(hub, { "prices.Price" }) then
         return nil
     end
-    local okPrices, pricesOn = Call(prices.Ok)
-    if not (okPrices and pricesOn) then
-        return nil
-    end
-    local okPrice, price = Call(prices.Price, CALLER, id)
+    local okPrice, price = Call(hub.Prices.Price, CALLER, id)
     return okPrice and type(price) == "number" and price or nil
 end
 

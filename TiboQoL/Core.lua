@@ -110,6 +110,30 @@ local function Run(fn, argument)
     end
 end
 
+-- The first of `features` (TiboHub.Has's) that `hub` (TiboHub, there) can't
+-- give, as why and which: "unknown" for one it doesn't have (it is too old),
+-- "error" when it can't be asked, or its own reason (no addon for it). Nil
+-- when it gives them all.
+function ns.HubLacks(hub, features)
+    if type(hub.Has) ~= "function" then
+        return "unknown", features[1]
+    end
+    for _, feature in ipairs(features) do
+        local ok, there, why = pcall(hub.Has, feature)
+        if not (ok and there) then
+            return ok and why or "error", feature
+        end
+    end
+    return nil
+end
+
+-- The name of the addon that gives `hub` its `feature`, or would, to tell the
+-- player what to install; nil when it knows none.
+function ns.HubName(hub, feature)
+    local ok, source = pcall(hub.Source, feature)
+    return ok and type(source) == "table" and source.name or nil
+end
+
 -- Turns `module` on or off and saves it.
 function ns.SetEnabled(module, on)
     local settings = ns.Settings(module.key)

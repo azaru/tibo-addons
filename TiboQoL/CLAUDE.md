@@ -8,7 +8,8 @@ quest types. The repository's rules and map are in
 (`QuestItems.lua`) and the quest types (`QuestTypes.lua`), each of which looks the global `TiboHub` up only while its
 window shows and, without it or its quest data, says so in its window and does nothing else; and the disenchant button
 (`Disenchant.lua`), which reads only `GearPlan.Item` on each refresh while it shows and, without it or an answer, says
-nothing. Each keeps its own `Call` (or `Ask`) and hub check (their messages and the functions they need differ). No
+nothing. Each keeps its own `Call` (or `Ask`) and its messages; what the hub can't give of the features a window needs is
+`ns.HubLacks` (`Core.lua`), and who would give it `ns.HubName`. No
 other module reads another addon.
 
 - `TiboQoL.toc` is the load order; each file's header says what it holds and the saved keys it owns.
@@ -170,7 +171,7 @@ the auto loot CVar and its key (every slot, once per window, the key, off); the 
 game's two sell frames and its search results; the quest leftovers against stand-ins for the bags, the cursor,
 `C_QuestLog`'s flags, the items' class, price and Use effect, the game's delete dialogs, tooltip and recipe
 requirements, and a small
-fake `TiboHub` with crafting data (not the real one: a change to the surfaces it reads is checked against this fake by hand) (TiboHub missing, too
+fake `TiboHub` with crafting data (not the real one: a change to the surfaces it reads is checked against this fake by hand; its `Has` and `Source` are `tools/fake_hub.lua`'s, shared with `render.lua`) (TiboHub missing, too
 old, without quest data, the game's flags missing; each group's rule with the reward exclusion, a repeatable quest,
 a quest not in the data and the class mask; leftovers only of a quest's items: a trade good vendors buy, one whose
 price is not known, one with an auction price and a drink vendors pay nothing for doubtful (its delete through the
