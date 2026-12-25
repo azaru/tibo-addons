@@ -297,6 +297,11 @@ used by other Forever addons; what is not known is how they behave here.
     and `/tcp debug`'s line "Legacy perks read". Pass: both give the ranks the character has (0 without), and a
     Cooking recipe's details say "Master Chef <n>" with more than one made per craft. Report: the numbers. Settles:
     the note in `TiboCraftProfit/Core.lua` on the Legacy perks.
+    Then the cooldowns, on a character with a transmute or Mooncloth: open that profession's window, then `/tcp`.
+    The recipe's clock, and that of one made with its item (Delicate Arcanite Converter), is green when ready and
+    red while not, and the tooltip's time left is the profession window's. Craft it: red at once, and still after
+    opening the window again and after `/reload`. Report: `/tcp debug`'s "Cooldown:" lines, before and after.
+    Settles: the note in `TiboCraftProfit/Known.lua` on `GetRecipeCooldown`.
 
     20b. Shopping list on two recipes: Auctionator has one list, "TiboCraftProfit", with the second one's materials. The
     top of the recipe's details says what it has, what to buy from vendors and what you hold; nothing in chat.

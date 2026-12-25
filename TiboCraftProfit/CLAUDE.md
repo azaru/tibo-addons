@@ -18,14 +18,12 @@ the data pipeline and the recording workflow. The repository's rules and map are
   queue, shopping lists (made, and its own deleted: `ns.OwnLists`, `ns.DeleteOwnLists`, `/tcp lists`) and its search; each capability asked with `Market.Has`/`CanSearchItem`/`CanMakeLists`;
   this addon's name passed on as the caller), `Pace` (`TiboHub.Sales`: the sales addon's rows, AHledger's today, and
   the credit line of the addon giving them, else TiboCraftProfit's own naming it) and `Ledger` (`TiboHub.Ledger`: the
-  ledger addon's logs, Journalator's today, as one normalized log, `Ledger.Log`). Each has a `provider` (key, name)
-  and a `name`, read when asked: the one the surface reads from then (`ProviderOf`: for `Pace` and `Ledger` the first
-  loaded provider that has `Row` or `Log`, else the first registered that has it, to name: a loaded one without it,
-  such as TradeSkillMaster's evidence-only provider, never; the same for the crafting integration by
-  `RecipeRequirement`, so What's Training?'s recipe sources alone are never taken for it; else
-  `TiboHub.Registry.Pick`: the loaded one, else the first registered, to name). Never keep one at load: TiboCraftProfit may load before the addon, and another
-  provider may answer instead. A text that names the addon some data comes from takes the name when shown
-  (`ns.ProviderName(surface)`), never written in.
+  ledger addon's logs, Journalator's today, as one normalized log, `Ledger.Log`). What is there is asked by
+  feature (`TiboHub.Has("sales.Row")`; `FEATURES` in `Core.lua` has each surface's), never by which addon gives it.
+  Each seam's `key` and `name` are the addon's when asked (`SourceOf`, over `TiboHub.SourceKey`: the one that answers
+  that feature, else the one that would, so What's Training?'s recipe sources alone are never taken for the crafting
+  addon). Never keep one at load: TiboCraftProfit may load before the addon, and another may answer instead. A text
+  that names the addon some data comes from takes the name when shown (`ns.ProviderName(surface)`), never written in.
 - `Core.lua`: the optional addons it reads (`ns.Integrations`, by what they give: "pace", "ledger", "crafting",
   "vendors", "travel", "inventory", each one's `key` and `name` its surface's provider's when read; `ns.Uses(use)`),
   whether there are prices yet (`ns.HasPrices`, for the window's first steps), whose a price is (`ns.PriceFrom`), the
@@ -36,11 +34,13 @@ the data pipeline and the recording workflow. The repository's rules and map are
   everywhere while on: `ns.TryPerks`, `ns.SetPerkTry`), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`,
   `ns.UsualPrice`), whether an item sells from every kind of evidence at once (`ns.SellEvidence`: this house's pace,
   the first region-wide sale rate in `TiboHub.Sales.Evidence`, counted by tiers (`REGION_RATES`) and capped at slow
-  for a batch its units a day per auction house would take long to sell, your own sold and expired auctions, else a
-  "yours" entry of the evidence (weak); read by
+  for a batch its units a day per auction house would take long to sell; never your own auctions, nor a
+  "yours" entry of the evidence; read by
   `ns.Confidence` and Sell: Safe's veto, `ns.SellVeto`; the other sales addons, switched off by folder name like an
-  integration, `ns.SalesSources`, rows in Settings' General and lines in `/tcp debug`), your last sale and return from the ledger addon's log (`ns.YourAuctions`, dropped with the Flow view's cache and the window redrawn on the ledger's `OnChange`: `ns.FollowLedger`), trainer levels and fees and pattern sources from the crafting addon (`ns.PatternWhere`; `ns.FollowCrafting` drops them on its `Subscribe`), skill colors, `ns.Rank` (filters and search), batch sizes from the market depth (`ns.BatchSteps`, the Best batch mode),
-  recipe cooldowns (`ns.Cooldown`: seconds and a group key from Data/Recipes.lua's `cd`/`cg`, taken as ready; such a
+  integration, `ns.SalesSources`, rows in Settings' General and lines in `/tcp debug`), your last sale and return from the ledger addon's log, only shown (`ns.YourAuctions`, dropped with the Flow view's cache and the window redrawn on the ledger's `OnChange`: `ns.FollowLedger`), trainer levels and fees and pattern sources from the crafting addon (`ns.PatternWhere`; `ns.FollowCrafting` drops them on its `Subscribe`), skill colors, `ns.Rank` (filters and search), batch sizes from the market depth (`ns.BatchSteps`, the Best batch mode),
+  recipe cooldowns (`ns.Cooldown`: seconds and a group key from Data/Recipes.lua's `cd`/`cg`, its
+  own taken as ready; whether it is, `ns.CooldownState` in Known.lua; the materials' ones a craft uses, `ns.Evaluate`'s
+  `cooldowns`, and those it would use if ready, `waitingFor`: one that isn't makes no material, but in `ns.CraftCost`; such a
   recipe is never batched past one craft (a set number is cut to one: `ns.Rank`'s `cooldownCut`, which the
   status bar counts), has no gold per hour, and as a material is cast once per group in a craft
   or a batch, the rest bought: `Units` for the per-craft cost, `Plan`'s `used[key]` for the batch; `ns.CooldownText`;
@@ -61,7 +61,8 @@ the data pipeline and the recording workflow. The repository's rules and map are
   (`TiboHub.Crafting.Professions`, told apart by skill line: `ns.ProfessionLines`) into one list, disenchanting the
   crafts once Enchanting can, drawn again while open when SkillUp's answers change (`ns.PathChanged`) and at the
   window's width when the player resizes it. TiboCraftProfit plans no route itself.
-- `Known.lua`: the character's profession skills and known recipes (`TiboCraftProfitCharDB`; `ns.UnreadProfessions`: the ones whose window was never opened), every character's
+- `Known.lua`: each character's level and specializations (`level` and `special` in its account entry) and the recipes only one
+  specialization learns (`SPECIALTIES`, by hand), the character's profession skills, known recipes and when each cooldown is over (`TiboCraftProfitCharDB`; `ns.CooldownState`: ready, waiting or not known, read with the profession window open and noted on a cast, `ns.CooldownCast`, another character's too, linked at login; what all your characters can make together, `ns.PlanAll(fn, ...)`: while it runs, `ns.CanMake`, which every plan of materials in Core.lua asks, takes any of them whose cooldown isn't known to wait, and `ns.MakerOf` says who; `ns.UnreadProfessions`: the ones whose window was never opened), every character's
   professions and materials held account-wide (`TiboCraftProfitDB.characters`, `ns.KnownByOther`, `ns.Owned`, less what `TiboCraftProfitDB.countBags`, `countBank` or `countAlts` switch off; `ns.Owned` takes an inventory addon's counts instead, `TiboHub.Inventory` through the "inventory" integration (Syndicator, else DataStore), only its bags and bank and other characters on this realm and faction as those settings say, never its mail, auctions or worn items, and its own record whole while that addon loads or can't give what a setting on asks: `OwnedFromInventory`), the game's
   own materials for known recipes over the data's (`TiboCraftProfitDB.liveRecipes`), and `ns.OpenRecipe`. Supports both
   modern `C_TradeSkillUI` and Classic trade skill / craft APIs. Vendor sell prices go through `ns.SellValue`
@@ -71,7 +72,8 @@ the data pipeline and the recording workflow. The repository's rules and map are
   API: keep its meaning.
 - `Record.lua`: records trainer skill levels, merchant items and disenchant results into `TiboCraftProfitDB`,
   plus the export string; and, not exported, the recipes each vendor had on the last visit (`vendorVisits`,
-  `ns.VendorStock`). Disenchant results the data didn't predict trigger a popup asking for an export. It also
+  `ns.VendorStock`) and on how many of your visits it had each (`ns.VendorOdds`), read with the vendor's filter off for
+  a moment (`ReadMerchant`: the window opens filtered, and a filtered list can't say what is sold out). Disenchant results the data didn't predict trigger a popup asking for an export. It also
   logs each craft and disenchant for the flow ledger (`TiboCraftProfitDB.flow`, by realm and faction, not exported;
   `ns.FlowLog`): a craft's `f` (its first cast), a disenchant's `v` (its outputs' prices then), and the write-offs
   the window records (`w`).
@@ -85,6 +87,43 @@ the data pipeline and the recording workflow. The repository's rules and map are
   in or take it out
   (`TiboCraftProfitDB.flowMarks`, `ns.FlowMark`/`ns.FlowMarked`), what's left out (`ns.FlowUntracked`), and
   write-offs (`ns.FlowWriteOff`, `ns.FlowLastWriteOff`, `ns.FlowUndoWriteOff`).
+- `Advice.lua`: the What to do view's logic (`ns.Advice(opts)`): the rows of `ns.Rank`, `ns.DisenchantDeals` and
+  `ns.VendorRecipes` in one ranking, the money its whole batch's, by what each leaves on average (`expected`), what loses
+  left out; the goal (`ns.AdviceGoals`) changes what is counted on, not the ranking: `SIZES`, whose numbers were measured
+  on one player's scans and auctions; on top, the plan (`row.plan`, `info.plan`): the rows to do together, each cut to
+  what the ones before it leave of the gold (deposits counted) and of each item's buyers (`Fit`, `ns.planBought`: what they buy); each recipe its better way and each cooldown once (`Uses`), those waiting left out and
+  counted; with all your characters planned in `ns.PlanAll`, a craft's steps and who makes each (`Chain`; nothing that
+  binds on pickup changes hands); a craft's materials got by disenchanting, priced only here (`Extracted`: while
+  `ns.planDisenchant` is set Core.lua's `Plan` asks it for each material; what replans such a row goes through
+  `ns.AsAdvised`; the same row without it, `plain`, takes its place when another row uses its gear); its batches are sized by `SIZES` (`ns.planSize`, which Core.lua's
+  `BestBatch` and `ns.CraftMode` follow while it's set; never over their share of the region's units a day, `ns.RegionPerDay`; a material bought or made with the time at `lambda`), a resale weighed by the vendor's stock (`Stocked`, from
+  Record.lua's `ns.VendorOdds`); a price
+  well over the usual counted at what the goal takes it to hold (`ns.AtUsual`, over `ns.UsualHeld`: while planning, a quantile of the last
+  days' lowest prices, which `ns.RecipeDetails` follows under `ns.planSize`); a sale's average is a week of listing, by the batch's share of the
+  region's day (`Auctioned`, `SOLD`), and a craft takes the size that leaves most so (`Sized`), less what it takes from the
+  sale of what your characters have listed (`ns.YoursToday`, from the ledger addon's log: what is up now or sold in a day, never how well your sales went);
+  ranked by `worth`, that money less its time at
+  `opts.rate` (Least gold an hour; `HANDLING` and `TRIP` are estimates), the kinds and limits set on the Filters page
+  (`Limited`, counted); its details' verdict, figures and steps (`ns.AdviceVerdict`, `ns.AdviceFigures`, `ns.AdviceSteps`, a section for each turn of a character, in
+  `row.path`'s order; also the row's tooltip, `ns.AdviceTip`), which UI.lua's `ShowDetail` puts over
+  the usual ones. Beyond that it prices nothing itself: the chance and score are Core.lua's `ns.SellChance` and `ns.ConfidenceScore`,
+  which `ns.Confidence` uses too. Recipes to learn (`ns.Learner`, `ns.LearnCost`) are crafts whose first batch pays for
+  them; recipes that need more skill, or whose vendor's price isn't in gold or known (`from`), (`info.goals`, kind "goal", by
+  `perDay`) are listed apart, under the best one;
+  both only for a character whose specialization (`ns.HasSpecialty`) and level (`ns.CanRaise`) allow it, and not known is no;
+  a row nobody should count on has a `doubt`, the reason (`Doubt`), and is ranked after every other, under a title of its
+  own; a price without sales is believed up to a multiple of a vendor's (`ns.Believed`, Trades.lua's `Usual`), as the
+  scans' usual price may be one absurd auction's; and one counted at over `RICH` times the region's sale price
+  (`ns.RegionPrice`, over `Sales.Evidence`'s `price`: the only price here of sales, not listings) is doubtful, a bargain
+  above all; a craft's `paid` of `days` is on how many of the days scanned it would have
+  paid at that day's prices (`Paid`, over `ns.DailyLows`), which told luck from habit in one player's 19 days;
+  what the player hides is `TiboCraftProfitDB.adviceHidden`, by the row's key (`ns.HideAdvice`, the cross on each row),
+  listed whole by the line's Hidden button (`ns.HiddenGone`: those the list wouldn't have now).
+- `Trades.lua`: the ways of making gold that take no profession, as rows for What to do (`ns.Trades`): auctions to list
+  again or to sell to a vendor, from the auctions a full scan kept (`ns.Bargain`, which Core.lua's `Rungs` asks for each
+  item that is no material; none that was already falling, `ns.BeforeDip`), bids (`ns.GoodBid`), essences to convert (`ns.Conversions`, also a source of materials in Advice.lua), vendor
+  goods, and what the bags hold (another character's as it logged out, its `forSale`).
+- `Farm.lua`: what each zone gave you, by its loot (each character's `farm`), and What to do's rows from it.
 - `Theme.lua`: TiboCraftProfit's windows are drawn with TiboKit (`../TiboKit`, a dependency): its palette, window, header
   and controls. This file keeps TiboCraftProfit's own part: the window every TiboCraftProfit window starts from (`ns.Window`, the
   kit's with its header and a close button; with `resize`, Kit.Shell's, resizable with the kit's grip, which every
@@ -104,13 +143,13 @@ the data pipeline and the recording workflow. The repository's rules and map are
   figure tiles two abreast, a `wide` one (the best batch size) on a line of its own; sections of rows, label cut with "..." left of the value (the value on a line of its
   own when it would leave the label under a third of the row), a row's note muted and wrapped under it, from pools; then the lines), which every row's details have (`ns.FlowDetails`, `ns.VendorRecipeDetails`,
   `ns.DisenchantDetails`, and `OutDetails` for an item out of the flow), lines alone only for a route and nothing
-  selected; the kit's status bar. The views are one activity each (`VIEWS`: Crafts, Cooldowns, Disenchant (crafted),
+  selected; the kit's status bar. The views are one activity each (`VIEWS`: What to do, Crafts, Cooldowns, Disenchant (crafted),
   Disenchant from the AH, Resell, Flow, kept as `state.tab` and `state.deSource`, both Disenchant views on the tab
   "disenchant"; `ViewKey` the one shown, which also keys each view's sort in `state.sorts`; `ViewOffered` which View
   lists: the Disenchant ones while disenchanting is shown, from the AH only for enchanters, `DeFromAHOffered`; one no
   longer offered opens Crafts, and a saved from the AH without Enchanting shows the crafted one, its `deSource`
   kept; `SelectView`); which list a view shows, `RecipeTab`, `CooldownsTab`, `DisenchantMode`, `ResellMode`,
-  `FlowTab`; the Filter, `FILTERS`, only recipe scopes, in the views that list recipes; a save from when Disenchant
+  `FlowTab`, `AdviceTab`; the Filter, `FILTERS`, only recipe scopes, in the views that list recipes; a save from when Disenchant
   from AH and Recipes to resell were Filter entries opens on their view, `LoadState`). Cooldowns
   lists the recipes with a cooldown, one craft each, under columns of its own (`COOLDOWN_COLUMNS`, A day from
   `ns.CooldownPerDay`), in sections (`CooldownSections`, after the sort, which so sorts inside each: one per shared
@@ -118,11 +157,13 @@ the data pipeline and the recording workflow. The repository's rules and map are
   row of `state.list`, `{ header = true, title, value }`, with no key: `SetRow` draws it as a band and title, and
   whatever reads `state.list` for recipes skips it), `ns.CooldownSet`'s recipes marked in gold and the others known
   muted, each row's tooltip saying why, the set's total in the status bar.
+  What to do lists `ns.Advice`'s rows, recipes and items together, under columns of its own (`ADVICE_COLUMNS`), the plan's
+  first under a title with its total, then the others and the doubtful, the best on top whatever the sort and selected until the player picks another (`AdviceSections`, `suggested`); what replans one of its rows goes through `ns.AsShown`.
   Disenchant from the AH lists items from `ns.DisenchantDeals` instead of recipes; Resell lists recipe items from
-  `ns.VendorRecipes` (who sells each, and where: `ns.RecipeVendors`, the row naming the one it goes to, `e.vendor`;
+  `ns.VendorRecipes` (who sells each, and where: `ns.RecipeVendors`, over `TiboHub.Vendors.List`, the row naming the one it goes to, `e.vendor`;
   left out and counted, those only the other faction sells and those wanting a reputation the character's
-  reputation list says it lacks; the usual price from the sales addon's median when used, else Auctionator's daily
-  lows, `UsualLow`, kept until `Prices.OnChanged`; `ns.PinVendor` marks one on the map; `ns.ReadTrips`
+  reputation list says it lacks; the usual price from the sales addon's median when used, else the price addon's daily
+  lows, `UsualLow` over `TiboHub.Prices.Usual`, kept until `Prices.OnChanged`; `ns.PinVendor` marks one on the map; `ns.ReadTrips`
   and `ns.StartVendorRoute` ask `TiboHub.Travel` for the trips and the route, ordered here from every leg's seconds,
   or, from a travel addon that measures only from where you are (`Travel.Has("legs")` false, `Has("tour")`), handed
   to it unordered with `Travel.Tour`, the details saying so (two vendors or more: one alone goes the usual way, its
@@ -142,6 +183,10 @@ the data pipeline and the recording workflow. The repository's rules and map are
 - `Changelog.lua`: release notes (`ns.Changelog`) and the "what's new" popup shown once after
   an update (its text wrapped to the window's width). Add an entry at the top for every release, written for players, and its Spanish to
   `ns.ChangelogSpanish` (a note for each English one, in the same order: too long to be keys in `Locale.lua`).
+- `Work.lua`: long work spread over frames (`ns.Work`, 8 ms of each): the window's list is worked out in it (UI.lua's
+  `Update` and `Draw`), a full scan's auctions beside it (`ns.Later`), and every long loop calls `ns.Breathe`, a new one too. The game's Lua can't stop inside a
+  `pcall` or a `table.sort`, LuaJIT can: never an `ns.Breathe` under one; `tools/ui_smoke.lua` ("the lists over frames")
+  stops at every one of them and checks it. What a calculation keeps in `ns` while it runs is put away between frames.
 - `Locale.lua`: the texts players read (`ns.L`): English as written in the code, the English sentence its own key,
   and Spanish when the language of the Tibo addons is esES or esMX (`ns.Spanish`, which the dates and the "what's
   new" notes follow too): `TiboKit.Language()`, the player's choice on the kit's Look card, else the client's.
@@ -199,7 +244,7 @@ the data pipeline and the recording workflow. The repository's rules and map are
   do, never which addon is behind it. TiboKit (the look) and TiboHub (the surfaces) are the only dependencies.
   Auctionator is optional too, but not an integration and not switched off: without a price addon nothing has a
   price, the auction house services (`Market`) do nothing, and the window says a price addon is needed
-  (`ScanHint` in UI.lua: to scan only while the price addon is the auction addon loaded, else that it has no price
+  (`ScanHint` in UI.lua: to scan only while a scan fills the prices, `TiboHub.Prices.FromScans`, else that it has no price
   yet). `TiboHub.Prices` asks its next providers (TradeSkillMaster, AHledger today) for an item the first has no
   price for: `ns.PriceFrom` names the one that gave a price when it isn't the one `ns.ProviderName("prices")` names
   (the first loaded), with the credit line it asks for, in a recipe's details and a recipe to resell's; a price from
@@ -214,7 +259,9 @@ the data pipeline and the recording workflow. The repository's rules and map are
   outside a draw, since prices change unannounced and some price addons never fire `OnChanged`.
 - Profession names are the English names from the recipe data (`ns.ProfessionNames`); what the game names in its
   language or by skill line goes through `ns.Profession` (Core.lua) first.
-  Cooking, First Aid and Fishing are secondary (`ns.SecondaryProfessions`).
+  Cooking, First Aid and Fishing are secondary (`ns.SecondaryProfessions`), and so count Poisons (only those that can be
+  sold are in the data) and Herbalism and Skinning (camp items); Known.lua reads the recipes of those three and Fishing
+  as spells (`BY_SPELL`), as they may have no window to open.
 - Money is in copper. Show it with `ns.FormatMoney`, which uses coin icons.
 - Comment style: short comments that explain why or describe the data shape. Keep files compact.
 
@@ -224,7 +271,7 @@ There's no game client here. Syntax-check with `luajit -bl <file> > /dev/null` (
 stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/tools/preview.lua`):
 
 - `luajit tools/golden.lua | diff -u tools/golden.expected -`: the logic's output (ranking, pricing, Legacy perks, cooldowns, details, disenchant
-  deals, flow, path, shopping lists, item searches) for fixed data, read through the real surfaces
+  deals, What to do's ranking and steps, flow, path, shopping lists, item searches) for fixed data, read through the real surfaces
   (`../TiboHub`; the stubs stand in for the other addons' globals). A change that should leave the logic alone leaves it empty; when the
   logic changes on purpose, check the diff and write the new output to `tools/golden.expected`.
 - `luajit tools/ui_smoke.lua`: loads TiboKit, TiboHub and TiboCraftProfit, opens every window and view and runs every
@@ -235,7 +282,7 @@ stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/
   `Row` and `Log`; and, with two made-up price providers, the hint when the first has no price, then the list priced
   by the second (one draw asking it about once per item, nothing kept after it) and the details naming it with its credit line); a run without arguments runs that too. The run with the addons also checks whether an item sells
   from several sources (AHledger's stand-in set for one item, a made-up region provider with `Evidence` and a second
-  table of it with your record, your auctions in Journalator's): Confidence's chance and reasons, the batch cap,
+  table of it with your record, your auctions in Journalator's, neither of which may count): Confidence's chance and reasons, the batch cap,
   Sell: Safe's veto, the switch and `/tcp debug`. It also takes the materials you hold from a made-up inventory
   provider (each of the three settings, the own record while it loads, can't tell the faction or lacks the bank, its
   `OnChange`, the integration's row and switch, `/tcp debug`). It also plans the Resell view's route with a stand-in of a travel

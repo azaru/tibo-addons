@@ -25,48 +25,33 @@ local addonName, ns = ...
 
 local L = ns.L
 local AH_CUT = 0.05 -- faction auction house; neutral auction houses aren't supported
+ns.AH_CUT = AH_CUT
 
 -- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices, profession routes and who
 -- sells an item, and, under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's
 -- other services (Market: TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and
--- your trades (Ledger: TiboHub.Ledger). Each one's `provider` (and `name`, its name) is the addon the surface reads
--- from at the time it's asked (ProviderOf).
+-- your trades (Ledger: TiboHub.Ledger). Which addon is behind each is the hub's to know: what is there is asked of it
+-- by feature (TiboHub.Has), and each one's `key` and `name`, to show, are the addon's at the time they're asked.
 local Data = TiboHub
 local Prices, Crafting, Vendors, Travel = Data.Prices, Data.Crafting, Data.Vendors, Data.Travel
--- Surfaces whose data comes from one function, by key: { surface, function }.
-local ANSWERED_BY = { sales = { Data.Sales, "Row" }, ledger = { Data.Ledger, "Log" },
-  crafting = { Crafting, "RecipeRequirement" } }
--- The provider surface `key` reads from now: for sales, ledger and crafting the first loaded one that has the function
--- their data comes from (Surface.Provider), which differs from Pick's when that one lacks it; while none such is
--- loaded, the first registered that has it, to name (a loaded one without it, such as a sales addon with only evidence
--- or a crafting one with only recipe sources, never answers for it); for prices the first loaded one not switched off
--- (TiboCraftProfitDB.off: it gives TiboCraftProfit no price); else TiboHub.Registry.Pick's (the loaded one, else the
--- first registered, to name). nil with none registered.
-local function ProviderOf(key)
-  local by = ANSWERED_BY[key]
-  local live = by and by[1].Provider(by[2])
-  if live then return live end
-  for _, provider in ipairs(by and Data.Registry.Providers(key) or {}) do
-    if type(provider[by[2]]) == "function" then return provider end
-  end
-  local off = key == "prices" and TiboCraftProfitDB and TiboCraftProfitDB.off
-  for _, provider in ipairs(off and Data.Registry.Providers(key) or {}) do
-    if not off[provider.key] and provider.Api() then return provider end
-  end
-  return (Data.Registry.Pick(key))
+-- The feature each kind of data TiboCraftProfit reads comes down to, by surface.
+local FEATURES = { prices = "prices.Price", sales = "sales.Row", ledger = "ledger.Log",
+  crafting = "crafting.RecipeRequirement", vendors = "vendors.Sellers", travel = "travel.Seconds",
+  inventory = "inventory.Count", auctionhouse = "auctionhouse" }
+-- The addon that gives surface `key`'s data now, else the one that would: its folder name, its name and its state
+-- ("ok", or why not). For prices, not one switched off (TiboCraftProfitDB.off) while another is loaded.
+local function SourceOf(key)
+  return Data.SourceKey(FEATURES[key], key == "prices" and TiboCraftProfitDB and TiboCraftProfitDB.off or nil)
 end
--- The name of that provider, for the texts that name the addon the data comes from; "?" with none registered.
+-- Its name, for the texts that name the addon the data comes from; "?" with none known.
 function ns.ProviderName(key)
-  local provider = ProviderOf(key)
-  return provider and provider.name or "?"
+  local _, name = SourceOf(key)
+  return name or "?"
 end
 local function Seam(surface, key, own)
   return setmetatable(own, { __index = function(_, field)
-    if field == "provider" then return ProviderOf(key) end
-    if field == "name" then
-      local provider = ProviderOf(key)
-      return provider and provider.name
-    end
+    if field == "key" then return (SourceOf(key)) end
+    if field == "name" then return ns.ProviderName(key) end
     return surface[field]
   end })
 end
@@ -160,18 +145,22 @@ end
 
 ns.ProfessionNames = {}
 for _, recipe in pairs(ns.Recipes) do ns.ProfessionNames[recipe.p] = true end
-ns.SecondaryProfessions = { Cooking = true, ["First Aid"] = true, Fishing = true }
+-- (and those that are no crafter's: a rogue's poisons, and the gathering ones, which make three camp items each)
+ns.SecondaryProfessions = { Cooking = true, ["First Aid"] = true, Fishing = true, Poisons = true, Herbalism = true, Skinning = true }
 -- The data's profession names by skill line ID (tools/build_recipes.py's PROFESSIONS), for what names a profession
 -- by its skill line: SkillUp Forever's names are the client's, in its language (read in SkillUp 1.22.3's code,
 -- with its entries' skillLineID; not tested in game).
 ns.ProfessionLines = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [185] = "Cooking",
-  [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [129] = "First Aid" }
+  [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [129] = "First Aid",
+  [40] = "Poisons", [182] = "Herbalism", [356] = "Fishing", [393] = "Skinning" }
 -- The game's Spanish profession names, as Questie's Localization/Translations/Professions.lua has them (the classic
--- esES client says Marroquinería and Costura where esMX says Peletería and Sastrería). Not seen in game.
+-- esES client says Marroquinería, Costura and Botánica where esMX says Peletería, Sastrería and Herboristería; Venenos isn't
+-- in it). Not seen in game.
 local SPANISH = { Alquimia = "Alchemy", ["Herrería"] = "Blacksmithing", Cocina = "Cooking",
   Encantamiento = "Enchanting", ["Ingeniería"] = "Engineering", ["Primeros auxilios"] = "First Aid",
   ["Marroquinería"] = "Leatherworking", ["Peletería"] = "Leatherworking", ["Minería"] = "Mining",
-  Costura = "Tailoring", ["Sastrería"] = "Tailoring" }
+  Costura = "Tailoring", ["Sastrería"] = "Tailoring", Venenos = "Poisons", Pesca = "Fishing", Desuello = "Skinning",
+  ["Botánica"] = "Herbalism", ["Herboristería"] = "Herbalism" }
 -- The data's name of the profession the game gives as `name` (English or Spanish) or skill line ID `skillLine`; nil
 -- for any other skill.
 function ns.Profession(name, skillLine)
@@ -181,7 +170,8 @@ end
 -- A profession's name in the player's language (Locale.lua), from its English name in the data.
 local PROFESSION_TEXT = { Alchemy = L["Alchemy"], Blacksmithing = L["Blacksmithing"], Cooking = L["Cooking"],
   Enchanting = L["Enchanting"], Engineering = L["Engineering"], ["First Aid"] = L["First Aid"],
-  Fishing = L["Fishing"], Leatherworking = L["Leatherworking"], Mining = L["Mining"], Tailoring = L["Tailoring"] }
+  Fishing = L["Fishing"], Herbalism = L["Herbalism"], Leatherworking = L["Leatherworking"], Mining = L["Mining"],
+  Poisons = L["Poisons"], Skinning = L["Skinning"], Tailoring = L["Tailoring"] }
 function ns.ProfessionText(name) return PROFESSION_TEXT[name] or name end
 
 -- Whether the profession makes anything that disenchants: the Disenchant view offers only those.
@@ -207,22 +197,33 @@ local function Skip() return TiboCraftProfitDB and TiboCraftProfitDB.off end
 ns.PriceSkip = Skip
 -- One draw of the window asks for an item's price many times (each recipe it's a material of, the batch search, the
 -- details), and for an item the first price addon lacks each ask walks the next ones. Within a draw (ns.PricePass)
--- the first answer, none included, is kept: [itemID] = price or false. Not outside a draw, nor past its frame
--- (`at`, should the draw end in an error): prices change without the price addon telling, and some never tell.
+-- the first answer, none included, is kept: [itemID] = price or false; and so are its age, how many are listed
+-- (ns.Listed) and the price addon's last scan. Not outside a draw, nor past its frame
+-- (`at`, should the draw end in an error): prices change without the price addon telling, and some never tell. A draw
+-- spread over frames (Work.lua) takes its own from one to the next.
 local AuctionPrice
 do -- (a block: Core.lua's main chunk is at Lua's 200 locals)
-  local pass = {} -- { prices (nil: no draw under way), at (GetTime() then) }
-  function AuctionPrice(itemID)
-    local kept
-    if pass.prices and pass.at == GetTime() then kept = pass.prices end
-    if kept and kept[itemID] ~= nil then return kept[itemID] or nil end
-    local ok, price = pcall(Prices.Price, addonName, itemID, Skip())
-    price = ok and price or nil
-    if kept then kept[itemID] = price or false end
-    return price
+  local pass -- { at (GetTime() then), price, age, listed (by item), scan = { [1] } }; nil: no draw under way
+  -- What fn(key) answers, once a draw; `kind` is the pass's table for it.
+  function ns.OncePass(kind, key, fn)
+    local kept = pass and pass.at == GetTime() and pass[kind]
+    if not kept then return fn(key) end
+    if kept[key] == nil then kept[key] = fn(key) or false end
+    return kept[key] or nil
   end
-  -- Starts (`on` true) or ends a draw's kept prices (UI.lua's Update).
-  function ns.PricePass(on) pass.prices, pass.at = on and {} or nil, on and GetTime() or nil end
+  local function Ask(itemID)
+    local ok, price = pcall(Prices.Price, addonName, itemID, Skip())
+    return ok and price or nil
+  end
+  function AuctionPrice(itemID) return ns.OncePass("price", itemID, Ask) end
+  ns.AuctionPrice = AuctionPrice
+  -- Starts a draw's kept answers (`on` true), ends them (none) or goes on with those of `on`; returns those there were.
+  function ns.PricePass(on)
+    local before = pass
+    pass = on == true and { price = {}, age = {}, listed = {}, scan = {} } or on or nil
+    if pass then pass.at = GetTime() end
+    return before
+  end
 end
 -- Whose an item's auction price is, for the texts that show it: the name of the addon that gave it when that isn't
 -- the price addon the texts name (ns.ProviderName("prices"), the first loaded not switched off: TiboHub asks the
@@ -231,8 +232,7 @@ function ns.PriceFrom(itemID)
   local ok, source = pcall(Prices.Source, addonName, itemID, Skip())
   if not (ok and source) then return nil end
   local okCredit, credit = pcall(Prices.Credit, addonName, itemID, Skip())
-  local first = ProviderOf("prices")
-  return (not first or source.key ~= first.key) and source.name or nil, okCredit and credit or nil
+  return source.key ~= SourceOf("prices") and source.name or nil, okCredit and credit or nil
 end
 -- Who gave an item's auction price, as the texts say it: its addon's name, or "<addon>'s bundled data" for a price
 -- from the data shipped with that addon; then true when the price has no date (its addon gives none, or it is that
@@ -243,33 +243,26 @@ local function Giver(itemID)
   local name = source.bundled and string.format(L["%s's bundled data"], source.name) or source.name
   return name, source.bundled or not source.dated, source.bundled
 end
--- The price providers TiboCraftProfit takes prices from now: loaded, not switched off (Skip); TiboHub's tables, in its
--- order. Their names as one text ("Auctionator and TradeSkillMaster"; with none, the one the texts name, to install):
--- ns.PriceNames.
+-- The price addons TiboCraftProfit takes prices from now (loaded, not switched off), in the order they're asked, as
+-- TiboHub.Sources lists them. Their names as one text ("Auctionator and TradeSkillMaster"; with none, the one the
+-- texts name, to install): ns.PriceNames.
 function ns.PriceSources()
   local list, skip = {}, Skip() or {}
-  for _, provider in ipairs(Data.Registry.Providers("prices")) do
-    if not skip[provider.key] and type(provider.Price) == "function" and Data.Registry.Ok(provider) then
-      table.insert(list, provider)
-    end
+  for _, source in ipairs(Data.Sources("prices.Price")) do
+    if source.state == "ok" and not skip[source.key] then table.insert(list, source) end
   end
   return list
 end
 function ns.PriceNames()
   local names = {}
-  for i, provider in ipairs(ns.PriceSources()) do names[i] = provider.name end
+  for i, source in ipairs(ns.PriceSources()) do names[i] = source.name end
   if #names < 2 then return names[1] or ns.ProviderName("prices") end
   return string.format(L["%s and %s"], table.concat(names, ", ", 1, #names - 1), names[#names])
 end
--- The price addon whose own scans list what is on the auction house (TiboHub's with ItemIds: the loaded one, else the
--- first registered, to name), for the texts about its scans; else the one the texts name.
+-- The price addon whose own scans list what is on the auction house, for the texts about its scans.
 function ns.ScanName()
-  local live = Prices.Provider("ItemIds")
-  if live then return live.name end
-  for _, provider in ipairs(Data.Registry.Providers("prices")) do
-    if type(provider.ItemIds) == "function" then return provider.name end
-  end
-  return ns.ProviderName("prices")
+  local _, name = Data.SourceKey("prices.ItemIds")
+  return name or ns.ProviderName("prices")
 end
 -- "from <addon>" for an item's auction price: its giver when ns.PriceFrom names it, or when the price is from the data
 -- shipped with its addon (which its terms ask to say); else nil.
@@ -306,9 +299,14 @@ ns.EnglishClient = not GetLocale or GetLocale():sub(1, 2) == "en"
 -- and Resell (most days ago) take nil as not known to be recent and leave such an item out, as they leave out a
 -- price too old to have an age. The alerts take it as no sign of being old; Confidence lowers an undated price's chance
 -- as an old one's (Giver), but not a dated addon's price too old to have an age.
-local function AuctionAge(itemID)
-  local ok, age = pcall(Prices.Age, addonName, itemID, Skip())
-  return ok and age or nil
+local AuctionAge
+do
+  local function Ask(itemID)
+    local ok, age = pcall(Prices.Age, addonName, itemID, Skip())
+    return ok and age or nil
+  end
+  function AuctionAge(itemID) return ns.OncePass("age", itemID, Ask) end
+  ns.AuctionAge = AuctionAge
 end
 
 -- Other addons TiboCraftProfit reads, by what they give (`use`): "pace" (sales and usual prices), "ledger" (your
@@ -317,56 +315,51 @@ end
 -- Known.lua). Each is optional: without it, or switched off in Options (TiboCraftProfitDB.off[key], key: its addon's folder name),
 -- TiboCraftProfit leaves out what it adds. The price addon isn't one: without it nothing has a price, and the window
 -- says one is needed (UI.lua's ScanHint). Each one's `key` and `name` are those of the addon its surface (`surface`)
--- reads from at the time they're read (ProviderOf), so the switch checked is that addon's.
+-- reads from at the time they're read (SourceOf), so the switch checked is that addon's.
 ns.Integrations = {
   { use = "pace", surface = "sales",
     features = L["Stock, usual price, Sell: Safe, how fast the suggested price sells, and the usual price in the " ..
-      "Resell view"],
-    installed = function() return Data.Registry.Ok(PaceSource.provider) end },
+      "Resell view"] },
   { use = "ledger", surface = "ledger",
     features = L["Your last sale and return, what you paid for materials, the suggested price's cap, and the Flow " ..
-      "view's purchases and sales"],
-    installed = function() return Data.Registry.Ok(Ledger.provider) end },
+      "view's purchases and sales"] },
   { use = "crafting", surface = "crafting",
     features = L["Trainer levels and fees TiboCraftProfit hasn't recorded, where classic patterns come from, and /tcp " ..
-      "path"],
-    installed = function() return Crafting.Ok() and Crafting.Supports("RecipeRequirement") end },
+      "path"] },
   { use = "vendors", surface = "vendors",
-    features = L["Which vendors sell a recipe, where they stand and which faction they serve, in the Resell view"],
-    installed = function() return Vendors.Ok() end },
+    features = L["Which vendors sell a recipe, where they stand and which faction they serve, in the Resell view"] },
   { use = "travel", surface = "travel",
-    features = L["How long each vendor takes to reach and a route through the ones you pick, in the Resell view"],
-    installed = function() return Travel.Ok() end },
+    features = L["How long each vendor takes to reach and a route through the ones you pick, in the Resell view"] },
   { use = "inventory", surface = "inventory",
-    features = L["Its count of the materials you and your other characters hold, in place of TiboCraftProfit's own"],
-    installed = function() return Data.Inventory.Ok() end },
+    features = L["Its count of the materials you and your other characters hold, in place of TiboCraftProfit's own"] },
 }
 local PROVIDED = { __index = function(integration, field)
   if field ~= "key" and field ~= "name" then return nil end
-  local provider = ProviderOf(integration.surface)
-  return provider and provider[field]
+  local key, name = SourceOf(integration.surface)
+  if field == "key" then return key end
+  return name
 end }
 local integrations = {}
 for _, integration in ipairs(ns.Integrations) do
   integrations[integration.use] = setmetatable(integration, PROVIDED)
 end
-function ns.Installed(use) return integrations[use].installed() and true or false end
+function ns.Installed(use) return (Data.Has(FEATURES[integrations[use].surface])) end
 function ns.SwitchedOff(use) return TiboCraftProfitDB and TiboCraftProfitDB.off and TiboCraftProfitDB.off[integrations[use].key] == true end
 function ns.Uses(use) return ns.Installed(use) and not ns.SwitchedOff(use) end
 
--- The other sales addons TiboHub lists, beside the one the "pace" integration reads (ProviderOf), each a voice on
--- whether an item sells (ns.SellEvidence), switched off in Options like an integration (TiboCraftProfitDB.off[key]):
--- a new list of { key, name, provider, installed() (loaded now), off() }, in TiboHub's order. Only those with
--- evidence or rows to give; one per addon, though it registers several provider tables (TiboHub lists each).
+-- The other sales addons TiboHub lists, beside the one the "pace" integration reads, each a voice on whether an item
+-- sells (ns.SellEvidence), switched off in Options like an integration (TiboCraftProfitDB.off[key]): a new list of
+-- { key, name, state() (as TiboHub's), installed() (loaded now), off() }, in TiboHub's order.
 function ns.SalesSources()
-  local pace, list, seen = ProviderOf("sales"), {}, {}
-  for _, provider in ipairs(Data.Registry.Providers("sales")) do
-    local gives = type(provider.Evidence) == "function" or type(provider.Row) == "function"
-    if gives and not seen[provider.key] and not (pace and provider.key == pace.key) then
-      local key = provider.key
-      seen[key] = true
-      table.insert(list, { key = key, name = provider.name, provider = provider,
-        installed = function() return Data.Registry.Ok(provider) end,
+  local pace, list = SourceOf("sales"), {}
+  for _, source in ipairs(Data.Sources("sales.Evidence")) do
+    local key = source.key
+    if key ~= pace then
+      local function State()
+        for _, now in ipairs(Data.Sources("sales.Evidence")) do if now.key == key then return now.state end end
+      end
+      table.insert(list, { key = key, name = source.name, state = State,
+        installed = function() return State() == "ok" end,
         off = function() return TiboCraftProfitDB and TiboCraftProfitDB.off and TiboCraftProfitDB.off[key] == true end })
     end
   end
@@ -408,6 +401,41 @@ function ns.Pace(itemID, yours)
   return { listed = listed, perDay = perDay, yours = yours, days = perDay > 0 and (listed + yours) / perDay or math.huge }
 end
 
+-- How many sell a day per auction house over the region, a floor: units and the addon's name; nil when none says.
+function ns.RegionPerDay(itemID)
+  local off = TiboCraftProfitDB.off or {}
+  for _, entry in ipairs(EvidenceRows(itemID)) do
+    if entry.scope == "region" and entry.perDay and not off[entry.key] then return entry.perDay, entry.name end
+  end
+end
+
+-- What one of an item sells for on average over the region, in copper, and the addon's name; nil when none says. Real
+-- sales: every other usual price here is of what's listed.
+function ns.RegionPrice(itemID)
+  local off = TiboCraftProfitDB.off or {}
+  for _, entry in ipairs(EvidenceRows(itemID)) do
+    if entry.scope == "region" and entry.price and not off[entry.key] then return entry.price, entry.name end
+  end
+end
+
+-- The most of an item that What to do handles at once, in units: STACKS full stacks of it, about what bags hold.
+local STACKS = 40
+function ns.BagRoom(itemID)
+  local ok, stack = pcall(function() return select(8, GetItemInfo(itemID)) end)
+  return STACKS * (ok and type(stack) == "number" and stack > 0 and stack or 20)
+end
+
+-- How many of an item to sell at most when What to do plans with `size` (Advice.lua's SIZES): its share of what sells in
+-- a day, however many others list, no more than its `region` share of the region's figure nor than bags hold; its `blind`
+-- with no sales data. Less what you have listed or sold today (ns.YoursToday): the same buyers.
+function ns.SalesRoom(itemID, size)
+  local pace, region = ns.Pace(itemID), ns.RegionPerDay(itemID)
+  local perDay = pace and pace.perDay or region
+  local units = perDay and perDay * size.share or size.blind
+  units = math.min(units, region and math.max(1, region * size.region) or units)
+  return math.min(math.max(0, units - ns.YoursToday(itemID)), ns.BagRoom(itemID))
+end
+
 -- What an item usually goes for, from the sales addon: its median over 7 days, or 30 with TiboCraftProfitDB.usual30 (set in
 -- Options), else the other. Also its price row and the days the median is over; nil without one.
 function ns.UsualPrice(itemID)
@@ -422,7 +450,53 @@ end
 -- How far over the usual price, in percent, an auction price counts as inflated ("^" in the list, red in recipe
 -- details, Sell: Safe counts the vendor, and Best batch counts no more than it: UsualCap), set in Options.
 ns.DEFAULT_HIGH_PRICE = 50
-local function HighPrice() return 1 + (TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) / 100 end
+-- (What to do has its own rule in ns.UsualHeld: any price over it is counted at it.)
+local function HighPrice() return ns.planSize and 1 or 1 + (TiboCraftProfitDB.highPricePct or ns.DEFAULT_HIGH_PRICE) / 100 end
+
+-- The most an item is believed to go for when no sales data has a price for it: 1000 times what a vendor pays, no limit
+-- when none buys it. Anyone can list anything at 1,000,000 gold for weeks, so what the scans saw proves nothing.
+function ns.Believed(itemID)
+  local vendor = ns.SellValue(itemID)
+  return vendor > 0 and vendor * 1000 or math.huge
+end
+
+-- The usual price a sale is held against: ns.UsualPrice; and while What to do plans, the most its goal counts on: the
+-- `quantile` of the lowest prices of the last HELD_DAYS days scanned, `over` times it (Advice.lua's SIZES says how
+-- often each held). With fewer than HELD_LEAST days known, the lower of the usual prices, ns.Believed at most.
+local HELD_DAYS, HELD_LEAST = 14, 5
+local function Held(itemID)
+  local size = ns.planSize
+  local held = size.held[itemID] -- (kept while this ns.Advice's rows are)
+  if held then return held end
+  local lows, newest = ns.DailyLows(itemID)
+  local last = {}
+  for day, low in pairs(lows) do if day > newest - HELD_DAYS then table.insert(last, low) end end
+  if #last >= HELD_LEAST then
+    table.sort(last)
+    local function At(quantile) return last[math.max(1, math.ceil(#last * quantile))] end
+    held = { most = At(size.quantile) * size.over, low = At(0.25), median = At(0.5) }
+  else
+    local usual = math.min(ns.UsualPrice(itemID) or ns.Believed(itemID), ns.UsualLow(itemID) or math.huge)
+    held = { most = usual, low = 0, median = usual }
+  end
+  size.held[itemID] = held
+  return held
+end
+function ns.UsualHeld(itemID)
+  if not ns.planSize then return ns.UsualPrice(itemID) end
+  local most = Held(itemID).most
+  return most < math.huge and most or nil
+end
+-- How often the price What to do counts an item at (today's, ns.UsualHeld at most) held for 3 days: 93% of the times
+-- one under the lowest quarter of its last days did, 89% one under their median and 68% to 82% one over it, over 12,000
+-- cases in 26 days of one player's scans. A little less here. Second value: how much of it selling just under the lowest
+-- over the next 7 days brought, in the worse quarter of 8,000 such cases: what looks good to craft today is often dear today.
+function ns.PriceHolds(itemID)
+  local held = Held(itemID)
+  local price = math.min(ns.AuctionPrice(itemID) or math.huge, held.most)
+  local pays = math.max(math.min(price, held.low), math.min(price, held.median) * 0.95, price * 0.88) / price
+  return price <= held.low and 0.9 or price <= held.median and 0.85 or 0.75, pays
+end
 
 -- The days of stock where the Stock column's colors end: { fast, steady, slow }, set in Options.
 ns.DEFAULT_PACE_DAYS = { 1, 3, 14 }
@@ -431,7 +505,8 @@ function ns.PaceDays() return TiboCraftProfitDB.paceDays or ns.DEFAULT_PACE_DAYS
 ns.PaceNames = { L["sells fast"], L["sells steadily"], L["sells slowly"], L["barely sells"] }
 ns.PaceColors = { "|cff40c040", "|cffffffff", "|cffffd100", "|cff808080" }
 function ns.PaceTier(days)
-  for i, limit in ipairs(ns.PaceDays()) do if days < limit then return i end end
+  -- (What to do: not the player's, which are for the column's colors, not for how likely a sale is)
+  for i, limit in ipairs(ns.planSize and ns.DEFAULT_PACE_DAYS or ns.PaceDays()) do if days < limit then return i end end
   return 4
 end
 
@@ -463,10 +538,9 @@ local function SafeCap(itemID)
 end
 
 -- The price to list a crafted item at, each, which Sell: Safe also counts: 1c under the lowest auction, capped at
--- the sales addon's price (SafeCap) and at 1c under your last return (the ledger addon) when that's under 7 days
--- old, unless you sold at that price or more since, or in the same mailbox visit (part of a lot sold). { price,
--- under (the auction price it undercuts; nil when capped), capBy ("usual" or "return"), floor (what selling to
--- vendors matches, before the cut), vendor = true when the price is under it }; nil without an auction price. It
+-- the sales addon's price (SafeCap), never by your own returns. { price, under (the auction price it undercuts; nil
+-- when capped), capBy ("usual" when capped), floor (what selling to vendors matches, before the cut), vendor = true
+-- when the price is under it }; nil without an auction price. It
 -- doesn't price above the cheapest auction: the sales addon's sales a day count auctions relisted, too high to tell
 -- how many cheaper ones go first.
 function ns.SuggestedPrice(itemID)
@@ -477,12 +551,6 @@ function ns.SuggestedPrice(itemID)
   local price, under, capBy = math.max(1, low - 1), low, nil
   local cap = SafeCap(itemID)
   if cap and cap < price then price, under, capBy = math.floor(cap), nil, "usual" end
-  local mine = ns.YourAuctions(itemID)
-  local back = mine and mine.returned
-  if back and back.price and time() - back.time < 7 * 86400 and back.price - 1 < price
-    and not (mine.sold and mine.sold.time >= back.time - 600 and mine.sold.price >= back.price) then
-    price, under, capBy = math.max(1, back.price - 1), nil, "return"
-  end
   return { price = price, under = under, capBy = capBy, floor = floor, vendor = price < floor or nil }
 end
 
@@ -505,6 +573,7 @@ local function Deposit(itemID, count, hours)
   if not hours then hours = Market.PostHours() or 8 end
   return ns.Items[itemID] and math.floor(ns.SellValue(itemID) * count * 0.025 * hours), hours
 end
+ns.Deposit = Deposit
 
 -- The evening in realm time, when most players are on: an auction that runs through it meets the most buyers. The
 -- deposit is the same for every hour, so the best duration is the shortest that covers enough of an evening.
@@ -536,9 +605,9 @@ end
 -- Your latest sale and return of each item over 90 days on this realm and faction, from the ledger addon's log
 -- (TiboHub.Ledger), by item name: { sold = { price, time }, returned = { price, time, how }, bought = { count,
 -- spent, price, time } (what you bought on the auction house, any of your characters: how many, for how much, and
--- the latest one's price), soldLots, expiredLots (its auctions sold, and back unsold with how "expired", in those 90
--- days; a cancelled one is neither) }, kept a minute, or until the ledger addon logs more (ns.FollowLedger); nil
--- without the ledger addon.
+-- the latest one's price), posted = { { price, left, t } } (each posting, and how many of it neither sold nor came
+-- back), sales = { { n, t } } }, kept a minute, or until the ledger addon logs more (ns.FollowLedger); nil without the
+-- ledger addon. Only shown: whether an item sells and at what price is told by the market's data alone.
 -- A return's log has no price: it's the posting it came back from, the oldest one of that item with some left after
 -- the sales (matched by price) and earlier returns took theirs.
 local AUCTION_EVENTS = { post = true, buy = true, sell = true, ["return"] = true }
@@ -558,11 +627,16 @@ function ns.FollowLedger()
   ledgerFollowed = ok and will or false
 end
 
+-- Whether the ledger addon's log from `since` on is ready to read; it's readied when not (Ledger.Load), then all this
+-- is told as if it had logged more.
+function ns.LedgerReady(since) return Ledger.Load(since, LedgerChanged) end
+
 local function YourAuctions()
   if not ns.Uses("ledger") then return nil end
   ns.FollowLedger()
   if yours and time() - yoursTime < 60 then return yours end
   local since, events = time() - 90 * 86400, {}
+  if not ns.LedgerReady(since) then return nil end
   for _, e in ipairs(Ledger.Log(since)) do
     if AUCTION_EVENTS[e.kind] and e.name and e.t and (e.n or 0) > 0 then table.insert(events, e) end
   end
@@ -582,10 +656,10 @@ local function YourAuctions()
   end
   yours, yoursTime = {}, time()
   for _, e in ipairs(events) do
-    local item = yours[e.name] or { posted = {} }
+    local item = yours[e.name] or { posted = {}, sales = {} }
     yours[e.name] = item
     if e.kind == "post" then
-      table.insert(item.posted, { price = e.money and e.money > 0 and e.money or nil, left = e.n })
+      table.insert(item.posted, { price = e.money and e.money > 0 and e.money or nil, left = e.n, t = e.t })
     elseif e.kind == "buy" then
       local b = item.bought or { count = 0, spent = 0 }
       b.count, b.spent, b.price, b.time = b.count + e.n, b.spent + e.money, e.money / e.n, e.t
@@ -594,11 +668,10 @@ local function YourAuctions()
       local price = e.money / e.n
       if not Take(item.posted, e.n, price) then Take(item.posted, e.n) end
       item.sold = { price = price, time = e.t }
-      if e.t >= since then item.soldLots = (item.soldLots or 0) + 1 end
+      table.insert(item.sales, { n = e.n, t = e.t })
     else
       local lot = Take(item.posted, e.n)
       item.returned = { price = lot and lot.price, time = e.t, how = e.how }
-      if e.how == "expired" and e.t >= since then item.expiredLots = (item.expiredLots or 0) + 1 end
     end
   end
   return yours
@@ -607,6 +680,16 @@ function ns.YourAuctions(itemID)
   local all = YourAuctions()
   local name = GetItemInfo and GetItemInfo(itemID) or ns.ItemName(itemID)
   return all and all[name]
+end
+-- How many of an item your characters have on the auction house now or sold in the last 24 hours, by the ledger addon's
+-- log: both take from what sells in a day. On it now: what they posted and neither sold nor came back, while the auction
+-- lasts (Market.PostHours, else the longest, 24 hours). 0 without the ledger addon.
+function ns.YoursToday(itemID)
+  local mine, count = ns.YourAuctions(itemID), 0
+  local from = time() - (Market.PostHours() or 24) * 3600
+  for _, lot in ipairs(mine and mine.posted or {}) do if lot.t > from then count = count + lot.left end end
+  for _, sale in ipairs(mine and mine.sales or {}) do if sale.t > time() - 86400 then count = count + sale.n end end
+  return count
 end
 
 -- The latest full scan's patterns (SavePatternScan), for this realm and faction; nil before one.
@@ -634,6 +717,7 @@ local function Ago(seconds)
   local days = math.floor(seconds / 86400)
   return string.format(days == 1 and L["%d day"] or L["%d days"], days)
 end
+ns.Ago = Ago
 
 local function Recorded(section, key)
   return TiboCraftProfitDB and TiboCraftProfitDB[section] and TiboCraftProfitDB[section][key]
@@ -745,6 +829,8 @@ local function VendorCost(copper)
   return copper and math.floor(copper * (1 - 0.05 * ns.BarteringRanks()) + 0.5)
 end
 
+ns.VendorCost = VendorCost
+
 -- Vendor materials cost their list price everywhere (reputation discounts aside; Bartering counted); everything
 -- else is priced from the auction house. Returns price, "vendor" | "auction".
 local function BuyPrice(itemID)
@@ -774,7 +860,8 @@ function ns.CraftSetting() -- the Craft materials setting itself, as the window 
 end
 function ns.CraftMode()
   local mode = ns.CraftSetting()
-  return mode == "goldh" and earning and "cheapest" or mode
+  -- (What to do plans the materials' crafts whatever the setting: it's what its steps are for)
+  return (mode == "goldh" and earning or mode == "buy" and ns.planSize) and "cheapest" or mode
 end
 
 -- Whether materials the character can make may be made at all (any mode but "buy").
@@ -830,8 +917,9 @@ end
 
 -- A recipe's cooldown (Data/Recipes.lua's cd and cg, from the client tables; not seen in game): its seconds, and the
 -- key of what shares it, the recipe's group ("g310": every transmute) or else the recipe itself ("s11479"); nil
--- without one. The cooldown is taken as ready: the game's own isn't read. A craft or a batch casts a cooldown's
--- recipes once at most (Plan, Units), and a recipe with one is never batched past one craft (ns.CraftsFor,
+-- without one. Whether it's ready is ns.CooldownState (Known.lua): a material isn't made with one that isn't
+-- (Cooldowns.Start); the recipe's own is taken as ready, as is every one by ns.CraftCost. A craft or a batch
+-- casts a cooldown's recipes once at most (Plan, Units), and a recipe with one is never batched past one craft (ns.CraftsFor,
 -- BestBatch, ns.Rank).
 function ns.Cooldown(spellID)
   local r = ns.Recipes[spellID]
@@ -853,6 +941,28 @@ function ns.CooldownText(seconds, short)
   if hours > 0 then table.insert(parts, string.format(L["%d h"], hours)) end
   if minutes > 0 and days == 0 then table.insert(parts, string.format(L["%d min"], minutes)) end
   return table.concat(parts, " ")
+end
+
+-- Whether a recipe's cooldown is over, as a colored sentence; nil for a recipe this character doesn't know,
+-- or not known on a client whose window doesn't say.
+function ns.CooldownStateText(spellID, who)
+  local other = who and who ~= ns.MyName()
+  if not other and not ns.IsKnown(spellID) then return nil end
+  local state, left = ns.CooldownState(spellID, who)
+  if state == "ready" then return "|cff40c040" .. L["Ready."] .. "|r" end
+  if state == "waiting" then
+    return "|cffff4040" .. string.format(L["Not ready: %s left."], ns.CooldownText(math.max(left, 60))) .. "|r"
+  end
+  if other or not (C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown) then return nil end
+  return "|cffa0a0a0" .. string.format(L["Open your %s window once to see if it's ready."],
+    ns.ProfessionText(ns.Recipes[spellID].p)) .. "|r"
+end
+
+-- What a craft uses the cooldown of recipe `spellID` for, one of ns.Evaluate's `cooldowns`, and whether it's ready.
+function ns.CooldownUse(spellID, who)
+  local r, ready = ns.Recipes[spellID], ns.CooldownStateText(spellID, who)
+  return string.format(L["%s is made with %s, once every %s."], ns.ItemName(r.m[1]), r.n, ns.CooldownText(r.cd))
+    .. (ready and " " .. ready or "")
 end
 
 -- One craft's `profit` for each day of the recipe's own cooldown, as if made every time it allows and all sold: the
@@ -887,6 +997,7 @@ end
 function ns.CooldownSet(sellTo)
   local set, done, total = {}, {}, 0
   for id, r in pairs(ns.Recipes) do
+    ns.Breathe()
     if r.cd and r.m and ns.IsKnown(id) then
       if r.cg and not done[r.cg] then
         done[r.cg] = true
@@ -902,20 +1013,42 @@ function ns.CooldownSet(sellTo)
   return set, total
 end
 
--- The cooldowns a craft casts, as sets of ns.Cooldown's keys (one local: Core.lua's main chunk is at Lua's 200):
+-- The cooldowns a craft casts, as sets of ns.Cooldown's keys, key -> the recipe cast (one local: Core.lua's main
+-- chunk is at Lua's 200):
 --   below[itemID]  true when a recipe that makes the item, or one down the chain of its materials, has a cooldown:
 --                  only those are priced by Units' counts; the rest keep ReagentPrice's price per item times the count
 --   Own(spellID)   the set a craft of the recipe starts with: its own cooldown
+--   Start(spellID)  the same and those known not to be ready (true, for no recipe cast), which its materials can't use;
+--                  in ns.PlanAll not them: another character's may be, which ns.CanMake looks at
 --   Copy(set)      a copy of a set
+--   Materials(set, spellID)  the recipes in a set but the craft's own, `spellID`: its materials', sorted; nil when none
 local Cooldowns = { below = {} }
 function Cooldowns.Own(spellID)
   local _, key = ns.Cooldown(spellID)
-  return key and { [key] = true } or {}
+  local set = Cooldowns.Copy(ns.planBought or {}) -- (What to do: what its plan already buys, by item ID)
+  if key then set[key] = spellID end
+  return set
+end
+function Cooldowns.Start(spellID)
+  local set = Cooldowns.Own(spellID)
+  for key, over in pairs(not ns.planAll and TiboCraftProfitCharDB and TiboCraftProfitCharDB.cooldowns or {}) do
+    if over > time() and not set[key] then set[key] = true end
+  end
+  return set
 end
 function Cooldowns.Copy(set)
   local copy = {}
-  for k in pairs(set) do copy[k] = true end
+  for k, id in pairs(set) do copy[k] = id end
   return copy
+end
+function Cooldowns.Materials(set, spellID)
+  local list = {}
+  for k, id in pairs(set) do
+    -- (Plan's `used` has item IDs too)
+    if type(k) == "string" and id ~= true and id ~= spellID then table.insert(list, id) end
+  end
+  table.sort(list)
+  return list[1] and list
 end
 do
   local below, changed = Cooldowns.below, true
@@ -967,9 +1100,9 @@ function Units(itemID, count, visiting, groups)
     visiting[itemID] = true
     for _, spellID in ipairs(MadeBy[itemID]) do
       local _, key = ns.Cooldown(spellID)
-      if ns.IsKnown(spellID) and not (key and groups[key]) then
+      if ns.CanMake(spellID) and not (key and groups[key]) then
         local yield, mine = ns.Yield(ns.Recipes[spellID]), Cooldowns.Copy(groups) -- mine: the cooldowns used this way
-        if key then mine[key] = true end
+        if key then mine[key] = spellID end
         local n = key and math.min(count, yield) or count
         local cost = MaterialsCost(spellID, visiting, mine, n / yield)
         if cost and n < count then cost = price and cost + price * (count - n) end
@@ -978,7 +1111,7 @@ function Units(itemID, count, visiting, groups)
     end
     visiting[itemID] = nil
   end
-  for k in pairs(chosen) do groups[k] = true end
+  for k, id in pairs(chosen) do groups[k] = id end
   return best, craftedBy and "crafted" or source, craftedBy, best and best / count, made
 end
 function ReagentPrice(itemID, visiting)
@@ -988,7 +1121,7 @@ function ReagentPrice(itemID, visiting)
     visiting = visiting or {}
     visiting[itemID] = true
     for _, spellID in ipairs(makers) do
-      if ns.IsKnown(spellID) then
+      if ns.CanMake(spellID) then
         local cost = CraftCost(spellID, visiting)
         if cost and (not price or cost < price) then price, source, craftedBy = cost, "crafted", spellID end
       end
@@ -1023,45 +1156,45 @@ function ns.CraftInfo(itemID)
   return best
 end
 
--- What SkillUpTrainer and SkillUpSources keep is dropped when SkillUp Forever says its answers changed (its
+-- What CraftingTrainer and CraftingSources keep is dropped when the crafting addon says its answers changed (its
 -- Subscribe), and an open /tcp path window drawn again (ns.PathChanged); without Subscribe they are kept for the
--- session. Asked on each read until followed: SkillUp makes its API at its own PLAYER_LOGIN, or later.
+-- session. Asked on each read until followed: that addon may be ready only at its own PLAYER_LOGIN, or later.
 -- Not tested in game.
-local skillUpTrainers, skillUpSources, craftingFollowed = {}, {}, false
+local craftingTrainers, craftingSources, craftingFollowed = {}, {}, false
 function ns.FollowCrafting()
-  if craftingFollowed or not (ns.Uses("crafting") and Crafting.Supports("Subscribe")) then return end
+  if craftingFollowed or not (ns.Uses("crafting") and Data.Has("crafting.Subscribe")) then return end
   local ok, unsubscribe = pcall(Crafting.Subscribe, function()
-    skillUpTrainers, skillUpSources = {}, {}
+    craftingTrainers, craftingSources = {}, {}
     if ns.PathChanged then ns.PathChanged() end -- Path.lua loads after this file
   end)
   craftingFollowed = ok and type(unsubscribe) == "function"
 end
 
--- A trainer's required skill and base fee for a recipe from SkillUp Forever (its public API, optional): { skill,
--- cost } like a recorded trainer, or nil without SkillUp or a trainer for it. Kept until SkillUp's answers change
--- (ns.FollowCrafting), except while SkillUp is still loading. It fills what TiboCraftProfit's data and trainer
+-- A trainer's required skill and base fee for a recipe from the crafting addon (optional): { skill,
+-- cost } like a recorded trainer, or nil without one or a trainer for it. Kept until its answers change
+-- (ns.FollowCrafting), except while it is still loading. It fills what TiboCraftProfit's data and trainer
 -- visits don't have.
-local function SkillUpTrainer(spellID)
+local function CraftingTrainer(spellID)
   if not ns.Uses("crafting") then return nil end
   ns.FollowCrafting()
-  if skillUpTrainers[spellID] == nil then
+  if craftingTrainers[spellID] == nil then
     local ok, req, reason = pcall(Crafting.RecipeRequirement, spellID)
     if not ok or reason == "loading" then return nil end
-    skillUpTrainers[spellID] = type(req) == "table" and req.source == "trainer" and req.skill
+    craftingTrainers[spellID] = type(req) == "table" and req.source == "trainer" and req.skill
       and { skill = req.skill, cost = req.trainerFee } or false
   end
-  return skillUpTrainers[spellID] or nil
+  return craftingTrainers[spellID] or nil
 end
 
 -- Where a recipe's pattern comes from, as lines like Zockify's ("Vendor: ...", "Drop: ...", "Quest: ...",
 -- "World drop"): the recipe's own (r.w, from Zockify), else SkillUp Forever's RecipeSources (API minor 15, from
 -- classic data, so it knows some classic patterns Zockify doesn't; for a recipe it doesn't know, TiboHub asks the
 -- next, What's Training?'s recipe sources). Second value: the name of the addon the lines came from, when not from
--- the recipe's own. Cached like SkillUpTrainer.
-local function SkillUpSources(spellID)
-  if not (ns.Uses("crafting") and Crafting.Supports("RecipeSources")) then return nil end
+-- the recipe's own. Cached like CraftingTrainer.
+local function CraftingSources(spellID)
+  if not (ns.Uses("crafting") and Data.Has("crafting.RecipeSources")) then return nil end
   ns.FollowCrafting()
-  if skillUpSources[spellID] == nil then
+  if craftingSources[spellID] == nil then
     local ok, src, reason, from = pcall(Crafting.RecipeSources, spellID)
     if not ok or reason == "loading" then return nil end
     local lines = {}
@@ -1077,10 +1210,10 @@ local function SkillUpSources(spellID)
         d.chance and string.format(", %s%%", d.chance) or "", other(d)))
     end
     if type(src) == "table" and src.world then table.insert(lines, "World drop") end
-    skillUpSources[spellID] = #lines > 0 and { lines = lines, from = type(from) == "table" and from.name or nil }
+    craftingSources[spellID] = #lines > 0 and { lines = lines, from = type(from) == "table" and from.name or nil }
       or false
   end
-  local kept = skillUpSources[spellID]
+  local kept = craftingSources[spellID]
   if kept then return kept.lines, kept.from or integrations.crafting.name end
   return nil
 end
@@ -1088,12 +1221,12 @@ function ns.PatternWhere(spellID)
   local recipe = ns.Recipes[spellID]
   if recipe.w then return recipe.w end
   if not recipe.ri then return nil end
-  return SkillUpSources(spellID)
+  return CraftingSources(spellID)
 end
 
 -- An addon switched on or off in Options: forget what was read from it, and redraw.
 function ns.IntegrationChanged()
-  paceRows, paceTime, yours, skillUpTrainers, skillUpSources = {}, 0, nil, {}, {}
+  paceRows, paceTime, yours, craftingTrainers, craftingSources = {}, 0, nil, {}, {}
   hasPrices = nil -- (a price addon switched off may have been the one that had prices)
   evidenceRows, evidenceTime = {}, 0
   ns.ForgetSellers()
@@ -1104,7 +1237,7 @@ end
 -- Lowest skill the recipe can be learned at, or nil if no trainer visit has recorded it.
 function ns.LearnSkill(spellID)
   local recipe = ns.Recipes[spellID]
-  local seen = Recorded("trainer", spellID) or not recipe.t and SkillUpTrainer(spellID)
+  local seen = Recorded("trainer", spellID) or not recipe.t and CraftingTrainer(spellID)
   if seen and (not recipe.l or seen.skill < recipe.l) then return seen.skill end
   return recipe.l
 end
@@ -1117,7 +1250,7 @@ function ns.Sources(spellID)
     if source == "trainer" then hasTrainer = true end
     table.insert(sources, source)
   end
-  if not hasTrainer and (Recorded("trainer", spellID) or SkillUpTrainer(spellID)) then
+  if not hasTrainer and (Recorded("trainer", spellID) or CraftingTrainer(spellID)) then
     if sources[1] == "trainer_inferred" or sources[1] == "unknown" then sources = {} end
     table.insert(sources, "trainer")
   end
@@ -1126,8 +1259,8 @@ end
 
 local function TrainerSkill(spellID)
   local seen, recipe = Recorded("trainer", spellID), ns.Recipes[spellID]
-  local skillUp = not (seen or recipe.t) and SkillUpTrainer(spellID)
-  return seen and seen.skill or recipe.t or skillUp and skillUp.skill
+  local taught = not (seen or recipe.t) and CraftingTrainer(spellID)
+  return seen and seen.skill or recipe.t or taught and taught.skill
 end
 
 -- Whether a trainer can teach this character the recipe: "now" when its skill reaches the trainer's
@@ -1276,7 +1409,9 @@ end
 -- item IDs without prices are listed in `missing`. `crafts` is the batch size for "goldh" mode. sellTo: "auction" (default), "vendor",
 -- "highest" (whichever pays more) or "safe" (the auction house only for items that sell fast at a normal price,
 -- and at no more than their usual price; else the vendor). revenue and profit are for that choice, soldTo says which it was ("auction",
--- "vendor", or "nothing" with Safe when neither counts); ahRevenue is always the auction house's.
+-- "vendor", or "nothing" with Safe when neither counts); ahRevenue is always the auction house's. `cooldowns` lists the
+-- recipes with a cooldown that its materials are made with (spell IDs, not its own; nil when none), `waitingFor`
+-- those they'd be made with if ready.
 function ns.Evaluate(spellID, sellTo, crafts)
   local recipe = ns.Recipes[spellID]
   if not recipe then return nil end
@@ -1284,7 +1419,7 @@ function ns.Evaluate(spellID, sellTo, crafts)
 
   -- One craft at per-item prices (Units: a cooldown cast once in the craft); with an item made, the batch's below.
   -- A reagent's `made`: how many are made when the rest is bought (a cooldown's one cast makes fewer).
-  local cost, visiting, groups = 0, {}, Cooldowns.Own(spellID)
+  local cost, visiting, groups = 0, {}, Cooldowns.Start(spellID)
   for i = 1, #recipe.r, 2 do
     local itemID, count = recipe.r[i], recipe.r[i + 1]
     local total, priceSource, craftedBy, price, made = Units(itemID, count, visiting, groups)
@@ -1297,7 +1432,8 @@ function ns.Evaluate(spellID, sellTo, crafts)
     end
   end
   if #result.missing > 0 then cost = nil end
-  result.cost = cost
+  result.cost, result.cooldowns = cost, Cooldowns.Materials(groups, spellID)
+  result.waitingFor = Cooldowns.WaitingFor(spellID, crafts or 1)
 
   if recipe.m then
     local itemID, count = recipe.m[1], ns.Yield(recipe)
@@ -1310,7 +1446,7 @@ function ns.Evaluate(spellID, sellTo, crafts)
       -- Selling to a vendor pays more than the auction house would.
       result.belowVendor = result.vendorValue ~= nil and result.ahRevenue < result.vendorValue
       -- How many times the usual price it's listed at, when that's HighPrice() or more: it may not sell.
-      local usual = ns.UsualPrice(itemID)
+      local usual = ns.UsualHeld(itemID)
       result.overUsual = usual and price > usual * HighPrice() and price / usual or nil
     end
     result.revenue, result.soldTo = Sale(spellID, sellTo, crafts or 1)
@@ -1321,11 +1457,12 @@ function ns.Evaluate(spellID, sellTo, crafts)
       local batch = ns.Batch(spellID, crafts or 1)
       result.batch = batch
       if batch.cost then
-        result.cost = batch.cost / (crafts or 1)
+        result.cost, result.cooldowns = batch.cost / (crafts or 1), batch.cooldowns
         for i, node in ipairs(batch.nodes) do
           local g = result.reagents[i]
           g.price, g.craftedBy, g.node = node.cost and node.cost / node.count, node.spellID, node
-          g.priceSource = node.spellID and "crafted" or select(2, BuyPrice(node.itemID))
+          g.priceSource = node.spellID and "crafted" or node.pieces and (node.convert and "converted" or "disenchanted")
+            or select(2, BuyPrice(node.itemID))
         end
       end
     end
@@ -1347,8 +1484,8 @@ end
 
 -- Market depth: every auction of each material, kept from the auction addon's full scans (Market.OnFullScan) and
 -- from item searches (the addon itself saves only the lowest price), so a batch's materials cost what buying
--- that many would. TiboCraftProfitDB.market["realm-faction"] = { time, items = { [itemID] = rungs } }, where
--- rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. Without full
+-- that many would. TiboCraftProfitDB.market["realm-faction"] = { time, items = { [itemID] = rungs }, bargains
+-- (the same, of other items: ns.Bargain), bids (Rungs') }, where rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. Without full
 -- scans prices are the lowest ones.
 local materials, market = {}, nil
 for _, recipe in pairs(ns.Recipes) do
@@ -1359,23 +1496,45 @@ local function MarketKey()
   return (GetRealmName() or "") .. "-" .. (UnitFactionGroup("player") or "")
 end
 
--- Full scan entries -> { [itemID] = rungs }, materials only. Each entry holds the auction's
--- GetAuctionItemInfo (legacy auction house) or GetReplicateItemInfo values, which share indexes.
+-- Full scan entries -> { [itemID] = rungs } of the materials, and of the bargains among the other items: only their
+-- cheapest rungs (Trades.lua's ns.Bargain says which). Each entry holds the auction's
+-- GetAuctionItemInfo (legacy auction house) or GetReplicateItemInfo values, which share indexes. Gear with a random
+-- suffix is left out of the bargains: one item ID, a price for each suffix. Third, the lowest bid of each item that
+-- takes one worth making (Trades.lua's ns.GoodBid): { [itemID] = { each, count, cost, t } }.
 local function Rungs(entries)
-  local counts = {}
+  local counts, suffixed, lowest = {}, {}, {} -- (counts[itemID] false: one a vendor always has)
   for _, entry in ipairs(entries) do
+    ns.Breathe()
     local info = type(entry) == "table" and (entry.replicateInfo or entry.auctionInfo)
     info = type(info) == "table" and info
     local itemID, count, buyout = info and info[17], info and info[3], info and info[10]
-    if materials[itemID] and type(count) == "number" and count > 0 and type(buyout) == "number" and buyout > 0
-      and ns.VendorSupply(itemID) ~= "unlimited" then
+    if itemID and counts[itemID] == nil then
+      counts[itemID] = ns.VendorSupply(itemID) ~= "unlimited" and {}
+    end
+    if itemID and counts[itemID] and type(count) == "number" and count > 0 and type(buyout) == "number" and buyout > 0 then
       local price = math.ceil(buyout / count)
-      counts[itemID] = counts[itemID] or {}
       counts[itemID][price] = (counts[itemID][price] or 0) + count
+      suffixed[itemID] = suffixed[itemID] or not materials[itemID] and ns.HasSuffix(entry.itemLink) or nil
+    end
+    -- (8 the least bid, 9 the step over the present one, 11 the present one, 12 whether it's yours)
+    local first, step, bid = info and info[8], info and info[9], info and info[11]
+    if itemID and type(count) == "number" and count > 0 and type(first) == "number" and not info[12] then
+      local cost = type(bid) == "number" and bid > 0 and bid + (tonumber(step) or 0) or first
+      if cost > 0 and (not lowest[itemID] or cost / count < lowest[itemID].each) then
+        lowest[itemID] = { each = cost / count, count = count, cost = cost }
+      end
+      suffixed[itemID] = suffixed[itemID] or not materials[itemID] and ns.HasSuffix(entry.itemLink) or nil
     end
   end
-  local byItem, now = {}, time()
+  local byItem, bargains, bids, now = {}, {}, {}, time()
+  for itemID, bid in pairs(lowest) do
+    ns.Breathe()
+    bid.t = now
+    if not suffixed[itemID] and ns.GoodBid(itemID, bid) then bids[itemID] = bid end
+  end
   for itemID, byPrice in pairs(counts) do
+    ns.Breathe()
+    byPrice = byPrice or {}
     local prices, rungs = {}, { t = now }
     for price in pairs(byPrice) do table.insert(prices, price) end
     table.sort(prices)
@@ -1383,13 +1542,17 @@ local function Rungs(entries)
       table.insert(rungs, price)
       table.insert(rungs, byPrice[price])
     end
-    byItem[itemID] = rungs
+    if materials[itemID] then
+      byItem[itemID] = rungs[1] and rungs or nil
+    elseif rungs[1] and not suffixed[itemID] then
+      bargains[itemID] = ns.Bargain(itemID, rungs)
+    end
   end
-  return byItem
+  return byItem, bargains, bids
 end
 
-local function SaveMarket(items)
-  market = { time = time(), items = items }
+local function SaveMarket(items, bargains, bids)
+  market = { time = time(), items = items, bargains = bargains, bids = bids }
   TiboCraftProfitDB.market = TiboCraftProfitDB.market or {}
   TiboCraftProfitDB.market[MarketKey()] = market
 end
@@ -1428,6 +1591,7 @@ local function SavePatternScan(entries)
   local patternItems = ns.PatternItems()
   local present = {}
   for _, entry in ipairs(entries) do
+    ns.Breathe()
     if type(entry) == "table" then
       local info = entry.replicateInfo or entry.auctionInfo
       local itemID = type(info) == "table" and info[17] or type(entry.itemKey) == "table" and entry.itemKey.itemID
@@ -1439,9 +1603,11 @@ local function SavePatternScan(entries)
 end
 
 local function OnFullScan(rawFullScan)
-  SaveMarket(Rungs(rawFullScan))
-  SavePatternScan(rawFullScan)
-  ns.Refresh()
+  ns.Later(function() -- (a hundred thousand auctions)
+    SaveMarket(Rungs(rawFullScan))
+    SavePatternScan(rawFullScan)
+    ns.Refresh()
+  end)
 end
 
 -- The auction addon's quick full scan (browse results, no single auctions) on the modern auction house.
@@ -1598,11 +1764,19 @@ local function Ladder(itemID)
   local rungs = market and market.items[itemID]
   local low = rungs and AuctionPrice(itemID)
   if not low then return nil end
-  local fresh = (rungs.t or 0) >= Prices.LastScan()
+  local fresh = (rungs.t or 0) >= ns.OncePass("scan", 1, Prices.LastScan)
   for i = 1, #rungs, 2 do
     if fresh or rungs[i] >= low then return rungs, i end
   end
 end
+
+ns.Ladder = Ladder
+-- The bargains of the last full scan (Rungs): { [itemID] = rungs }.
+function ns.Bargains() return market and market.bargains or {} end
+-- Its bids worth making, as Rungs gives them.
+function ns.Bids() return market and market.bids or {} end
+-- The materials' kept auctions, the same way.
+function ns.MarketItems() return market and market.items or {} end
 
 -- What buying `count` of an auction item costs once `from` have been bought for the same batch: its
 -- auctions cheapest first (part of the last stack, pro rata), anything past them at the dearest
@@ -1624,19 +1798,24 @@ local function AuctionCost(itemID, from, count)
   return cost + (finish - math.max(from, seen)) * rungs[#rungs - 1]
 end
 
+ns.AuctionCost = AuctionCost
+
 -- How many of an item are listed: the kept auctions' total, else the last price scan's count
 -- (its highest that day, Prices.Listed), or nil if unknown.
-function ns.Listed(itemID)
-  local rungs, first = Ladder(itemID)
-  if rungs then
-    local count = 0
-    for i = first, #rungs, 2 do count = count + rungs[i + 1] end
-    return count
+do
+  local function Listed(itemID)
+    local rungs, first = Ladder(itemID)
+    if rungs then
+      local count = 0
+      for i = first, #rungs, 2 do count = count + rungs[i + 1] end
+      return count
+    end
+    return Prices.Listed(itemID)
   end
-  return Prices.Listed(itemID)
+  function ns.Listed(itemID) return ns.OncePass("listed", itemID, Listed) end
 end
 
--- Cheapest way to get `count` of an item: buy it, or make it with a known recipe. Unlike
+-- Cheapest way to get `count` of an item: buy it, or make it with a known recipe (ns.CanMake). Unlike
 -- ReagentPrice's per-item price, this counts whole crafts: 3 Bronze Bars take 2 smelts (4 bars),
 -- which can cost more than buying 3. Returns { cost, buys = { { itemID, count, vendor }, ... },
 -- casts = { [spellID] = crafts }, seconds, node }; node is the choice as a tree, { itemID, count,
@@ -1646,12 +1825,15 @@ end
 -- as cost when choosing, as in ReagentPrice. Auction buys cost AuctionCost after `used` (item ID ->
 -- count already bought for the batch), which the chosen plan's buys are added to.
 -- A recipe with a cooldown is cast once at most in the batch: `used` also holds the keys of ns.Cooldown already cast
--- (key -> true), the chosen plan's added (`cooldowns`, its own and its materials'), so no other material of the batch
--- casts one with the same key. That cast makes its yield, and the rest of `count` is bought: the node's `rest` is then
+-- (key -> the recipe), the chosen plan's added (`cooldowns`, its own and its materials'), so no other material of the
+-- batch casts one with the same key. That cast makes its yield, and the rest of `count` is bought: the node's `rest` is then
 -- its count, and its last child that purchase, a node of its own item with `bought = true`.
+-- One got by disenchanting (ns.planDisenchant, only while What to do plans) has `pieces`, how many items are
+-- disenchanted for it, no spellID, and what they are as children.
 -- Picking a recipe and starting its queue; queued casts follow each other. TiboCraftProfitDB.switchSeconds (Options).
 local function SwitchSeconds() return TiboCraftProfitDB and TiboCraftProfitDB.switchSeconds or 5 end
 local function Plan(itemID, count, visiting, lambda, used)
+  if ns.planSize then lambda = ns.planSize.lambda end -- (making 40 of them to save 2 silver isn't worth the time)
   local each, source = BuyPrice(itemID)
   local price = each
   if source == "auction" and price then price = AuctionCost(itemID, used[itemID] or 0, count) / count end
@@ -1664,13 +1846,13 @@ local function Plan(itemID, count, visiting, lambda, used)
     visiting[itemID] = true
     for _, spellID in ipairs(makers) do
       local _, key = ns.Cooldown(spellID)
-      if ns.IsKnown(spellID) and not (key and used[key]) then
+      if ns.CanMake(spellID) and not (key and used[key]) then
         local recipe, buys, before, cooldowns = ns.Recipes[spellID], {}, {}, {}
         for id, n in pairs(used) do before[id] = n end
         local yield = ns.Yield(recipe)
         local times, cost = key and 1 or math.ceil(count / yield), 0
         local rest = key and count > yield and count - yield or 0
-        if key then used[key], cooldowns[key] = true, true end
+        if key then used[key], cooldowns[key] = spellID, spellID end
         local casts, cast, children = { [spellID] = times }, CastSeconds(spellID), {}
         local seconds = cast and cast * times + SwitchSeconds()
         for i = 1, #recipe.r, 2 do
@@ -1679,7 +1861,7 @@ local function Plan(itemID, count, visiting, lambda, used)
           seconds = seconds and sub.seconds and seconds + sub.seconds
           for _, b in ipairs(sub.buys) do table.insert(buys, b) end
           for id, n in pairs(sub.casts) do casts[id] = (casts[id] or 0) + n end
-          for k in pairs(sub.cooldowns) do cooldowns[k] = true end
+          for k, id in pairs(sub.cooldowns) do cooldowns[k] = id end
           table.insert(children, sub.node)
         end
         if rest > 0 then -- what one cast doesn't make, bought
@@ -1700,8 +1882,25 @@ local function Plan(itemID, count, visiting, lambda, used)
     end
     visiting[itemID] = nil
   end
+  -- What to do (Advice.lua): what it's disenchanted from, when that's worth it. The node's `pieces` is then how many
+  -- are disenchanted, and its children what they are.
+  if ns.planDisenchant and not visiting[itemID] then
+    visiting[itemID] = true
+    local before = Cooldowns.Copy(used)
+    local way = ns.planDisenchant(itemID, count, best.cost, used, function(id, n)
+      return Plan(id, n, visiting, lambda, used)
+    end)
+    if way then
+      local cast = CastSeconds(DISENCHANT_SPELL) or 3
+      way.casts[DISENCHANT_SPELL] = (way.casts[DISENCHANT_SPELL] or 0) + way.node.pieces
+      way.seconds = way.seconds and way.seconds + cast * way.node.pieces + SwitchSeconds()
+      best = way
+    end
+    for id in pairs(used) do used[id] = before[id] end
+    visiting[itemID] = nil
+  end
   for _, b in ipairs(best.buys) do used[b.itemID] = (used[b.itemID] or 0) + b.count end
-  for k in pairs(best.cooldowns) do used[k] = true end
+  for k, id in pairs(best.cooldowns) do used[k] = id end
   return best
 end
 
@@ -1712,9 +1911,12 @@ end
 -- than were listed, as { itemID, count, listed }; nodes has Plan's tree for each material, in order. seconds counts every cast (the recipe's and the
 -- materials') plus SwitchSeconds() for each recipe used. cost or seconds is nil when a price or a
 -- cast time is missing. A recipe with a cooldown takes its key for itself: none of its materials is cast with it.
-local function BuildBatch(spellID, crafts, lambda)
+-- cooldowns lists the recipes with one that its materials are made with (nil when none). `without`: recipes whose
+-- cooldowns it can't use. `ready`: every cooldown taken as ready.
+local function BuildBatch(spellID, crafts, lambda, without, ready)
   local recipe, cost, casts = ns.Recipes[spellID], 0, { [spellID] = crafts }
-  local byItem, auction, vendor, short, nodes, used = {}, {}, {}, {}, {}, Cooldowns.Own(spellID)
+  local byItem, auction, vendor, short, nodes, used = {}, {}, {}, {}, {}, Cooldowns[ready and "Own" or "Start"](spellID)
+  for _, id in ipairs(without or {}) do used[select(2, ns.Cooldown(id))] = id end
   for i = 1, #recipe.r, 2 do
     local plan = Plan(recipe.r[i], recipe.r[i + 1] * crafts, {}, lambda, used)
     table.insert(nodes, plan.node)
@@ -1732,14 +1934,29 @@ local function BuildBatch(spellID, crafts, lambda)
   end
   for _, m in ipairs(auction) do
     local listed = ns.Listed(m.itemID)
+    if listed and ns.planBought then listed = math.max(0, listed - (ns.planBought[m.itemID] or 0)) end
     if listed and m.count > listed then table.insert(short, { itemID = m.itemID, count = m.count, listed = listed }) end
   end
   local seconds = 0
   for id, n in pairs(casts) do
-    local cast = CastSeconds(id)
+    local cast = CastSeconds(id) or id == DISENCHANT_SPELL and 3
     seconds = seconds and cast and seconds + cast * n + SwitchSeconds()
   end
-  return { cost = cost, seconds = seconds, auction = auction, vendor = vendor, short = short, nodes = nodes }
+  return { cost = cost, seconds = seconds, auction = auction, vendor = vendor, short = short, nodes = nodes,
+    cooldowns = Cooldowns.Materials(used, spellID) }
+end
+-- The recipes its materials would be made with if their cooldowns were ready, and what the batch would cost then; nil
+-- when none.
+function Cooldowns.WaitingFor(spellID, crafts)
+  local below, waiting = false, false
+  for i = 1, #ns.Recipes[spellID].r, 2 do below = below or Cooldowns.below[ns.Recipes[spellID].r[i]] end
+  for _, id in pairs(below and Cooldowns.Start(spellID) or {}) do waiting = waiting or id == true end
+  if not waiting then return nil end
+  local batch, list = BuildBatch(spellID, crafts, 0, nil, true), {}
+  for _, id in ipairs(batch.cooldowns or {}) do
+    if ns.CooldownState(id) == "waiting" then table.insert(list, id) end
+  end
+  if list[1] then return list, batch.cost end
 end
 -- What one craft of a batch of `crafts` sells for at the least, for "goldh" to plan with: the suggested price after
 -- the cut (the lowest any Sell counts on the auction house) or a vendor's, and nothing when Sell: Safe would count
@@ -1947,10 +2164,32 @@ local function LearnableNow(spellID)
   return skill ~= nil and recipe.y ~= nil and skill >= recipe.y
 end
 
+-- Who could learn a recipe now, for What to do: this character, else, with `all`, the other one with the highest skill
+-- for it; nil when nobody could, no trainer or pattern on sale teaches it, the skill it asks for or the specialization
+-- (ns.HasSpecialty) isn't known for sure (gold goes into it), or its vendors want a reputation. With `below`, the one
+-- nearest to the skill it asks for among those whose level lets them reach it (ns.CanRaise); also that one's skill and
+-- the one asked for. `sold`: a vendor is known to have its pattern.
+function ns.Learner(spellID, all, below, sold)
+  local r, learn = ns.Recipes[spellID], ns.LearnSkill(spellID)
+  if not learn or not (sold or Taught(spellID) or PatternSold(spellID)) then return nil end
+  for _, line in ipairs(r.w or {}) do if line:match(" %(%a+ed%)$") or line:match(" %(Friendly%)$") then return nil end end
+  local me, best, skill = ns.MyName(), nil, nil
+  local function Try(name, level)
+    if not level or level < 1 or (level < learn) ~= (below or false) or not ns.HasSpecialty(spellID, name)
+      or below and not ns.CanRaise(name, level, learn) then return end
+    if not skill or level > skill or level == skill and best ~= me and name < best then best, skill = name, level end
+  end
+  Try(me, ns.SkillLevel(r.p))
+  if best and not below then return best end
+  for name, entry in pairs(all and ns.OtherCharacters() or {}) do Try(name, entry.skills and entry.skills[r.p]) end
+  return best, skill, learn
+end
+
 -- Recipes to rank, each with its evaluation. Filters:
 --   "mine"  (default, for /tcp top) this character's professions: known recipes plus ones learnable now,
 --           including ones whose learn level hasn't been recorded (learnable = nil)
 --   "known" known recipes only
+--   a function: the recipes it answers true for, by spell ID
 --   "available" known recipes plus ones you can learn now, in the character's professions: taught by
 --           a trainer (or probably, "trainer_inferred"), or with a pattern on sale: sold by a vendor, or in
 --           the auction addon's latest full scan (PatternScan), that the character's skill can learn (LearnableNow).
@@ -1985,7 +2224,7 @@ function ns.CraftsFor(spellID, sellTo, mode, amount)
   end
   local one = ns.Evaluate(spellID, sellTo, 1)
   local key = table.concat({ spellID, sellTo or "", mode, amount, ns.CraftMode(), one.revenue or "",
-    one.cost or "" }, ":")
+    one.cost or "", ns.planAll and "all" or "", ns.planDisenchant and "disenchant" or "" }, ":")
   -- What one craft of n sells for: with Safe it can drop to the vendor's as the batch grows too big to sell fast.
   local function Revenue(n) return (Sale(spellID, sellTo, n)) end
   if craftsCache[key] == nil then craftsCache[key] = { CraftsFor(spellID, mode, amount, Revenue) } end
@@ -2106,7 +2345,8 @@ function ns.JumpPct() return TiboCraftProfitDB.jumpPct or ns.DEFAULT_JUMP_PCT en
 -- The least margin, in percent of its cost, the next craft must still make (Options); it must also keep a share of
 -- the first craft's (KeepMarginPct), so buying stops well before the last craft barely pays.
 ns.DEFAULT_MIN_MARGIN = 10
-function ns.MinMarginPct() return TiboCraftProfitDB.minMarginPct or ns.DEFAULT_MIN_MARGIN end
+-- (What to do has its own limits: the default here, whatever the player set for Best batch.)
+function ns.MinMarginPct() return not ns.planSize and TiboCraftProfitDB.minMarginPct or ns.DEFAULT_MIN_MARGIN end
 -- The share of the first craft's margin, in percent, the next craft must keep (Options).
 ns.DEFAULT_KEEP_MARGIN = 50
 function ns.KeepMarginPct() return TiboCraftProfitDB.keepMarginPct or ns.DEFAULT_KEEP_MARGIN end
@@ -2153,9 +2393,9 @@ local function FirstJump(one, list)
   end
 end
 
--- An auction price, at most HighPrice over the item's usual one (the sales addon).
+-- An auction price, at most HighPrice over the item's usual one (ns.UsualHeld).
 local function UsualCap(itemID, price)
-  local usual = ns.UsualPrice(itemID)
+  local usual = ns.UsualHeld(itemID)
   return usual and math.min(price, usual * HighPrice()) or price
 end
 
@@ -2198,7 +2438,18 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
   local pace = saleItem and perCraft and perCraft > 0 and ns.Pace(saleItem)
   -- Sold on the auction house with no sales data: nothing says how many sell (the details say so).
   result.blind = not pace and (soldTo == "auction" or soldTo == "disenchant")
-  if pace and (soldTo == "auction" or soldTo == "disenchant") and sellTo ~= "safe" and sellTo ~= "desafe" then
+  if ns.planSize then -- What to do (Advice.lua)
+    local n = math.huge
+    if perCraft and perCraft > 0 and (soldTo == "auction" or soldTo == "disenchant") then
+      n = math.max(1, math.floor(ns.SalesRoom(saleItem, ns.planSize) / perCraft))
+    end
+    if n < limit then limit, by = n, "pace" end
+    local ten = ns.Batch(spellID, 10) -- (what one more craft takes, its materials' crafts too)
+    local cast = (ten.seconds and one.seconds and (ten.seconds - one.seconds) / 9 or 3)
+      + (soldTo == "disenchant" and (CastSeconds(DISENCHANT_SPELL) or 3) * ns.Yield(r) or 0)
+    n = math.max(1, math.floor(ns.planSize.seconds / cast))
+    if n < limit then limit, by = n, "time" end
+  elseif pace and (soldTo == "auction" or soldTo == "disenchant") and sellTo ~= "safe" and sellTo ~= "desafe" then
     local n = pace.perDay > 0 and math.ceil((pace.perDay * ns.PaceDays()[2] - pace.listed) / perCraft) - 1 or 0
     result.paceItem = soldTo == "disenchant" and saleItem or nil
     if n < 1 then result.why = "pace" return result end
@@ -2258,7 +2509,7 @@ local function BestBatch(spellID, sellTo, one, rev1, soldTo)
   -- The margin each further craft needs: the share of the first's kept, at least the least set.
   local least = ns.MinMarginPct() / 100
   local firstMargin = one.cost > 0 and (rev1 - one.cost) / one.cost or math.huge
-  result.firstMargin, result.need = firstMargin, math.max(least, firstMargin * ns.KeepMarginPct() / 100)
+  result.firstMargin, result.need = firstMargin, ns.planSize and least or math.max(least, firstMargin * ns.KeepMarginPct() / 100)
   if firstMargin < least then
     -- "high": it would pay at today's price; else as today's price has it
     result.why = today >= one.cost * (1 + least) and "high" or today > one.cost and "thin" or "loss"
@@ -2358,15 +2609,19 @@ end
 function ns.BatchSteps(spellID, sellTo, rows)
   local r = ns.Recipes[spellID]
   if not (r and r.m) then return nil end
+  local disenchant = ns.planDisenchant -- (the sizes are for materials bought or made: gear to disenchant runs out)
+  ns.planDisenchant = nil
   local one, rev1, soldTo = ns.Batch(spellID, 1), Sale(spellID, sellTo, 1)
   local key = table.concat({ spellID, sellTo or "", ns.CraftMode(), ns.JumpPct(), ns.MinMarginPct(), ns.KeepMarginPct(),
-    math.floor((ns.Money() or 0) / 10000), rev1 or "", one.cost or "" }, ":")
-  local result = stepsCache[key]
+    math.floor((ns.Money() or 0) / 10000), rev1 or "", one.cost or "", ns.planAll and "all" or "",
+    ns.planSize and table.concat({ ns.planSize.share, ns.planSize.seconds, ns.planSize.lambda }, "/") or "" }, ":")
+  local result = not ns.planBought and stepsCache[key] -- (what the plan's other rows buy isn't in the key)
   if not result then
     result = BestBatch(spellID, sellTo, one, rev1, soldTo)
-    stepsCache[key] = result
+    if not ns.planBought then stepsCache[key] = result end
   end
   if rows and result.sizes and not result.rows then result.rows, result.steps = true, BatchRows(spellID, result) end
+  ns.planDisenchant = disenchant
   return result
 end
 
@@ -2381,6 +2636,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
   search = search and search ~= "" and search:lower() or nil
   local rows = {}
   for spellID, recipe in pairs(ns.Recipes) do
+    ns.Breathe()
     local include = recipe.m and not recipe.x
       and (not profession or recipe.p == profession or (type(profession) == "table" and profession[recipe.p]))
       and (not search or recipe.n:lower():find(search, 1, true))
@@ -2388,7 +2644,9 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       and (sellTo ~= "disenchant" and sellTo ~= "desafe" or ns.DisenchantSkill(recipe.m[1]) ~= nil)
     if include and filter ~= "all" then
       local known = ns.IsKnown(spellID)
-      if filter == "known" then
+      if type(filter) == "function" then
+        include = filter(spellID)
+      elseif filter == "known" then
         include = known
       elseif filter == "characters" then
         include = known or ns.KnownByOther(spellID) ~= nil
@@ -2441,7 +2699,7 @@ local function SeenToday(itemID) return AuctionAge(itemID) == 0 end
 -- Item IDs the price addon has prices for (Prices.ItemIds), else, when its data can't be read that way, every item
 -- in our data. Second value: true if from the price addon.
 local function PricedItemIDs()
-  local ids = Prices.ItemIds()
+  local ids = Prices.ItemIds(ns.Breathe)
   if ids then return ids, true end
   local ids = {}
   for _, de in pairs(ns.Disenchant) do
@@ -2449,6 +2707,7 @@ local function PricedItemIDs()
   end
   return ids, false
 end
+ns.PricedItemIDs = PricedItemIDs
 
 -- Items not loaded yet are requested once; GET_ITEM_INFO_RECEIVED refreshes the window.
 local requested = {}
@@ -2468,11 +2727,11 @@ function ns.ItemDisplayName(itemID)
   return ns.ItemName(itemID)
 end
 
--- Materials SkillUp Forever's Enchanting route still needs (more than you hold), as a set: its API's reagents for the
--- route to the targets on its route page. Empty without SkillUp or an Enchanting route.
+-- Materials the crafting addon's Enchanting route still needs (more than you hold), as a set: its API's reagents for the
+-- route to the targets on its route page. Empty without that addon or an Enchanting route.
 local function RouteNeeds()
   local needs = {}
-  if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then return needs end
+  if not (ns.Uses("crafting") and Data.Has("crafting.Professions")) then return needs end
   local ok, list = pcall(Crafting.Professions, { steps = 1, recipes = 1 })
   for _, entry in ipairs(ok and type(list) == "table" and list or {}) do
     if ns.ProfessionLines[entry.skillLineID] == "Enchanting" then
@@ -2486,13 +2745,14 @@ end
 
 -- Gear on the auction house worth more disenchanted than it costs, for an enchanter. Each row:
 -- { key, itemID, name, cost (auction price), deValue, profit, skill, gives }. gives: what it disenchants into, by
--- name, in green what SkillUp Forever's Enchanting route still needs (RouteNeeds). Leaves out items needing
--- more Enchanting skill than the character has; their count is the second value.
-function ns.DisenchantDeals(search)
+-- name, in green what the crafting addon's Enchanting route still needs (RouteNeeds). Leaves out items needing
+-- more Enchanting skill than the character has (or than `enchanting`, another's); their count is the second value.
+function ns.DisenchantDeals(search, enchanting)
   search = search and search ~= "" and search:lower() or nil
-  local enchanting = ns.SkillLevel("Enchanting") or 0
+  enchanting = enchanting or ns.SkillLevel("Enchanting") or 0
   local rows, tooHigh, needs = {}, 0, RouteNeeds()
   for _, itemID in ipairs((PricedItemIDs())) do
+    ns.Breathe()
     local bracket, loading
     if SeenToday(itemID) then bracket, loading = FindBracket(itemID) end
     if loading then RequestItem(itemID) end
@@ -2523,7 +2783,7 @@ end
 -- Who sells recipe item `itemID` for gold, the one to go to first: in stock when last visited, then not visited, then
 -- without it. { { npc, name, zone, x, y (on the zone's map, 0 to 100), usable (false: only the other faction's; nil:
 -- not known), stock, seen (ns.VendorStock's) } }, any field but the name nil when unknown. The NPC database's, then
--- who SkillUp Forever and the recipe's own data (r.w) name besides.
+-- who the crafting addon and the recipe's own data (r.w) name besides (TiboHub.Vendors.List).
 -- The vendors the recipe's own data names ("Vendor (Qia)"): their names; none for one sold for a currency ("Vendor
 -- (45 Merchant's Favor)").
 local function NamedVendors(spellID)
@@ -2558,41 +2818,22 @@ local function StockRank(v)
 end
 function ns.RecipeVendors(itemID)
   local spellID, list, named = ns.PatternItems()[itemID], {}, {}
-  local side = (UnitFactionGroup("player") or ""):sub(1, 1) -- "A" or "H"
   local function Add(v)
     if v.name and not named[v.name] then
       named[v.name] = true
       v.order = #list
+      if v.npc and spellID then v.stock, v.seen = ns.VendorStock(v.npc, itemID) end -- (only recipes' is recorded)
       table.insert(list, v)
     end
   end
-  local function AddNpc(npc)
-    pcall(function()
-      local area, x, y = Vendors.Position(npc)
-      area = area or Vendors.Zone(npc)
-      local friendly = Vendors.Friendly(npc)
-      local v = { npc = npc, name = Vendors.Name(npc), x = x, y = y,
-        zone = area and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(area) or nil }
-      if friendly then v.usable = friendly:find(side, 1, true) ~= nil end
-      v.stock, v.seen = ns.VendorStock(npc, itemID)
-      Add(v)
-    end)
+  local uses = ns.Uses("vendors")
+  for _, v in ipairs(Vendors.List(uses and itemID or nil, ns.Uses("crafting") and spellID or nil)) do Add(v) end
+  for _, name in ipairs(spellID and NamedVendors(spellID) or {}) do
+    local npc = uses and not named[name] and SellerByName(name)
+    local ok, v = false, nil
+    if npc then ok, v = pcall(Vendors.Describe, npc) end
+    Add(ok and v or { name = name })
   end
-  if ns.Uses("vendors") then
-    local ok, npcs = pcall(Vendors.Sellers, itemID)
-    for _, npc in ipairs(ok and type(npcs) == "table" and npcs or {}) do AddNpc(npc) end
-    for _, name in ipairs(NamedVendors(spellID)) do
-      local npc = not named[name] and SellerByName(name)
-      if npc then AddNpc(npc) end
-    end
-  end
-  if ns.Uses("crafting") and Crafting.Supports("RecipeSources") then
-    local ok, src = pcall(Crafting.RecipeSources, spellID)
-    for _, v in ipairs(ok and type(src) == "table" and src.vendors or {}) do
-      Add({ npc = v.npcID, name = v.name, zone = v.zone, usable = v.usable })
-    end
-  end
-  for _, name in ipairs(NamedVendors(spellID)) do Add({ name = name }) end
   table.sort(list, function(a, b)
     local x, y = StockRank(a), StockRank(b)
     if x ~= y then return x < y end
@@ -2602,21 +2843,45 @@ function ns.RecipeVendors(itemID)
   return list
 end
 
--- What an item usually goes for by the price addon's own scans: the middle one of its lowest prices of each day, and
--- how many days that is; nil without any. Kept per item ({ usual, days }) until the price addon's prices change (its
--- OnChanged, at login below): the list asks for every recipe on each redraw. None is not kept: the price addon may not
--- be ready yet.
+-- What an item usually goes for by the price addon's own scans (TiboHub.Prices.Usual), and how many days that is over;
+-- nil without any. Kept per item ({ usual, days }) until the price addon's prices change (its OnChanged, at login
+-- below): the list asks for every recipe on each redraw. None is not kept: the price addon may not be ready yet.
 local usualLows = {}
 local function UsualLow(itemID)
   local kept = usualLows[itemID]
-  if kept then return kept[1], kept[2] end
+  if not kept then
+    local ok, usual, days = pcall(Prices.Usual, itemID)
+    if not (ok and usual) then return nil end
+    kept = { usual, days }
+    usualLows[itemID] = kept
+  end
+  return kept[1], kept[2]
+end
+ns.UsualLow = UsualLow
+-- An item's lowest price on each day the price addon's scans saw it, { [day] = copper } (days in a row are 1 apart), and
+-- the newest of them; empty without any.
+function ns.DailyLows(itemID)
+  local lows, newest = {}, nil
   local ok, days = pcall(Prices.History, itemID)
-  if not (ok and days and #days > 0) then return nil end
-  local lows = {}
-  for i, day in ipairs(days) do lows[i] = day.low end
-  table.sort(lows)
-  usualLows[itemID] = { lows[math.ceil(#lows / 2)], #lows }
-  return usualLows[itemID][1], #lows
+  for _, d in ipairs(ok and days or {}) do lows[d.day], newest = d.low, math.max(newest or d.day, d.day) end
+  return lows, newest
+end
+
+-- What an item can be listed at again after a sudden dip: the lowest of its 3 days before the last scanned; false when it was
+-- falling already, nil when too few days are known. In 26 days of one player's scans, what was under 0.6 times its
+-- median came back to this within 3 days 65% of the times (ns.DIP_HOLDS), but to its median 16% when it was falling.
+ns.DIP_HOLDS = 0.65
+function ns.BeforeDip(itemID)
+  local lows, newest = ns.DailyLows(itemID)
+  local before, last = {}, {}
+  for day, low in pairs(lows) do
+    if day ~= newest and day > newest - HELD_DAYS then table.insert(before, low) end
+    if day ~= newest and day >= newest - 3 then table.insert(last, low) end
+  end
+  if #before < HELD_LEAST or #last < 2 then return nil end
+  table.sort(before)
+  table.sort(last)
+  return last[math.ceil(#last / 2)] >= 0.75 * before[math.ceil(#before / 2)] and last[1]
 end
 
 -- What a vendor charges in gold for recipe item `itemID`, Bartering taken off; nil when no vendor sells it for gold.
@@ -2648,7 +2913,8 @@ local function Resale(itemID)
   end
   return { itemID = itemID, spellID = ns.PatternItems()[itemID], cost = cost, today = today, age = AuctionAge(itemID),
     usual = usual, days = days, usualFrom = from or nil,
-    profit = math.floor(math.min(today, usual or today) * (1 - AH_CUT)) - cost }
+    profit = math.floor(math.min(today, usual or today, ns.planSize and from ~= "sales" and ns.Believed(itemID) or today)
+      * (1 - AH_CUT)) - cost }
 end
 
 -- The least a recipe has to make to be listed or to alert of, in copper: the trip isn't worth less. Set in Options.
@@ -2666,6 +2932,7 @@ local function BindsOnPickup(itemID)
   end
   return bindTypes[itemID] == 1
 end
+ns.BindsOnPickup = BindsOnPickup
 -- (one that binds on pickup may still have a price, from before a patch made it bind)
 local function Resells(e)
   return e and e.age and e.age <= ns.MaxResaleAge() and e.profit >= ns.MinResale() and not BindsOnPickup(e.itemID)
@@ -2731,6 +2998,7 @@ function ns.VendorRecipes(search)
   search = search and search ~= "" and search:lower() or nil
   local rows, otherFaction, lacking, standings = {}, 0, 0, Standings()
   for itemID in pairs(ns.PatternItems()) do
+    ns.Breathe()
     local e = Resale(itemID)
     if Resells(e) then
       e.key, e.name = "item:" .. itemID, ns.ItemDisplayName(itemID)
@@ -3178,7 +3446,7 @@ function ns.VendorRecipeDetails(itemID)
   if e then
     Note("%s", L["Profit each is after the cut, at the lower of the lowest auction and the usual price."])
     if e.usualFrom == "sales" then
-      Note(L["Usual price: the median of its sales over %d days, by %s."], e.days, PaceSource.provider.name)
+      Note(L["Usual price: the median of its sales over %d days, by %s."], e.days, ns.ProviderName("sales"))
     elseif e.usual then
       Note(L["Usual price: the middle of its lowest price on each of %d days."], e.days)
     end
@@ -3252,25 +3520,28 @@ function ns.SortRows(rows, key, ascending)
 end
 
 -- What learning a recipe this character doesn't know costs at the cheapest: a trainer's fee, or a pattern from a
--- vendor or the auction house. nil when known, or nothing is priced.
+-- vendor or the auction house; then the pattern's item ID (nil: a trainer's). nil when known, or nothing is priced.
 local function LearnCost(spellID)
   if ns.IsKnown(spellID) then return nil end
-  local r, best = ns.Recipes[spellID], nil
-  local function Consider(cost) if cost and cost > 0 and (not best or cost < best) then best = cost end end
+  local r, best, pattern = ns.Recipes[spellID], nil, nil
+  local function Consider(cost, itemID)
+    if cost and cost > 0 and (not best or cost < best) then best, pattern = cost, itemID end
+  end
   for _, source in ipairs(ns.Sources(spellID)) do
     if source == "trainer" then
       local seen = Recorded("trainer", spellID)
-      local skillUp = not (seen and seen.cost) and SkillUpTrainer(spellID)
-      Consider(seen and seen.cost or skillUp and skillUp.cost)
+      local taught = not (seen and seen.cost) and CraftingTrainer(spellID)
+      Consider(seen and seen.cost or taught and taught.cost)
     elseif source == "item" then
       for i = 1, #r.ri, 2 do
         local itemID = r.ri[i]
-        Consider(ns.VendorSupply(itemID) and VendorCost(ns.Items[itemID].b) or AuctionPrice(itemID))
+        Consider(ns.VendorSupply(itemID) and VendorCost(ns.Items[itemID].b) or AuctionPrice(itemID), itemID)
       end
     end
   end
-  return best
+  return best, pattern
 end
+ns.LearnCost = LearnCost
 
 local SELL_CHANCE = { 0.9, 0.7, 0.4, 0.1 } -- by Stock: fast, steady, slow, barely
 -- The region's sale rate from which it is tier 1 (fast), 2 (steady), 3 (slow); under the last, 4 (barely). The rate is
@@ -3279,19 +3550,15 @@ local SELL_CHANCE = { 0.9, 0.7, 0.4, 0.1 } -- by Stock: fast, steady, slow, bare
 -- 2026-12-20 against this house's pace of the same items, a figure that counts cancelled listings as sold and so barely
 -- tells items apart (about 80% fast or steady at any rate). Not tested in game.
 local REGION_RATES = { 0.5, 0.3, 0.1 }
-local YOURS_LEAST = 3 -- your auctions of an item, sold or expired, before they're a voice
 
 -- Whether an item sells, one voice per kind of evidence, however many addons give it (agreement only counts between
--- kinds): "house" (this auction house's pace, ns.Pace with `count` as its `yours`, by Stock: SELL_CHANCE), "region"
+-- kinds), from the market's data alone, never how your own auctions went: "house" (this auction house's pace, ns.Pace with `count` as its `yours`, by Stock: SELL_CHANCE), "region"
 -- (the first region-wide sale rate in TiboHub.Sales.Evidence, by tiers: REGION_RATES, then SELL_CHANCE; barely
 -- selling when it has no units sold a day; no better than slow when `count` (default 1) takes the barely limit's days,
 -- ns.PaceDays()[3], or more at its units a day per auction house, a floor, so never barely from that; those say nothing
--- of this house, nor its count listed, in auctions where the pace's is in units) and "yours" (your auctions of it in
--- 90 days, ns.YourAuctions: sold out of sold and expired, from YOURS_LEAST on; fewer are no voice; without that, a
--- "yours" entry of TiboHub.Sales.Evidence, its rate counting cancelled ones as unsold and weak: a ratio without counts;
--- never both). A list, in that order, of { kind, source (the addon's name), chance (0 to 1 that an auction of it
--- sells), text (the reason, for the player), weak (true: from an addon's bundled data, or a ratio without counts, not
--- to decide alone) }; empty with none. A sales addon switched off in Options (TiboCraftProfitDB.off, by its folder
+-- of this house, nor its count listed, in auctions where the pace's is in units). A list, in that order, of { kind,
+-- source (the addon's name), chance (0 to 1 that an auction of it sells), text (the reason, for the player), weak
+-- (true: from an addon's bundled data, not to decide alone) }; empty with none. A sales addon switched off in Options (TiboCraftProfitDB.off, by its folder
 -- name) gives none.
 function ns.SellEvidence(itemID, count)
   local off, entries, voices = TiboCraftProfitDB and TiboCraftProfitDB.off or {}, {}, {}
@@ -3303,11 +3570,11 @@ function ns.SellEvidence(itemID, count)
   end
   local pace = ns.Pace(itemID, count)
   if pace then
-    local tier, provider = ns.PaceTier(pace.days), PaceSource.provider
+    local tier, key = ns.PaceTier(pace.days), PaceSource.key
     local voice = { kind = "house", source = ns.ProviderName("sales"), chance = SELL_CHANCE[tier],
       text = ns.PaceNames[tier] }
     for _, entry in ipairs(entries) do
-      if entry.scope == "house" and provider and entry.key == provider.key then
+      if entry.scope == "house" and entry.key == key then
         voice.weak, voice.text = entry.seed or nil, Seeded(voice.text, entry)
         break
       end
@@ -3338,22 +3605,6 @@ function ns.SellEvidence(itemID, count)
       table.insert(voices, { kind = "region", source = entry.name, weak = entry.seed or nil,
         chance = SELL_CHANCE[tier], text = Seeded(text, entry) })
       break
-    end
-  end
-  local mine = ns.YourAuctions(itemID)
-  local sold, expired = mine and mine.soldLots or 0, mine and mine.expiredLots or 0
-  if sold + expired >= YOURS_LEAST then
-    table.insert(voices, { kind = "yours", source = ns.ProviderName("ledger"), chance = sold / (sold + expired),
-      text = string.format(L["yours: %d of %d sold"], sold, sold + expired) })
-  else
-    for _, entry in ipairs(entries) do
-      if entry.scope == "yours" and entry.rate and entry.days then
-        local rate = math.max(0, math.min(1, entry.rate))
-        table.insert(voices, { kind = "yours", source = entry.name, weak = true, chance = rate,
-          text = string.format(L["%s: %d%% of yours sold in %d days, cancelled ones counted as unsold"], entry.name,
-            math.floor(rate * 100 + 0.5), entry.days) })
-        break
-      end
     end
   end
   return voices
@@ -3399,27 +3650,10 @@ local function StartChance(voices, why)
   return agree and chance / #strong or lowest
 end
 
--- How far to trust a batch's profit, 0 to 10, and why. It weighs the chance it sells against the chance it needs to
--- sell to break even. The chance starts from the evidence that it sells (ns.SellEvidence through StartChance, each
--- voice's text a reason; none: a guess of 60%), lowered for a price from a previous day, an inflated price (not with
--- Sell: Safe, which counts the usual price instead), a falling price and your last one coming back (expired, not
--- cancelled) in the last 7 days. Break-even is the loss if it doesn't sell (vendor price less the deposit and the
--- materials) over that loss plus the profit: 0% when vendoring it pays back the materials. Confidence is how far the
--- chance is above break-even, from 0 (at or under it) to 10 (certain). A vendor sale is 10; no profit is 0. Learning
--- the recipe isn't counted (it pays over many batches) but is given as a reason. Also returns the chance and break-even,
--- and true when the chance is only a guess, there being no sales evidence but weak voices or none (its reason first).
-ns.ConfidenceColors = { "ff4040", "ff4040", "ff4040", "ff8000", "ff8000", "ffd100", "ffd100", "a0e040", "a0e040", "40c040", "40c040" }
-function ns.Confidence(spellID, e, crafts, sellTo)
-  local r = e.recipe
-  local profit = e.revenue and e.batch and e.batch.cost and e.revenue * crafts - e.batch.cost
-  if e.soldTo == "nothing" then return 0, { L["nothing buys it"] } end
-  if not profit then return nil, { L["no price"] } end
-  if profit <= 0 then return 0, { L["no profit at these prices"] } end
-  if e.soldTo == "vendor" then return 10, { L["a vendor buys it"] } end
-  local itemID, count = ns.SaleItem(e, crafts) -- with Sell: Disenchant, its main material
-  local why = {}
-  local pace = ns.Pace(itemID, count)
-  local tier = pace and ns.PaceTier(pace.days)
+-- The chance `count` of an item sell on the auction house, 0 to 1, for ns.Confidence and the What to do view
+-- (Advice.lua): from the evidence that it sells (ns.SellEvidence through StartChance; none: a guess of 60%), lowered
+-- for an old or undated price, one `overUsual` times the usual (nil: not counted) and a falling one. Its reasons are added to `why`. Second value: true when it's only a guess.
+function ns.SellChance(itemID, count, why, overUsual)
   local chance, guess = StartChance(ns.SellEvidence(itemID, count), why)
   if not chance then
     chance, guess = 0.6, true
@@ -3438,9 +3672,9 @@ function ns.Confidence(spellID, e, crafts, sellTo)
       table.insert(why, string.format(L["price from %s, with no date"], giver))
     end
   end
-  if e.overUsual and sellTo ~= "safe" and e.soldTo == "auction" then
+  if overUsual then
     chance = chance * 0.5
-    table.insert(why, string.format(L["price %d%% over the usual"], math.floor((e.overUsual - 1) * 100 + 0.5)))
+    table.insert(why, string.format(L["price %d%% over the usual"], math.floor((overUsual - 1) * 100 + 0.5)))
   end
   local _, ah = ns.UsualPrice(itemID)
   if ah and ah.median7d and ah.median30d and ah.median7d < ah.median30d * 0.85 then
@@ -3448,13 +3682,36 @@ function ns.Confidence(spellID, e, crafts, sellTo)
     table.insert(why, string.format(L["price falling (7 days %d%% under 30)"],
       math.floor((1 - ah.median7d / ah.median30d) * 100 + 0.5)))
   end
-  local mine = ns.YourAuctions(itemID)
-  local back = mine and mine.returned -- recent, and none sold since or in that mailbox visit (as ns.SuggestedPrice)
-  if back and back.how ~= "cancelled" and time() - back.time < 7 * 86400
-    and not (mine.sold and mine.sold.time >= back.time - 600) then
-    chance = chance * 0.75
-    table.insert(why, L["your last one came back"])
-  end
+  return chance, guess
+end
+
+-- The Confidence, 0 to 10, of a sale with this `chance` that needs `needed` to break even: how far it is above it.
+function ns.ConfidenceScore(chance, needed)
+  return chance <= needed and 0 or math.min(10, math.floor(10 * (chance - needed) / (1 - needed) + 0.5))
+end
+
+-- How far to trust a batch's profit, 0 to 10, and why. It weighs the chance it sells against the chance it needs to
+-- sell to break even. The chance starts from the evidence that it sells (ns.SellEvidence through StartChance, each
+-- voice's text a reason; none: a guess of 60%), lowered for a price from a previous day, an inflated price (not with
+-- Sell: Safe, which counts the usual price instead) and a falling price. Break-even is the loss if it doesn't sell
+-- (vendor price less the deposit and the materials) over that loss plus the profit: 0% when vendoring it pays back the materials. Confidence is how far the
+-- chance is above break-even, from 0 (at or under it) to 10 (certain). A vendor sale is 10; no profit is 0. Learning
+-- the recipe isn't counted (it pays over many batches) but is given as a reason. Also returns the chance and break-even,
+-- and true when the chance is only a guess, there being no sales evidence but weak voices or none (its reason first).
+ns.ConfidenceColors = { "ff4040", "ff4040", "ff4040", "ff8000", "ff8000", "ffd100", "ffd100", "a0e040", "a0e040", "40c040", "40c040" }
+function ns.Confidence(spellID, e, crafts, sellTo)
+  local r = e.recipe
+  local profit = e.revenue and e.batch and e.batch.cost and e.revenue * crafts - e.batch.cost
+  if e.soldTo == "nothing" then return 0, { L["nothing buys it"] } end
+  if not profit then return nil, { L["no price"] } end
+  if profit <= 0 then return 0, { L["no profit at these prices"] } end
+  if e.soldTo == "vendor" then return 10, { L["a vendor buys it"] } end
+  local itemID, count = ns.SaleItem(e, crafts) -- with Sell: Disenchant, its main material
+  local why = {}
+  local pace = ns.Pace(itemID, count)
+  local tier = pace and ns.PaceTier(pace.days)
+  local chance, guess = ns.SellChance(itemID, count, why,
+    sellTo ~= "safe" and e.soldTo == "auction" and e.overUsual or nil)
   local hours = pace and ns.PostHours(RealmHour(), tier)
   -- Unsold, the item goes to a vendor; disenchanted, there's no item left to.
   local back = e.soldTo == "disenchant" and 0 or (e.vendorValue or 0) * crafts
@@ -3465,8 +3722,7 @@ function ns.Confidence(spellID, e, crafts, sellTo)
     table.insert(why, string.format(L["learning it costs %s (%d crafts to pay back)"], FormatMoney(learn),
       math.ceil(learn / (profit / crafts))))
   end
-  local score = chance <= needed and 0 or math.floor(10 * (chance - needed) / (1 - needed) + 0.5)
-  return math.min(score, 10), why, chance, needed, guess
+  return ns.ConfidenceScore(chance, needed), why, chance, needed, guess
 end
 
 -- A pattern on the auction house: its price and when the price addon last saw it, which says whether to look.
@@ -3525,6 +3781,7 @@ ns.VerdictColors = { good = "40c040", care = "ff8000", bad = "ff4040" }
 function ns.RecipeDetails(spellID, sellTo, crafts, warning)
   crafts = crafts or 1
   local e = ns.Evaluate(spellID, sellTo, crafts)
+  if ns.planSize then e = ns.AtUsual(e) end -- (What to do: the same money its list counts)
   local r = e.recipe
   local d = { title = string.format("|cffffd100%s|r (%s)", r.n, ns.ProfessionText(r.p)), alerts = {}, figures = {},
     sections = {}, lines = {}, more = L["More detail"] }
@@ -3654,11 +3911,15 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
     -- A cooldown: how often (said here only), and for a shared one whether this recipe is the best use of it among
     -- the ones you know (ns.CooldownBest), in profit a day of cooldown.
     local cooldown = ns.Cooldown(spellID)
+    -- (in ns.PlanAll, of the character who casts it)
+    local maker = ns.planAll and ns.MakerOf(spellID) or nil
+    local ready = cooldown and ns.CooldownStateText(spellID, maker)
+    ready = ready and ". " .. ready or ""
     if cooldown and not r.cg then
-      Alert(L["|cffff8000Cooldown|r: it can be made once every %s"], ns.CooldownText(cooldown))
+      Alert(L["|cffff8000Cooldown|r: it can be made once every %s"] .. "%s", ns.CooldownText(cooldown), ready)
     elseif cooldown then
-      Alert(L["|cffff8000Cooldown|r: it can be made once every %s, shared with the other recipes of its group"],
-        ns.CooldownText(cooldown))
+      Alert(L["|cffff8000Cooldown|r: it can be made once every %s, shared with the other recipes of its group"] .. "%s",
+        ns.CooldownText(cooldown), ready)
       local best, perDay = ns.CooldownBest(spellID, sellTo)
       local counted = 0
       for _ in pairs(perDay) do counted = counted + 1 end
@@ -3671,6 +3932,20 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
         Alert(L["Of the %d recipes you know that share it, this one pays the most: %s a day"], counted,
           Day(perDay[best]))
       end
+    end
+    -- The cooldowns its materials take, and what's left while they aren't ready.
+    for _, id in ipairs(e.cooldowns or {}) do
+      Alert(L["|cffff8000Needs a cooldown|r: %s"], ns.CooldownUse(id, ns.planAll and ns.MakerOf(id, maker) or nil))
+    end
+    local without = e.cooldowns and profit and BuildBatch(spellID, crafts, 0, e.cooldowns).cost
+    if without then
+      Alert(L["Without that cooldown, the profit is %s"], Signed(profit + batch.cost - without))
+    end
+    for _, id in ipairs(e.waitingFor or {}) do Alert(L["|cffff8000Needs a cooldown|r: %s"], ns.CooldownUse(id)) end
+    local _, ready = Cooldowns.WaitingFor(spellID, crafts)
+    if ready and profit then
+      Alert(L["Counted without that cooldown until it's ready; then, the profit is %s"],
+        Signed(profit + batch.cost - ready))
     end
 
     -- Selling it: the price to list at, what the batch sells for, how fast it sells and for how long to post (the sales
@@ -3691,7 +3966,6 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
       if e.soldTo ~= "auction" then Note(L["Sell counts no auction sale: the price to list at is to list it anyway."]) end
       Note(L["The price to list at: %s%s"], suggest.under
         and string.format(L["1c under the cheapest auction, %s"], FormatMoney(suggest.under))
-        or suggest.capBy == "return" and L["1c under your last return"]
         or string.format(L["capped at %s"], select(2, ns.SafePriceMode())[3]),
         sellTo == "safe" and e.soldTo == "auction" and L["; Sell: Safe counts it"] or "")
     end
@@ -3752,6 +4026,9 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
         Alert(L["|cffff4040%s's price %s is %d%% above the usual: it may not sell at that.|r"],
           ns.PriceFrom(r.m[1]) or ns.ProviderName("prices"), FormatMoney(AuctionPrice(r.m[1])),
           math.floor((e.overUsual - 1) * 100 + 0.5))
+      elseif e.atUsual and e.soldTo == "auction" then
+        Alert(L["Today's price, %s, is %d%% above the usual, so it isn't counted: the profit here is at the usual one, %s."],
+          FormatMoney(AuctionPrice(r.m[1])), math.floor((e.atUsual - 1) * 100 + 0.5), FormatMoney(usual))
       end
     end
     if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
@@ -3801,14 +4078,14 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
     end
     local function Walk(node, per)
       for _, child in ipairs(node.children) do
-        if child.spellID then Walk(child, per) else
+        if child.children then Walk(child, per) else
           Leaf(child.itemID, child.count / per, child.cost and child.cost / child.count,
             select(2, BuyPrice(child.itemID)))
         end
       end
     end
     for _, reagent in ipairs(e.reagents) do
-      if reagent.node and reagent.node.spellID then Walk(reagent.node, crafts)
+      if reagent.node and reagent.node.children then Walk(reagent.node, crafts)
       else Leaf(reagent.itemID, reagent.count, reagent.price, reagent.craftedBy and "crafted" or reagent.priceSource) end
     end
   end
@@ -3825,7 +4102,8 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
     end
   end
   local notes = On("notes", "materials")
-  local SOURCE = { auction = L["auction"], vendor = L["vendor"], crafted = L["crafted"] }
+  local SOURCE = { auction = L["auction"], vendor = L["vendor"], crafted = L["crafted"],
+    disenchanted = L["disenchanted"], converted = L["converted"] }
   -- An auction material's note: what you paid for it on average (the ledger addon) and, from MARK_PCT, how today's
   -- price compares, "you paid 1s 60c on average: 25% dearer today"; nil when you never bought it. It compares with
   -- `each`, the price the cost counts, which buys past the lowest auction when that one is short.
@@ -3863,7 +4141,7 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
   local function MadeFrom(itemID, made, rest, spellID, depth, visiting, groups)
     if not On("madeFrom", "materials") then return end
     local sub, _, key = ns.Recipes[spellID], ns.Cooldown(spellID)
-    if key then groups[key] = true end
+    if key then groups[key] = spellID end
     visiting[itemID] = true
     for i = 1, #sub.r, 2 do
       local subID, subCount = sub.r[i], sub.r[i + 1] * made / ns.Yield(sub)
@@ -3886,17 +4164,18 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
     if not On("madeFrom", "materials") then return end
     for _, child in ipairs(node.children) do
       local each = child.cost and child.cost / child.count
-      local source = child.spellID and "crafted" or select(2, BuyPrice(child.itemID))
+      local source = child.spellID and "crafted" or child.pieces and (child.convert and "converted" or "disenchanted")
+        or select(2, BuyPrice(child.itemID))
       Material(child.itemID, child.count, child.cost, source, depth, child.bought and REST
         or source == "auction" and Marks(child.itemID, each) or nil)
-      if child.spellID then Node(child, depth + 1) elseif source == "auction" then Paid(child.itemID) end
+      if child.children then Node(child, depth + 1) elseif source == "auction" then Paid(child.itemID) end
     end
   end
   if Shown("materials") then
     local total = batch and batch.cost or e.cost and e.cost * crafts
     Section(string.format(crafts == 1 and L["Materials, %d craft"] or L["Materials, %d crafts"], crafts)
       .. (not costTile and total and ": " .. FormatMoney(total) or ""))
-    local groups = Cooldowns.Own(spellID) -- (the cooldowns as Evaluate's Units cast them, reagent by reagent)
+    local groups = Cooldowns.Start(spellID) -- (the cooldowns as Evaluate's Units cast them, reagent by reagent)
     for _, reagent in ipairs(e.reagents) do
       local node = reagent.node
       local count = node and node.count or reagent.count * crafts
@@ -3904,7 +4183,7 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
       local source = reagent.craftedBy and "crafted" or reagent.priceSource
       local auction = source == "auction" and not (node and node.spellID)
       Material(reagent.itemID, count, cost, source, 0, auction and Marks(reagent.itemID, reagent.price) or nil)
-      if node and node.spellID then
+      if node and node.children then
         Node(node, 1)
       elseif reagent.craftedBy then
         local before, made = Cooldowns.Copy(groups), (reagent.made or reagent.count) * crafts
@@ -3953,8 +4232,8 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
   end
 
   -- Batch sizes (ns.BatchSteps): the best size as a wide figure under the others, then what more crafts cost each as
-  -- the cheaper auctions run out (the section goes when that's none).
-  local steps = r.m and ns.BatchSteps(spellID, sellTo, true)
+  -- the cheaper auctions run out (the section goes when that's none). Not in What to do, which picks its own size.
+  local steps = r.m and not ns.planSize and ns.BatchSteps(spellID, sellTo, true)
   local why = steps and steps.why
   if Shown("batchSizes") and steps
     and (#steps.steps > 0 or why == "pace" or why == "thin" or why == "gold" or why == "high") then
@@ -4095,16 +4374,16 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
         Row(L["Trainer"], not trainer and Grey(L["level unknown"]) or string.format(L["skill %d"], trainer)
           .. (skill and skill < trainer and " " .. Grey(string.format(L["(%d more)"], trainer - skill)) or ""))
         if not trainer then Note(L["Trainer: visit one to record the skill it teaches it at."]) end
-        -- What the trainer charges (recorded at a trainer, else SkillUp Forever's base fee), and how many crafts at
+        -- What the trainer charges (recorded at a trainer, else the crafting addon's base fee), and how many crafts at
         -- this batch's profit pay it back.
         local seen = Recorded("trainer", spellID)
-        local skillUp = not (seen and seen.cost) and SkillUpTrainer(spellID)
-        local cost = seen and seen.cost or skillUp and skillUp.cost
+        local taught = not (seen and seen.cost) and CraftingTrainer(spellID)
+        local cost = seen and seen.cost or taught and taught.cost
         if cost and cost > 0 then
           local payback = e.profit and e.profit > 0 and math.ceil(cost / e.profit)
           Row(L["Training"], FormatMoney(cost))
           Row(L["Paid back after"], payback and CraftsText(payback) or L["not at these prices"])
-          if skillUp then Note(L["Training: %s's fee, before discounts."], integrations.crafting.name) end
+          if taught then Note(L["Training: %s's fee, before discounts."], integrations.crafting.name) end
         end
       elseif source == "trainer_inferred" then
         Note(L["Probably a trainer: learn level unknown (visit a trainer to record it)"])
@@ -4230,27 +4509,17 @@ local function ProfessionName(text)
   return false
 end
 
--- Alternatives read through another addon (TiboHub's surfaces): { name, check, game
+-- Alternatives read through another addon (TiboHub's features): { name, check, game
 -- function, ... }, check() -> true, or false and what's missing; name may be a function, read when /tcp debug runs.
 local STATES = { old = "too old a version", disabled = "installed, not loaded", absent = "not installed" }
 local function Via(name, check, ...) return { name, check = check, ... } end
-local function Serves(surface, need, has) -- the surface's provider serves `need`, and has() says yes
+local function Serves(feature) -- TiboHub has `feature` when asked
   return function()
-    local s = surface.Status(need)
-    if not s then return false, "no addon for it" end
-    if s.state ~= "ok" then return false, STATES[s.state] end
-    if has then return has() end
-    return true
+    local has, why = Data.Has(feature)
+    return has, STATES[why] or why
   end
 end
-local function CraftingHas(name) return function() return Crafting.Supports(name), "no " .. name end end
 local function MarketHas(capability) return function() return Market.Has(capability) end end
-local function Loaded(seam) -- the addon behind one of ns.Adapters, as it is when asked
-  return function()
-    if Data.Registry.Ok(seam.provider) then return true end
-    return false, STATES[Data.Registry.Status(seam.provider).state]
-  end
-end
 -- The name of the addon `surface` reads from when asked (ns.ProviderName), then `suffix`.
 local function Named(surface, suffix)
   return function() return ns.ProviderName(surface) .. (suffix or "") end
@@ -4261,13 +4530,15 @@ local function PriceDatabase() return Prices.ItemIds() ~= nil, "its price databa
 -- in the order the code tries them, as { name, function, ... } (or Via's); the first whose functions all
 -- exist is in use. Keep in step with the code when adding or changing an API call.
 local API_FEATURES = {
-  { "Prices", Via(Named("prices"), Serves(Prices)), optional = true },
-  { "Price updates", Via(Named("prices"), Serves(Prices)), optional = true },
+  { "Prices", Via(Named("prices"), Serves("prices")), optional = true },
+  { "Price updates", Via(Named("prices"), Serves("prices")), optional = true },
   { "Skill levels", { "C_SkillInfo", "C_SkillInfo.GetNumSkillLines", "C_SkillInfo.GetSkillLineInfo" },
     { "skill list", "GetNumSkillLines", "GetSkillLineInfo" },
     { "professions", "GetProfessions", "GetProfessionInfo" } },
   { "Known recipes", { "C_TradeSkillUI", "C_TradeSkillUI.GetAllRecipeIDs", "C_TradeSkillUI.GetRecipeInfo" },
     { "Classic trade skills", "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo" } },
+  { "Character level", { "level", "UnitLevel" } },
+  { "Specializations", { "player spells", "IsPlayerSpell" }, optional = true },
   { "Known recipes (craft window)", { "Classic crafts", "GetCraftDisplaySkillLine", "GetNumCrafts", "GetCraftInfo" },
     optional = true },
   { "Open recipe", { "C_TradeSkillUI", "C_TradeSkillUI.OpenRecipe" },
@@ -4277,11 +4548,12 @@ local API_FEATURES = {
   { "Trainer filters", { "trainer filters", "GetTrainerServiceTypeFilter", "SetTrainerServiceTypeFilter" },
     optional = true },
   { "Materials you hold", { "C_Item", "C_Item.GetItemCount" }, { "global", "GetItemCount" }, optional = true },
-  { "Materials you hold, every character", Via(Named("inventory"), Serves(Data.Inventory)), optional = true,
+  { "Materials you hold, every character", Via(Named("inventory"), Serves("inventory.Count")), optional = true,
     integration = "inventory" },
   { "Client language", { "GetLocale", "GetLocale" }, optional = true },
   { "Merchant recording", { "C_MerchantFrame", "C_MerchantFrame.GetItemInfo", "GetMerchantNumItems", "GetMerchantItemID" },
     { "Classic merchant", "GetMerchantItemInfo", "GetMerchantNumItems", "GetMerchantItemID" } },
+  { "Merchant filter", { "merchant filter", "GetMerchantFilter", "SetMerchantFilter" }, optional = true },
   { "Disenchant (items not in data)", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" } },
   { "Legacy perks (Master Chef, Bartering)", { "C_Traits", "C_Traits.GetConfigIDByTreeID", "C_Traits.GetNodeInfo" },
     optional = true },
@@ -4291,35 +4563,39 @@ local API_FEATURES = {
       "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo" },
     { "bag click (old API)", "UseContainerItem", "GetContainerItemID", "SpellIsTargeting", "GetNumLootItems",
       "GetLootSlotLink", "GetLootSlotInfo" } },
+  { "What is in your bags (What to do)", { "C_Container", "C_Container.GetContainerNumSlots",
+    "C_Container.GetContainerItemInfo" }, optional = true },
+  { "What each zone gives (What to do)", { "loot sources", "GetLootSourceInfo", "GetRealZoneText", "GetNumLootItems",
+    "GetLootSlotLink", "GetLootSlotInfo" }, optional = true },
   { "Craft and disenchant casts", { "the player's only", check = function()
       return UIParent and UIParent.RegisterUnitEvent ~= nil, "no frame:RegisterUnitEvent" end },
     { "every unit's" } },
   { "Disenchant deals (item list)", Via(Named("prices", " price database"), PriceDatabase),
-    Via("TiboCraftProfit's item data", Serves(Prices)) },
+    Via("TiboCraftProfit's item data", Serves("prices")) },
   { "Disenchant deals (load items)", { "C_Item", "C_Item.RequestLoadItemDataByID" }, optional = true },
   { "Disenchant (skip non-gear)", { "C_Item", "C_Item.GetItemInfoInstant" }, { "GetItemInfoInstant", "GetItemInfoInstant" },
     optional = true },
   { "Disenchant deals (AH search)", Via(Named("auctionhouse"), MarketHas("search")), optional = true },
-  { "Pattern last seen", Via(Named("prices"), Serves(Prices)), optional = true },
-  { "Stock column", Via(Named("sales"), Loaded(PaceSource)), optional = true, integration = "pace" },
+  { "Pattern last seen", Via(Named("prices"), Serves("prices")), optional = true },
+  { "Stock column", Via(Named("sales"), Serves("sales.Row")), optional = true, integration = "pace" },
   { "Posting duration (realm time)", { "GetGameTime", "GetGameTime" }, optional = true },
   { "Best batch: your gold", { "GetMoney", "GetMoney" }, optional = true },
-  { "Your last sale and return", Via(Named("ledger", " logs"), Loaded(Ledger)), optional = true,
+  { "Your last sale and return", Via(Named("ledger", " logs"), Serves("ledger.Log")), optional = true,
     integration = "ledger" },
-  { "Flow view: purchases and sales", Via(Named("ledger", " logs"), Loaded(Ledger)), optional = true,
+  { "Flow view: purchases and sales", Via(Named("ledger", " logs"), Serves("ledger.Log")), optional = true,
     integration = "ledger" },
   { "Flow view: sales by the client's item names", { "C_Item", "C_Item.GetItemInfo" }, { "GetItemInfo", "GetItemInfo" },
     optional = true },
-  { "Trainer levels and fees", Via(Named("crafting"), Serves(Crafting, nil, CraftingHas("RecipeRequirement"))),
+  { "Trainer levels and fees", Via(Named("crafting"), Serves("crafting.RecipeRequirement")),
     optional = true, integration = "crafting" },
-  { "Where patterns come from", Via(Named("crafting"), Serves(Crafting, nil, CraftingHas("RecipeSources"))),
+  { "Where patterns come from", Via(Named("crafting"), Serves("crafting.RecipeSources")),
     optional = true, integration = "crafting" },
-  { "Resell view: their vendors", Via(Named("vendors"), Serves(Vendors)), optional = true,
+  { "Resell view: their vendors", Via(Named("vendors"), Serves("vendors.Sellers")), optional = true,
     integration = "vendors" },
   { "Resell view: zone names", { "C_Map", "C_Map.GetAreaInfo" }, optional = true },
   { "Resell view: mark on the map", { "C_Map", "C_Map.SetUserWaypoint", "C_Map.CanSetUserWaypointOnMap",
     "C_Map.GetMapChildrenInfo", "UiMapPoint.CreateFromCoordinates" }, optional = true },
-  { "Resell view: trips and routes", Via(Named("travel"), Serves(Travel)), optional = true,
+  { "Resell view: trips and routes", Via(Named("travel"), Serves("travel.Seconds")), optional = true,
     integration = "travel" },
   { "Resell view: marks in the vendor's window", { "MerchantFrame", "MerchantFrame_UpdateMerchantInfo",
     "MerchantFrame_UpdateBuybackInfo", "MerchantItem1ItemButton", "GetMerchantItemID" }, optional = true },
@@ -4328,11 +4604,12 @@ local API_FEATURES = {
   { "Resell view: usual price", Via(Named("prices", " price database"), PriceDatabase), optional = true },
   { "Resell view: your reputation", { "C_Reputation", "C_Reputation.GetNumFactions",
     "C_Reputation.GetFactionDataByIndex" }, { "reputation list", "GetNumFactions", "GetFactionInfo" }, optional = true },
-  { "Leveling path (/tcp path)", Via(Named("crafting"), Serves(Crafting, nil, CraftingHas("Professions"))),
+  { "Leveling path (/tcp path)", Via(Named("crafting"), Serves("crafting.Professions")),
     optional = true, integration = "crafting" },
   { "Patterns in quick scans", Via(Named("auctionhouse", " scan event"), MarketHas("quickScan")), optional = true },
   { "Vendor prices from the game", { "C_Item", "C_Item.IsItemDataCachedByID", "C_Item.GetItemInfo" },
     { "GetItemInfo", "C_Item.IsItemDataCachedByID", "GetItemInfo" }, optional = true },
+  { "Whether a cooldown is ready", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeCooldown" }, optional = true },
   { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
   { "List icons", { "C_Item", "C_Item.GetItemIconByID" }, { "GetItemIcon", "GetItemIcon" }, optional = true },
   { "Shopping lists", Via(Named("auctionhouse"), MarketHas("shoppingList")), optional = true },
@@ -4410,9 +4687,10 @@ local function DebugText()
   end
   for _, source in ipairs(ns.SalesSources()) do -- the other sales addons' say on whether an item sells
     add("  Whether it sells: %s%s", source.installed() and source.name or string.format("not available, %s (%s)",
-      source.name, STATES[Data.Registry.Status(source.provider).state] or "?"),
+      source.name, STATES[source.state()] or "?"),
       source.off() and " (switched off in Settings)" or "")
   end
+  for _, line in ipairs(ns.CooldownDebug()) do add("  Cooldown: %s", line) end
   local professions, known = {}, 0
   for name, skill in pairs(TiboCraftProfitCharDB.skills) do table.insert(professions, name .. " " .. skill) end
   for _, recipes in pairs(TiboCraftProfitCharDB.known) do for _ in pairs(recipes) do known = known + 1 end end
@@ -4425,6 +4703,7 @@ local function DebugText()
     or "no professions detected", known)
   add("  Recorded: %d trainer recipes, %d merchant items, %d disenchant%s", trainer, merchant, disenchants,
     disenchants == 1 and "" or "s")
+  if ns.lastVendor then add("  Last vendor opened: %s", ns.lastVendor) end
   return table.concat(lines, "\n")
 end
 

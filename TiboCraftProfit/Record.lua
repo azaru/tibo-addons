@@ -2,12 +2,16 @@ local addonName, ns = ...
 
 -- Records what the client data can't tell us, into TiboCraftProfitDB (account-wide):
 --   trainer[spellID]  = { skill, prof, cost, seen, build }  skill needed to learn a trainer recipe
---   merchant[itemID]  = { price, qty, limited, seen, build } items merchants sell for gold
+--   merchant[itemID]  = { price, qty, limited, seen, build } items merchants sell for gold; and, not exported, npc,
+--                       times, had, counted, out (ns.GoodsOdds)
 --   disenchant[itemID] = { q quality, il item level, c item class, n times disenchanted, seen, build,
 --     r = { [matID] = { n times it dropped, total count, min, max, flagged } } } disenchant results
 -- tools/import_recorded.py merges these into the shipped data.
 -- And, not exported, what each vendor had on your last visit:
---   vendorVisits[npcID] = { seen, has = { [itemID] = how many left, or true for no limit } }: only the recipe items it
+--   vendorVisits[npcID] = { seen, has = { [itemID] = how many left, or true for no limit }, visits, counted, had =
+--     { [itemID] = on how many of those visits it had it } (ns.VendorOdds; visits an hour apart or more, the last
+--     counted at `counted`; none in older saves), part (true: not all of its items were read, so one not in `has` may
+--     be there; `visits` leaves those out) }: only the recipe items it
 --     sold for gold (has is nil for none). A vendor sold out of one doesn't list it, it seems (Jangdor Swiftstrider
 --     had no Living Shoulders to show: seen in game, 2026-12-18).
 -- And the player's own flow ledger, which isn't exported:
@@ -117,7 +121,7 @@ local function MerchantItem(i)
   return price, qty, numAvailable, extendedCost
 end
 
--- The NPC whose window is open; nil when the game doesn't say. Not tested in game.
+-- The NPC whose window is open; nil when the game doesn't say. Seen in game (2026-12-23).
 local function OpenNpc()
   local guid = UnitGUID and UnitGUID("npc")
   if not guid or issecretvalue and issecretvalue(guid) then return nil end
@@ -132,14 +136,33 @@ end
 -- when that was; nil when never visited.
 function ns.VendorStock(npc, itemID)
   local visit = TiboCraftProfitDB and TiboCraftProfitDB.vendorVisits and TiboCraftProfitDB.vendorVisits[npc]
-  if not visit then return nil end
-  return visit.has and visit.has[itemID] or 0, visit.seen
+  local left = visit and (visit.has and visit.has[itemID] or not visit.part and 0)
+  if left then return left, visit.seen end
+end
+
+-- On how many of your visits vendor `npc` had recipe item `itemID`, and how many visits those were.
+function ns.VendorOdds(npc, itemID)
+  local visit = TiboCraftProfitDB and TiboCraftProfitDB.vendorVisits and TiboCraftProfitDB.vendorVisits[npc]
+  if not visit then return 0, 0 end
+  if not visit.visits then return visit.has and visit.has[itemID] and 1 or 0, 1 end
+  local had = visit.had[itemID] or 0
+  return had, math.max(had, visit.visits)
+end
+
+-- The chance, 0 to 1, that a vendor has item `itemID`, no recipe, which it keeps few of: from the visits to the last one
+-- that had it (merchant[itemID]'s npc, times: how many, had: how many with some left, counted: the last one's time),
+-- starting at a half; and how many visits. How soon it restocks isn't known: sold out counts as such for 6 hours.
+function ns.GoodsOdds(itemID)
+  local m = TiboCraftProfitDB.merchant[itemID]
+  local times, had = m and m.times or 0, m and m.had or 0
+  if m and m.out and time() - m.counted < 6 * 3600 then return 0, times end
+  return (had + 1) / (times + 2), times
 end
 
 local function ScanMerchant()
-  local now, build = time(), Build()
+  local now, build, left = time(), Build(), {} -- left[itemID]: how many of one it keeps few of
   local npc, has, whole = OpenNpc(), {}, GetMerchantNumItems() > 0
-  -- A filtered window leaves items out, which isn't being sold out.
+  -- A filtered window leaves items out, which isn't being sold out (ReadMerchant shows them all where it can).
   if GetMerchantFilter and LE_LOOT_FILTER_ALL and GetMerchantFilter() ~= LE_LOOT_FILTER_ALL then whole = false end
   for i = 1, GetMerchantNumItems() do
     local itemID = GetMerchantItemID(i)
@@ -147,19 +170,60 @@ local function ScanMerchant()
     if not (itemID and price) then whole = false end
     -- Skip items bought with currency or other items, and ones not loaded yet.
     if itemID and price and price > 0 and not extendedCost then
-      TiboCraftProfitDB.merchant[itemID] = {
+      local old = TiboCraftProfitDB.merchant[itemID] or {}
+      left[itemID] = (numAvailable or -1) >= 0 and numAvailable or nil
+      TiboCraftProfitDB.merchant[itemID] = { npc = npc or old.npc, times = old.times, had = old.had, counted = old.counted,
+        out = old.out,
         price = price / math.max(qty or 1, 1), qty = qty,
         limited = (numAvailable or -1) >= 0 or nil, seen = now, build = build,
       }
       if ns.PatternItems()[itemID] then has[itemID] = (numAvailable or -1) < 0 or numAvailable end
     end
   end
+  for itemID, m in pairs(npc and whole and TiboCraftProfitDB.merchant or {}) do
+    if m.npc == npc and m.limited and now - (m.counted or 0) >= 3600 then
+      m.times, m.counted, m.out = (m.times or 0) + 1, now, (left[itemID] or 0) == 0 or nil
+      if not m.out then m.had = (m.had or 0) + 1 end
+    end
+  end
   ns.AlertRecipes(has)
-  if npc and whole then
+  ns.lastVendor = string.format("%s, %s", npc and "NPC " .. npc or "no NPC ID", whole and "all its items read"
+    or "not all its items read (filter " .. tostring(GetMerchantFilter and GetMerchantFilter()) .. ")") -- (/tcp debug)
+  if npc and (whole or next(has)) then
     TiboCraftProfitDB.vendorVisits = TiboCraftProfitDB.vendorVisits or {}
-    TiboCraftProfitDB.vendorVisits[npc] = { seen = now, has = next(has) and has or nil }
+    local old = TiboCraftProfitDB.vendorVisits[npc]
+    local visit = { seen = now, has = next(has) and has or nil, visits = old and (old.visits or 1) or 0,
+      counted = old and (old.counted or old.seen), had = old and old.had or {}, part = not whole or nil }
+    if old and not old.visits then for itemID in pairs(old.has or {}) do visit.had[itemID] = 1 end end -- (an older save's)
+    if not visit.counted or now - visit.counted >= 3600 then
+      visit.visits, visit.counted = visit.visits + (whole and 1 or 0), now
+      for itemID in pairs(has) do visit.had[itemID] = (visit.had[itemID] or 0) + 1 end
+    end
+    TiboCraftProfitDB.vendorVisits[npc] = visit
   end
   ns.Refresh()
+  return whole
+end
+
+-- The vendor's window opens filtered (to the player's class, it seems), which leaves items out: read with every item
+-- shown, then the player's filter put back. Changing the filter may fire MERCHANT_UPDATE, at once or later: what comes
+-- within a second of a whole read is let go, and one that can't be read whole is tried `TRIES` times a visit.
+-- Seen in game, 2026-12-23: a vendor read whole. Not seen: when the filter's own updates come.
+local TRIES = 10
+local reading, readAt, tries = false, nil, 0
+local function ReadMerchant(opened)
+  if reading then return end
+  if opened then readAt, tries = nil, 0 end
+  local filter = GetMerchantFilter and SetMerchantFilter and LE_LOOT_FILTER_ALL and GetMerchantFilter()
+  if not filter or filter == LE_LOOT_FILTER_ALL then return ScanMerchant() end
+  if tries >= TRIES or readAt and GetTime() - readAt < 1 then return end
+  reading = true
+  SetMerchantFilter(LE_LOOT_FILTER_ALL)
+  local ok, whole = pcall(ScanMerchant)
+  SetMerchantFilter(filter) -- even if the scan errors
+  reading = false
+  if not ok then error(whole, 0) end
+  if whole then readAt = GetTime() else tries = tries + 1 end
 end
 
 ns.ScanTrainer = ScanTrainer
@@ -343,6 +407,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
       pendingDisenchant, clickedItem = { itemID = clicked, time = GetTime() }, nil
     elseif arg1 == "player" and ns.Recipes[arg3] then
       RecordCraft(arg3)
+      ns.CooldownCast(arg3)
     end
   elseif event == "PLAYER_LOGIN" then
     Flow() -- stamps when recording began
@@ -352,6 +417,6 @@ frame:SetScript("OnEvent", function(_, event, arg1, _, arg3)
     ScanTrainer()
   else
     if event == "MERCHANT_SHOW" then ns.NewVendorVisit() end
-    ScanMerchant()
+    ReadMerchant(event == "MERCHANT_SHOW")
   end
 end)

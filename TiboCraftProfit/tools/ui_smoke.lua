@@ -344,7 +344,7 @@ end
 local function Click(button) button._scripts.OnClick(button, "LeftButton") end
 -- View, the header's drop-down (UI.lua's VIEWS): its list is the kit's menu, opened by a click, a row per view
 -- offered, its value the view's key. Every view is reached through it, as a player does.
-local VIEWS = { "crafts", "cooldowns", "disenchant", "deals", "resell", "flow" }
+local VIEWS = { "advice", "crafts", "cooldowns", "disenchant", "deals", "resell", "flow" }
 local function ViewMenu()
   local function Open()
     for _, w in ipairs(S.all) do if w._frame and w.rows and w.owner == main.view and w._shown then return w end end
@@ -377,6 +377,228 @@ for _, key in ipairs(VIEWS) do
 end
 main:Show()
 Run("view crafts", View, "crafts")
+-- What to do: the best one under its own title and selected, its steps in the details; another picked stays while the
+-- list redraws, and the best is on top whatever the sort; a new goal goes back to the best.
+if not BARE then Run("What to do", function()
+  local L = ns.L
+  TiboCraftProfitDB.adviceHidden = nil -- (Exercise right-clicked rows)
+  View("advice")
+  ns.ControlSet("adviceWho", "all")
+  ns.ControlSet("adviceRate", false) -- (these prices make silver)
+  local function Listed()
+    local list = {}
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and w._shown then list[#list + 1] = w end
+    end
+    return list
+  end
+  local list = Listed()
+  -- (the plan's rows on top, their total cost in its title and what they leave in its value)
+  local title, planned, cost, leaves = list[1].e, 0, 0, 0
+  for i = 2, #list do
+    if list[i].e.header then break end
+    planned, cost, leaves = planned + 1, cost + list[i].e.cost, leaves + list[i].e.expected
+    assert(list[i].e.plan, "a row under the plan's title that isn't in it")
+  end
+  assert(title.header and planned > 1 and title.title:find(L["Your plan: do all of these, %s with the deposits"]:match("^[^%%]+"), 1, true)
+    and math.abs(title.value - leaves) < 1 and cost <= ns.Money(), "no plan, or not its title, on top of the list")
+  local best = list[2].e
+  local function Steps()
+    for _, title in ipairs(main.detailPools.titles) do
+      if title.text._shown and (title.text._text or ""):find(L["What to do"], 1, true) == 1 then return true end
+    end
+  end
+  assert(list[2]._selected ~= false and Steps(), "the best one's steps aren't in the details")
+  assert(main.detailTitle._text:find(best.name, 1, true), "the details aren't the best one's")
+  for _, row in ipairs(list) do -- every kind's details
+    if not row.e.header then
+      local name = row.e.name
+      Click(row)
+      assert(Steps() and main.detailTitle._text:find(name, 1, true), "no steps for " .. name)
+    end
+  end
+  -- What's doubtful is never the best, and comes after all that isn't, under a title that says why.
+  local why
+  assert(not best.doubt, "a doubtful one on top")
+  for _, row in ipairs(Listed()) do
+    if row.e.header then why = row.e.title
+    elseif row.e.doubt then assert(why == L["Doubtful: %s"]:format(row.e.doubt), "a doubtful one with no title")
+    else assert(not why:find(L["Doubtful: %s"]:match("^[^%%]+"), 1, true), "a good one among the doubtful") end
+  end
+  -- The total profit in the list and the details, and the kinds and limits of the Filters page.
+  local total
+  for _, tile in ipairs(main.detailPools.tiles or {}) do
+    for _, piece in pairs(tile) do if type(piece) == "table" and piece._text == L["Total profit"] then total = true end end
+  end
+  assert(total and main.headers.profit, "no total profit in the details")
+  for key, kind in pairs({ adviceCraft = "craft", adviceDisenchant = "disenchant", adviceDeal = "deal",
+      adviceResell = "resell", adviceLearn = "learn" }) do
+    ns.ControlSet(key, false)
+    for _, row in ipairs(Listed()) do assert(row.e.kind ~= kind, kind .. " still listed when off") end
+    ns.ControlSet(key, true)
+  end
+  -- (the recipes to raise a profession for keep no limit: counted apart; the limits say what they leave out)
+  local function Count(kind)
+    local n = 0
+    for _, row in ipairs(Listed()) do if not row.e.header and (row.e.kind == "goal") == (kind == "goal") then n = n + 1 end end
+    return n
+  end
+  local function Said(text)
+    for _, row in ipairs(Listed()) do if row.e.header and row.e.title:find(text, 1, true) then return true end end
+  end
+  ns.ControlSet("adviceRaise", true)
+  assert(Count("goal") > 0 and Said(L["Worth raising a profession or getting the recipe for"]), "no recipe to raise a profession for, or no title")
+  for _, row in ipairs(Listed()) do
+    if row.e.kind == "goal" then Click(row) assert(main.detailTitle._text:find(row.e.name, 1, true), "a goal's details") break end
+  end
+  ns.ControlSet("adviceRaise", false)
+  assert(Count("goal") == 0, "goals still listed when off")
+  -- (a row's cross hides it, a right-click does nothing; the line's button lists the hidden, one the list hasn't now too)
+  do
+    local function Has(key) for _, row in ipairs(Listed()) do if row.e.key == key then return row end end end
+    local first
+    for _, row in ipairs(Listed()) do first = first or not row.e.header and row end
+    local key = first.e.key
+    first._scripts.OnClick(first, "RightButton")
+    assert(Has(key) and not ns.IsFavorite(key), "a right-click hid it, or made it a favorite")
+    assert(first.star._shown and not main.hiddenButton._shown, "no cross, or a button with nothing hidden")
+    Click(first.star)
+    assert(not Has(key) and main.hiddenButton._shown, "not hidden, or nowhere to see it")
+    TiboCraftProfitDB.adviceHidden["farm:Nowhere"] = true
+    Click(main.hiddenButton)
+    assert(main.hiddenButton.text:GetText():find("2") and Has(key) and #Listed() == 3, "not the two hidden")
+    Click(assert(Has("farm:Nowhere"), "one that doesn't pay isn't listed"))
+    assert(main.detailTitle._text == "Nowhere", "no details")
+    Click(Has("farm:Nowhere").star)
+    Click(Has(key).star)
+    assert(Has(key) and not main.hiddenButton._shown and #Listed() > 3, "not back in the list with nothing hidden")
+  end
+  local all = Count()
+  ns.ControlSet("adviceRate", 5)
+  assert(Said(L["%d more under your limits in Filters; the best leaves %s"]:match("%%d(.-)%%s")), "what the limits leave out isn't said")
+  for _, row in ipairs(Listed()) do assert(row.e.header or row.e.hourly >= 50000, "under the least gold an hour") end
+  ns.ControlSet("adviceRate", false)
+  ns.ControlSet("adviceLeast", 0.1)
+  for _, row in ipairs(Listed()) do assert(row.e.header or row.e.expected >= 1000, "under the least on average") end
+  ns.ControlSet("adviceLeast", false)
+  ns.ControlSet("adviceMargin", 1000)
+  assert(Count() < all, "the least profit in % leaves nothing out")
+  for _, row in ipairs(Listed()) do assert(row.e.header or row.e.profit >= 10 * row.e.cost, "under the least profit in %") end
+  ns.ControlSet("adviceMargin", false)
+  ns.ControlSet("adviceSure", 5)
+  for _, row in ipairs(Listed()) do assert(row.e.header or row.e.confidence >= 5, "under the least Confidence") end
+  ns.ControlSet("adviceSure", false)
+  Click(Listed()[4])
+  local picked = Listed()[4].e.name
+  Click(main.headers.cost)
+  assert(Listed()[2].e.key == best.key, "the best one left the top with another sort")
+  assert(main.detailTitle._text:find(picked, 1, true), "the one picked was lost")
+  for _, row in ipairs(Listed()) do -- a craft's shopping list, planned as shown
+    if not row.e.header and not row.e.itemID then Click(row) Click(main.shopping) break end
+  end
+  assert(ns.planAll == nil, "still planning with every character after a draw")
+  -- The ways that take no profession, each with its details, its switch and its Spanish or English title.
+  local api, bags, me = Auctionator.API.v1, C_Container, ns.AllCharacters()[ns.MyName()]
+  local bids, BID = ns.Bids, 900007
+  ns.Bids = function() return { [BID] = { each = 1000, count = 1, cost = 1000, t = time() } } end
+  local priceOf, ageOf, bargains, sell = api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID, ns.Bargains, ns.SellValue
+  local FLIP, CHEAP, GOODS, BAG = 900001, 900003, 900005, 900006
+  local each = { [FLIP] = 100000, [CHEAP] = 100000, [GOODS] = 900000, [BAG] = 3000000, [10938] = 30000, [10939] = 9000000 }
+  api.GetAuctionPriceByItemID = function(who, id) return each[id] or priceOf(who, id) end
+  api.GetAuctionAgeByItemID = function(who, id) return each[id] and 0 or ageOf(who, id) end
+  ns.SellValue = function(id) return (id == CHEAP or id == BID) and 900000 or sell(id) end
+  ns.Bargains = function()
+    return { [FLIP] = { 100000, 1, 5000000, 1, t = time() }, [CHEAP] = { 100000, 1, 950000, 1, t = time() } }
+  end
+  local usual = ns.UsualPrice
+  ns.UsualPrice = function(id) if id == FLIP then return 4000000 end return each[id] or usual(id) end
+  TiboCraftProfitDB.merchant[GOODS] = { price = 100000, qty = 1, seen = time() }
+  C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+    GetContainerItemInfo = function() return { itemID = BAG, stackCount = 1, isBound = false, hyperlink = "item:900006" } end }
+  me.farm = { Tanaris = { t = 1, s = 3600, c = 5000000, i = { [2589] = 40 } } }
+  ns.ControlSet("adviceMax", "half")
+  for key, kinds in pairs({ adviceFlip = "flip vendor", adviceConvert = "convert", adviceHave = "have", adviceFarm = "farm",
+      adviceBid = "bid",
+      adviceResell = "goods" }) do
+    for kind in kinds:gmatch("%a+") do
+      local function Find() -- scrolling to it
+        local _, last = main.scroll:GetMinMaxValues()
+        for offset = 0, last do
+          main.scroll:SetValue(offset)
+          for _, row in ipairs(Listed()) do if row.e.kind == kind then return row end end
+        end
+      end
+      local row = assert(Find(), "no " .. kind)
+      local e = row.e
+      assert(e.gives and e.gives ~= "", kind .. " has no title")
+      Click(row)
+      assert(Steps() and main.detailTitle._text:find(e.name, 1, true), "no steps for " .. kind)
+      ns.ControlSet(key, false)
+      assert(not Find(), kind .. " still listed when off")
+      ns.ControlSet(key, true)
+      -- Hidden with its cross, listed alone by the line's button, and had back with its tick.
+      Click(Find().star)
+      assert(not Find(), kind .. " still listed when hidden")
+      ns.ControlSet("adviceHidden", true)
+      local shown = 0
+      for _, row in ipairs(Listed()) do if not row.e.header then shown = shown + 1 end end
+      assert(shown == 1, "not the hidden one alone")
+      Click(Find().star)
+      assert(Find(), kind .. " isn't back")
+    end
+  end
+  View("flow") -- (from a list whose first row is a title)
+  View("advice")
+  ns.ControlSet("adviceMax", false)
+  api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID, ns.Bargains, ns.SellValue = priceOf, ageOf, bargains, sell
+  ns.Bids = bids
+  ns.UsualPrice, TiboCraftProfitDB.merchant[GOODS], C_Container, me.farm = usual, nil, bags, nil
+  ns.ClearCraftsCache()
+  View("crafts")
+  View("advice")
+  ns.ControlSet("adviceMax", 1)
+  for _, row in ipairs(Listed()) do assert(row.e.header or row.e.cost <= 10000, "over the most to spend") end
+  ns.ControlSet("adviceMax", false)
+  ns.ControlSet("adviceGoal", "profit")
+  local top = Listed()
+  for i = 5, #top do
+    local a, b = top[i - 1].e, top[i].e
+    assert(a.header or b.header or a.kind == "goal" or b.worth <= a.worth, "not by profit")
+  end
+  assert(main.detailTitle._text:find(top[2].e.name, 1, true), "a new goal didn't select its best")
+  -- An oil whose dust is dear to buy, and cheap from gear: its details and shopping list as planned.
+  local OIL, DUST = 25124, 10940
+  local api, known = Auctionator.API.v1, TiboCraftProfitCharDB.known.Enchanting
+  local auctionPrice, dear = api.GetAuctionPriceByItemID, { [DUST] = 90000, [ns.Recipes[OIL].m[1]] = 200000 }
+  local chance, held = ns.SellChance, ns.UsualHeld -- (dear every day, and sold)
+  ns.UsualHeld = function(id) return dear[id] or held(id) end
+  ns.SellChance = function(_, _, why) table.insert(why, "sells") return 0.9 end
+  api.GetAuctionPriceByItemID = function(who, id) return dear[id] or auctionPrice(who, id) end
+  known[OIL] = true
+  ns.ClearCraftsCache()
+  main.search:SetText(ns.Recipes[OIL].n)
+  ns.ControlSet("adviceWho", "all")
+  local oil
+  for _, row in ipairs(Listed()) do oil = oil or not row.e.header and row end
+  assert(oil and oil.e.key == OIL and oil.e.extracted, "the oil's dust isn't got by disenchanting")
+  Click(oil)
+  local from
+  for _, row in ipairs(main.detailPools.rows) do
+    if row._shown ~= false and row.value and (row.value._text or ""):find(L["disenchanted"], 1, true) then from = true end
+  end
+  assert(Steps() and from, "the details don't say the dust is disenchanted")
+  Click(main.shopping)
+  local bought = table.concat(S.lists.TiboCraftProfit or {}, "\n")
+  assert(bought ~= "" and not bought:find(ns.ItemName(DUST), 1, true), "the shopping list buys the dust: " .. bought)
+  assert(ns.planDisenchant == nil, "still disenchanting for materials after a draw")
+  api.GetAuctionPriceByItemID, known[OIL], ns.SellChance, ns.UsualHeld = auctionPrice, nil, chance, held
+  ns.ClearCraftsCache()
+  main.search:SetText("")
+  ns.ControlSet("adviceGoal", "balanced")
+  ns.ControlSet("adviceWho", "me")
+  ns.ControlSet("adviceRate", 5)
+  View("crafts")
+end) end
 -- The settings panel: the main window's child that holds the pages.
 local function Panel()
   for _, w in ipairs(S.all) do if w._frame and w._parent == main and w.pages then return w end end
@@ -504,10 +726,10 @@ if Offers("flow") then Run("the Flow view", function()
   local function Find(name) main.search:SetText(name) return Row(name) end
   local function Detail() return main.detail._text or "" end
   if BARE then
-    local missing = string.format(L["%s isn't loaded"], ns.Adapters.Ledger.provider.name)
+    local missing = string.format(L["%s isn't loaded"], ns.Adapters.Ledger.name)
     assert(Detail():find(missing, 1, true), "the details don't say the ledger addon is missing")
     assert(main.status._text:find(string.format(L["Purchases and sales come from %s, which isn't loaded."],
-      ns.Adapters.Ledger.provider.name), 1, true), "the status bar doesn't say the ledger addon is missing")
+      ns.Adapters.Ledger.name), 1, true), "the status bar doesn't say the ledger addon is missing")
     View("crafts")
     return
   end
@@ -831,6 +1053,46 @@ if not BARE then Run("a recipe with a cooldown, 5 crafts", function()
   main.crafts:SetText(before)
   main.crafts:Commit()
   known.Alchemy = nil
+end) end
+-- A recipe whose material takes a cooldown (Delicate Arcanite Converter, its Arcanite Bar transmuted): the clock, plain
+-- while not known, red with time left and green when ready, and its tooltip.
+if not BARE then Run("a material with a cooldown", function()
+  local L, CharDB, CONVERTER, ARCANITE = ns.L, TiboCraftProfitCharDB, 19815, 17187
+  local alchemy, engineering = CharDB.known.Alchemy, CharDB.known.Engineering
+  CharDB.known.Alchemy, CharDB.known.Engineering = { [ARCANITE] = true }, { [CONVERTER] = true }
+  local api, auctionPrice = Auctionator.API.v1, Auctionator.API.v1.GetAuctionPriceByItemID
+  api.GetAuctionPriceByItemID = function(who, id)
+    return ({ [12360] = 400000, [12359] = 5000, [12363] = 200000 })[id] or auctionPrice(who, id)
+  end
+  local function Check(over, tint, says)
+    CharDB.cooldowns.g310 = over
+    ns.ClearCraftsCache()
+    ns.ControlSet("profession", "Engineering")
+    ns.Refresh()
+    S.Drain()
+    local row
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and w.e.key == CONVERTER and Visible(w) then row = w end
+    end
+    assert(row, "no row for the converter")
+    assert(row.cells.name._text:find("PocketWatch_01:0:0:0:0:64:64:5:59:5:59" .. tint .. "|t", 1, true),
+      "its clock: " .. row.cells.name._text)
+    local setText, addLine, tip = GameTooltip.SetText, GameTooltip.AddLine, {}
+    GameTooltip.SetText = function(_, text) tip[#tip + 1] = text end
+    GameTooltip.AddLine = GameTooltip.SetText
+    row._scripts.OnEnter(row)
+    GameTooltip.SetText, GameTooltip.AddLine = setText, addLine
+    row._scripts.OnLeave(row)
+    assert(tip[1] == L["Needs a cooldown"] and tip[2] and tip[2]:find(says, 1, true),
+      "its tooltip: " .. table.concat(tip, " / "))
+  end
+  Check(nil, "", ns.Recipes[ARCANITE].n)
+  Check(time() + 7200, ":255:80:80", string.format(L["Not ready: %s left."], ns.CooldownText(7200)))
+  Check(0, ":80:255:80", L["Ready."])
+  CharDB.cooldowns.g310, api.GetAuctionPriceByItemID = nil, auctionPrice
+  CharDB.known.Alchemy, CharDB.known.Engineering = alchemy, engineering
+  ns.ClearCraftsCache()
+  ns.ControlSet("profession", false)
 end) end
 -- The Cooldowns view: only recipes with a cooldown, one craft each, no batch and no Filters page; three transmutes of
 -- the shared cooldown and Iron to Gold, with its own, in two sections: the transmutes' header first, then Its own
@@ -1454,8 +1716,8 @@ if not BARE then Run("the materials you hold, from an inventory addon", function
 end) end
 -- Whether an item sells, from every kind of evidence at once (ns.SellEvidence): this house's pace (AHledger's stand-in,
 -- set for one crafted item), a made-up region-wide sales addon with a sale rate in each tier (and a big batch at few
--- units a day, capped at slow), and your auctions in Journalator's stand-in or, with too few there, the made-up addon's
--- second provider table's record of yours (weak). Confidence's starting chance and reasons (a made-up batch that costs
+-- units a day, capped at slow); your auctions in Journalator's stand-in and the made-up addon's second provider table's
+-- record of yours change nothing. Confidence's starting chance and reasons (a made-up batch that costs
 -- 1c, so it has a profit), Sell: Safe's veto, the switch and /tcp debug (the addon named once for its two tables). The
 -- made-up addon stays registered, not loaded, after.
 if not BARE then Run("whether it sells, from every source", function()
@@ -1531,9 +1793,6 @@ if not BARE then Run("whether it sells, from every source", function()
     return false
   end
   local ok, err = pcall(function()
-    local mine = ns.YourAuctions(itemID) or {}
-    local sold, expired = mine.soldLots or 0, mine.expiredLots or 0
-    assert(sold + expired < 3, "the stand-ins already give your auctions a say")
     Set(10, nil)
     local fast, why, guess = Confidence()
     assert(Kinds() == "house" and Has(why, ns.PaceNames[1]) and not guess, "the house alone: " .. Kinds() .. ", " .. why)
@@ -1621,44 +1880,22 @@ if not BARE then Run("whether it sells, from every source", function()
     chance, text, guess = Confidence()
     assert(Kinds() == "house?" and guess and Near(chance, 0.75 * after) and Has(text, string.format(L["a guess: %s"],
       string.format(L["%s, from %s's bundled data"], ns.PaceNames[1], "AHledger"))), "a seeded house: " .. text)
-    -- Yours, 4 of 5 sold (the expired one ten days ago, so it isn't your last one coming back), alone.
-    Add("Failures", { time = S.NOW - 10 * 86400, count = 1, failedType = "expired" })
-    for k = 1, 4 do Add("Invoices", { time = S.NOW - k * 3600, invoiceType = "seller", count = 1, value = price }) end
-    Set(nil, nil)
+    -- Your own auctions, all back unsold, the latest an hour ago, and an addon's record of yours: only the market's
+    -- data counts, so the chance, its reasons, the veto and the suggested price stay the same.
+    Set(10, 0.35)
     chance, text = Confidence()
-    said = string.format(L["yours: %d of %d sold"], sold + 4, sold + expired + 5)
-    assert(Kinds() == "yours" and Near(chance, (sold + 4) / (sold + expired + 5) * after) and Has(text, said),
-      "yours: " .. chance .. ", " .. text)
-    -- The made-up addon's record of yours beside enough of your auctions in the ledger: not heard, one "yours" voice.
-    region.yours = 0.3
-    Set(nil, nil)
-    chance, text = Confidence()
-    local record = string.format(L["%s: %d%% of yours sold in %d days, cancelled ones counted as unsold"],
-      "Fake Region", 30, 180)
-    assert(Kinds() == "yours" and Has(text, said) and not Has(text, record), "two of yours: " .. Kinds() .. ", " .. text)
-    -- Too few in the ledger: the record is heard, weak (a guess, halfway to 60%), and a low one vetoes nothing.
-    Clear()
-    Set(nil, nil)
-    chance, text = Confidence()
-    assert(Kinds() == "yours?" and Near(chance, (0.3 + 0.6) / 2 * after)
-      and Has(text, string.format(L["a guess: %s"], record)), "your record alone: " .. Kinds() .. ", " .. text)
+    local suggested = ns.SuggestedPrice(itemID).price
+    for k = 1, 4 do
+      Add("Posting", { time = S.NOW - k * 3600 - 86400, count = 1, buyout = 5 })
+      Add("Failures", { time = S.NOW - k * 3600, count = 1, failedType = "expired" })
+    end
     region.yours = 0.05
-    Set(10, nil)
-    assert(Kinds() == "house,yours?" and not ns.SellVeto(itemID, 1) and Near((Confidence()), fast),
-      "a weak record decides: " .. Kinds())
-    -- Switched off with its addon.
-    TiboCraftProfitDB.off = { TiboFakeRegion = true }
-    Set(nil, nil)
-    chance, text, guess = Confidence()
-    assert(Kinds() == "" and guess and Has(text, L["no sales data"]), "a record switched off is heard: " .. Kinds())
-    TiboCraftProfitDB.off, region.yours = off, nil
-    -- Only cancelled returns, the latest an hour ago: no say, and not your last one coming back.
-    Clear()
-    for k = 1, 3 do Add("Failures", { time = S.NOW - k * 3600, count = 1, failedType = "cancelled" }) end
-    Set(10, nil)
-    chance, text = Confidence()
-    assert(Kinds() == "house" and Near(chance, fast) and not Has(text, L["your last one came back"]),
-      "cancelled returns: " .. Kinds() .. ", " .. text)
+    Set(10, 0.35)
+    local again, same = Confidence()
+    assert(ns.YourAuctions(itemID).returned.price == 5, "your returns weren't read")
+    assert(Kinds() == "house,region" and Near(again, chance) and same == text and not ns.SellVeto(itemID, 1)
+      and ns.SuggestedPrice(itemID).price == suggested, "your own returns count: " .. Kinds() .. ", " .. same)
+    region.yours = nil
   end)
   Clear()
   AHledgerAPI = api
@@ -2185,7 +2422,7 @@ if BARE then Run("the provider each surface reads from", function()
       "the sales integration isn't the loaded provider's: " .. tostring(pace.name))
     assert(log.key == "TiboFakeLedger" and log.name == "Fake Ledger" and ns.Uses("ledger"),
       "the ledger integration isn't the loaded provider's: " .. tostring(log.name))
-    assert(ns.Adapters.Pace.provider == sales and ns.Adapters.Ledger.provider == ledger, "a seam's provider is another")
+    assert(ns.Adapters.Pace.key == sales.key and ns.Adapters.Ledger.key == ledger.key, "a seam's provider is another")
     assert(ns.Flow().source == "TiboFakeLedger", "the flow's source is " .. tostring(ns.Flow().source))
     assert(Registry.Pick("sales") == partialSales and Registry.Pick("ledger") == partialLedger,
       "the partial providers aren't the first loaded")
@@ -2249,12 +2486,12 @@ Run("the views offered", function()
   skills.Enchanting = enchanting or 300
   ns.Refresh()
   S.Drain()
-  assert(Offered() == "crafts cooldowns disenchant deals resell flow", "an enchanter is offered " .. Offered())
+  assert(Offered() == "advice crafts cooldowns disenchant deals resell flow", "an enchanter is offered " .. Offered())
   View("deals")
   skills.Enchanting = nil
   ns.Refresh()
   S.Drain()
-  assert(Offered() == "crafts cooldowns disenchant resell flow", "without Enchanting: " .. Offered())
+  assert(Offered() == "advice crafts cooldowns disenchant resell flow", "without Enchanting: " .. Offered())
   assert(ViewText():find(L["Disenchant (crafted)"], 1, true) and Saved("tab") == "disenchant"
     and Saved("deSource") == "ah", "the AH view without Enchanting doesn't show the crafted one: " .. ViewText())
   skills.Enchanting = enchanting or 300
@@ -2264,13 +2501,143 @@ Run("the views offered", function()
   TiboCraftProfitDB.showDisenchant = false
   ns.Refresh()
   S.Drain()
-  assert(Offered() == "crafts cooldowns resell flow", "with disenchanting hidden: " .. Offered())
+  assert(Offered() == "advice crafts cooldowns resell flow", "with disenchanting hidden: " .. Offered())
   assert(Saved("tab") == "crafts" and ViewText():find(L["Crafts"], 1, true), "a hidden Disenchant didn't open Crafts")
   TiboCraftProfitDB.showDisenchant = nil
   skills.Enchanting = enchanting
   ns.Refresh()
   S.Drain()
 end)
+
+-- Work.lua: every view worked out a frame at each ns.Breathe lists the same as in one go, and what the game's Lua refuses
+-- (stopping inside a pcall or a table.sort) is never done. Between frames the plans of What to do are put away, a new
+-- choice lists nothing and says so, a price change keeps the rows until the new ones are there, and closing drops it.
+Run("the lists over frames", function()
+  local L, depth, frames = ns.L, 0, 0
+  local real = { pcall = pcall, sort = table.sort, yield = coroutine.yield, after = C_Timer.After }
+  local function Inside(fn)
+    local function Out(...) depth = depth - 1 return ... end
+    return function(...) depth = depth + 1 return Out(fn(...)) end
+  end
+  local function Slice(on)
+    pcall, table.sort = on and Inside(real.pcall) or real.pcall, on and Inside(real.sort) or real.sort
+    coroutine.yield = on and function(...)
+      if depth > 0 then error("stopped inside a pcall or a sort", 2) end
+      frames = frames + 1
+      return real.yield(...)
+    end or real.yield
+    local ms = 0
+    debugprofilestop = on and function() ms = ms + 100 return ms end or nil
+  end
+  local function Shown()
+    local out = { main.status._text }
+    for _, w in ipairs(S.all) do
+      if w.cells and w.e and Visible(w) then
+        for _, key in ipairs({ "name", "cost", "profit", "perHour", "confidence" }) do
+          out[#out + 1] = tostring(w.cells[key]._text) .. " " .. tostring(w.cells[key]._w)
+        end
+      end
+    end
+    return table.concat(out, "\n"), #out
+  end
+  main:Show()
+  local ok, err = xpcall(function()
+    for _, key in ipairs(VIEWS) do
+      for _, who in ipairs(Offers(key) and (key == "advice" and { "me", "all" } or { "" }) or {}) do
+        View(key == "crafts" and "resell" or "crafts") -- (picked anew below)
+        View(key)
+        if who ~= "" then ns.ControlSet("adviceWho", who) end
+        S.Drain()
+        local want, lines = Shown()
+        Slice(true)
+        frames = 0
+        main:Hide()
+        main:Show()
+        assert(frames <= 1, key .. ": more than one frame's work at once")
+        if frames > 0 then
+          assert(ns.Working() and Shown() == want, key .. ": opened again, the rows didn't stay until the new ones")
+          assert(ns.planAll == nil and ns.planSize == nil and ns.planDisenchant == nil, key .. ": plans left on")
+          ns.Refresh() -- (waits for the one under way)
+        end
+        S.Drain()
+        assert(not ns.Working() and Shown() == want, key .. " " .. who .. " over frames:\n" .. Shown() .. "\nin one go:\n" .. want)
+        if key ~= "flow" then
+          assert(frames > 1, key .. " never stopped")
+          View(key == "crafts" and "resell" or "crafts")
+          View(key)
+          local text, count = Shown()
+          assert(text == L["Calculating..."] and count == 1, key .. " picked shows " .. text)
+          main:Hide()
+          assert(not ns.Working(), key .. ": closed, it goes on")
+          main:Show()
+          S.Drain()
+          local again, count = Shown()
+          assert(count == lines, key .. " opened again after it was dropped: " .. again)
+        end
+        Slice(false)
+      end
+    end
+    -- What a full scan found, worked out beside the list: neither drops the other, and all of it is kept.
+    if not BARE then
+      local entries, sell = {}, ns.SellValue
+      for i = 1, 30 do
+        entries[i] = { replicateInfo = { [3] = 1, [10] = i % 10 == 0 and 5000 or 100, [17] = 910000 + i % 10 } }
+      end
+      ns.SellValue = function(id) return id >= 910000 and 400 or sell(id) end
+      Slice(true)
+      frames = 0
+      S.Bus("FullScanComplete", entries)
+      View("advice")
+      assert(not ns.Bargains()[910001], "a scan worked out in one go")
+      S.Drain()
+      Slice(false)
+      ns.SellValue = sell
+      for i = 1, 9 do assert((ns.Bargains()[910000 + i] or {})[2] == 3, "a bargain lost over frames") end
+      assert(not ns.Bargains()[910000], "one over the vendor's price kept")
+      assert(not ns.Working() and main.status._text ~= L["Calculating..."], "the list was dropped by a scan")
+    end
+  end, debug.traceback)
+  Slice(false)
+  assert(ok, err)
+end)
+
+-- The ledger addon's log readied a store at a time (Ledger.Load), on Journalator's archive with three stores closed,
+-- the last older than what is read: one opened a time, none twice, one that can't be isn't waited for, and the caller
+-- told once. Nothing to ready: true at once.
+if not BARE then Run("the ledger's log a piece at a time", function()
+  local state, opened, told = Journalator.State.Archive, {}, 0
+  local function Told() told = told + 1 end
+  assert(TiboHub.Ledger.Load(0, Told) == true, "a log with no stores isn't ready")
+  Journalator.Constants = { STORE_PREFIX = "store" }
+  JOURNALATOR_ARCHIVE_TIMES = { 100, 200, 300, S.NOW }
+  state.activeStores = { SometimesLocked = { ["store" .. S.NOW] = {} } }
+  function state:Open(kind, id)
+    table.insert(opened, id)
+    if id == "store300" then error("damaged") end
+    self.activeStores[kind][id] = {}
+  end
+  assert(TiboHub.Ledger.Load(250, Told) == false and TiboHub.Ledger.Load(250, Told) == false and #opened == 0,
+    "closed stores are read at once")
+  pcall(S.Drain, 1) -- (it raises when some are left)
+  assert(#opened == 1, #opened .. " stores in the first piece")
+  S.Drain()
+  assert(table.concat(opened, " ") == "store300 store200" and told == 1,
+    "opened " .. table.concat(opened, " ") .. ", told " .. told .. " times")
+  assert(TiboHub.Ledger.Load(250, Told) == true, "read, it isn't ready")
+  -- The flow says it's reading until then, and lists after.
+  main:Show()
+  View("flow")
+  local listed = main.status._text
+  JOURNALATOR_ARCHIVE_TIMES[3] = 350 -- (another store, closed)
+  View("crafts")
+  ns.FlowChanged()
+  View("flow")
+  assert(main.status._text == string.format(ns.L["Reading what %s logged..."], "Journalator"),
+    "while reading, the flow says " .. main.status._text)
+  S.Drain()
+  assert(main.status._text == listed, "read, the flow says " .. main.status._text)
+  Journalator.Constants, JOURNALATOR_ARCHIVE_TIMES, state.activeStores, state.Open = nil, nil, nil, nil
+end) end
 
 -- Saves the window loads, made again as after a reload (UI.lua run again): today's (tab and deSource), and from when
 -- Disenchant from AH and Recipes to resell were Filter entries, which open on their view, the Filter as it starts;

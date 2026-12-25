@@ -45,7 +45,7 @@ end
 -- The materials SkillUp's route makes for a step (API.SubComponents, minor 4), deepest first, as "30 Bolt of Silk
 -- Cloth", leaving out recipes that are steps of the routes themselves; "" when none.
 local function MadeFirst(step, inRoute)
-  if not Crafting.Supports("SubComponents") then return "" end
+  if not TiboHub.Has("crafting.SubComponents") then return "" end
   local ok, subs = pcall(Crafting.SubComponents, step.spellID, step.count)
   local parts = {}
   for _, sub in ipairs(ok and type(subs) == "table" and subs or {}) do
@@ -143,7 +143,7 @@ end
 
 -- The path, { title, steps, notes } (see Cross), or nil and why not.
 function ns.Path()
-  if not (ns.Uses("crafting") and Crafting.Supports("Professions")) then
+  if not (ns.Uses("crafting") and TiboHub.Has("crafting.Professions")) then
     return nil, string.format(L["TiboCraftProfit: /tcp path needs %s, which plans each profession's route."],
       ns.ProviderName("crafting"))
   end

@@ -28,6 +28,10 @@ PROFESSIONS = {
     "202": "Engineering",
     "333": "Enchanting",
     "129": "First Aid",
+    "40": "Poisons",
+    "182": "Herbalism",  # these three make camp items only
+    "356": "Fishing",
+    "393": "Skinning",
 }
 
 ITEM_CLASS_RECIPE = "9"
@@ -36,6 +40,7 @@ ITEM_TRIGGER_LEARN = "6"  # item effect teaches its SpellID directly (Classic st
 EFFECT_CREATE_ITEM = "24"
 EFFECT_LEARN_SPELL = "36"
 ACQUIRE_ON_SKILL_LEARN = "1"
+BIND_ON_PICKUP = "1"
 ITEM_FLAG_NO_DISENCHANT = 0x8000  # ItemSparse Flags_0, e.g. enchanting wands, PvP rewards
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -94,6 +99,9 @@ def build(build_id, refresh=False, use_zockify=True):
     for r in t("SkillLineAbility"):
         prof, spell = PROFESSIONS.get(r["SkillLine"]), r["Spell"]
         if not prof or spell not in reagents:
+            continue
+        # Most poisons bind on pickup; auction scans from before they did still have prices for them.
+        if prof == "Poisons" and sparse.get(creates.get(spell, ("",))[0], {}).get("Bonding") == BIND_ON_PICKUP:
             continue
         g = reagents[spell]
         mats = [

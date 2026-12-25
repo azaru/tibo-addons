@@ -16,7 +16,7 @@ recipes unpriced and says a price addon is needed.
 | Journalator | Your last sale and return of each craft, what you paid for each material, the Flow view's purchases and sales |
 | SkillUp Forever | Trainer levels and fees, pattern sources, `/tcp path` |
 | What's Training? (its Recipe Sources) | With SkillUp Forever: the pattern sources and vendors of recipes SkillUp knows nothing of (loaded when first needed) |
-| TradeSkillMaster | The share of auctions that sell across the region and how many sell a day per auction house, and your own record of sales (when Journalator has too few of your auctions): another say on whether an item sells, in Confidence and Sell: Safe. The price of an item Auctionator has none for (its desktop app's lowest buyout on your realm) |
+| TradeSkillMaster | The share of auctions that sell across the region and how many sell a day per auction house: another say on whether an item sells, in Confidence and Sell: Safe. The price of an item Auctionator has none for (its desktop app's lowest buyout on your realm) |
 
 ## Install
 
@@ -42,7 +42,8 @@ Bartering's discount in vendor prices. To see whether spending the points pays, 
 other ranks instead (off at first): every calculation uses them, the Resell view and tooltips too. The slash commands are in [COMMANDS.md](COMMANDS.md).
 
 Until Auctionator has scanned and TiboCraftProfit has read your professions (open each one's window once), the window says
-which step is missing. Point at a column's title or a dropdown for what it means.
+which step is missing. A rogue's Poisons (those that can be sold) and the camp items of Fishing, Herbalism and Skinning
+count too, and need no window opened. Point at a column's title or a dropdown for what it means.
 
 A price TradeSkillMaster or AHledger gives in Auctionator's place has no date: a recipe's details name the addon it
 came from (and show AHledger's credit line, also in Settings, General), or AHledger's bundled data before its first
@@ -51,7 +52,7 @@ recent price, leave such items out. An addon switched off in Settings gives no p
 
 ### The window
 
-**View**, the drop-down at the top of the window, picks what it lists, one activity each: **Crafts**, **Cooldowns**,
+**View**, the drop-down at the top of the window, picks what it lists, one activity each: **What to do**, **Crafts**, **Cooldowns**,
 **Disenchant (crafted)**, **Disenchant from the AH**, **Resell** and **Flow** (the others than Crafts under
 [Other views](#other-views)); the closed drop-down names the one shown, in gold. The two Disenchant views show while
 disenchanting does (Settings, Layout), and the one from the AH only for an enchanter. One line above the list, in
@@ -66,9 +67,8 @@ counts those that aren't as they start, and pointing at it names them.
   - **AH:** the lowest auction, after the cut.
   - **Vendor**, or **Highest** (whichever pays more).
   - **Safe** (AHledger): the auction house only for items that sell fast, at no more than their usual price;
-    else the vendor, and the vendor too when another source (TradeSkillMaster's region, your own auctions in
-    Journalator) says the item doesn't sell. Sorting by Profit then ranks low-risk crafts. The settings can count instead the lower of
-    the 7 and 30 day medians, or the lowest price in 30 days.
+    else the vendor, and the vendor too when another source (TradeSkillMaster's region) says the
+    item doesn't sell. Sorting by Profit then ranks low-risk crafts. The settings can count instead the lower of the 7 and 30 day medians, or the lowest price in 30 days.
 - **Batch:**
   - **Crafts:** a set number.
   - **Gold to spend:** as many as fit in that much gold.
@@ -87,8 +87,11 @@ counts those that aren't as they start, and pointing at it names them.
 
     A recipe with a cooldown (transmutes, Mooncloth and others) is one craft, whatever the batch, and has no gold
     per hour: it has a clock before its name (its tooltip says the cooldown), and Gold/h says how often it can be
-    made instead (1 / 23 h; sorted after the recipes with a figure). The cooldown is taken as ready; its time comes
-    from the game's data, not your character. The Cooldowns view ranks them by profit a day.
+    made instead (1 / 23 h; sorted after the recipes with a figure). The clock is green when the cooldown is ready, red
+    while it isn't, and plain until you open that profession's window once (or craft it). A recipe that makes a
+    material with a cooldown (Delicate Arcanite Converter, its Arcanite Bar transmuted) has the clock too. The
+    figures don't count on a material's cooldown while it isn't ready (the bar is bought); the recipe's own is taken
+    as ready. The Cooldowns view ranks them by profit a day.
 - **Filters** page:
   - **Profitable only** hides recipes that make no profit or can't make their batch.
   - **Skill-ups only** hides the ones that can't give a skill point anymore (with "Known by my characters", at
@@ -122,17 +125,18 @@ Top to bottom, so the first screen answers whether to craft it, how many, at wha
 
 - **The verdict:** "Craft it" (confidence 7 to 10, green), "With care" (4 to 6, orange) or "Don't craft it" (0 to 3,
   red), the confidence out of 10 and its main reason. The confidence says how far to trust the profit. The chance it
-  sells comes from every source at once, one per kind: this house's pace (AHledger), the region's share of auctions
+  sells comes from every source at once, one per kind: this house's pace (AHledger) and the region's share of auctions
   that sell (TradeSkillMaster; no better than slow when your batch would take long at its sold a day per auction
-  house) and your own auctions sold against those that expired (Journalator, from 3 on; else TradeSkillMaster's share
-  of yours sold, only a hint since it counts cancelled ones as unsold): their mean when they agree, the lowest when
-  they don't, each one named under More detail. A profit whose chance of selling is only a guess (no sales data, or
-  only a hint) says "Unknown if it sells" in orange instead of "Don't craft it", the score the same. With no price, the band
-  says what's missing instead.
+  house): their mean when they agree, the lowest when they don't, each one named under More detail. Your own sales and
+  returns don't count. A profit whose chance of selling is only a guess (no sales data, or
+  only AHledger's bundled table) says "Unknown if it sells" in orange instead of "Don't craft it", the score the
+  same. With no price, the band says what's missing instead.
 - **Warnings** that change the decision, right under it: a vendor paying more, a price from a previous day (none
   listed since), a price well over the usual, fewer materials listed than the batch needs. A recipe with a cooldown
   says how often it can be made; for one shared with other recipes (the transmutes), whether it is the best use of
-  that cooldown among those you know, by profit a day of cooldown, or which one pays more.
+  that cooldown among those you know, by profit a day of cooldown, or which one pays more. It also says
+  whether the cooldown is ready or how long is left, and the same for a cooldown one of its materials needs, with
+  the profit without it.
 - **Four figures:** the batch's profit (and as a share of the cost), what you'd make if it doesn't sell (the vendor
   price, less the deposit), its materials' cost, and gold per hour (the time it counts under More detail). Under them,
   across, the best batch size. Without sales data (AHledger) no size is called best: only how far the materials are
@@ -140,8 +144,7 @@ Top to bottom, so the first screen answers whether to craft it, how many, at wha
 - **Sell:** the price to list at and what you get after the cut, what the batch sells for, its sales pace and how long
   what's listed plus yours would take to sell (Stock), how long to post for and the deposit, the usual price and its
   30-day range, what a vendor pays, your own last sale and return. The suggested price is just under the cheapest
-  auction, never above the usual price (AHledger) or one of yours that just came back (Journalator); "vendor it" when
-  vendors pay more. Sell: Safe counts this same price. Post for (AHledger) is the shortest duration that runs through
+  auction, never above the usual price (AHledger); "vendor it" when vendors pay more. Sell: Safe counts this same price. Post for (AHledger) is the shortest duration that runs through
   the evening, when most buyers are on, so the deposit doesn't pay for empty hours.
 - **Materials,** for the batch: each one's price and where it comes from (auction, vendor, crafted, with what a
   crafted one is made from under it; one made by a recipe with a cooldown is made once in the batch and the rest
@@ -183,6 +186,116 @@ A red **!** means fewer were listed than the batch needs.
 
 ### Other views
 
+- **What to do:** on top, **your plan**: what to do now, all of it, with the gold you have, and what it leaves in
+  all. The best of it is first and already selected. Its cost counts the deposits to list it. Under it, what also pays:
+  it needs the same gold or sells to the same buyers as the plan, or takes no planning (zones to farm, and bids, which
+  hold your gold for hours and seldom win), or pays under 5 gold an hour, with Least gold an hour off. A search, or what you hid, has no plan. It looks at crafts to sell
+  or to disenchant (each recipe once, its better way, at its best batch), gear to buy from the auction house and
+  disenchant, vendor recipes and goods to resell, and the ways below that take no profession. The details list the steps in order: what to buy, make, mail, disenchant
+  and sell, and with which character. On the line:
+  - **Characters:** this one, or all of yours on this realm and faction: one can make the materials of another's
+    craft. The steps go character by character, in the order of the Who column: each one buys what its own crafts take,
+    makes its part and mails it to the next; point at a row to see them. Who can make it themselves does, and a cooldown over on any
+    of them counts (as last read on it: open its profession window). All of it is priced with the played character's
+    Legacy perks and gold, so it's approximate.
+  - **Goal:** how much risk to take. All three rank by what each leaves on average, your time paid, and never list what
+    loses gold on average; they differ in what they count on:
+
+    | | Safest | Balanced | Most profit |
+    |---|---|---|---|
+    | Counted at most at | a low price of the last two weeks (3 days in 4 were dearer) | their usual price | a quarter over it |
+    | Batch, at most: of what sells here in a day | a tenth | a quarter | half |
+    | and of a day's sales over the region (TradeSkillMaster) | 30% | 60% | all of them |
+    | Still loses nothing if it sells for | 20% less | 10% less | what's counted |
+    | Of your gold, in one item | a quarter | half | all of it |
+    | Lists | what sales data says sells, Confidence 7 or more | what sells at least half of the times | what sells slower too |
+
+    A **?** beside Confidence means there is no sales data, so the chance is a guess; Safest never lists those.
+  - **Most to spend:** a batch that costs more is cut to what this buys. Half or a quarter of your gold follow what you
+    have, so that one that goes wrong costs you little. Nothing that costs more than this character has is listed.
+
+  What can't be counted on comes last and is never in the plan, under **Doubtful** and its reason: a vendor you have never seen with it, no sales
+  data, something that sells slowly or seldom (each goal its own limit), that leaves little for what it
+  risks, or that a small drop in its price would turn into a loss. So does what is counted at over 3 times what it sells for on average over the region (from TradeSkillMaster,
+  with its desktop app): the auction house here lists it at that, which doesn't mean anyone pays it; the last step says the
+  region's price. So does a craft that pays today and hardly ever did: the details say on how many of the days your own scans
+  saw it would have paid, at each day's prices, and Safest asks for 7 days in 10. A price no sale backs is never taken at its word, however long the auction has been there. A recipe to
+  learn, or a profession to raise, is listed only for a character whose level and specialization allow it: log in once
+  on each for its level to be known.
+
+  **Total profit** is the whole batch's if all of it sells, in the list and at the top of the details; **On average**
+  counts that it may not: it's a week of listing what's left each day just under the lowest, the deposits
+  of what doesn't sell lost, and the rest sold to a vendor. A big batch is counted to
+  sell less of itself: 85% in 3 days up to 30% of what the region sells in a day, 80% up to 60% and 60% up to all of it,
+  listed just under the lowest. Listed 13% to 19% over it, one player's big batches came back. What several
+  rows of the plan sell of the same item counts as one batch, with what your characters have listed or sold of it
+  in the last 24 hours (from Journalator). The
+  plan adds up On average. The **Filters** page has the rest, kept for each character:
+  - **Crafts to sell**, **Crafts to disenchant**, **Gear to buy and disenchant**, **Vendor goods to resell**,
+    **Recipes to learn**, **Auctions to resell**, **Auctions to bid on**, **Essences to convert**, **What is in your bags**, **Zones to
+    farm:** turn off those you don't want.
+  - **Least gold an hour** (5 to start with): what makes less is left out, and the rest is ranked by what it leaves once
+    your time is paid at this. The time is the crafts' or the trip's (15 minutes while it isn't known), and 2 minutes for
+    each character in it to buy, mail and list.
+  - **Longest time** (30 minutes to start with): a batch is cut to about this, and a vendor further away is left out.
+  - **Least average profit:** the least in the On average column, which counts that it may not sell.
+  - **Least profit, %:** the least total profit on what it costs; the details show it beside Total profit.
+  - **Least Confidence.**
+
+  The cross at a row's end hides that recommendation, on every character. **Hidden: N**, beside the filters while there is
+  any, lists everything you hid, also what your filters would leave out; the green tick there has one back.
+
+  The status bar says how many these limits leave out, and how many you hid.
+
+  Besides your crafts and gear, it looks for:
+  - **Recipes to learn:** those you could learn now (from a trainer, a vendor or the auction house) and none of the
+    characters chosen knows, only when the first batch also pays for learning them.
+  - **Professions to raise:** under the best one, up to 5 recipes that would leave the most each day (1 gold at least) if
+    you raised the profession, with the skill they ask for and yours, or got the recipe from a vendor who doesn't take
+    gold for it (Merchant's Favor) or whose price isn't known. What that costs isn't counted, and your limits in Filters
+    don't apply to them.
+  - **Auctions to list again:** those far under the next one. You buy every one cheaper than your price, which is just
+    under the next auction and never over the usual price. Never more than a fifth of what's listed: when more is
+    cheap, the price has fallen. It needs a full scan of the last 6 hours, since only it sees
+    every auction, and leaves out gear with random suffixes.
+  - **Auctions under what a vendor pays,** by 5% or more: no risk, and usually little gold.
+  - **Bids** far under what a vendor pays or the item usually sells for, from a full scan of the last 2 hours. Counted at
+    a 30% chance (a guess) that nobody bids more; if somebody does, your gold comes back by mail.
+  - **Vendor goods** the auction house asks more for, counted at ten times the vendor's price at most. One the vendor keeps few
+    of counts by how many of your visits it was there (half the times until you've seen it), and is left out for 6 hours
+    after you find it sold out.
+  - **Essences:** three lesser ones into a greater one, or back, when that sells for more. A craft's essences are got
+    so too when that's cheaper.
+  - **What is in your bags** and isn't bound, when the auction house leaves more than a vendor; with all your
+    characters, also what the others carried when you logged out of them.
+  - **Zones to farm:** TiboCraftProfit counts what you loot in each zone and says what it makes at today's prices. A
+    zone is listed from half an hour of looting on, and an item you got fewer than 3 times counts at a vendor's price.
+
+  An item whose price today is over what its goal counts on (the table above) is counted at that, in the list and in
+  its details, which say so: list it just under today's lowest all the same. Those prices are each day's lowest in your
+  own scans of the last 14 days it was seen; with fewer than 5, the usual price. An auction to list again isn't
+  bought when its price was already falling. It doesn't recommend buying what got cheap to
+  wait until it's dear again: in 44 days of real prices that lost gold 3 to 5 times in 10.
+
+  A batch is at most a share of what sells in a day (the table above), since others sell it too, and never more than your
+  bags hold; 5 items with no
+  sales data; and about half an hour of crafting (**Longest time**). Materials are
+  made when that's cheaper, even with Craft materials set to Fastest, your time counted at Least gold an hour (5 gold
+  when it's off).
+
+  A recipe that vendors may have few of counts by the chance it's there: until you visit the vendor, by how many of
+  those you saw elsewhere had no limit (80% at most), then by how many of your visits it was there. A vendor found
+  without it is left out for 6 hours. Safest lists only recipes with no limit or that you've seen at their vendor on
+  most visits, and leaves out a craft whose cooldown isn't known: open that
+  profession's window once on the character. What's worth under 1% of the best is left out.
+
+  With an enchanter (this character, or any of yours), a craft's dust, essences and shards can come from disenchanting:
+  gear from today's auctions, or something you can make, when it gives that material at least half of the times and
+  costs at least a tenth less than buying it. The amounts are what it gives on average: if you get less, buy the rest.
+  Anything else it gives is yours and isn't counted. Each auction is used once, and Safest doesn't count on this.
+
+  A price well over the usual counts as the usual one. A craft whose cooldown isn't ready is left out, and each shared
+  cooldown is used once. The time and cost of mailing and the time selling takes aren't counted.
 - **Cooldowns:** only the recipes with a cooldown (transmutes, Mooncloth, Refined Scale of Onyxia and a few
   others), one craft each, under the same Which recipes, Profession and Sell, ranked by **A day**: one craft's profit
   for each day of its cooldown, as if made every time the cooldown allows and all of it sold. Of the ones you know,

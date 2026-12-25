@@ -14,6 +14,7 @@
 ## OptionalDeps: Auctionator, AHledger
 
 Locale.lua
+Work.lua
 Data\Items.lua
 Data\Recipes.lua
 Data\Disenchant.lua
@@ -23,6 +24,9 @@ Record.lua
 Known.lua
 Hub.lua
 Flow.lua
+Farm.lua
+Trades.lua
+Advice.lua
 Theme.lua
 UI.lua
 Tooltip.lua

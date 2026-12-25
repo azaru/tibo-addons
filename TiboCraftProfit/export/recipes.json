@@ -66928,6 +66928,224 @@
    "issues": []
   },
   {
+   "spell": 1229745,
+   "name": "Fish Bowl",
+   "profession": "Fishing",
+   "makes": {
+    "item": 279967,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 6291,
+     "count": 1
+    },
+    {
+     "item": 3371,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 20,
+    "grey": 20
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 1262990,
+   "name": "Fishing Rack",
+   "profession": "Fishing",
+   "makes": {
+    "item": 279965,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 4470,
+     "count": 2
+    },
+    {
+     "item": 8925,
+     "count": 1
+    },
+    {
+     "item": 8365,
+     "count": 2
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": 140,
+    "trainer": null,
+    "yellow": 140,
+    "grey": 140
+   },
+   "sources": [
+    "item"
+   ],
+   "recipe_items": [
+    {
+     "item": 273141,
+     "learn_skill": 140
+    }
+   ],
+   "issues": []
+  },
+  {
+   "spell": 1262998,
+   "name": "Fishing Hut",
+   "profession": "Fishing",
+   "makes": {
+    "item": 279966,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 4470,
+     "count": 5
+    },
+    {
+     "item": 14048,
+     "count": 2
+    },
+    {
+     "item": 273295,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": 300,
+    "trainer": null,
+    "yellow": 300,
+    "grey": 300
+   },
+   "sources": [
+    "item"
+   ],
+   "recipe_items": [
+    {
+     "item": 273119,
+     "learn_skill": 300
+    }
+   ],
+   "issues": []
+  },
+  {
+   "spell": 1229705,
+   "name": "Incense Candle",
+   "profession": "Herbalism",
+   "makes": {
+    "item": 279962,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 2447,
+     "count": 1
+    },
+    {
+     "item": 765,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 20,
+    "grey": 20
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 1262980,
+   "name": "Greenhouse",
+   "profession": "Herbalism",
+   "makes": {
+    "item": 279964,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 4470,
+     "count": 2
+    },
+    {
+     "item": 8836,
+     "count": 1
+    },
+    {
+     "item": 8831,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 140,
+    "grey": 140
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 1263070,
+   "name": "Seed Hybridizer",
+   "profession": "Herbalism",
+   "makes": {
+    "item": 279947,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 13465,
+     "count": 4
+    },
+    {
+     "item": 8925,
+     "count": 1
+    },
+    {
+     "item": 14047,
+     "count": 2
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 300,
+    "grey": 300
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
    "spell": 44953,
    "name": "Winter Boots",
    "profession": "Leatherworking",
@@ -96953,6 +97171,238 @@
    "issues": []
   },
   {
+   "spell": 6510,
+   "name": "Blinding Powder",
+   "profession": "Poisons",
+   "makes": {
+    "item": 5530,
+    "count": 3
+   },
+   "reagents": [
+    {
+     "item": 3818,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 170,
+    "grey": 220
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 439503,
+   "name": "Atrophic Poison",
+   "profession": "Poisons",
+   "makes": {
+    "item": 217347,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 8924,
+     "count": 7
+    },
+    {
+     "item": 8925,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 300,
+    "grey": 350
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 439505,
+   "name": "Numbing Poison",
+   "profession": "Poisons",
+   "makes": {
+    "item": 217346,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 8924,
+     "count": 3
+    },
+    {
+     "item": 8925,
+     "count": 1
+    },
+    {
+     "item": 8923,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 300,
+    "grey": 350
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 439500,
+   "name": "Sebacious Poison",
+   "profession": "Poisons",
+   "makes": {
+    "item": 217345,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 8923,
+     "count": 4
+    },
+    {
+     "item": 8925,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 300,
+    "grey": 350
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 1229517,
+   "name": "Camp Chair",
+   "profession": "Skinning",
+   "makes": {
+    "item": 279979,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 2318,
+     "count": 3
+    },
+    {
+     "item": 4470,
+     "count": 2
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 20,
+    "grey": 20
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 1262985,
+   "name": "Field Guide",
+   "profession": "Skinning",
+   "makes": {
+    "item": 279969,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 2319,
+     "count": 3
+    },
+    {
+     "item": 5784,
+     "count": 2
+    },
+    {
+     "item": 2321,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 140,
+    "grey": 140
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
+   "spell": 1262982,
+   "name": "Trapper's Workbench",
+   "profession": "Skinning",
+   "makes": {
+    "item": 279938,
+    "count": 1
+   },
+   "reagents": [
+    {
+     "item": 4470,
+     "count": 2
+    },
+    {
+     "item": 4234,
+     "count": 4
+    },
+    {
+     "item": 3575,
+     "count": 1
+    }
+   ],
+   "tools": [],
+   "station": null,
+   "skill": {
+    "learn": null,
+    "trainer": null,
+    "yellow": 300,
+    "grey": 300
+   },
+   "sources": [
+    "trainer_inferred"
+   ],
+   "recipe_items": [],
+   "issues": []
+  },
+  {
    "spell": 1229504,
    "name": "Faction Banner",
    "profession": "Tailoring",
@@ -124505,6 +124955,14 @@
    "vendor": "limited",
    "disenchant": null
   },
+  "5530": {
+   "name": "Blinding Powder",
+   "quality": 1,
+   "buy_price": 500,
+   "sell_price": 125,
+   "vendor": null,
+   "disenchant": null
+  },
   "5540": {
    "name": "Pearl-handled Dagger",
    "quality": 2,
@@ -127975,6 +128433,22 @@
    "buy_price": 1000,
    "sell_price": 250,
    "vendor": null,
+   "disenchant": null
+  },
+  "8923": {
+   "name": "Essence of Agony",
+   "quality": 1,
+   "buy_price": 200,
+   "sell_price": 50,
+   "vendor": "unlimited",
+   "disenchant": null
+  },
+  "8924": {
+   "name": "Dust of Deterioration",
+   "quality": 1,
+   "buy_price": 100,
+   "sell_price": 25,
+   "vendor": "unlimited",
    "disenchant": null
   },
   "8925": {
@@ -138678,6 +139152,30 @@
    "quality": 2,
    "buy_price": 0,
    "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "217345": {
+   "name": "Sebacious Poison",
+   "quality": 1,
+   "buy_price": 700,
+   "sell_price": 175,
+   "vendor": null,
+   "disenchant": null
+  },
+  "217346": {
+   "name": "Numbing Poison",
+   "quality": 1,
+   "buy_price": 700,
+   "sell_price": 175,
+   "vendor": null,
+   "disenchant": null
+  },
+  "217347": {
+   "name": "Atrophic Poison",
+   "quality": 1,
+   "buy_price": 700,
+   "sell_price": 175,
    "vendor": null,
    "disenchant": null
   },
@@ -150097,6 +150595,14 @@
    "vendor": null,
    "disenchant": null
   },
+  "273119": {
+   "name": "Blueprint: Fishing Hut",
+   "quality": 2,
+   "buy_price": 480000,
+   "sell_price": 120000,
+   "vendor": null,
+   "disenchant": null
+  },
   "273121": {
    "name": "Blueprint: Sewing Machine",
    "quality": 2,
@@ -150158,6 +150664,22 @@
    "quality": 2,
    "buy_price": 20000,
    "sell_price": 5000,
+   "vendor": null,
+   "disenchant": null
+  },
+  "273141": {
+   "name": "Blueprint: Fishing Rack",
+   "quality": 2,
+   "buy_price": 1500,
+   "sell_price": 375,
+   "vendor": null,
+   "disenchant": null
+  },
+  "273295": {
+   "name": "Seasonal Fish Steaks",
+   "quality": 1,
+   "buy_price": 28,
+   "sell_price": 7,
    "vendor": null,
    "disenchant": null
   },
@@ -152913,6 +153435,14 @@
    "vendor": null,
    "disenchant": null
   },
+  "279938": {
+   "name": "Trapper's Workbench",
+   "quality": 1,
+   "buy_price": 40000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
   "279940": {
    "name": "Toxin Study",
    "quality": 1,
@@ -152947,6 +153477,14 @@
   },
   "279945": {
    "name": "Sewing Machine",
+   "quality": 1,
+   "buy_price": 40000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279947": {
+   "name": "Seed Hybridizer",
    "quality": 1,
    "buy_price": 40000,
    "sell_price": 0,
@@ -153041,10 +153579,58 @@
    "vendor": null,
    "disenchant": null
   },
+  "279962": {
+   "name": "Incense Candle",
+   "quality": 1,
+   "buy_price": 5000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279964": {
+   "name": "Greenhouse",
+   "quality": 1,
+   "buy_price": 4000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279965": {
+   "name": "Fishing Rack",
+   "quality": 1,
+   "buy_price": 4000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279966": {
+   "name": "Fishing Hut",
+   "quality": 1,
+   "buy_price": 40000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279967": {
+   "name": "Fish Bowl",
+   "quality": 1,
+   "buy_price": 5000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
   "279968": {
    "name": "First Aid Kit",
    "quality": 1,
    "buy_price": 5000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279969": {
+   "name": "Field Guide",
+   "quality": 1,
+   "buy_price": 10000,
    "sell_price": 0,
    "vendor": null,
    "disenchant": null
@@ -153091,6 +153677,14 @@
   },
   "279978": {
    "name": "Camp Tent",
+   "quality": 1,
+   "buy_price": 5000,
+   "sell_price": 0,
+   "vendor": null,
+   "disenchant": null
+  },
+  "279979": {
+   "name": "Camp Chair",
    "quality": 1,
    "buy_price": 5000,
    "sell_price": 0,

@@ -5,8 +5,8 @@
 --   luajit tools/golden.lua esES > /dev/null   the same in a client's language (Locale.lua): no comparison, but a
 --                                               text whose format fails stops it with an error
 -- Only the data and logic files are loaded (no windows): TiboHub's surfaces and providers (which read the
--- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Core, Path, Record, Known, Hub
--- and Flow.
+-- stand-ins of the other addons), then TiboCraftProfit's Locale, Data/*.lua, Core, Path, Record, Known, Hub,
+-- Flow and Advice.
 -- License: GPL-3.0-or-later.
 local S = dofile("tools/stubs.lua")
 local LOCALE = arg[1] or "enUS"
@@ -19,8 +19,9 @@ end
 local ns = {}
 S.ns = ns
 S.Load("", "TiboCraftProfit.toc", "TiboCraftProfit", ns, { ["Locale.lua"] = true, ["Data/Items.lua"] = true,
-  ["Data/Recipes.lua"] = true, ["Data/Disenchant.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true,
-  ["Record.lua"] = true, ["Known.lua"] = true, ["Hub.lua"] = true, ["Flow.lua"] = true })
+  ["Data/Recipes.lua"] = true, ["Data/Disenchant.lua"] = true, ["Work.lua"] = true, ["Core.lua"] = true, ["Path.lua"] = true,
+  ["Record.lua"] = true, ["Known.lua"] = true, ["Hub.lua"] = true, ["Flow.lua"] = true,
+  ["Farm.lua"] = true, ["Trades.lua"] = true, ["Advice.lua"] = true })
 S.Setup(ns)
 S.Login("TiboCraftProfit")
 -- An Auctionator full scan with several auctions of the known recipes' first materials, for batches priced from
@@ -169,6 +170,344 @@ for _, search in ipairs({ "", "linen" }) do
     end
   end
 end
+
+-- The What to do view: each goal's order, for this character and all, then with a most to spend; the steps of the
+-- first of each kind and crafter.
+-- What to do's steps in one list, under each character's title (left out with `bare`).
+local function AdviceRows(e, bare)
+  local rows = {}
+  for _, section in ipairs(ns.AdviceSteps(e)) do
+    if not bare then rows[#rows + 1] = { section.title } end
+    for _, step in ipairs(section.rows) do rows[#rows + 1] = step end
+  end
+  return rows
+end
+-- (the ways that take no profession, and recipes to learn, have tests of their own at the end: "Every way")
+local function Advised(opts)
+  opts.off = opts.off or {}
+  for _, kind in ipairs({ "learn", "flip", "convert", "goods", "have", "farm", "bid", "goal" }) do opts.off[kind] = true end
+  return ns.Advice(opts)
+end
+Line("# ns.Advice")
+ns.SetEarning(true) -- as the view does, for the best batches
+do
+  local shown = {}
+  for _, who in ipairs({ "me", "all" }) do
+    for _, goal in ipairs(ns.AdviceGoals) do
+      for _, max in ipairs({ false, 5000 }) do
+        local list, info = Advised({ who = who, goal = goal[1], max = max or nil })
+        Line("## " .. who .. ", " .. goal[1] .. (max and ", at most " .. max or "") .. ": " .. #list .. " rows, waiting "
+          .. info.waiting)
+        for i, e in ipairs(list) do
+          if i <= 6 then
+            Line("  " .. e.kind, V(e.key), V(e.name), "crafts=" .. V(e.crafts), "cost=" .. V(e.cost), "profit="
+              .. V(e.profit), "chance=" .. V(e.chance), "loss=" .. V(e.loss), "expected=" .. V(e.expected),
+              "confidence=" .. V(e.confidence), "guess=" .. V(e.guess), "usual=" .. V(e.usual), "doubt=" .. V(e.doubt), "crafter="
+              .. V(e.crafter), "who=" .. V(e.who))
+          end
+          local kind = e.kind .. " " .. (e.crafter or "")
+          if not shown[kind] then
+            shown[kind] = true
+            local verdict = ns.AdviceVerdict(e)
+            Line("  steps of " .. V(e.name) .. " (" .. kind .. "): " .. verdict.tone, V(verdict.text), V(verdict.reason))
+            for _, step in ipairs(AdviceRows(e)) do Line("    ", V(step[1]), V(step[2]), V(step[3])) end
+          end
+        end
+      end
+    end
+  end
+end
+
+-- With sales data that says everything sells and prices at which these pay: crafts from materials made on the
+-- way, one with a cooldown; it and two transmutes share that cooldown, so one of the three is listed, and none while
+-- it isn't over; a price over the usual. Then an item that binds on pickup, which nobody can both make and disenchant.
+do
+  local evidence, usualPrice, api, char = ns.SellEvidence, ns.UsualPrice, Auctionator.API.v1, TiboCraftProfitCharDB
+  local price, disenchants, known, skills = api.GetAuctionPriceByItemID, ns.WhoDisenchants, char.known, char.skills
+  local ARCANITE, WATER_TO_AIR, CONVERTER, LEGGINGS = 17187, 17562, 19815, 2668
+  local prices = { [12360] = 400000, [12359] = 5000, [12363] = 200000, [7080] = 50000, [7082] = 150000,
+    [14227] = 10000, [16006] = 900000, [2770] = 50, [3576] = 50, [2840] = 400, [2841] = 900, [2865] = 9000 }
+  ns.SellEvidence = function() return { { kind = "house", source = "Test", chance = 0.9, text = "sells fast" } } end
+  ns.UsualPrice = function(id)
+    if id == 16006 then return 900000, {}, 7 end
+    if id ~= 7082 then return usualPrice(id) end
+  end
+  api.GetAuctionPriceByItemID = function(who, id) return prices[id] or price(who, id) end
+  local age = api.GetAuctionAgeByItemID
+  api.GetAuctionAgeByItemID = function(who, id) return id == 16006 and 0 or age(who, id) end -- (the converter)
+  char.known = { Alchemy = { [ARCANITE] = true, [WATER_TO_AIR] = true }, Engineering = { [CONVERTER] = true },
+    Blacksmithing = { [LEGGINGS] = true }, Mining = { [2657] = true, [2659] = true } }
+  char.skills = { Alchemy = 300, Engineering = 300, Blacksmithing = 150, Mining = 150 }
+  local _, key = ns.Cooldown(ARCANITE)
+  for _, case in ipairs({ { "safe", 0 }, { "balanced", 0 }, { "balanced", 7200 } }) do
+    local goal, left = case[1], case[2]
+    char.cooldowns = { [key] = left > 0 and time() + left or 0 }
+    ns.ClearCraftsCache()
+    local list, info = Advised({ who = "me", goal = goal })
+    Line("## " .. goal .. ", everything sells, cooldown " .. left .. " s: waiting " .. info.waiting)
+    for _, e in ipairs(list) do
+      if e.kind ~= "resell" then
+        Line("  " .. e.kind, V(e.name), "crafts=" .. V(e.crafts), "cost=" .. V(e.cost), "profit=" .. V(e.profit),
+          "confidence=" .. V(e.confidence), "usual=" .. V(e.usual))
+        if left == 0 then
+          for _, step in ipairs(AdviceRows(e)) do Line("    ", V(step[1]), V(step[2]), V(step[3])) end
+        end
+      end
+    end
+  end
+  -- On how many of the days before the last scanned the converter would have paid: its price over what it buys costs on
+  -- `paying` of them, under it on the others; too few days say nothing.
+  char.cooldowns = { [key] = 0 }
+  local lows = ns.DailyLows
+  for _, case in ipairs({ { 10, 10 }, { 7, 10 }, { 5, 10 }, { 1, 10 }, { 0, 4 } }) do
+    local paying, days = case[1], case[2]
+    ns.DailyLows = function(id)
+      local list = {}
+      for day = 1, days + 1 do -- (the last one is today's: not counted)
+        list[day] = id ~= 16006 and (prices[id] or price("", id)) or (day <= paying or day > days) and 900000 or 1000
+      end
+      return list, days + 1
+    end
+    for _, goal in ipairs({ "safe", "balanced" }) do
+      ns.ClearCraftsCache()
+      local found = "not listed"
+      for _, e in ipairs(ns.Advice({ who = "me", goal = goal, search = ns.Recipes[CONVERTER].n })) do
+        if e.key == CONVERTER then
+          found = V(e.paid) .. " of " .. V(e.days) .. " doubt=" .. V(e.doubt)
+          if goal == "balanced" and paying == 7 then found = found .. " " .. ns.AdviceVerdict(e).reason end
+        end
+      end
+      Line("## paid " .. paying .. " of the " .. days .. " days before, " .. goal .. ": " .. found)
+    end
+  end
+  ns.DailyLows = lows
+  -- What the converter sells for over the region, in parts of its price here: one far under it makes it doubtful.
+  local regionPrice = ns.RegionPrice
+  for _, part in ipairs({ 1, 2.9, 3.1 }) do
+    ns.RegionPrice = function(id) if id == 16006 then return 900000 / part, "Region" end end
+    ns.ClearCraftsCache()
+    for _, e in ipairs(ns.Advice({ who = "me", goal = "balanced", search = ns.Recipes[CONVERTER].n })) do
+      if e.key == CONVERTER then
+        local steps = ns.AdviceSteps(e)
+        steps = steps[#steps].rows
+        Line("## the region pays " .. part .. " times less: doubt=" .. V(e.doubt) .. " " .. V(steps[#steps][3]))
+      end
+    end
+  end
+  ns.RegionPrice = regionPrice
+  -- All your characters in one chain: the ore smelted by one, the bronze by another and the leggings by a third; the
+  -- bar for the converter transmuted by the one whose cooldown is over;
+  -- nothing that binds on pickup changes hands.
+  local characters = TiboCraftProfitDB.characters["Testrealm-Alliance"]
+  char.known = { Alchemy = { [ARCANITE] = true }, Engineering = { [CONVERTER] = true }, Mining = { [2657] = true } }
+  char.cooldowns = { [key] = time() + 7200 }
+  local binds = ns.BindsOnPickup
+  for _, case in ipairs({ { 0 }, { 3600 }, { 0, true } }) do
+    local left, bound = case[1], case[2]
+    ns.BindsOnPickup = function(itemID) return bound and itemID == 2841 end
+    characters.Thirdalt = { skills = { Mining = 150, Alchemy = 300 }, cooldowns = { [key] = time() + left },
+      known = { Mining = { [2659] = true }, Alchemy = { [ARCANITE] = true } } }
+    ns.ClearCraftsCache()
+    local list, info = Advised({ who = "all", goal = "balanced" })
+    Line("## three characters, the other's cooldown " .. left .. " s" .. (bound and ", bronze binds" or "") .. ": waiting "
+      .. info.waiting)
+    for _, e in ipairs(list) do
+      if e.key == LEGGINGS or e.key == CONVERTER or e.key == ARCANITE then
+        Line("  " .. V(e.name), "cost=" .. V(e.cost), "profit=" .. V(e.profit), table.concat(e.path, " > "))
+        for _, step in ipairs(AdviceRows(e)) do Line("    ", V(step[1]), V(step[2]), V(step[3])) end
+        for _, alert in ipairs(ns.PlanAll(ns.RecipeDetails, e.key, e.sellTo, e.crafts).alerts) do Line("    alert", alert) end
+        for _, id in ipairs(e.cooldowns or {}) do
+          Line("    cast by", V(e.casters[id]), V((ns.CooldownState(id, e.casters[id]))))
+        end
+      end
+    end
+  end
+  Line("  after it: planAll " .. V(ns.planAll) .. ", Smelt Bronze " .. V(ns.CanMake(2659)))
+  characters.Thirdalt, ns.BindsOnPickup = nil, binds
+  char.known, char.skills, char.cooldowns = known, skills, {}
+  -- Dust got by disenchanting, for another character's helm: from auctions; from a craft when there are none; bought
+  -- when disenchanting is switched off. And for an oil, bought: the auction it would take makes more by itself.
+  local HELM, OIL, DUST, deals = 1252250, 25124, 10940, ns.DisenchantDeals
+  local smithing = characters.Altone.known.Blacksmithing
+  local BRACERS = 2671 -- what there is to make and disenchant for dust
+  local knew, knewBracers = smithing[HELM], smithing[BRACERS]
+  smithing[HELM], smithing[BRACERS], prices[DUST], prices[2841], prices[250501] = true, true, 1500, 200, 60000
+  prices[20744], prices[17034], prices[3371] = 4000, 20, 20
+  local knownBefore, skillsBefore = char.known, char.skills
+  ns.BindsOnPickup = function() return false end
+  for _, case in ipairs({ "auctions", "no auctions", "a third enchants", "safest", "switched off" }) do
+    local third = case == "a third enchants"
+    characters.Thirdalt = third and { skills = { Enchanting = 200 }, known = { Enchanting = { [OIL] = true } } } or nil
+    char.known = { Tailoring = {}, Enchanting = not third and { [OIL] = true } or nil }
+    char.skills = third and {} or skillsBefore
+    ns.DisenchantDeals = case == "no auctions" and function() return {} end or deals
+    TiboCraftProfitDB.showDisenchant = case ~= "switched off"
+    ns.ClearCraftsCache()
+    local bought = {}
+    Line("## dust for a helm and an oil, " .. case)
+    for _, e in ipairs(Advised({ who = "all", goal = case == "safest" and "safe" or "profit" })) do
+      if e.kind == "deal" then bought[#bought + 1] = e.name end
+      if e.key == HELM or e.key == OIL then
+        Line("  " .. V(e.name), "extracted=" .. V(e.extracted), "crafts=" .. V(e.crafts), "cost=" .. V(e.cost),
+          "profit=" .. V(e.profit), "seconds=" .. V(e.seconds), table.concat(e.path, " > "))
+        for _, step in ipairs(AdviceRows(e)) do Line("    ", V(step[1]), V(step[2]), V(step[3])) end
+        local details = ns.AsAdvised(e, ns.RecipeDetails, e.key, e.sellTo, e.crafts)
+        for _, section in ipairs(details.sections) do
+          if section.title:find("Materials", 1, true) then
+            Line("    " .. section.title)
+            for _, row in ipairs(section.rows) do Line("     ", V(row[1]), V(row[2])) end
+          end
+        end
+      end
+    end
+    Line("  auctions to disenchant and sell: " .. table.concat(bought, ", "), "after it " .. V(ns.planDisenchant))
+  end
+  -- How many of something that sells 50 a day, with 21 listed, and with no sales data.
+  local pace, sells = ns.Pace, nil
+  ns.Pace = function(id, yours)
+    if id ~= 20744 then return pace(id, yours) end
+    return sells and { listed = 21, perDay = sells, yours = yours or 1, days = (21 + (yours or 1)) / sells } or nil
+  end
+  for _, goal in ipairs({ "safe", "balanced", "profit" }) do
+    for _, known in ipairs({ true, false }) do
+      sells = known and 50 or nil
+      ns.ClearCraftsCache()
+      for _, e in ipairs(Advised({ who = "me", goal = goal, search = ns.Recipes[OIL].n })) do
+        if e.key == OIL then
+          Line("## an oil selling " .. V(sells) .. " a day, " .. goal .. ": crafts=" .. e.crafts)
+        end
+      end
+    end
+  end
+  local region = ns.RegionPerDay
+  sells, ns.RegionPerDay = 50, function() return 8, "Region" end
+  ns.ClearCraftsCache()
+  for _, e in ipairs(Advised({ who = "me", goal = "balanced", search = ns.Recipes[OIL].n })) do
+    if e.key == OIL then
+      local steps = AdviceRows(e, true)
+      Line("## an oil selling 50 a day, 8 over the region: crafts=" .. e.crafts, V(steps[#steps][3]))
+    end
+  end
+  sells, ns.RegionPerDay = nil, function() return 40, "Region" end
+  ns.ClearCraftsCache()
+  for _, e in ipairs(Advised({ who = "me", goal = "balanced", search = ns.Recipes[OIL].n })) do
+    if e.key == OIL then Line("## an oil selling - a day, 40 over the region: crafts=" .. e.crafts) end
+  end
+  -- Safest leaves out a craft whose cooldown isn't known.
+  local cooldown, state = ns.Cooldown, ns.CooldownState
+  sells, ns.RegionPerDay = 50, region
+  ns.Cooldown = function(id) if id == OIL then return 86400, "oil" end return cooldown(id) end
+  for _, known in ipairs({ true, false }) do
+    ns.CooldownState = function(id, who) if id == OIL then return known and "ready" or nil end return state(id, who) end
+    for _, goal in ipairs({ "safe", "balanced" }) do
+      ns.ClearCraftsCache()
+      local found = "left out"
+      for _, e in ipairs(Advised({ who = "me", goal = goal, search = ns.Recipes[OIL].n })) do
+        if e.key == OIL then found = "listed" end
+      end
+      Line("## an oil with its cooldown " .. (known and "ready" or "not known") .. ", " .. goal .. ": " .. found)
+    end
+  end
+  ns.Cooldown, ns.CooldownState = cooldown, state
+  ns.Pace, ns.RegionPerDay = pace, region
+  -- The limits: an hour's worth, the longest time (batches cut to it), the least on average, Confidence and kinds off.
+  ns.ClearCraftsCache()
+  for _, case in ipairs({ { "none" }, { "20s an hour", rate = 2000 }, { "1g an hour", rate = 10000 }, { "3 s, no recipes to resell", seconds = 3, off = { resell = true } },
+      { "15s on average", least = 1500 }, { "Confidence 5", sure = 5 },
+      { "no recipes to resell", off = { resell = true } } }) do
+    local rows, info = Advised({ who = "all", goal = "balanced", rate = case.rate, seconds = case.seconds,
+      least = case.least, sure = case.sure, off = case.off })
+    Line(string.format("## limits, %s: %d rows, %d left out", case[1], #rows, info.limited))
+    for i = 1, math.min(3, #rows) do
+      local e = rows[i]
+      Line(string.format("  %s %s x%s", e.kind, V(e.name), V(e.crafts)), "expected=" .. V(e.expected),
+        "worth=" .. V(e.worth), "hourly=" .. V(e.hourly), "seconds=" .. V(e.seconds))
+    end
+  end
+  -- A recipe its vendor has few of, by what your visits saw.
+  local visits, resale = TiboCraftProfitDB.vendorVisits, nil
+  for _, e in ipairs((ns.VendorRecipes())) do
+    if e.vendor and e.vendor.npc and (not resale or e.itemID < resale.itemID) then resale = e end
+  end
+  local id, npc, DAY = resale.itemID, resale.vendor.npc, 86400
+  local vendors = ns.RecipeVendors
+  ns.RecipeVendors = function(itemID) -- (that vendor alone)
+    local list = {}
+    for _, v in ipairs(vendors(itemID)) do if v.npc == npc then list[#list + 1] = v end end
+    return list
+  end
+  for _, case in ipairs({ { "never visited" }, { "there an hour ago", 3600, 1, 1, 1 }, { "there 3 of 4 visits", DAY, 1, 3, 4 },
+      { "sold out an hour ago", 3600, nil, 3, 4 }, { "sold out a day ago, 3 of 4 visits", DAY, nil, 3, 4 } }) do
+    TiboCraftProfitDB.vendorVisits = case[2] and { [npc] = { seen = time() - case[2], has = case[3] and { [id] = 1 },
+      counted = time() - case[2], visits = case[5], had = { [id] = case[4] } } } or {}
+    local found = "left out"
+    for _, e in ipairs(Advised({ who = "me", goal = "profit", search = resale.name })) do
+      if e.itemID == id and e.kind == "resell" then
+        found = "stocked=" .. V(e.stocked) .. " of the rest=" .. V(e.expected / (e.chance * e.profit - (1 - e.chance) * e.loss))
+          .. " " .. AdviceRows(e, true)[1][3]
+      end
+    end
+    Line("## " .. V(resale.name) .. ", " .. case[1] .. ": " .. found)
+  end
+  ns.RecipeVendors = vendors
+  TiboCraftProfitDB.vendorVisits = { [npc] = { seen = 1, has = { [id] = 1 } } } -- (from before visits were counted)
+  S.Visit(npc, { id, resale.cost, 1 })
+  S.Visit(npc, { id, resale.cost, 1 }) -- (within the hour: the same visit)
+  TiboCraftProfitDB.vendorVisits[npc].counted = time() - 7200
+  S.Visit(npc, { 159, 5, -1 })
+  Line("## visits counted: " .. table.concat({ ns.VendorOdds(npc, id) }, " of "))
+  GetMerchantFilter, LE_LOOT_FILTER_ALL = function() return 2 end, 1 -- (a filtered list: what's missing says nothing)
+  TiboCraftProfitDB.vendorVisits[npc].counted = time() - 7200
+  S.Visit(npc, { 159, 5, -1 }, { id, resale.cost, 1 })
+  Line("## filtered: " .. table.concat({ ns.VendorOdds(npc, id) }, " of "), V(ns.VendorStock(npc, id)), V(ns.VendorStock(npc, 1)),
+    ns.lastVendor)
+  -- One the addon can change: the recipe hidden by the filter is read, and the filter put back. Each change fires
+  -- MERCHANT_UPDATE, at once and once more later, which must not go on for ever.
+  local filter, later, items = 2, 0, GetMerchantNumItems
+  GetMerchantFilter = function() return filter end
+  SetMerchantFilter = function(to) filter, later = to, later + 1 S.Fire("MERCHANT_UPDATE") end
+  GetMerchantNumItems = function() return filter == 1 and items() or math.min(items(), 1) end
+  local function Open(name, ...)
+    later = 0
+    TiboCraftProfitDB.vendorVisits[npc] = nil
+    local fire = S.Fire
+    S.Fire = function(event) -- (the vendor's window is still open for the later updates)
+      fire(event)
+      if event ~= "MERCHANT_SHOW" then return end
+      local rounds = 0
+      while later > 0 and rounds < 50 do later, rounds = later - 1, rounds + 1 fire("MERCHANT_UPDATE") end
+      Line("## " .. name .. ": filter " .. V(filter) .. ", " .. (rounds < 50 and "it ends" or "it never ends"),
+        table.concat({ ns.VendorOdds(npc, id) }, " of "), ns.lastVendor)
+    end
+    local ok = pcall(S.Visit, npc, ...)
+    S.Fire = fire
+    if not ok then Line("## " .. name .. ": an error, filter " .. V(filter)) end
+  end
+  Open("filter, the recipe hidden by it", { 159, 5, -1 }, { id, resale.cost, 1 })
+  Open("filter, sold out", { 159, 5, -1 }, { 160, 5, -1 })
+  Open("filter, an item never loaded", { 159, 5, -1 }, { 160, nil, -1 })
+  local alert = ns.AlertRecipes
+  ns.AlertRecipes = function() error("made up") end
+  Open("filter, the scan fails", { 159, 5, -1 })
+  ns.AlertRecipes = alert
+  GetMerchantNumItems, SetMerchantFilter = items, nil
+  GetMerchantFilter, LE_LOOT_FILTER_ALL = nil, nil
+  TiboCraftProfitDB.vendorVisits = visits
+  smithing[HELM], smithing[BRACERS], ns.DisenchantDeals, ns.BindsOnPickup, TiboCraftProfitDB.showDisenchant = knew, knewBracers, deals, binds, nil
+  characters.Thirdalt, char.known, char.skills = nil, knownBefore, skillsBefore
+
+  ns.WhoDisenchants = function() return false, 1, nil, true end
+  ns.ClearCraftsCache()
+  local others = 0
+  for _, e in ipairs(Advised({ who = "all", goal = "profit" })) do
+    if e.kind == "disenchant" and not e.known then others = others + 1 end
+  end
+  Line("## another character's crafts that bind on pickup, to disenchant: " .. others)
+  ns.SellEvidence, ns.UsualPrice, ns.WhoDisenchants = evidence, usualPrice, disenchants
+  api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID = price, age
+  ns.ClearCraftsCache()
+end
+ns.SetEarning(false)
 
 Line("# ns.Flow")
 -- The client's own name for Cured Light Hide, as a Spanish client gives it: a sale's mail names it so
@@ -727,9 +1066,134 @@ local info = ns.CraftInfo(ns.Recipes[AXE].m[1])
 local parts = {}
 for _, r in ipairs(info.reagents) do parts[#parts + 1] = r.itemID .. "x" .. r.count .. "@" .. V(r.price) end
 Line("craft info: Massive Iron Axe cost " .. V(info.cost) .. ": " .. table.concat(parts, " "))
+-- Whether a cooldown is ready: Delicate Arcanite Converter, its Arcanite Bar transmuted. Not known; read from the
+-- profession window (a stand-in) as waiting, secret (what was kept stays) and ready; cast, which a window still
+-- saying ready doesn't undo at once; over. The transmutes share it.
+do
+  local CONVERTER, ARCANITE = 19815, 17187
+  known.Alchemy[ARCANITE], known.Engineering[CONVERTER] = true, true
+  local api, auctionPrice = Auctionator.API.v1, Auctionator.API.v1.GetAuctionPriceByItemID
+  api.GetAuctionPriceByItemID = function(who, id) -- the bar dearer than transmuting it
+    return ({ [12360] = 400000, [12359] = 5000, [12363] = 200000, [14227] = 20000, [16006] = 500000 })[id]
+      or auctionPrice(who, id)
+  end
+  ns.ClearCraftsCache()
+  local function State(title)
+    Line("cooldown state", title, V((ns.CooldownState(ARCANITE))), V(select(2, ns.CooldownState(ARCANITE))),
+      "Water to Air", V((ns.CooldownState(WATER_TO_AIR))))
+  end
+  Line("uses", table.concat(ns.Evaluate(CONVERTER, "auction", 1).cooldowns or {}, " "))
+  State("not known")
+  local left, secret, before = 7200, false, { C_TradeSkillUI, issecretvalue, time }
+  issecretvalue = function(value) return secret and value == left end
+  C_TradeSkillUI = {
+    GetAllRecipeIDs = function() return { ARCANITE, WATER_TO_AIR } end,
+    GetRecipeInfo = function() return { learned = true } end,
+    GetBaseProfessionInfo = function() return { professionName = "Alchemy", professionID = 171, skillLevel = 300 } end,
+    GetRecipeCooldown = function(spellID) if spellID == ARCANITE then return left, false, 0, 0 end end,
+  }
+  Alerts(CONVERTER)
+  S.Fire("TRADE_SKILL_SHOW")
+  State("read, 2 h left")
+  local e = ns.Evaluate(CONVERTER, "auction", 1) -- the bar bought; the hub's cost still the transmute's
+  Line("waiting for", table.concat(e.waitingFor or {}, " "), "uses", V(e.cooldowns), "cost", V(e.cost), "hub",
+    V(TiboHub.CraftCost.Recipe(CONVERTER)))
+  for _, line in ipairs(ns.CooldownDebug()) do Line("debug", line) end
+  Alerts(CONVERTER)
+  left, secret = 60, true
+  S.Fire("TRADE_SKILL_SHOW")
+  State("secret")
+  left, secret = nil, false
+  S.Fire("TRADE_SKILL_SHOW")
+  State("read, ready")
+  Alerts(CONVERTER)
+  S.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", ARCANITE)
+  State("cast")
+  S.Fire("TRADE_SKILL_SHOW")
+  State("cast, window still ready")
+  local now = time() + 169201
+  time = function(t) return t and before[3](t) or now end
+  State("over")
+  C_TradeSkillUI, issecretvalue, time = before[1], before[2], before[3]
+  api.GetAuctionPriceByItemID = auctionPrice
+  TiboCraftProfitCharDB.cooldowns, TiboCraftProfitCharDB.skills.Alchemy = {}, nil
+end
 known.Alchemy, known.Blacksmithing, known.Tailoring[ROBE], known.Enchanting[ENCHANT] = nil, nil, nil, nil
 known.Leatherworking, known.Engineering = nil, nil
 ns.ClearCraftsCache()
+
+-- What to do's plan, when what the first recipes make sells: what little gold pays for together, each goal's.
+do
+  local chance, money, lows = ns.SellChance, GetMoney, ns.DailyLows
+  ns.SellChance = function(_, _, why) table.insert(why, "sells") return 0.9 end
+  ns.DailyLows = function(id)
+    local days, price = {}, ns.AuctionPrice(id)
+    for day = 1, price and 14 or 0 do days[day] = price * (0.8 + day % 5 / 10) end
+    return days, 14
+  end
+  Line("# What to do's plan")
+  for _, gold in ipairs({ 5000, 40000 }) do
+    GetMoney = function() return gold end
+    for _, goal in ipairs(ns.AdviceGoals) do
+      ns.ClearCraftsCache()
+      local list, info = Advised({ who = "all", goal = goal[1] })
+      local plan, sold, over = info.plan, {}, ""
+      Line("## " .. goal[1] .. ", with " .. gold .. ": " .. plan.count .. " of " .. #list .. ", cost=" .. V(plan.cost)
+        .. " expected=" .. V(plan.expected) .. " seconds=" .. V(plan.seconds))
+      for _, e in ipairs(list) do
+        if e.plan then
+          local item, count = e.saleItem, e.saleCount
+          if not item then item, count = ns.SaleItem({ soldTo = e.soldTo, recipe = ns.Recipes[e.spellID] }, e.crafts) end
+          sold[item] = (sold[item] or 0) + count
+          Line("  " .. e.kind, V(e.name), "crafts=" .. V(e.crafts), "cost=" .. V(e.cost), "expected=" .. V(e.expected),
+            "sells " .. V(count) .. " " .. ns.ItemName(item), e.bought and "after what the others buy" or "")
+          if e.soldTo ~= "vendor" and sold[item] > ns.SalesRoom(item, e.size or { share = 1, blind = 5 }) + 1 then over = over .. " " .. item end
+        end
+      end
+      Line("  the gold is enough: " .. V(plan.cost <= gold) .. ", sold over what sells:" .. (over == "" and " none" or over))
+    end
+  end
+  -- Two crafts that disenchant into the same dust are one batch: no bigger a share of the region's day than the first was
+  -- counted to sell.
+  local region, api, DUST = ns.RegionPerDay, Auctionator.API.v1, 10940
+  local price = api.GetAuctionPriceByItemID
+  ns.RegionPerDay = function(id) return id == DUST and 16 or nil end
+  api.GetAuctionPriceByItemID = function(who, id) return id == DUST and 1500 or price(who, id) end
+  ns.ClearCraftsCache()
+  local share = { rows = 0, dust = 0, sells = 1 }
+  for _, e in ipairs((Advised({ who = "all", goal = "profit" }))) do
+    local item, count = e.saleItem, e.saleCount
+    if e.plan and not item then item, count = ns.SaleItem({ soldTo = e.soldTo, recipe = ns.Recipes[e.spellID] }, e.crafts) end
+    if e.plan and item == DUST then
+      share.rows, share.dust, share.sells = share.rows + 1, share.dust + count, math.min(share.sells, e.sells)
+    end
+  end
+  Line("## the same dust from " .. share.rows .. " rows: " .. V(share.dust) .. " of 16 a day over the region, counted to sell " .. V(share.sells))
+  -- What your characters have listed or sold today of it takes its room: the more of it, the fewer more to make.
+  local yours, listed = ns.YourAuctions, ns.YoursToday
+  ns.YourAuctions = function() return { posted = { { left = 3, t = time() - 60 }, { left = 0, t = time() - 60 }, { left = 9, t = time() - 90000 } },
+    sales = { { n = 4, t = time() - 3600 }, { n = 50, t = time() - 90000 } } } end
+  Line("## listed now or sold today: " .. V(ns.YoursToday(DUST)))
+  ns.YourAuctions = yours
+  ns.RegionPerDay = function(id) return id == DUST and 40 or nil end
+  for _, n in ipairs({ 0, 2, 9, 20, 24 }) do
+    ns.YoursToday = function(id) return id == DUST and n or 0 end
+    ns.ClearCraftsCache()
+    local most = 0
+    for _, e in ipairs((Advised({ who = "all", goal = "profit" }))) do
+      if e.spellID and e.soldTo == "disenchant" then
+        most = math.max(most, (select(2, ns.SaleItem({ soldTo = e.soldTo, recipe = ns.Recipes[e.spellID] }, e.crafts))))
+      end
+    end
+    Line("## with " .. n .. " dust listed, of 40 a day over the region: at most " .. V(most) .. " more from one craft")
+  end
+  ns.YoursToday = listed
+  ns.RegionPerDay, api.GetAuctionPriceByItemID = region, price
+  ns.ClearCraftsCache()
+  Line("## in a search: " .. V(select(2, Advised({ who = "all", goal = "profit", search = "linen" })).plan.count) .. " planned")
+  ns.SellChance, GetMoney, ns.DailyLows = chance, money, lows
+  ns.ClearCraftsCache()
+end
 
 -- What Hub.lua answers TiboHub.CraftCost with: the per-item cost of the crafts' own pricing, in whole copper; nil
 -- for an enchant (no item made) and a recipe not in the data.
@@ -740,6 +1204,321 @@ for k = 1, 4 do
   Line(spellID, V(TiboHub.CraftCost.Recipe(spellID)), "craft info", V(info and info.spellID == spellID and info.cost))
 end
 Line("enchant", S.enchanting[1], V(TiboHub.CraftCost.Recipe(S.enchanting[1])), "unknown", V(TiboHub.CraftCost.Recipe(1)))
+
+-- What to do with an item listed at a third over its usual price: the list and the details count the usual one.
+do
+  local usualPrice, sellChance, sold = ns.UsualPrice, ns.SellChance, nil
+  ns.SellChance = function(_, _, why) table.insert(why, "sells") return 0.9 end
+  local function Rows() ns.ClearCraftsCache() return Advised({ who = "me", goal = "profit", off = { resell = true } }) end
+  for _, e in ipairs(Rows()) do
+    if not sold and e.kind == "craft" and e.soldTo == "auction" then sold = e end
+  end
+  local item = ns.Recipes[sold.key].m[1]
+  local today = ns.AuctionPrice(item) * ns.Yield(ns.Recipes[sold.key]) * sold.crafts * (1 - ns.AH_CUT)
+  local high = TiboCraftProfitDB.highPricePct
+  TiboCraftProfitDB.highPricePct = 20
+  ns.UsualPrice = function(id)
+    if id == item then return Auctionator.API.v1.GetAuctionPriceByItemID("", id) * 3 / 4, {}, 7 end
+    return usualPrice(id)
+  end
+  Line("# What to do at an inflated price")
+  for _, e in ipairs(Rows()) do
+    if e.key == sold.key then
+      Line(V(e.name), "revenue=" .. V(e.revenue / e.crafts), "at today's=" .. V(today / sold.crafts), "usual=" .. V(e.usual))
+      local d = ns.AsAdvised(e, ns.RecipeDetails, e.key, e.sellTo, e.crafts)
+      for _, alert in ipairs(d.alerts) do Line("  " .. alert) end
+      for _, section in ipairs(d.sections) do
+        for _, row in ipairs(section.rows) do
+          if row[1] == ns.L["Batch sells for"] then Line("  " .. row[1] .. ": " .. row[2]) end
+        end
+      end
+    end
+  end
+  ns.UsualPrice, TiboCraftProfitDB.highPricePct = usualPrice, high
+  -- The same recipe not known, from a vendor who takes no gold for it: listed apart, with where it's from.
+  Line("# What to do with a recipe not sold for gold")
+  local known, can, cost, recipe = ns.IsKnown, ns.CanMake, ns.LearnCost, ns.Recipes[sold.key]
+  local places, held, api = recipe.w, ns.UsualHeld, Auctionator.API.v1
+  local price = api.GetAuctionPriceByItemID
+  api.GetAuctionPriceByItemID = function(caller, id) return id == item and 100000 or price(caller, id) end
+  ns.UsualHeld = function(id) if id == item then return 100000 end return held(id) end
+  ns.IsKnown = function(id) return id ~= sold.key and known(id) end
+  ns.CanMake = function(id) return id ~= sold.key and can(id) end
+  ns.LearnCost = function(id) if id ~= sold.key then return cost(id) end end
+  for _, w in ipairs({ "Vendor (45 Merchant's Favor)", "Drop: Somewhere" }) do
+    recipe.w = { w }
+    ns.ClearCraftsCache()
+    local off = {}
+    for _, kind in ipairs({ "craft", "disenchant", "deal", "resell", "learn", "flip", "convert", "goods", "have", "farm", "bid" }) do
+      off[kind] = true
+    end
+    local _, info = ns.Advice({ who = "me", goal = "profit", off = off })
+    local found = "not listed"
+    for _, e in ipairs(info.goals) do
+      if e.key == sold.key then found = e.kind .. ", " .. V(e.from) .. ", " .. V(AdviceRows(e, true)[1][3]) end
+    end
+    Line(w .. ": " .. found)
+  end
+  ns.UsualHeld, api.GetAuctionPriceByItemID = held, price
+  recipe.w, ns.IsKnown, ns.CanMake, ns.LearnCost, ns.SellChance = places, known, can, cost, sellChance
+  -- Options' least margin is Best batch's alone.
+  TiboCraftProfitDB.minMarginPct = 20
+  Line("least margin: " .. ns.MinMarginPct() .. ", while planning " .. ns.AsAdvised({ size = {} }, ns.MinMarginPct))
+  TiboCraftProfitDB.minMarginPct = nil
+  ns.ClearCraftsCache()
+end
+
+-- A rogue's poisons and a gatherer's camp items: known as spells, their window never opened.
+do
+  Line("# Professions read as spells")
+  local count, line, spell, info = GetNumSkillLines, GetSkillLineInfo, IsPlayerSpell, C_SkillInfo
+  local n = count()
+  C_SkillInfo = nil
+  GetNumSkillLines = function() return n + 2 end
+  GetSkillLineInfo = function(i)
+    if i > n then return i == n + 1 and "Poisons" or "Herbalism", false, false, 170 end
+    return line(i)
+  end
+  IsPlayerSpell = function(id) return id == 6510 end
+  S.Fire("SKILL_LINES_CHANGED")
+  Line("skill " .. V(ns.SkillLevel("Poisons")), "Blinding Powder " .. V(ns.IsKnown(6510)), "Greenhouse " .. V(ns.IsKnown(1262980)))
+  local unread = table.concat(ns.UnreadProfessions(), ", ")
+  Line("asked to open Poisons or Herbalism: " .. V(unread:find("Poisons") ~= nil or unread:find("Herbalism") ~= nil))
+  GetNumSkillLines, GetSkillLineInfo, IsPlayerSpell, C_SkillInfo = count, line, spell, info
+  S.Fire("SKILL_LINES_CHANGED")
+  Line("skill once gone " .. V(ns.SkillLevel("Poisons")))
+end
+
+-- Every way of making gold that takes no profession, and recipes to learn: auctions to sell again or to a vendor, with a
+-- full scan and without, essences to convert, a vendor's goods, the bags, a zone to farm; then hiding one, the gold held.
+do
+  Line("# Every way")
+  local api, evidence, usual, money, now, clock = Auctionator.API.v1, ns.SellEvidence, ns.UsualPrice, GetMoney, time, GetTime
+  local price, age, pace, sell = api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID, ns.Pace, ns.SellValue
+  local region, merchant = ns.RegionPerDay, TiboCraftProfitDB.merchant
+  -- Not materials: a flip, one whose next auction is as cheap, one under a vendor's price, one with random suffixes.
+  local FLIP, FLAT, CHEAP, SUFFIX, GOODS, BAG = 900001, 900002, 900003, 900004, 900005, 900006
+  local LESSER, GREATER = 10938, 10939
+  local BID, OUTBID, MINE = 900007, 900008, 900009
+  local prices = { [FLIP] = 1000, [FLAT] = 1000, [CHEAP] = 100, [SUFFIX] = 1000, [GOODS] = 5000, [BAG] = 3000,
+    [LESSER] = 1000, [GREATER] = 6000,
+    [BID] = 20000, [MINE] = 20000, [OUTBID] = 19000 }
+  local usuals = { [FLIP] = 9000, [FLAT] = 9000, [SUFFIX] = 9000, [GOODS] = 90000, [BAG] = 3000, [LESSER] = 1000, [GREATER] = 4000,
+    [BID] = 15000, [MINE] = 15000 }
+  local FEW, FALLEN = 900010, 900011
+  prices[FEW], usuals[FEW], prices[FALLEN], usuals[FALLEN] = 9000, 9000, 1000, 9000
+  api.GetAuctionPriceByItemID = function(who, id) return prices[id] or price(who, id) end
+  api.GetAuctionAgeByItemID = function(who, id) return prices[id] and 0 or age(who, id) end
+  ns.SellEvidence = function() return { { kind = "house", source = "Test", chance = 0.9, text = "sells fast" } } end
+  ns.UsualPrice = function(id) return usuals[id] or usual(id) end
+  ns.Pace = function(id) if prices[id] then return { listed = 5, perDay = 40, yours = 1, days = 0.2 } end return pace(id) end
+  ns.RegionPerDay = function() end
+  ns.SellValue = function(id) return id == CHEAP and 900 or id == OUTBID and 20000 or prices[id] and 10 or sell(id) end
+  TiboCraftProfitDB.merchant = { [GOODS] = { price = 400, qty = 1, seen = time() } }
+  local entries = {}
+  local function List(itemID, each, count, link)
+    local info = {}
+    info[17], info[3], info[10] = itemID, count, each * count
+    table.insert(entries, { replicateInfo = info, itemLink = link })
+  end
+  List(FLIP, 1000, 2) List(FLIP, 1200, 1) List(FLIP, 8000, 1) List(FLIP, 9500, 17)
+  List(FALLEN, 1000, 50) List(FALLEN, 8000, 50) -- (half of what's listed is cheap: no slip, never a flip)
+  List(FLAT, 1000, 1) List(FLAT, 1010, 1) List(FLAT, 1020, 30)
+  List(CHEAP, 100, 1) List(CHEAP, 240, 2) List(CHEAP, 260, 5)
+  List(SUFFIX, 1000, 1, "|cff1eff00|Hitem:900004::::::1200:0:20:::::::|h[Boots of the Bear]|h|r") List(SUFFIX, 8000, 1)
+  List(LESSER, 1000, 6) List(LESSER, 1300, 3) List(LESSER, 5000, 9) List(GREATER, 6000, 2)
+  local function Auction(itemID, count, first, step, bid, mine) -- (no buyout)
+    table.insert(entries, { replicateInfo = { [3] = count, [8] = first, [9] = step, [10] = 0, [11] = bid, [12] = mine, [17] = itemID } })
+  end
+  Auction(BID, 2, 4000, 0, 0) -- (never bid on: its least bid)
+  Auction(OUTBID, 1, 100, 500, 6000) -- (a bid on it: that one and the step)
+  Auction(MINE, 1, 100, 500, 6000, true) -- (yours: nothing to do)
+  C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 3 or 0 end,
+    GetContainerItemInfo = function(_, slot)
+      return { itemID = BAG, stackCount = 5, isBound = slot == 2, hyperlink = "item:900006" }
+    end }
+  local function Show(title, opts)
+    ns.ClearCraftsCache()
+    opts.who, opts.goal = opts.who or "me", opts.goal or "balanced"
+    opts.off = { craft = true, disenchant = true, deal = true, resell = opts.resell == nil, learn = true, goal = true }
+    local list, info = ns.Advice(opts)
+    Line("## " .. title .. ": hidden " .. info.hidden)
+    for _, e in ipairs(list) do
+      if e.kind == "farm" or e.itemID and (prices[e.itemID] or e.itemID == OUTBID) then
+        Line("  " .. e.kind, V(e.key), "count=" .. V(e.count), "cost=" .. V(e.cost), "profit=" .. V(e.profit), "each=" .. V(e.each),
+          "chance=" .. V(e.chance), "loss=" .. V(e.loss), "expected=" .. V(e.expected), "seconds=" .. V(e.seconds))
+        for _, step in ipairs(opts.steps and AdviceRows(e, true) or {}) do
+          Line("    ", V(step[1]), V(step[2]), V(step[3]))
+        end
+        local details = opts.steps and ns.TradeDetails(e)
+        for _, row in ipairs(details and details.sections[1].rows or {}) do Line("     .", V(row[1]), V(row[2]), V(row[3])) end
+      end
+    end
+    return list
+  end
+  Show("no full scan", {})
+  S.Bus("FullScanComplete", entries)
+  S.Drain()
+  local list = Show("a full scan", { steps = true })
+  local kept = prices[BAG]
+  usuals[FLIP], prices[BAG] = 1000, nil -- (the small ones, without those far over them)
+  Show("the smaller ones", { resell = true, search = "90000", steps = true })
+  usuals[FLIP], prices[BAG] = 9000, kept
+  -- In the bags, listed at a price nobody pays: with nothing usual to compare it with, and with one but no sales.
+  local before = usuals[BAG]
+  prices[BAG], usuals[BAG] = 9999999999, nil
+  local usualLow = ns.UsualLow
+  ns.UsualLow = function(id) if id ~= BAG then return usualLow(id) end end
+  local found = ns.UsualPrice
+  ns.UsualPrice = function(id) if id ~= BAG then return found(id) end end
+  Show("an absurd price in the bags", { search = "900006" })
+  ns.UsualPrice, usuals[BAG] = found, 9999999999
+  local sells = ns.SellEvidence
+  ns.SellEvidence = function(id, count)
+    return (id == BAG or id == FLIP) and { { kind = "house", source = "Test", chance = 0.1, text = "barely sells" } } or sells(id, count)
+  end
+  Show("an absurd price that never sells, and a flip of what doesn't", { search = "90000" })
+  ns.SellEvidence, ns.UsualLow, prices[BAG], usuals[BAG] = sells, usualLow, 3000, before
+  -- A cheap auction under one at 1,000,000 gold that has been there for weeks, of an item nobody is seen selling.
+  ns.UsualPrice = function(id) if id ~= FLIP then return found(id) end end
+  ns.UsualLow = function(id) return id == FLIP and 1e10 or usualLow(id) end
+  Show("a flip whose only usual price is an absurd auction's", { search = "900001" })
+  ns.planSize = { quantile = 0.5, over = 1, held = {} }
+  Line("  believed: " .. V(ns.UsualHeld(FLIP)))
+  ns.planSize, ns.UsualPrice, ns.UsualLow = nil, found, usualLow
+  -- The usual price a craft's sale is held against: while planning, each goal's share of the last days' lowest, and with
+  -- too few days the lower of the usual prices. And what a dip can be listed at again.
+  do
+    local low, found, lows = ns.UsualLow, ns.UsualPrice, ns.DailyLows
+    ns.UsualLow, ns.UsualPrice = function() return 500 end, function() return 900 end
+    for _, case in ipairs({ { "a week", { 100, 400, 300, 200, 700, 600, 500, 50 } }, { "3 days", { 100, 200, 300 } },
+      { "falling", { 900, 900, 900, 900, 900, 300, 200, 250, 50 } } }) do
+      ns.DailyLows = function() return case[2], #case[2] end
+      local said = "  held against, " .. case[1] .. ": not planning " .. V(ns.UsualHeld(1))
+      for _, size in ipairs({ { 0.25, 1 }, { 0.5, 1 }, { 0.5, 1.25 } }) do
+        ns.planSize = { quantile = size[1], over = size[2], held = {} }
+        said = said .. ", " .. size[1] .. " x" .. size[2] .. " " .. V(ns.UsualHeld(1))
+      end
+      ns.planSize = nil
+      Line(said .. "; after the dip " .. V(ns.BeforeDip(1)))
+    end
+    ns.UsualLow, ns.UsualPrice, ns.DailyLows = low, found, lows
+  end
+  -- A vendor's goods it keeps few of: before any other visit, by how many had it, and sold out.
+  local at = 0
+  time = function(t) return t and now(t) or now() + at end
+  for _, case in ipairs({ { "first seen", 3 }, { "there again", 2 }, { "the same visit", 2 }, { "sold out", 0 }, { "a day later" } }) do
+    at = at + (case[1] == "the same visit" and 60 or case[2] and 4000 or 86400)
+    if case[2] then S.Visit(777, { FEW, 1000, case[2] }) end
+    Line("  few of it, " .. case[1] .. ": " .. table.concat({ V(ns.GoodsOdds(FEW)), V(select(2, ns.GoodsOdds(FEW))) }, " of "))
+  end
+  Show("goods it keeps few of", { resell = true, search = "900010" })
+  Show("the same, safest", { resell = true, search = "900010", goal = "safe" })
+  time = now
+  Show("safest", { goal = "safe" })
+  Show("with 25 silver", { max = 2500 })
+  GetMoney = function() return 2500 end
+  Show("holding 25 silver", {})
+  Line("  half and a quarter of it: " .. V(ns.AdviceMax("half")), V(ns.AdviceMax("quarter")), "50 gold: " .. V(ns.AdviceMax(50)),
+    "any: " .. V(ns.AdviceMax(false)))
+  GetMoney = money
+  for _, e in ipairs(list) do if e.kind == "bid" then Line("  " .. V(ns.AdviceVerdict(e).reason)) end end
+  ns.HideAdvice(list[1])
+  Show("the best hidden", {})
+  Show("only the hidden", { hidden = true })
+  ns.HideAdvice(list[1])
+  time = function(t) return t and now(t) or now() + 7 * 3600 end
+  Show("the scan 7 hours old", {})
+  time = now
+  -- 40 corpses, one a minute, each with a FLIP and, one of them, a GREATER; 2 silver each; then a disenchanted item.
+  local at, held, corpse = 0, money(), 0
+  time = function(t) return t and now(t) or now() + at end
+  GetTime, GetMoney = function() return 1000 + at end, function() return held end
+  GetRealZoneText = function() return "Tanaris" end
+  GetNumLootItems = function() return corpse == 7 and 2 or 1 end
+  GetLootSlotLink = function(slot) return "item:" .. (slot == 1 and FLIP or GREATER) end
+  GetLootSlotInfo = function() return 1, "x", 1, nil, 1, false end
+  GetLootSourceInfo = function() return corpse > 40 and "Item-1-2" or "Creature-0-0-0-0-1-" .. corpse, 1 end
+  S.Fire("PLAYER_MONEY")
+  for i = 1, 41 do
+    corpse, at = i, at + 60
+    S.Fire("LOOT_READY") S.Fire("LOOT_READY")
+    held = held + 200
+    S.Fire("PLAYER_MONEY")
+  end
+  at = at + 60
+  held = held + 90000 -- (a mail, not loot)
+  S.Fire("PLAYER_MONEY")
+  Show("a zone farmed", { steps = true, search = "Tanaris" })
+  Show("a zone farmed, half an hour of it", { seconds = 1800, search = "Tanaris" })
+  local farm = ns.AllCharacters()[ns.MyName()].farm
+  Line("  kept: seconds=" .. V(farm.Tanaris.s), "coins=" .. V(farm.Tanaris.c), "flips=" .. V(farm.Tanaris.i[FLIP]))
+  ns.AllCharacters()[ns.MyName()].farm = nil
+  -- What another character carried when you logged out of it.
+  ns.OtherCharacters().Altone.forSale = { [BAG] = 2 }
+  Show("all", { who = "all", search = "900006", steps = true })
+  ns.OtherCharacters().Altone.forSale = nil
+  S.Fire("PLAYER_LOGOUT")
+  Line("  noted at logout: " .. V(ns.AllCharacters()[ns.MyName()].forSale[BAG]))
+  ns.AllCharacters()[ns.MyName()].forSale, C_Container = nil, nil
+  time, GetTime, GetMoney, GetRealZoneText, GetNumLootItems, GetLootSlotLink = now, clock, money, nil, nil, nil
+  GetLootSlotInfo, GetLootSourceInfo = nil, nil
+  -- Recipes to learn: what it costs is in the cost, and whoever learns it makes it.
+  api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID, ns.SellValue, TiboCraftProfitDB.merchant = price, age, sell, merchant
+  ns.Pace, ns.RegionPerDay, ns.UsualPrice, ns.SellEvidence = pace, region, usual, evidence
+  for _, who in ipairs({ "me", "all" }) do
+    ns.ClearCraftsCache()
+    local kinds = { craft = true, disenchant = true, deal = true, resell = true, flip = true, convert = true, have = true, farm = true, bid = true }
+    for i, e in ipairs(ns.Advice({ who = who, goal = "balanced", off = kinds })) do
+      if i <= 4 then
+        Line("## learn, " .. who .. ": " .. V(e.name), "crafter=" .. V(e.crafter), "learn=" .. V(e.learn), "cost=" .. V(e.cost),
+          "batch=" .. V(e.batch.cost), "profit=" .. V(e.profit), "stocked=" .. V(e.stocked), "expected=" .. V(e.expected))
+        Line("    ", V(AdviceRows(e, true)[1][1]), V(AdviceRows(e, true)[1][3]))
+      end
+    end
+  end
+  -- Who can learn: only someone with the specialization, known by its spell or by a recipe that asks for it; raising a
+  -- profession, only as far as the character's level goes; and nothing new with a cooldown it shares not ready.
+  do
+    local SAPPER, DEATH_RAY, SWORD = 12760, 12759, 3496
+    local alt, skills, known = ns.OtherCharacters().Altone, ns.OtherCharacters().Altone.skills, ns.OtherCharacters().Altone.known
+    alt.skills, alt.known, alt.level = { Engineering = 300, Blacksmithing = 100 }, { Engineering = {} }, nil
+    local learnAt = ns.LearnSkill
+    ns.LearnSkill = function(id) return id == SAPPER and 205 or learnAt(id) end
+    Line("## who learns: goblin, nothing known " .. V((ns.Learner(SAPPER, true))))
+    alt.known.Engineering[DEATH_RAY] = true
+    Line("  a gnome: goblin " .. V((ns.Learner(SAPPER, true))), "gnomish " .. V(ns.HasSpecialty(12897, "Altone")))
+    alt.special = { [20222] = true }
+    Line("  goblin's spell known: " .. V((ns.Learner(SAPPER, true))))
+    ns.LearnSkill = learnAt
+    for _, level in ipairs({ false, 13, 20 }) do
+      alt.level = level or nil
+      Line("  raise 100 to " .. V(ns.LearnSkill(SWORD)) .. " at level " .. V(level) .. ": " .. V((ns.Learner(SWORD, true, true))))
+    end
+    Line("  past its rank already: " .. V(ns.CanRaise("Altone", 160, 200)), "to artisan: " .. V(ns.CanRaise("Altone", 200, 250)))
+    alt.skills, alt.known, alt.level, alt.special = skills, known, nil, nil
+    local state = ns.CooldownState
+    ns.CooldownState = function() return "waiting" end
+    local learn = 0
+    for _, e in ipairs(ns.Advice({ who = "all", goal = "profit" })) do if e.kind == "learn" then learn = learn + 1 end end
+    Line("  to learn while every cooldown waits: " .. learn)
+    ns.CooldownState = state
+  end
+  -- Recipes to raise a profession for, the best a day first, with their first steps; and none when it's switched off.
+  for _, off in ipairs({ false, true }) do
+    ns.ClearCraftsCache()
+    local _, info = ns.Advice({ who = "me", goal = "profit", off = { craft = true, disenchant = true, deal = true, resell = true,
+      learn = true, flip = true, convert = true, have = true, farm = true, bid = true, goal = off } })
+    Line("## goals: " .. #info.goals)
+    for _, e in ipairs(info.goals) do
+      Line("  " .. V(e.name), e.skill .. " -> " .. e.needs, "crafter=" .. V(e.crafter), "learn=" .. V(e.learn),
+        "cost=" .. V(e.cost), "expected=" .. V(e.expected), "perDay=" .. V(e.perDay))
+    end
+    local first = info.goals[1] and AdviceRows(info.goals[1], true) or {}
+    for i = 1, math.min(3, #first) do Line("    ", V(first[i][1]), V(first[i][2]), V(first[i][3])) end
+  end
+  ns.ClearCraftsCache()
+end
 
 Line("# Printed after loading")
 for _, line in ipairs(S.printed) do Line("  " .. line) end

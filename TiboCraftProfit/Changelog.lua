@@ -17,6 +17,28 @@ ns.Changelog = {
       "each profession window once again.",
     "TiboCraftProfit now needs TiboKit, which draws the windows of every Tibo addon: install it. Every " ..
       "TiboCraftProfit window has its look (not tested in game).",
+    "What to do, a view of the window: on top, your plan: what to do now, all of it, with the gold you have and " ..
+      "without selling more of a thing than people buy, and what it leaves in all; under it, what else pays: crafts to " ..
+      "sell or to disenchant (each at its best batch and the better of the two), gear to buy and disenchant, and " ..
+      "vendor recipes to resell. Its details say every step: what to buy, make, mail, disenchant and sell, " ..
+      "character by character. With all your characters, one makes the materials of another's craft. Dust, essences and " ..
+      "shards are got by disenchanting gear, bought or made, when that's cheaper. A batch is never more than a " ..
+      "part of what sells in a day, and a recipe to resell counts by how often you saw its vendor have it. Choose this " ..
+      "character or all of yours, the most to spend and the goal (safest counts on low prices, small batches and little gold in each " ..
+      "item; balanced and most profit on more, but never on what loses gold on average); and in Filters, which kinds to list and the limits: the least gold an hour (your time counts), " ..
+      "the longest time, the least profit (on average, or in %) and the least Confidence. Not tested in game.",
+    "What to do also looks for gold outside your professions: recipes worth learning (from a trainer, a vendor or the " ..
+      "auction house, when the first batch pays for them), auctions far under the next one and the usual price to list " ..
+      "again, auctions under what a vendor pays, bids worth making, vendor goods worth more at the auction house, essences to turn into " ..
+      "greater or lesser ones, what your bags hold, and the zones that paid you best (it counts what you loot, from " ..
+      "now on). It never asks for more gold than you have; Most to spend can be half or a quarter of it. Under the best one, " ..
+      "what would pay every day if you raised a profession or got a recipe that isn't sold for gold; and over the rest, how many your limits leave out. What can't be " ..
+      "counted on comes last, under Doubtful and why: no sales data, a vendor you never saw with it, something listed here at over 3 times what " ..
+      "it sells for over the region (with TradeSkillMaster), a craft that pays today and hardly ever did " ..
+      "(the details say on how many of the days you scanned it would have paid). A recipe to learn or a " ..
+      "profession to raise is only for a character with the level and specialization it takes: log in once on each. The cross at a " ..
+      "row's end hides it; the Hidden button over the list shows what you hid, to have it back. The auctions to list again need a full scan from the last 6 hours. Not " ..
+      "tested in game.",
     "Disenchant (crafted), a view of the window: every craft priced as if you disenchanted it and sold the " ..
       "materials (Sell: AH, or Safe with AHledger), in place of Crafts' Disenchant column. Its Enchanting column " ..
       "says whether the item binds on pickup or on equip, in green when one of your characters can disenchant " ..
@@ -34,6 +56,8 @@ ns.Changelog = {
       "Undo takes it back). Show: Not in the flow lists what you bought or sold that it leaves out, and what you " ..
       "took out: right-click one there to put it back in. A right-click on Profit's title shows it for each one " ..
       "sold instead of all of them. Not tested in game.",
+    "More professions: a rogue's Poisons, those that can be sold (Blinding Powder), and the camp items of Fishing, " ..
+      "Herbalism and Skinning. Not tested in game.",
     "With AHledger: a Stock column (days for what's listed, plus your batch, to sell), the usual price in " ..
       "recipe details, a red ^ on a price well above it, and Sell: Safe, which counts the auction house only " ..
       "for items that sell fast, at no more than their usual price, and the vendor otherwise, so sorting by " ..
@@ -153,14 +177,13 @@ ns.Changelog = {
       "in game.",
     "Other addons can ask TiboCraftProfit, through TiboHub, what an item a recipe makes costs in materials, as " ..
       "TiboCraftProfit prices it: TiboGearRoute's crafted gear costs that when both are installed. Not tested in game.",
-    "Whether an item sells comes from several sources at once: AHledger's pace on this auction house, " ..
-      "TradeSkillMaster's share of auctions that sell across the region (no better than slow for a batch that " ..
-      "would take long at its sold a day per auction house), and your own auctions in Journalator (from 3 sold or " ..
-      "expired; cancelled ones don't count), else TradeSkillMaster's record of yours (cancelled ones counted as " ..
-      "unsold, so only a hint). Confidence starts from their mean when they agree and from the lowest when they " ..
-      "don't, and a recipe's details show each one. Sell: Safe doesn't count the auction " ..
-      "house when another source says the item doesn't sell, and \"your last one came back\" no longer counts one " ..
-      "you cancelled. TradeSkillMaster can be switched off in Settings, General. Not tested in game.",
+    "Whether an item sells comes from the market's data, from several sources at once: AHledger's pace on this " ..
+      "auction house and TradeSkillMaster's share of auctions that sell across the region (no better than slow for " ..
+      "a batch that would take long at its sold a day per auction house). Confidence starts from their mean when " ..
+      "they agree and from the lowest when they don't, and a recipe's details show each one. Sell: Safe doesn't " ..
+      "count the auction house when another source says the item doesn't sell. Your own auctions that came back no " ..
+      "longer lower Confidence or the suggested price: they're only shown. TradeSkillMaster can be switched off in " ..
+      "Settings, General. Not tested in game.",
     "A profession you unlearn takes its recipes with it: their materials no longer count as crafted by you (Iron " ..
       "Bars after dropping Mining, say), here or for your other characters. Not tested in game.",
     "A recipe's details read at a glance: first a verdict (Craft it, With care or Don't craft it, with the " ..
@@ -212,6 +235,15 @@ ns.Changelog = {
       "in for it only with In the bank off, since it gives no bank count yet, and for your other characters only " ..
       "with DataStore_Characters; otherwise TiboCraftProfit counts as before. Switch it off in Settings, General. " ..
       "Not tested in game.",
+    "Cooldowns, ready or not: a recipe that makes a material with a cooldown, such as Delicate Arcanite Converter " ..
+      "with an Arcanite Bar you transmute, now has the clock too, and its details say which cooldown it needs and " ..
+      "the profit without it. The clock is green when the cooldown is ready and red while it isn't; the details and " ..
+      "the row's tooltip say how long is left. Open each profession's window once for TiboCraftProfit to read it. " ..
+      "While a material's cooldown isn't ready, profits count buying it instead. Not tested in game.",
+    "The window no longer stops the game while it opens or changes: what it lists is worked out a little in each " ..
+      "frame (it says \"Calculating...\" meanwhile), each price is asked for once, and choosing a row or another " ..
+      "order calculates nothing again. Journalator's log is read a piece at a time, a few seconds after the window " ..
+      "opens: your own purchases and sales show in the details once it's read. Not tested in game.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
@@ -291,6 +323,30 @@ ns.ChangelogSpanish = {
       "abrir cada ventana de profesión.",
     "TiboCraftProfit necesita ahora TiboKit, que dibuja las ventanas de todos los addons Tibo: instálalo. Todas " ..
       "las ventanas de TiboCraftProfit tienen su aspecto (sin probar en el juego).",
+    "Qué hacer, una vista de la ventana: arriba, tu plan: lo que hacer ahora, todo, con el oro que tienes y sin " ..
+      "vender de una cosa más de lo que la gente compra, y lo que deja en total; debajo, lo demás que compensa: " ..
+      "fabricaciones para vender o para desencantar (cada una con su mejor lote y lo que más deje de las dos), " ..
+      "equipo que comprar y desencantar, y recetas de vendedor que revender. Sus detalles dicen cada paso: qué " ..
+      "comprar, hacer, enviar, desencantar y vender, personaje a personaje. Con todos tus personajes, uno hace los " ..
+      "materiales de lo que fabrica otro. El polvo, las esencias y los fragmentos se sacan desencantando equipo, " ..
+      "comprado o fabricado, cuando sale más barato. Un lote nunca es más que una parte de lo que se vende en un día, y " ..
+      "una receta para revender cuenta según las veces que viste que su vendedor la tenía. Elige este personaje o todos los tuyos, el " ..
+      "gasto máximo y el objetivo (más segura cuenta con precios bajos, lotes pequeños y poco oro en cada objeto; " ..
+      "equilibrado y más beneficio, con más, pero nunca con lo que de media pierde oro); y en Filtros, qué tipos salen y los límites: el mínimo de oro por " ..
+      "hora (tu tiempo cuenta), el tiempo máximo, el beneficio mínimo (de media, o en %) y la Confianza mínima. Sin probar en el juego.",
+    "Qué hacer busca también oro fuera de tus profesiones: recetas que compensa aprender (de un instructor, un " ..
+      "vendedor o la casa de subastas, cuando el primer lote ya las paga), subastas muy por debajo de la siguiente y " ..
+      "del precio habitual para volver a ponerlas a la venta, subastas por debajo de lo que paga un vendedor, " ..
+      "pujas que compensan, artículos de vendedor que valen más en la casa de subastas, esencias que convertir en superiores o inferiores, " ..
+      "lo que llevas en las bolsas, y las zonas que más te han rendido (cuenta lo que saqueas, a partir de ahora). " ..
+      "Nunca pide más oro del que tienes, y el Gasto máximo puede ser la mitad o un cuarto de él. Debajo de la mejor, " ..
+      "lo que te daría oro cada día si subieras una profesión o consiguieras una receta que no se vende por oro; y sobre el resto, cuántas dejan fuera tus límites. Lo que no es " ..
+      "de fiar va al final, en Dudoso y con su motivo: sin datos de ventas, un vendedor al que nunca se lo has visto, algo que aquí se anuncia a más " ..
+      "del triple de lo que se vende en la región (con TradeSkillMaster), o algo que da dinero hoy y casi nunca antes " ..
+      "(los detalles dicen en cuántos de los días que escaneaste lo habría dado). Una receta que " ..
+      "aprender o una profesión que subir es solo para un personaje con el nivel y la especialización que piden: entra una vez con cada uno. La cruz al " ..
+      "final de una fila la oculta; el botón Ocultas, sobre la lista, muestra lo que ocultaste, para recuperarlo. Las subastas para revender necesitan un escaneo completo de las " ..
+      "últimas 6 horas. Sin probar en el juego.",
     "Desencantar (fabricado), una vista de la ventana: cada fabricación valorada como si la desencantaras y " ..
       "vendieras los materiales (Venta: subasta, o segura con AHledger), en lugar de la columna Desencantar de " ..
       "Fabricaciones. Su columna Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde " ..
@@ -310,6 +366,8 @@ ns.ChangelogSpanish = {
       "Deshacer lo anula). Ver: fuera del flujo lista lo que compraste o vendiste y el flujo deja fuera, y lo que " ..
       "sacaste: haz clic derecho en uno allí para volver a meterlo. Un clic derecho en el título de Beneficio lo " ..
       "muestra por unidad vendida en vez de para todas. Sin probar en el juego.",
+    "Más profesiones: los Venenos del pícaro que se pueden vender (Polvo cegador), y los objetos de campamento de " ..
+      "Pesca, Herboristería y Desuello. Sin probar en el juego.",
     "Con AHledger: una columna Stock (los días que tarda en venderse lo que hay en venta más tu lote), el precio " ..
       "habitual en los detalles de la receta, un ^ rojo en un precio muy por encima de él, y Venta: segura, que " ..
       "cuenta la casa de subastas solo para objetos que se venden rápido, a no más de su precio habitual, y el " ..
@@ -440,14 +498,13 @@ ns.ChangelogSpanish = {
     "Otros addons pueden preguntar a TiboCraftProfit, a través de TiboHub, lo que cuesta en materiales un objeto " ..
       "que hace una receta, como lo valora TiboCraftProfit: el equipo fabricado de TiboGearRoute cuesta eso cuando " ..
       "los dos están instalados. Sin probar en el juego.",
-    "Si un objeto se vende sale de varias fuentes a la vez: el ritmo de AHledger en esta casa de subastas, la parte " ..
-      "de las subastas que se venden en toda la región según TradeSkillMaster (como mucho lento para una tanda que " ..
-      "tardaría en venderse a lo que se vende al día por casa de subastas), y tus propias subastas en Journalator " ..
-      "(desde 3 vendidas o caducadas; las canceladas no cuentan), o si no el registro de las tuyas de " ..
-      "TradeSkillMaster (las canceladas cuentan como no vendidas, así que solo orienta). La Confianza parte de su " ..
-      "media cuando coinciden y de la más baja cuando no, y los detalles de una receta muestran cada una. " ..
-      "Venta: segura no cuenta la casa de subastas cuando otra fuente dice que el objeto no se vende, y \"el último que pusiste volvió\" ya no cuenta " ..
-      "uno que cancelaste. TradeSkillMaster se puede desactivar en Ajustes, General. Sin probar en el juego.",
+    "Si un objeto se vende sale de los datos del mercado, de varias fuentes a la vez: el ritmo de AHledger en esta " ..
+      "casa de subastas y la parte de las subastas que se venden en toda la región según TradeSkillMaster (como " ..
+      "mucho lento para una tanda que tardaría en venderse a lo que se vende al día por casa de subastas). La " ..
+      "Confianza parte de su media cuando coinciden y de la más baja cuando no, y los detalles de una receta " ..
+      "muestran cada una. Venta: segura no cuenta la casa de subastas cuando otra fuente dice que el objeto no se " ..
+      "vende. Tus subastas que volvieron ya no bajan la Confianza ni el precio sugerido: solo se muestran. " ..
+      "TradeSkillMaster se puede desactivar en Ajustes, General. Sin probar en el juego.",
     "Una profesión que olvidas se lleva sus recetas: sus materiales ya no cuentan como fabricados por ti (las " ..
       "Barras de hierro tras dejar Minería, por ejemplo), ni aquí ni para tus otros personajes. Sin probar en el " ..
       "juego.",
@@ -505,6 +562,16 @@ ns.ChangelogSpanish = {
       "DataStore lo sustituye solo con En el banco apagado, porque aún no da el banco, y para tus otros personajes " ..
       "solo con DataStore_Characters; si no, TiboCraftProfit cuenta como antes. Se apaga en Ajustes, General. Sin " ..
       "probar en el juego.",
+    "Tiempos de reutilización, listos o no: una receta que hace un material con tiempo de reutilización, como " ..
+      "Delicate Arcanite Converter con una Arcanite Bar que transmutas, lleva ahora también el reloj, y sus " ..
+      "detalles dicen qué tiempo de reutilización necesita y el beneficio sin él. El reloj es verde cuando está " ..
+      "listo y rojo mientras no; los detalles y la descripción de la fila dicen cuánto queda. Abre una vez la " ..
+      "ventana de cada profesión para que TiboCraftProfit lo lea. Mientras el de un material no esté listo, los beneficios cuentan comprarlo. " ..
+      "Sin probar en el juego.",
+    "La ventana ya no para el juego al abrirse ni al cambiar: lo que lista se calcula un poco en cada fotograma " ..
+      "(mientras, dice \"Calculando...\"), cada precio se pregunta una sola vez, y elegir una fila u otro orden no " ..
+      "vuelve a calcular nada. El registro de Journalator se lee por trozos, unos segundos después de abrir la " ..
+      "ventana: tus compras y ventas salen en los detalles cuando está leído. Sin probar en el juego.",
   },
   ["0.3.4"] = {
     "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..

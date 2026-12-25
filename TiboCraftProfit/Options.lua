@@ -179,7 +179,7 @@ local function PricesPage()
         end)),
       Number(L["Best batch: share of first margin, %"], L["Best batch also stops once the next craft would make " ..
         "less than this share of the first craft's margin: at 50, a first craft making 22% stops when the next " ..
-        "makes under 11%."],
+        "makes under 11%. What to do has its own limits, by its Goal."],
         Whole(0, 100, ns.KeepMarginPct, function(value)
           TiboCraftProfitDB.keepMarginPct = value ~= ns.DEFAULT_KEEP_MARGIN and value or nil
         end)),
@@ -300,11 +300,11 @@ local function LayoutPage()
   return { { L["Columns in Crafts and Disenchant"], columns }, { L["Recipe details"], details } }
 end
 
--- What a switch's help adds when the addon (`key`, its folder name) also gives prices (TiboHub's price providers with
--- Price): switched off, it gives none either (ns.PriceSkip). "" when it gives none.
+-- What a switch's help adds when the addon (`key`, its folder name) also gives prices (one of
+-- TiboHub's): switched off, it gives none either (ns.PriceSkip). "" when it gives none.
 local function PricesToo(key)
-  for _, provider in ipairs(TiboHub.Registry.Providers("prices")) do
-    if provider.key == key and type(provider.Price) == "function" then
+  for _, source in ipairs(TiboHub.Sources("prices.Price")) do
+    if source.key == key then
       return " " .. L["Switching it off also stops its auction prices."]
     end
   end
@@ -345,10 +345,7 @@ local function GeneralPage()
   -- The credit lines the price addons in use ask for where their prices show (their terms), as they are when this page
   -- is first built: a card of whole lines after the other addons, since a row's label may be cut.
   local credits = {}
-  for _, provider in ipairs(ns.PriceSources()) do
-    local ok, credit = pcall(function() return type(provider.Credit) == "function" and provider.Credit() end)
-    if ok and type(credit) == "string" and credit ~= "" then table.insert(credits, credit) end
-  end
+  for _, source in ipairs(ns.PriceSources()) do table.insert(credits, source.credit) end
   local cards = {
     { L["Window"], {
       Switch(L["Minimap button"], L["The button on the minimap's edge: a click opens the window, a right-click " ..

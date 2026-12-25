@@ -4,7 +4,7 @@ local addonName, ns = ...
 -- Avoid "Professions...": Blizzard's own profession window is the global ProfessionsFrame.
 
 -- The TiboCraftProfit window (/tcp), drawn with TiboKit's window, header, cards and controls:
---   header       View, the drop-down that picks what the window lists (VIEWS: Crafts, Cooldowns, Disenchant (crafted),
+--   header       View, the drop-down that picks what the window lists (VIEWS: What to do, Crafts, Cooldowns, Disenchant (crafted),
 --                Disenchant from the AH, Resell, Flow), and Settings (Options.lua's panel)
 --   control line one line in every view (LINE): the search, what the view lists and how it's priced, Scan materials;
 --                at its right end Reset and Filters, which opens the settings panel on its Filters page, where the
@@ -185,8 +185,8 @@ end
 -- in ns.Evaluate), and Disenchant from the AH gear on the auction house (ns.DisenchantDeals): both while
 -- disenchanting is shown (Options), the second for enchanters (DeFromAHOffered). Resell lists recipes vendors sell
 -- for gold that the auction house asks more for (ns.VendorRecipes). Flow lists what you sold and what it really cost
--- (ns.Flow).
-local VIEWS = { { "crafts", L["Crafts"], "crafts" }, { "cooldowns", L["Cooldowns"], "cooldowns" },
+-- (ns.Flow). What to do ranks what the others price together (ns.Advice, Advice.lua), the best one on top.
+local VIEWS = { { "advice", L["What to do"], "advice" }, { "crafts", L["Crafts"], "crafts" }, { "cooldowns", L["Cooldowns"], "cooldowns" },
   { "disenchant", L["Disenchant (crafted)"], "disenchant", "crafted" },
   { "deals", L["Disenchant from the AH"], "disenchant", "ah" }, { "resell", L["Resell"], "resell" },
   { "flow", L["Flow"], "flow" } }
@@ -196,7 +196,7 @@ local function Signed(copper)
   return Kit.Hex(copper < 0 and Kit.C_EMPTY or Kit.C_BOUND) .. ns.FormatMoney(copper) .. "|r"
 end
 -- The ledger addon's name: the one TiboHub.Ledger reads from when asked, named even while it isn't loaded.
-local function LedgerName() return ns.Adapters.Ledger.provider.name end
+local function LedgerName() return ns.Adapters.Ledger.name end
 -- Money in the Flow view's list: to the silver from a gold on, to the gold from a thousand, so its six columns of money
 -- fit the list in Spanish too (the details give it to the copper); `up` rounds up, for a price not to go under.
 local SMALL_PARTS = { " 0|TInterface\\MoneyFrame\\UI%-CopperIcon[^|]*|t$", -- ns.FormatMoney's "0c", then "0s"
@@ -344,13 +344,22 @@ local RESELL_COLUMNS = {
       "is an asking price: it may take days to sell."] },
 }
 
--- A recipe's name in its skill color, a clock before it when it has a cooldown (ns.Cooldown), where cutting the name
--- doesn't hide it: the pocket watch icon, which ForeverFishing and OpenMap show on this client (not tested in game
--- here). `muted`: the whole name in the kit's grey.
+-- A recipe's name in its skill color, a clock before it when it or a material it makes has a cooldown (ns.Cooldown,
+-- ns.Evaluate's cooldowns and waitingFor), where cutting the name doesn't hide it: the pocket watch icon, which ForeverFishing and
+-- OpenMap show on this client (not tested in game here), tinted red while one isn't ready, green when all are, and
+-- plain when that isn't known. `muted`: the whole name in the kit's grey.
 local function NameText(e, muted)
   local code = not muted and e.color and ns.ColorCodes[e.color]
-  local clock = not e.itemID and e.key and ns.Cooldown(e.key)
-    and "|TInterface\\Icons\\INV_Misc_PocketWatch_01:0:0:0:0:64:64:5:59:5:59|t " or ""
+  local clock = ""
+  if not e.itemID and e.key and (ns.Cooldown(e.key) or e.cooldowns or e.waitingFor) then
+    local states = {}
+    local by = e.casters or {} -- (What to do's: another character may cast it)
+    if ns.Cooldown(e.key) then states[ns.CooldownState(e.key, by[e.key]) or "unknown"] = true end
+    for _, id in ipairs(e.cooldowns or {}) do states[ns.CooldownState(id, by[id]) or "unknown"] = true end
+    if e.waitingFor then states.waiting = true end
+    clock = "|TInterface\\Icons\\INV_Misc_PocketWatch_01:0:0:0:0:64:64:5:59:5:59"
+      .. (states.waiting and ":255:80:80" or states.unknown and "" or ":80:255:80") .. "|t "
+  end
   return clock .. (muted and MUTED .. e.name .. "|r" or code and ("|c" .. code .. e.name .. "|r") or e.name)
 end
 
@@ -393,6 +402,47 @@ local COOLDOWN_COLUMNS = {
       "you lose if it doesn't. Green (7 or more) is a safe bet, red a gamble. Select the recipe for why."] },
 }
 
+-- The What to do view (ns.Advice's rows, all kinds in one ranking; Update puts them under these keys): the money of a
+-- row is its whole batch's.
+local ADVICE_KINDS = { craft = L["Craft"], disenchant = L["Craft, disenchant"], deal = L["Buy, disenchant"],
+  resell = L["Buy, resell"], learn = L["Learn, craft"], flip = L["Buy, relist"], vendor = L["Buy, sell to a vendor"],
+  convert = L["Buy, convert"], goods = L["Buy, resell"], have = L["Sell yours"], bid = L["Bid, resell"], farm = L["Farm"],
+  goal = L["Raise, craft"] }
+local ADVICE_COLUMNS = {
+  name = { L["Item"], function(e) return e.itemID and e.name or NameText(e) end,
+    tip = L["What to make or buy. The best one is on top, whatever the list is sorted by. Click one for its steps."] },
+  gives = { L["How"], tip = L["Craft: make it and sell it. Craft, disenchant: make it, disenchant it and sell the " ..
+    "materials. Buy, disenchant: the same with gear from the auction house. Buy, resell: a recipe or goods from a " ..
+    "vendor, sold at the auction house. Learn, craft: a recipe to learn, whose first batch pays for it. Buy, relist: " ..
+    "auctions far under the next one and the usual price. Buy, sell to a vendor: auctions under what a vendor pays. " ..
+    "Bid, resell: an auction whose next bid is far under what the item brings. Buy, convert: essences turned into others. Sell yours: what your bags hold. Farm: a zone to loot, by what it " ..
+    "gave you before."] },
+  enchanting = { L["Who"], when = function() return ns.AdviceAll() end,
+    tip = L["Which of your characters take part, in order: each one buys what its crafts take, makes its part and " ..
+      "mails it to the next. Point at a row for what each one does."] },
+  cost = { L["Cost"], function(e) return ListMoney(e.cost) end, tip = L["What you spend to do it once: the whole " ..
+    "batch's materials, or the item you buy."] },
+  profit = { L["Total profit"], function(e) return Kit.Hex(Kit.C_BOUND) .. ListMoney(e.profit) .. "|r" end,
+    tip = L["The profit of the whole batch if all of it sells, after the auction house's cut and the materials. A " ..
+      "price well over the usual counts as the usual one."] },
+  perHour = { L["On average"], function(e) return Kit.Hex(e.expected < 0 and Kit.C_EMPTY or Kit.C_BOUND)
+    .. ListMoney(e.expected) .. "|r" end, sort = function(e) return e.byAverage end,
+    tip = L["What it leaves on average: the profit if it sells and the loss if it doesn't, each by its chance. " ..
+      "Sorted with your time counted, at the least gold an hour in Filters."] },
+  margin = { L["Gold/h"], function(e) return Kit.Hex(e.hourly < 0 and Kit.C_EMPTY or Kit.C_BOUND)
+    .. ListMoney(e.hourly) .. "|r" end, sort = function(e) return e.hourly end,
+    tip = L["What it leaves on average for each hour it takes: the crafts " ..
+      "or the trip, and 2 minutes for each character in it to buy, mail and list."] },
+  confidence = { L["Conf"], function(e)
+    return string.format("|cff%s%d|r", ns.ConfidenceColors[e.confidence + 1], e.confidence)
+      .. (e.guess and MUTED .. "?|r" or "")
+  end, justify = "CENTER", width = 46,
+    tip = L["Confidence, 0 to 10: how far to trust this profit. ?: a guess, nothing says how it sells."] },
+  seconds = { L["Time"], function(e)
+    return e.seconds and (e.kind == "resell" and ns.TripText(e.seconds) or TimeText(e)) or MUTED .. "-|r"
+  end, tip = L["How long the crafts take, or the trip to the vendor. The auction house and the mail aren't counted."] },
+}
+
 -- The Cooldowns list in sections, each a header row then its recipes in the sort's order, so the sort works inside
 -- each: one per shared cooldown (cg) with rows, by the profit a day of its recipe in `makeSet` (ns.CooldownSet),
 -- highest first, then by name; last, those with a cooldown of their own. A header row: { header = true, title,
@@ -431,6 +481,7 @@ end
 
 -- The order of the columns on the views that name them their own way; the others' are empty there.
 local ORDER = {
+  advice = { "name", "gives", "enchanting", "seconds", "cost", "profit", "perHour", "margin", "confidence", "favorite" }, -- (its cross, last)
   cooldowns = { "favorite", "name", "seconds", "cost", "revenue", "profit", "perHour", "confidence" },
   flow = { "favorite", "name", "stock", "cost", "revenue", "margin", "perHour", "yellow", "gives", "crafts", "profit" },
   flowOut = { "favorite", "name", "gives", "crafts", "cost", "perHour", "revenue" },
@@ -451,10 +502,20 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   deSource = "crafted", -- Disenchant: what it lists, "crafted" or "ah" (Disenchant from the AH)
   flowDays = false, -- Flow: the period, its last 7 or 30 days (false: since recording began),
   flowShow = "all", -- and its rows: "sold" (in the period), "stock" (some left), "all", or "out" (not in the flow)
-  flowEach = false } -- and its Profit for each one sold instead of all of them
+  flowEach = false, -- and its Profit for each one sold instead of all of them
+  adviceWho = "me", adviceGoal = "balanced", adviceMax = false, -- What to do: ns.Advice's opts (money in gold),
+  adviceRate = 5, adviceSeconds = 1800, adviceLeast = false, adviceMargin = false,
+  adviceSure = false, -- false: no limit
+  adviceCraft = true, adviceDisenchant = true, adviceDeal = true, adviceResell = true, -- and its kinds listed
+  adviceLearn = true, adviceFlip = true, adviceConvert = true, adviceHave = true, adviceFarm = true, adviceBid = true,
+  adviceRaise = true,
+  adviceHidden = false } -- true: only what the player hid
 -- Kept per character in TiboCraftProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "deSource", "flowDays", "flowShow", "flowEach" }
+  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "deSource", "flowDays", "flowShow", "flowEach",
+  "adviceWho", "adviceGoal", "adviceMax", "adviceRate", "adviceSeconds", "adviceLeast", "adviceMargin", "adviceSure",
+  "adviceCraft",  "adviceDisenchant", "adviceDeal", "adviceResell", "adviceLearn", "adviceFlip", "adviceConvert",
+  "adviceHave", "adviceFarm", "adviceBid", "adviceRaise" }
 local CONFIDENT = 7 -- the lowest Confidence "Confident only" keeps: the greens
 local function SaveState()
   local saved = { filter = FILTERS[state.filter][1] }
@@ -521,19 +582,27 @@ local function DisenchantMode()
 end
 -- The view shown, VIEWS' key: what View says, and what each view's sort is kept by.
 local function ViewKey() return DisenchantMode() and "deals" or state.tab end
--- Whether View offers a view: the Disenchant ones while disenchanting is shown, Flow unless an update added Flow.lua
--- while the game was running (it takes a restart).
+-- Whether View offers a view: the Disenchant ones while disenchanting is shown, Flow and What to do unless an update
+-- added their file while the game was running (it takes a restart).
 local function ViewOffered(key)
   if key == "disenchant" then return ns.ShowDisenchant() end
   if key == "deals" then return DeFromAHOffered() end
   if key == "flow" then return ns.Flow ~= nil end
+  if key == "advice" then return ns.Advice ~= nil end -- (a file added by an update, as Flow's)
   return key == "crafts" or key == "cooldowns" or key == "resell"
 end
 local function ResellMode() return state.tab == "resell" end
 local function CooldownsTab() return state.tab == "cooldowns" end
+local function AdviceTab() return state.tab == "advice" end
+function ns.AdviceAll() return state.adviceWho == "all" end
+-- fn(...) with the materials got as the row shown counts them (`row`: What to do's, nil in the other views).
+function ns.AsShown(row, fn, ...)
+  if row then return ns.AsAdvised(row, fn, ...) end
+  return fn(...)
+end
 local function TabColumns()
   return FlowOut() and FLOW_OUT_COLUMNS or FlowTab() and FLOW_COLUMNS or ResellMode() and RESELL_COLUMNS
-    or CooldownsTab() and COOLDOWN_COLUMNS or nil
+    or CooldownsTab() and COOLDOWN_COLUMNS or AdviceTab() and ADVICE_COLUMNS or nil
 end
 local function OrderKey() return FlowOut() and "flowOut" or state.tab end
 -- A column's side and its widest in the list shown: the view's own (justify, width), else COLUMNS'.
@@ -549,14 +618,13 @@ end
 local function FlowOptions() return { days = state.flowDays or nil } end
 -- Skill colors that can still give a skill point (ns.Color).
 local SKILL_UP = { orange = true, yellow = true, green = true }
--- Whether the list is items (one each) instead of recipes to craft.
-local function ItemList() return not RecipeTab() or DisenchantMode() or ResellMode() end
+-- Whether the list is items (one each), or What to do's mix, instead of recipes to craft.
+local function ItemList() return not RecipeTab() or DisenchantMode() or ResellMode() or AdviceTab() end
 -- Whether a column is hidden in the list shown: the recipes', as Options has it; Disenchant from the AH's, only by the
--- player's choice, since its Buy for and Disenchant are Cost and Sells for; the star's in every view, so the names
--- start at the same place.
+-- player's choice, since its Buy for and Disenchant are Cost and Sells for; the star's in every view.
 local function Hidden(key)
-  if key == "favorite" and ResellMode() and ns.Uses("travel") then return false end -- the route's ticks
-  if CooldownsTab() and key ~= "favorite" then return false end -- its own few columns, all shown
+  if key == "favorite" and (AdviceTab() or ResellMode() and ns.Uses("travel")) then return false end -- the crosses, the route's ticks
+  if (CooldownsTab() or AdviceTab()) and key ~= "favorite" then return false end -- their own few columns, all shown
   if key == "favorite" or not ItemList() then return not ns.ColumnShown(key) end
   return DisenchantMode() and ColumnChoice(key) or false
 end
@@ -672,9 +740,18 @@ local function BatchSpec()
   return { mode = state.batchMode, amount = state.batchMode == "best" and 0 or math.floor(state.amount * 10000 + 0.5) }
 end
 
+-- What to do's row `key`, nil when the list hasn't it.
+local function AdviceRow(key)
+  for _, e in ipairs(AdviceTab() and key and state.list or {}) do if e.key == key then return e end end
+end
+
 -- The selected recipe's crafts: its row's, or worked out when the list doesn't show it. nil when none fits. A set
 -- number of crafts is 1 for a recipe with a cooldown (ns.Cooldown).
 local function SelectedCrafts()
+  if AdviceTab() then
+    local row = AdviceRow(state.selected)
+    return row and row.crafts
+  end
   if state.batchMode == "crafts" then return ns.Cooldown(state.selected) and 1 or state.crafts end
   for _, e in ipairs(state.list or {}) do
     if not e.header and e.key == state.selected then return e.crafts end
@@ -800,6 +877,27 @@ local function SetBatchText(text)
   state.amount = value
   return changed
 end
+-- What to do's: whose recipes, and the most gold to spend on one.
+local ADVICE_WHO = { { "me", L["This character"] }, { "all", L["All my characters"] } }
+local ADVICE_MAX = { { false, L["Any cost"] } }
+for _, gold in ipairs({ 1, 5, 20, 50, 100, 500 }) do
+  table.insert(ADVICE_MAX, { gold, string.format(L["Up to %d gold"], gold) })
+end
+table.insert(ADVICE_MAX, 2, { "half", L["Half of my gold"] })
+table.insert(ADVICE_MAX, 3, { "quarter", L["A quarter of my gold"] })
+local ADVICE_RATE = { { false, L["Any"] } }
+for _, gold in ipairs({ 1, 2, 5, 10, 20, 50, 100 }) do
+  table.insert(ADVICE_RATE, { gold, string.format(L["%d gold"], gold) })
+end
+local ADVICE_LEAST = { { false, L["Any"] }, { 0.1, string.format(L["%d silver"], 10) }, { 0.5, string.format(L["%d silver"], 50) } }
+for _, gold in ipairs({ 1, 2, 5, 10, 20 }) do table.insert(ADVICE_LEAST, { gold, string.format(L["%d gold"], gold) }) end
+local ADVICE_MARGIN = { { false, L["Any"] } }
+for _, percent in ipairs({ 10, 20, 30, 50, 100 }) do table.insert(ADVICE_MARGIN, { percent, percent .. "%" }) end
+local ADVICE_SECONDS = { { false, L["Any"] } }
+for _, minutes in ipairs({ 5, 10, 20, 30, 60 }) do
+  table.insert(ADVICE_SECONDS, { minutes * 60, string.format(L["%d minutes"], minutes) })
+end
+local ADVICE_SURE = { { false, L["Any"] }, { 3, "3" }, { 5, "5" }, { 7, "7" }, { 9, "9" } }
 local function Field(key) -- get and set for a state field, the list back at its top
   return function() return state[key] end, function(value) state[key], state.offset = value, 0 end
 end
@@ -872,6 +970,79 @@ local CONTROLS = {
     tip = L["Which items to list. Sold: those sold in the period. In stock: those you still have some of. " ..
       "Everything: both, and what lost a deposit or was written off. Not in the flow: what you bought or sold that " ..
       "the flow leaves out, and what you took out, to put it in."] },
+  { key = "adviceWho", field = "adviceWhoDropdown", label = L["Characters"], choices = function() return ADVICE_WHO end,
+    text = function() return Label(ADVICE_WHO, state.adviceWho) end,
+    tip = L["This character: what it can do alone. All my characters: also what the others on this realm and " ..
+      "faction know (each one is added when you log in on it), one making the materials of another's craft and " ..
+      "mailing them. All of it is priced with this character's Legacy perks and gold, so it's approximate."] },
+  { key = "adviceGoal", field = "adviceGoalDropdown", label = L["Goal"], choices = function() return ns.AdviceGoals end,
+    text = function() return Label(ns.AdviceGoals, state.adviceGoal) end,
+    get = function() return state.adviceGoal end,
+    set = function(value)
+      state.adviceGoal, state.offset, state.selected = value, 0, nil
+      state.sortKey, state.ascending = "perHour", false
+    end,
+    tip = L["How much risk to take. Safest: only what sales data says sells, counted at a price it has held on 3 days in " ..
+      "4, a tenth of a day's sales at most and a quarter of your gold in each item. Balanced: counted at its usual " ..
+      "price, a quarter of a day's sales and half of your gold. Most profit: at today's price up to a quarter over " ..
+      "the usual one, half of a day's sales and all of your gold, what sells slowly too. No goal lists what doesn't " ..
+      "pay on average as advice."] },
+  { key = "adviceMax", field = "adviceMaxDropdown", label = L["Most to spend"], reset = true,
+    choices = function() return ADVICE_MAX end, text = function() return Label(ADVICE_MAX, state.adviceMax) end,
+    tip = L["The most gold to put in one of them, never more than this character has. A batch that costs more is cut " ..
+      "to what this buys. With a quarter of your gold, one that goes wrong costs you little."] },
+  { key = "adviceCraft", page = true, label = L["Crafts to sell"], reset = true,
+    tip = L["Recommend making things to sell them as they are."] },
+  { key = "adviceDisenchant", page = true, label = L["Crafts to disenchant"], reset = true,
+    tip = L["Recommend making gear to disenchant it and sell the materials."] },
+  { key = "adviceDeal", page = true, label = L["Gear to buy and disenchant"], reset = true,
+    tip = L["Recommend auctions to buy, disenchant and sell the materials."] },
+  { key = "adviceResell", page = true, label = L["Vendor goods to resell"], reset = true,
+    tip = L["Recommend recipes and other goods to buy from vendors and sell at the auction house."] },
+  { key = "adviceLearn", page = true, label = L["Recipes to learn"], reset = true,
+    tip = L["Recommend recipes you could learn now, from a trainer or a pattern on sale, when the first batch also " ..
+      "pays for learning them. With all your characters, the others' too."] },
+  { key = "adviceRaise", page = true, label = L["Professions to raise"], reset = true,
+    tip = L["List, under the best one, up to 5 recipes that would leave the most each day if you raised the profession, or " ..
+      "got the recipe from a vendor that doesn't take gold for it or whose price isn't known: at least 1 gold a day, sold as " ..
+      "it sells now. What that costs isn't counted."] },
+  { key = "adviceFlip", page = true, label = L["Auctions to resell"], reset = true,
+    tip = L["Recommend auctions far under the next one and the usual price, to list again, and those under what a " ..
+      "vendor pays. The first ones need a full scan of the last 6 hours: only it sees every auction."] },
+  { key = "adviceBid", page = true, label = L["Auctions to bid on"], reset = true,
+    tip = L["Recommend bids far under what a vendor pays or the item usually sells for. They come from a full scan of " ..
+      "the last 2 hours; if somebody bids more, the mail brings your gold back."] },
+  { key = "adviceConvert", page = true, label = L["Essences to convert"], reset = true,
+    tip = L["Recommend turning lesser essences into greater ones, or the other way round, when that sells for more. " ..
+      "It takes no profession."] },
+  { key = "adviceHave", page = true, label = L["What is in your bags"], reset = true,
+    tip = L["Recommend selling what your bags hold that isn't bound, when the auction house pays more than a vendor. " ..
+      "With all your characters, also what the others carried when you logged out of them."] },
+  { key = "adviceFarm", page = true, label = L["Zones to farm"], reset = true,
+    tip = L["Recommend looting where it paid you best, per hour and at today's prices. TiboCraftProfit counts what you " ..
+      "loot; a zone is listed from half an hour of it on."] },
+  { key = "adviceHidden", label = L["What you hid"], reset = true, -- (its button's: Draw.HiddenButton)
+    tip = L["The cross at a row's end hides it, on every character. This lists all you hid, whatever your filters; the " ..
+      "green tick there has one back. Click again for the list."] },
+  { key = "adviceRate", page = true, label = L["Least gold an hour"], reset = true,
+    choices = function() return ADVICE_RATE end,
+    tip = L["What an hour of yours is worth. Anything that makes less an hour is left out, and the rest is ranked by " ..
+      "what it leaves once your time is paid at this. The time is the crafts' or the trip's (15 minutes while it " ..
+      "isn't known), and 2 minutes for each character in it to buy, mail and list."] },
+  { key = "adviceSeconds", page = true, label = L["Longest time"], reset = true,
+    choices = function() return ADVICE_SECONDS end,
+    tip = L["A batch is cut to about this much crafting, and a vendor whose trip takes longer is left out."] },
+  { key = "adviceLeast", page = true, label = L["Least average profit"], reset = true,
+    choices = function() return ADVICE_LEAST end,
+    tip = L["Leaves out what makes less than this in the On average column: what you'd expect to make, counting the " ..
+      "chance that it doesn't sell. 10g if it sells, at 50%, and 2g lost if not: 4g on average."] },
+  { key = "adviceMargin", page = true, label = L["Least profit, %"], reset = true,
+    choices = function() return ADVICE_MARGIN end,
+    tip = L["Leaves out what makes less than this on what it costs, if all of it sells: at 20%, each gold spent has to " ..
+      "bring back 1g 20s."] },
+  { key = "adviceSure", page = true, label = L["Least Confidence"], reset = true,
+    choices = function() return ADVICE_SURE end,
+    tip = L["Leaves out what has a lower Confidence (Conf), 0 to 10. Goal: safest always asks for 7."] },
   { key = "profitable", page = true, label = L["Profitable only"], reset = true,
     tip = L["Only recipes that make a profit, with a batch the auctions in your last scan have the materials for."] },
   { key = "skillUps", page = true, label = L["Skill-ups only"], reset = true,
@@ -941,15 +1112,14 @@ end
 -- a price), and opening the profession windows TiboCraftProfit hasn't read. The status line says the one the list is
 -- empty or unpriced for; the details say both until a recipe is selected.
 local function ScanHint()
-  if not TiboHub.Prices.Ok() then
+  if not TiboHub.Has("prices.Price") then
     return string.format(L["No auction price addon is loaded: install %s, which TiboCraftProfit takes every price " ..
       "from."], ns.ProviderName("prices"))
   end
   if ns.HasPrices() then return nil end
   -- (a scan fills only a price addon that is also the auction addon loaded; another, whose prices come from
   -- elsewhere, just has none yet)
-  local prices, market = TiboHub.Prices.Provider(), Market.provider
-  if Market.Ok() and prices and market and prices.key == market.key then
+  if TiboHub.Prices.FromScans(ns.PriceSkip()) then
     return string.format(L["Open the auction house and run a scan with %s: TiboCraftProfit takes every price " ..
       "from it."], ns.ProviderName("prices"))
   end
@@ -997,7 +1167,8 @@ end
 
 -- An item's icon, or a question mark when the game has none.
 local GetItemIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
-local function ItemIcon(itemID)
+local function ItemIcon(itemID, kind)
+  if kind == "farm" then return "Interface\\Icons\\INV_Misc_Map_01" end
   local ok, icon = pcall(GetItemIcon, itemID)
   return ok and icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
@@ -1061,7 +1232,9 @@ local function FlowIdleText()
   local ledger, lines = state.ledger, {}
   if note then table.insert(lines, note .. "\n") end
   local function Head(color, title, text) table.insert(lines, Kit.Hex(color) .. title .. "|r\n" .. text .. "\n") end
-  if not ledger then
+  if state.ledgerReading then
+    table.insert(lines, string.format(L["Reading what %s logged..."], LedgerName()) .. "\n")
+  elseif not ledger then
     Head(Kit.C_GOLD, L["Not recording yet"], L["Recording starts at your next login."])
   elseif not ledger.source then
     Head(Kit.C_EMPTY, string.format(L["%s isn't loaded"], LedgerName()), string.format(L["Without it the flow sees " ..
@@ -1161,7 +1334,7 @@ local function TickAll()
   else
     for _, e in ipairs(state.list or {}) do if CanRoute(e) then onRoute[e.itemID] = true end end
   end
-  Update()
+  Update("drawn")
 end
 -- The Resell view's route button, beside Show on the map, and the tick over the others.
 local function DrawRoute()
@@ -1342,7 +1515,7 @@ end
 local function ShowDetail(key)
   state.selected = key
   local itemID = type(key) == "string" and tonumber(key:match("^item:(%d+)"))
-  local recipeKey = key ~= nil and not itemID and not FlowTab()
+  local recipeKey = type(key) == "number" and not FlowTab()
   window.favorite:SetShown(recipeKey)
   local canList = recipeKey and Market.CanMakeLists()
   window.shopping:SetShown(canList)
@@ -1354,13 +1527,18 @@ local function ShowDetail(key)
     Kit.SetState(window.shopping, crafts ~= nil and "normal" or "disabled")
   end
   local row
-  for _, e in ipairs(not RecipeTab() and state.list or {}) do if e.key == key then row = e end end
+  for _, e in ipairs(key and not RecipeTab() and state.list or {}) do if e.key == key then row = e end end -- (a header has none)
   if writeOff and not (row and row.itemID == writeOff.itemID) then writeOff = nil end
+  local advice = AdviceTab() and AdviceRow(key)
+  local gone = advice and advice.gone and advice -- (hidden, and it has no figures nor steps now)
+  if gone then advice = nil end
   local route = ResellMode() and routeNote -- in place of the selected recipe's, without a title
   local details = route and { lines = { route } }
     or row and (row.untracked and OutDetails(row) or ns.FlowDetails(row, state.flowDays))
-    or itemID and ResellMode() and ns.VendorRecipeDetails(itemID)
-    or itemID and RecipeTab() and ns.DisenchantDetails(itemID) or nil
+    or itemID and (ResellMode() or advice and advice.kind == "resell") and ns.VendorRecipeDetails(itemID)
+    or advice and ns.TradeDetails(advice)
+    or itemID and RecipeTab() and ns.DisenchantDetails(itemID)
+    or gone and not recipeKey and { title = gone.name, lines = { L["You hid it. It wouldn't be in the list now anyway: it doesn't pay or can't be done now, or your filters leave it out."] } } or nil
   local title = details and details.title
   if recipeKey and not row then
     -- Without a batch, say why; the details are then for 1 craft (for a set number of crafts, for them).
@@ -1370,8 +1548,13 @@ local function ShowDetail(key)
         why = crafts and NoBatchText(e) or string.format(L["%s These details are for 1 craft."], NoBatchText(e))
       end
     end
-    details = ns.RecipeDetails(key, SellFor(), crafts or 1, why)
+    details = ns.AsShown(advice, ns.RecipeDetails, key, advice and advice.sellTo or SellFor(), crafts or 1, why)
     title = details.title
+  end
+  -- What to do: its verdict and figures, by what the list counts, and its steps, over the details every view gives.
+  if advice and details then
+    details.verdict, details.figures = ns.AdviceVerdict(advice), ns.AdviceFigures(advice)
+    for i, section in ipairs(ns.AdviceSteps(advice)) do table.insert(details.sections, i, section) end
   end
   -- What the last action did goes first, with the alerts, under the verdict.
   if note and details and not route then table.insert(details.alerts, 1, note) end
@@ -1384,7 +1567,7 @@ local function ShowDetail(key)
   if title then
     local recipe = not row and not itemID and ns.Recipes[key]
     window.detailIconButton.itemID = row and row.itemID or itemID or recipe and recipe.m and recipe.m[1]
-    window.detailIcon:SetTexture(ItemIcon(window.detailIconButton.itemID))
+    window.detailIcon:SetTexture(ItemIcon(window.detailIconButton.itemID, advice and advice.kind))
     window.detailTitle:SetText(title)
     head = math.max(32, window.detailTitle:GetStringHeight())
     window.detailIcon:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - (head - 32) / 2)
@@ -1397,10 +1580,14 @@ local function ShowDetail(key)
     "also searches for it."], ns.ScanName()) or ResellMode() and
     L["Recipes a vendor sells for gold that go for much more on the auction house: the vendor is far, or keeps few. " ..
     "Nobody needs the profession to buy or sell one. Select one for every vendor that sells it, with its zone and " ..
-    "coordinates; TiboCraftProfit records what each one has when you open its window."] or StartText() } })
+    "coordinates; TiboCraftProfit records what each one has when you open its window."] or AdviceTab()
+    and not (ScanHint() or ProfessionHint()) and L["What pays best now, in one ranking: crafts, recipes to learn, " ..
+    "gear to disenchant, vendor goods and auctions to resell, essences to convert, what your bags hold and zones " ..
+    "to farm. Nothing here pays under this Goal and Most to spend."]
+    or StartText() } })
   -- The buttons at the card's bottom: one line of them, two for Flow's.
   local buttons = DrawFlowButtons(FlowTab() and row or nil)
-  local resell = ResellMode() and itemID
+  local resell = (ResellMode() or advice and (advice.kind == "resell" or advice.kind == "goods")) and itemID
   DrawRoute()
   window.pin:SetShown(resell and true or false)
   if resell then
@@ -1428,7 +1615,7 @@ end
 local visible = {}
 -- A column's text in a row; "" in a column that isn't shown: its cell is 0 wide, which a font string takes as no limit.
 local function CellText(col, e)
-  if not visible[col[1]] then return "" end
+  if not visible[col[1]] or e.gone and col[1] ~= "name" and col[1] ~= "gives" then return "" end
   local tab = TabColumns()
   if tab then
     local own = tab[col[1]]
@@ -1455,35 +1642,47 @@ local function Shrink(widths, over, words)
   return over
 end
 
--- Column widths for this list: fitted columns as wide as their widest text, "name" takes the rest. When that's under
--- MIN_NAME the fitted ones give way, so no row runs past the list's width. Without `list`, those of the list measured
--- last, at the list's width now: a resize measures no text.
-local measured = {} -- the columns' widths for the list measured last, before they give way: [key] = width
-local function ColumnWidths(list)
-  local widths, others = {}, 0
-  for _, col in ipairs(list and COLUMNS or {}) do
-    local width = 0
-    if col[1] == "favorite" then
-      width = Hidden("favorite") and 0 or col[3]
-    elseif col.fit and visible[col[1]] then
-      local measure = window.measure
-      measure:SetText(HeaderText(col))
-      local widest = measure:GetStringWidth()
-      for _, e in ipairs(list) do
-        if not e.header then -- (Cooldowns' section headers have no cells)
-          measure:SetText(CellText(col, e))
-          widest = math.max(widest, measure:GetStringWidth())
+-- Column widths for the list measured last (Measure): fitted columns as wide as their widest text, "name" takes the
+-- rest. When that's under MIN_NAME the fitted ones give way, so no row runs past the list's width. A resize or another
+-- order measures no text: that is most of a long list's drawing.
+local Measure, ColumnWidths
+do
+  local measured = {} -- the columns' widths for that list, before they give way: [key] = width
+  function Measure(list)
+    local fitted = {}
+    for _, col in ipairs(COLUMNS) do
+      local width = 0
+      if col[1] == "favorite" then
+        width = Hidden("favorite") and 0 or col[3]
+      elseif col.fit and visible[col[1]] then
+        local measure, done = window.measure, {}
+        local most = MaxWidth(col) > 0 and MaxWidth(col) or math.huge
+        measure:SetText(HeaderText(col))
+        local widest = measure:GetStringWidth()
+        for _, e in ipairs(list) do
+          if widest + 12 >= most then break end
+          ns.Breathe()
+          local text = CellText(col, e)
+          if not done[text] then
+            done[text] = true
+            measure:SetText(text)
+            widest = math.max(widest, measure:GetStringWidth())
+          end
         end
+        width = math.min(most, math.ceil(widest) + 12)
       end
-      width = math.min(MaxWidth(col) > 0 and MaxWidth(col) or math.huge, math.ceil(widest) + 12)
+      fitted[col[1]] = width
     end
-    measured[col[1]] = width
+    measured = fitted
   end
-  for key, width in pairs(measured) do widths[key], others = width, others + width end
-  local over = others + MIN_NAME - listWidth
-  Shrink(widths, Shrink(widths, over, true))
-  widths.name = math.max(MIN_NAME, listWidth - others)
-  return widths
+  function ColumnWidths()
+    local widths, others = {}, 0
+    for key, width in pairs(measured) do widths[key], others = width, others + width end
+    local over = others + MIN_NAME - listWidth
+    Shrink(widths, Shrink(widths, over, true))
+    widths.name = math.max(MIN_NAME, listWidth - others)
+    return widths
+  end
 end
 
 local function Layout(widths)
@@ -1495,7 +1694,8 @@ local function Layout(widths)
     header:SetWidth(width)
     header:SetPoint("TOPLEFT", PAD + x, -LIST_TOP)
     header.text:SetJustifyH(justify)
-    local indent = key == "name" and ICON + 4 or 0 -- past the row's icon
+    -- (past the row's icon, and in What to do, whose rows start with it, past the selected row's bar)
+    local indent = key == "name" and ICON + 4 + (AdviceTab() and 6 or 0) or 0
     for _, row in ipairs(rows) do
       -- A section header's title runs from the row's start up to A day, where its value is.
       if key == "perHour" then row.title:SetWidth(math.max(0, x - 6)) end
@@ -1508,9 +1708,16 @@ local function Layout(widths)
 end
 
 -- The favorite star, or in the Resell view the tick of the ones on the route: always shown on those, and faintly on
--- the recipe under the mouse.
+-- the recipe under the mouse. What to do's, the last
+-- column, is a cross to hide the row, on them all, or among the hidden a tick to have it back.
 local function UpdateStar(row)
   local e = row.e
+  if AdviceTab() then
+    row.star.icon:SetTexture("Interface\\RaidFrame\\ReadyCheck-" .. (state.adviceHidden and "Ready" or "NotReady"))
+    row.star:SetShown(e and not e.header or false)
+    row.star:SetAlpha(row.star:IsMouseOver() and 1 or 0.4)
+    return
+  end
   local resell = ResellMode()
   local recipe = e and not e.header and (resell and CanRoute(e) or not e.itemID and RecipeTab())
   local on = recipe and (resell and onRoute[e.itemID] or not resell and ns.IsFavorite(e.spellID))
@@ -1536,7 +1743,7 @@ local function SetRow(row, e)
   end
   -- Every listed recipe makes an item; on Flow, what the ledger addon logged by name only has no item: a question mark.
   row.iconButton.itemID = e.itemID or e.spellID and ns.Recipes[e.spellID].m[1]
-  row.icon:SetTexture(ItemIcon(row.iconButton.itemID))
+  row.icon:SetTexture(ItemIcon(row.iconButton.itemID, e.kind))
   for _, col in ipairs(COLUMNS) do row.cells[col[1]]:SetText(CellText(col, e)) end
 end
 
@@ -1590,8 +1797,9 @@ end
 local function SelectView(key)
   if key == ViewKey() then return end
   state.sorts[ViewKey()] = { state.sortKey, state.ascending }
-  -- Flow: what holds most gold first; Cooldowns: what pays most a day
-  local sort = state.sorts[key] or { key == "flow" and "stock" or key == "cooldowns" and "perHour" or "profit", false }
+  -- Flow: what holds most gold first; Cooldowns: what pays most a day; What to do: on average
+  local sort = state.sorts[key] or { key == "flow" and "stock" or (key == "cooldowns" or key == "advice")
+    and "perHour" or "profit", false }
   for _, view in ipairs(VIEWS) do
     if view[1] == key then state.tab, state.deSource = view[3], view[4] or state.deSource end
   end
@@ -1603,7 +1811,7 @@ end
 
 -- The control line, left to right, by the window's fields: those the view has (Applies), closed up. They fit the line
 -- at its widest, in every language: their widths are fixed, Reset's and Filters' aside.
-local LINE = { "search", "filterDropdown", "professionDropdown", "flowDaysDropdown",
+local LINE = { "search", "adviceWhoDropdown", "adviceGoalDropdown", "adviceMaxDropdown", "hiddenButton", "filterDropdown", "professionDropdown", "flowDaysDropdown",
   "flowShowDropdown", "batchDropdown", "crafts", "sellDropdown", "deSellDropdown", "scanButton" }
 local EDGE, GAP = 10, 6 -- the line's room left and right of its controls, and the room between them
 
@@ -1617,7 +1825,14 @@ local function Applies()
     flowDaysDropdown = FlowTab(), flowShowDropdown = FlowTab(),
     batchDropdown = recipes,
     crafts = recipes and state.batchMode ~= "best", -- the batch only applies to recipes
-    sellDropdown = listed and not disenchant, deSellDropdown = disenchant, scanButton = listed,
+    adviceWhoDropdown = AdviceTab(), adviceGoalDropdown = AdviceTab(), adviceMaxDropdown = AdviceTab(),
+    sellDropdown = listed and not disenchant, deSellDropdown = disenchant, scanButton = listed or AdviceTab(),
+    adviceCraft = AdviceTab(), adviceDisenchant = AdviceTab() and ns.ShowDisenchant(),
+    adviceDeal = AdviceTab() and ns.ShowDisenchant(), adviceResell = AdviceTab(), adviceRate = AdviceTab(),
+    adviceLearn = AdviceTab(), adviceFlip = AdviceTab(), adviceConvert = AdviceTab(), adviceHave = AdviceTab(),
+    adviceFarm = AdviceTab(), adviceBid = AdviceTab(), adviceRaise = AdviceTab(),
+    hiddenButton = AdviceTab() and (state.adviceHidden or ns.HiddenCount() > 0),
+    adviceHidden = AdviceTab(), adviceSeconds = AdviceTab(), adviceLeast = AdviceTab(), adviceMargin = AdviceTab(), adviceSure = AdviceTab(),
     profitable = recipes, skillUps = recipes, confident = recipes, deSure = disenchant }
 end
 
@@ -1670,13 +1885,128 @@ local function LayLine()
   end
 end
 
-function Update()
+-- What to do's list: the plan (Advice.lua) under a title of its own with what it costs and leaves, then the others, each
+-- in the sort's order but the best one, on top. The best is selected until the player picks another, or when the one
+-- picked is gone.
+local suggested -- the key selected so
+local function AdviceSections(list, advised)
+  advised.count, advised.guesses, advised.doubtful = #list, 0, 0
+  if state.adviceHidden then
+    local out, found = { { header = true, title = L["What you hid: the green tick has one back"] } }, false
+    for _, e in ipairs(list) do
+      table.insert(out, e)
+      found = found or e.key == state.selected
+    end
+    if not found then state.selected = list[1] and list[1].key end
+    return out
+  end
+  local best, out, found = advised.best, {}, false
+  local plan = advised.plan.count > 1 and advised.plan
+  if best then
+    out = { plan and { header = true, title = string.format(L["Your plan: do all of these, %s with the deposits"], ListMoney(plan.cost)),
+      value = plan.expected } or { header = true, title = L["The best now"] }, best }
+    for _, e in ipairs(plan and list or {}) do if e.plan and e ~= best then table.insert(out, e) end end
+  elseif #list > 0 then out = { { header = true, title = L["Nothing solid to do now"] } } end
+  -- (under the best one, where they're seen: they pay every day, but not today)
+  if #advised.goals > 0 then table.insert(out, { header = true, title = L["Worth raising a profession or getting the recipe for"] }) end
+  for _, e in ipairs(advised.goals) do
+    table.insert(out, e)
+    found = found or e.key == state.selected
+  end
+  -- (what the player's own limits leave out, said here: easy to forget they're set)
+  local left = advised.limited > 0 and string.format(L["%d more under your limits in Filters; the best leaves %s"],
+    advised.limited, ListMoney(advised.limitedBest))
+  local solid, doubts, titles = {}, {}, {}
+  for _, e in ipairs(list) do
+    if e.doubt then
+      if not doubts[e.doubt] then doubts[e.doubt] = {} table.insert(titles, e.doubt) end
+      table.insert(doubts[e.doubt], e)
+    elseif e ~= best and not (plan and e.plan) then table.insert(solid, e) end
+    if e.guess then advised.guesses = advised.guesses + 1 end
+    found = found or e.key == state.selected
+  end
+  if #solid > 0 or left then
+    local title = plan and L["Also pays, outside the plan"] or L["Then"]
+    table.insert(out, { header = true, title = #solid > 0 and left and title .. ". " .. left or left or title })
+  end
+  for _, e in ipairs(solid) do table.insert(out, e) end
+  -- (last, by what's doubtful of them: not to be taken for advice)
+  table.sort(titles)
+  for _, title in ipairs(titles) do
+    table.insert(out, { header = true, title = string.format(L["Doubtful: %s"], title) })
+    for _, e in ipairs(doubts[title]) do table.insert(out, e) end
+    advised.doubtful = advised.doubtful + #doubts[title]
+  end
+  if not found or state.selected == suggested then
+    suggested = best and best.key
+    state.selected = suggested
+  end
+  return out
+end
+
+-- What the list shows (one local: UI.lua's main chunk is near Lua's 200): Draw.Rows works it out, over as many frames as
+-- it takes, and Draw.List draws it. Draw.worked: { list (its rows, in no order), and what the status bar says of them:
+-- tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised }; nil while the first is
+-- under way, or one for other choices.
+local Draw = {}
+
+-- What a click on a row's star, tick or cross does (UpdateStar), and what its tooltip says it will (nil: nothing).
+function Draw.ClickStar(e)
+  if ResellMode() then
+    ToggleRoute(e)
+    Update("drawn")
+  elseif AdviceTab() then
+    ns.HideAdvice(e)
+    if state.adviceHidden and ns.HiddenCount() == 0 then -- (nothing left there: back to the list)
+      state.adviceHidden = false
+      return Update()
+    end
+    Update("again")
+  else
+    ns.StarRecipe(e.spellID)
+  end
+end
+function Draw.StarTip(e)
+  if AdviceTab() then return state.adviceHidden and L["Have it back in What to do"] or L["Hide it from What to do"] end
+  if ResellMode() then return onRoute[e.itemID] and L["Take off the route"] or L["Add to the route"] end
+  if e.itemID then return nil end
+  return ns.IsFavorite(e.spellID) and L["Remove from favorites"] or L["Add to favorites"]
+end
+
+-- What to do's button on the control line: how many the player hid, gold while the list is those (PaintHidden, before the
+-- line is laid out).
+function Draw.HiddenButton(f)
+  local c = CONTROL.adviceHidden
+  f.hiddenButton = Kit.FlatButton(f.bar, 40, "", function()
+    c.set(not c.get())
+    state.offset = 0
+    Update()
+  end)
+  f.hiddenButton.tipTitle, f.hiddenButton.tipText, f.hiddenButton.tipAnchor = c.label, c.tip, "ANCHOR_TOP"
+end
+function Draw.PaintHidden()
+  Kit.SetLabel(window.hiddenButton, string.format(L["Hidden: %d"], ns.HiddenCount()))
+  Kit.SetState(window.hiddenButton, state.adviceHidden and "active" or "normal")
+end
+
+-- Nothing listed until the rows for the new choices are there (Work.lua): the old ones aren't what the window says.
+function Draw.Wait()
+  Draw.worked, state.list = nil, {}
+  FitScroll()
+  window.status:SetText(L["Calculating..."])
+end
+
+-- Draws the window. `how`: nil when a choice changed what it lists; "again" for the same choices worked out again (the
+-- prices changed, or it opens): the rows stay until then; "drawn" when only how the rows are shown changed (their
+-- order, the one selected, a star), "figures" when their columns' figures did too: nothing is worked out.
+function Update(how)
   if not window then return end
   ns.PricePass(true) -- each item's price asked once in this draw (Core.lua's AuctionPrice), until its end below
   -- Materials made when cheaper (ns.CraftMode): with gold to earn, or the most profit, "goldh" would leap.
-  ns.SetEarning(not CooldownsTab() and (state.batchMode == "earn" or state.batchMode == "best")) -- Cooldowns: no batch
+  ns.SetEarning(AdviceTab() -- (its batches are the best ones)
+    or not CooldownsTab() and (state.batchMode == "earn" or state.batchMode == "best")) -- Cooldowns: no batch
   -- A view no longer offered (ViewOffered) opens Crafts; View names the one shown, in gold (chosen).
-  if not ViewOffered(ViewKey()) and state.tab ~= "crafts" then ns.PricePass(false) SelectView("crafts") return end
+  if not ViewOffered(ViewKey()) and state.tab ~= "crafts" then ns.PricePass() SelectView("crafts") return end
   window.view:Refresh(string.format(L["View: %s"], Kit.Hex(Kit.C_GOLD) .. Label(VIEWS, ViewKey()) .. "|r"))
   if state.sellTo == "safe" and not ns.Uses("pace") then state.sellTo = "auction" end -- the sales addon is off
   if state.deSellTo == "desafe" and not ns.Uses("pace") then state.deSellTo = "disenchant" end
@@ -1686,8 +2016,6 @@ function Update()
     state.sortKey, state.ascending = visible.profit and "profit" or "name", not visible.profit
   end
   SaveState()
-  local filter = FILTERS[state.filter]
-  local deMode, items = DisenchantMode(), ItemList()
   local searched, total = ns.MaterialScanProgress()
   Kit.SetState(window.scanButton, (searched ~= nil or ns.CanScanMaterials()) and "normal" or "disabled")
   window.scanButton.text:SetText(searched and string.format(L["Stop (%d/%d)"], searched, total) or L["Scan materials"])
@@ -1697,6 +2025,7 @@ function Update()
       if type(c.tip) == "function" then window[c.field].tipText = c.tip() end -- it reads the settings
     end
   end
+  Draw.PaintHidden()
   LayLine()
   window.reset:SetShown(#ChangedFilters() > 0)
   ns.PaintPanelButtons()
@@ -1705,10 +2034,24 @@ function Update()
     header.text:SetText(HeaderText(header.col))
     HeaderTip(header)
   end
+  if (how == "drawn" or how == "figures") and (Draw.worked or ns.Working()) then -- (not worked out yet: drawn so when it is)
+    if Draw.worked and how == "figures" then Measure(Draw.worked.list) end
+    if Draw.worked then Draw.List() end
+  else
+    ns.Work(Draw.Rows, function()
+      Draw.List()
+      ns.PricePass()
+    end, not (how == "again" and Draw.worked) and Draw.Wait or nil)
+  end
+  ns.PricePass()
+end
 
-  local list, tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount
+function Draw.Rows()
+  local filter, deMode = FILTERS[state.filter], DisenchantMode()
+  local list, tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised
   if FlowTab() then
-    list, ledger = {}, ns.Flow(FlowOptions())
+    list = {}
+    ledger, state.ledgerReading = ns.Flow(FlowOptions())
     state.ledger = ledger
     local search = state.search:lower()
     local function Found(...)
@@ -1744,6 +2087,33 @@ function Update()
           table.insert(list, e)
         end
       end
+    end
+  elseif AdviceTab() then
+    list, advised = ns.Advice({ who = state.adviceWho, goal = state.adviceGoal, search = state.search,
+      max = ns.AdviceMax(state.adviceMax), hidden = state.adviceHidden, rate = state.adviceRate and state.adviceRate * 10000 or nil,
+      least = state.adviceLeast and state.adviceLeast * 10000 or nil, margin = state.adviceMargin or nil, sure = state.adviceSure or nil,
+      seconds = state.adviceSeconds or math.huge, off = { craft = not state.adviceCraft,
+        disenchant = not state.adviceDisenchant, deal = not state.adviceDeal, resell = not state.adviceResell,
+        learn = not state.adviceLearn, flip = not state.adviceFlip, convert = not state.adviceConvert,
+        have = not state.adviceHave, farm = not state.adviceFarm, bid = not state.adviceBid,
+        goal = not state.adviceRaise } })
+    advised.best = list[1] and not list[1].doubt and list[1] or nil
+    if state.adviceHidden then -- (all of it in one list, what these choices leave out too)
+      for _, e in ipairs(advised.goals) do table.insert(list, e) end
+      advised.goals = {}
+      for _, e in ipairs(ns.HiddenGone(list, state.search)) do table.insert(list, e) end
+    end
+    local both = {}
+    for _, rows in ipairs({ list, advised.goals }) do for _, e in ipairs(rows) do table.insert(both, e) end end
+    for _, e in ipairs(both) do -- under the columns' keys
+      e.byAverage = e.worth -- (sorts as ranked)
+      local n = e.crafts or e.count or 1
+      e.gives = e.gone and L["Not in the list now"] or e.from and L["Get the recipe"]
+        or e.kind == "goal" and string.format("%s %d > %d", ns.ProfessionText(ns.Recipes[e.spellID].p), e.skill, e.needs)
+        or (n > 1 and n .. "x " or "") .. ADVICE_KINDS[e.kind] -- (first: seen if cut)
+      local names = {}
+      for i, name in ipairs(e.path) do names[i] = ns.FirstName(name) end
+      e.enchanting = table.concat(names, " > ")
     end
   elseif deMode then
     list, tooHigh = ns.DisenchantDeals(state.search)
@@ -1808,6 +2178,16 @@ function Update()
       list = shown
     end
   end
+  Measure(list)
+  Draw.worked = { list = list, tooHigh = tooHigh, hidden = hidden, ledger = ledger, otherFaction = otherFaction,
+    lacking = lacking, makeSet = makeSet, makeTotal = makeTotal, makeCount = makeCount, advised = advised }
+end
+
+function Draw.List()
+  local filter, deMode, items = FILTERS[state.filter], DisenchantMode(), ItemList()
+  local w = Draw.worked
+  local list, tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised = w.list, w.tooHigh,
+    w.hidden, w.ledger, w.otherFaction, w.lacking, w.makeSet, w.makeTotal, w.makeCount, w.advised
   -- Batch columns sort by what they show.
   local sortKey = state.sortKey
   for _, col in ipairs(COLUMNS) do
@@ -1824,13 +2204,14 @@ function Update()
   end
   ns.SortRows(list, sortKey, state.ascending)
   if CooldownsTab() then list = CooldownSections(list, makeSet) end
+  if AdviceTab() then list = AdviceSections(list, advised) end
   state.list = list
-  if ResellMode() then
+  if ResellMode() or AdviceTab() then
     local stops = {}
     for _, e in ipairs(list) do table.insert(stops, e.stop) end
-    ns.ReadTrips(stops, function() if window:IsShown() then Update() end end)
+    ns.ReadTrips(advised and advised.stops or stops, function() if window:IsShown() then Update("again") end end)
   end
-  Layout(ColumnWidths(list))
+  Layout(ColumnWidths())
   if FlowTab() and state.selected then -- taken out, written off to nothing, or not in this period or Show
     local found = false
     for _, e in ipairs(list) do found = found or e.key == state.selected end
@@ -1854,7 +2235,8 @@ function Update()
   if FlowTab() then
     -- The stock today, the period's totals (net: profit less deposits lost, write-offs and crafts that make no
     -- item), since when.
-    local text = L["Recording starts at your next login."]
+    local text = state.ledgerReading and string.format(L["Reading what %s logged..."], LedgerName())
+      or L["Recording starts at your next login."]
     if ledger and FlowOut() then
       text = string.format(L["%d items you bought or sold that the flow leaves out, or that you took out. " ..
         "Right-click one to put it in."], #list)
@@ -1884,6 +2266,23 @@ function Update()
         #list, ListMoney(ns.MinResale()), (otherFaction > 0
         and string.format(L[" (%d more only from the other faction's vendors)"], otherFaction) or "")
         .. (lacking > 0 and string.format(L[" (%d more want a reputation this character lacks)"], lacking) or "")))
+  elseif AdviceTab() then
+    window.status:SetText(state.adviceHidden and L["Everything you hid, whatever your filters."]
+      or todo and Kit.Hex(Kit.C_GOLD) .. todo .. "|r" or (advised.count == 0
+      and (state.adviceGoal == "safe" and L["Nothing is safe enough now: sales data has to say it sells. Try Goal: " ..
+        "balanced."] or L["Nothing pays now with these choices."])
+      or advised.count == advised.doubtful and L["Nothing solid to do now"] .. "."
+      or advised.plan.count > 1 and string.format(L["The plan: %d things your gold pays for together, about %s on " ..
+        "average in %s of crafting."], advised.plan.count, ns.FormatMoney(math.floor(advised.plan.expected + 0.5)),
+        ns.TripText(advised.plan.seconds))
+      or string.format(L["%d ways to make gold now, the best on top."], advised.count - advised.doubtful))
+      .. (advised.doubtful > 0 and " " .. string.format(L["%d doubtful, at the end."], advised.doubtful) or "")
+      .. (advised.guesses > 0 and " " .. string.format(L["%d are guesses (?): no sales data for them."],
+        advised.guesses) or "")
+      .. (advised.waiting > 0 and " " .. string.format(L["%d left out: their cooldown isn't ready."], advised.waiting)
+        or "") .. (advised.limited > 0 and " " .. string.format(L["%d left out by the limits in Filters."],
+        advised.limited) or "") .. (advised.hidden > 0 and " " .. string.format(L["%d hidden by you."],
+        advised.hidden) or ""))
   elseif CooldownsTab() then
     local sections = 0 -- (header rows, CooldownSections)
     for _, e in ipairs(list) do if e.header then sections = sections + 1 end end
@@ -1935,14 +2334,18 @@ function Update()
       or string.format(L["No other characters yet (log in on one to add it). %s"], window.status:GetText()))
   end
   ShowDetail(state.selected) -- with none selected too: its first steps go as they're done
-  ns.PricePass(false)
+end
+
+-- Adds a recipe to the favorites or takes it out: only their own filter lists others then.
+function ns.StarRecipe(spellID) -- (CreateWindow is at Lua's 60 upvalues)
+  ns.ToggleFavorite(spellID)
+  Update(FILTERS[state.filter][1] ~= "favorites" and "drawn" or nil)
 end
 
 -- After a control's choice changed (CONTROLS): redraw the window, or just save it.
 local function Apply()
   if not window then SaveState() return end
   window.crafts:SetText(BatchText())
-  ShowDetail(state.selected)
   Update()
 end
 -- Sets a control's choice from outside the window: the settings panel's rows (Options.lua), tools/ui_smoke.lua.
@@ -1980,7 +2383,8 @@ local function CreateWindow()
     "details the window shows, the other addons, the minimap button, the look of every Tibo window. Also /tcp config."])
   f.view = ViewDropdown(f)
   f.view:SetPoint("RIGHT", f.settings, "LEFT", -6, 0)
-  Tip(f.view, L["View"], L["What the window lists. Crafts: recipes by profit. Cooldowns: the recipes with a " ..
+  Tip(f.view, L["View"], L["What the window lists. What to do: the best way to make gold now, of all the others " ..
+    "price. Crafts: recipes by profit. Cooldowns: the recipes with a " ..
     "cooldown, by profit a day. Disenchant (crafted): the crafts, each disenchanted and its materials sold. " ..
     "Disenchant from the AH: gear on the auction house worth more disenchanted than it costs (for enchanters). " ..
     "Resell: recipes vendors sell that the auction house pays more for. Flow: what you sold and what it really cost."])
@@ -2004,7 +2408,7 @@ local function CreateWindow()
     typing = typing + 1
     if not typed then Update() return end
     local mine = typing
-    C_Timer.After(0.25, function() if mine == typing and f:IsShown() then Update() end end)
+    C_Timer.After(0.25, function() if mine == typing and f:IsShown() then Update("again") end end)
   end)
   -- A dim word in the empty box, in place of a label over it. After the box's own scripts are set.
   local hint = Kit.Text(search, "GameFontHighlightSmall", Kit.C_FAINT)
@@ -2024,6 +2428,10 @@ local function CreateWindow()
   f.professionDropdown = ControlDropdown("profession", 140)
   f.sellDropdown = ControlDropdown("sell", 130) -- "Venta: vendedor"
   f.deSellDropdown = ControlDropdown("deSell", 130)
+  f.adviceWhoDropdown = ControlDropdown("adviceWho", 165) -- "Todos mis personajes"
+  f.adviceGoalDropdown = ControlDropdown("adviceGoal", 175) -- "Objetivo: más beneficio"
+  f.adviceMaxDropdown = ControlDropdown("adviceMax", 130)
+  Draw.HiddenButton(f)
   f.flowDaysDropdown = ControlDropdown("flowDays", 120) -- "Últimos 30 días"
   f.flowShowDropdown = ControlDropdown("flowShow", 175) -- "Show: not in the flow"
 
@@ -2046,7 +2454,7 @@ local function CreateWindow()
           state.perCraft[state.batchMode] = state.perCraft[state.batchMode] or {}
           state.perCraft[state.batchMode][col[1]] = not Each(col[1])
         end
-        Update()
+        Update("figures")
         header:GetScript("OnEnter")(header) -- refresh the tooltip
         return
       end
@@ -2057,7 +2465,7 @@ local function CreateWindow()
         state.sortKey, state.ascending = col[1], col[1] == "name" or not figures and (col[1] == "yellow"
           or col[1] == "cost" or col[1] == "seconds" or col[1] == "stock")
       end
-      Update()
+      Update("drawn")
     end)
     header.col, header.tipAnchor = col, "ANCHOR_TOP"
     header.text:ClearAllPoints()
@@ -2125,17 +2533,16 @@ local function CreateWindow()
     star.icon = icon
     star:SetScript("OnClick", function(self)
       if not row.e then return end
-      if ResellMode() then ToggleRoute(row.e) else ns.ToggleFavorite(row.e.spellID) end
-      Update()
+      Draw.ClickStar(row.e)
       self:GetScript("OnEnter")(self) -- refresh the tooltip
     end)
     -- After a click the row may show another recipe, or none (unfavorited under Favorites).
     star:SetScript("OnEnter", function(self)
       UpdateStar(row)
-      if not (self:IsVisible() and row.e and (ResellMode() or not row.e.itemID)) then GameTooltip:Hide() return end
+      local text = self:IsVisible() and row.e and Draw.StarTip(row.e)
+      if not text then GameTooltip:Hide() return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetText(ResellMode() and (onRoute[row.e.itemID] and L["Take off the route"] or L["Add to the route"])
-        or ns.IsFavorite(row.e.spellID) and L["Remove from favorites"] or L["Add to favorites"])
+      GameTooltip:SetText(text)
       GameTooltip:Show()
     end)
     star:SetScript("OnLeave", function()
@@ -2144,16 +2551,29 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    -- In Flow, the item's tooltip, and what a right-click does to it. A recipe with a cooldown: how long, and whether
-    -- other recipes share it (Data/Recipes.lua's cg).
+    -- In Flow, the item's tooltip, and what a right-click does to it. A recipe with a cooldown: how long, whether
+    -- other recipes share it (Data/Recipes.lua's cg) and whether it's ready; then those its materials take.
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
       local e = self.e
       if e and e.header then return end
-      local cooldown = RecipeTab() and e and not e.itemID and ns.Cooldown(e.key)
-      if cooldown then
+      if e and e.path and #e.path > 1 then -- (What to do's: who does what)
+        ns.AdviceTip(self, e)
+        self.cooldownTip = true
+        return
+      end
+      local recipe = RecipeTab() and e and not e.itemID
+      local cooldown = recipe and ns.Cooldown(e.key)
+      if cooldown or recipe and (e.cooldowns or e.waitingFor) then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(string.format(L["Cooldown: %s"], ns.CooldownText(cooldown)))
+        GameTooltip:SetText(cooldown and string.format(L["Cooldown: %s"], ns.CooldownText(cooldown))
+          or L["Needs a cooldown"])
+        local by = e.casters or {}
+        local ready = cooldown and ns.CooldownStateText(e.key, by[e.key])
+        if ready then GameTooltip:AddLine(ready, 1, 1, 1, true) end
+        for _, id in ipairs(e.cooldowns or {}) do GameTooltip:AddLine(ns.CooldownUse(id, by[id]), 1, 1, 1, true) end
+        for _, id in ipairs(e.waitingFor or {}) do GameTooltip:AddLine(ns.CooldownUse(id), 1, 1, 1, true) end
+        if e.waitingFor then GameTooltip:AddLine(L["Its figures don't count on it until it's ready."], 1, 1, 1, true) end
         local group, others = ns.Recipes[e.key].cg, -1
         for _, r in pairs(group and ns.Recipes or {}) do if r.cg == group then others = others + 1 end end
         if others > 0 then
@@ -2206,16 +2626,15 @@ local function CreateWindow()
           self:GetScript("OnEnter")(self) -- the row may show another item now
         elseif ResellMode() then
           ToggleRoute(self.e)
-          Update()
-        elseif not self.e.itemID and RecipeTab() then
-          ns.ToggleFavorite(self.e.spellID)
-          Update()
+          Update("drawn")
+        elseif not self.e.itemID and RecipeTab() and not AdviceTab() then
+          ns.StarRecipe(self.e.spellID)
         end
         return
       end
       note, routeNote = nil, nil
-      ShowDetail(self.e.key)
-      Update()
+      state.selected = self.e.key
+      Update("drawn")
       if not self.e then return end -- (gone from the list)
       if self.e.itemID then
         Market.Search({ self.e.name })
@@ -2286,8 +2705,7 @@ local function CreateWindow()
   f.detail, f.detailScroll = detail, detailScroll
 
   local favorite = Kit.FlatButton(card, 90, L["Favorite"], function()
-    ns.ToggleFavorite(state.selected)
-    Update()
+    ns.StarRecipe(state.selected)
   end)
   favorite:SetHeight(22)
   favorite:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 6)
@@ -2304,7 +2722,9 @@ local function CreateWindow()
     -- all, like the sales addon's), and buying or making a material can be a close call: redraw them from the
     -- same prices as the list, so they show what it buys.
     ShowDetail(state.selected)
-    local ok, said = pcall(ns.CreateShoppingList, state.selected, count, state.tab == "disenchant")
+    local advice = AdviceRow(state.selected)
+    local ok, said = pcall(ns.AsShown, advice, ns.CreateShoppingList, state.selected, count,
+      state.tab == "disenchant" or advice and advice.kind == "disenchant" or false)
     Say(ok and said or { string.format(L["Couldn't create the shopping list: %s"], tostring(said)) })
   end, "primary")
   shopping:SetHeight(22)
@@ -2349,7 +2769,7 @@ local function CreateWindow()
   f.route = Kit.FlatButton(card, 140, "", function()
     ns.StartVendorRoute(RouteRows(), function(lines)
       routeNote, window.detailKey = table.concat(lines, "\n"), nil -- scrolled to its top
-      Update()
+      Update("drawn")
     end)
     DrawRoute()
   end)
@@ -2423,7 +2843,9 @@ local function CreateWindow()
   local scanButton = Kit.FlatButton(bar, 130, L["Scan materials"], function()
     if ns.MaterialScanProgress() then return ns.StopMaterialScan() end
     local spellIDs = {}
-    for _, e in ipairs(state.list or {}) do if not e.header then table.insert(spellIDs, e.key) end end
+    for _, e in ipairs(state.list or {}) do
+      if e.spellID and not e.itemID then table.insert(spellIDs, e.spellID) end
+    end
     ns.ScanMaterials(spellIDs)
   end)
   Tip(scanButton, L["Scan materials"], string.format(L["With the auction house open, search every auction " ..
@@ -2455,7 +2877,8 @@ local function CreateWindow()
   -- The shell's status bar, two lines tall: what the list holds is a sentence or two.
   f.status = f.statusLine
 
-  f:HookScript("OnShow", Update) -- after the kit's fade in starts
+  f:HookScript("OnShow", function() Update("again") end) -- after the kit's fade in starts
+  f:HookScript("OnHide", ns.StopWork)
   window = f
   ShowDetail(nil)
 end
@@ -2482,7 +2905,8 @@ function ns.Refresh()
   pending = true
   C_Timer.After(0.5, function()
     pending = false
-    Update()
+    if ns.Working() then return ns.Refresh() end -- (it ends first: starting over each time, it never would)
+    Update("again")
   end)
 end
 

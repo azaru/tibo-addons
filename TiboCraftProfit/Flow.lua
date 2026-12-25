@@ -44,7 +44,7 @@ ns.FlowSources = {
       end
     end
     return list
-  end }, { __index = function(_, field) if field == "key" then return Ledger.provider.key end end }),
+  end }, { __index = function(_, field) if field == "key" then return Ledger.key end end }),
 }
 local function Source()
   for _, source in ipairs(ns.FlowSources) do
@@ -188,7 +188,8 @@ local cache = {}
 function ns.FlowChanged() cache = {} end
 
 -- The ledger, for the last `opts.days` days (opts or opts.days nil: since recording began). Everything is replayed
--- (first in, first out needs every lot), but only what happened in the period is counted; stock is today's.
+-- (first in, first out needs every lot), but only what happened in the period is counted; stock is today's. nil and
+-- true while the ledger addon's log isn't ready to read (ns.LedgerReady, which drops what's kept once it is).
 -- { since, days, from (the period's start, nil: all), source (the ledger addon's key, nil without one), crafts,
 -- disenchants (events recorded), rows, got (every sale), unknown (of it, what sold without a known cost), cost,
 -- profit (of the sales with a cost), deposits (lost on auctions that came back), used (materials spent on crafts
@@ -223,8 +224,9 @@ function ns.Flow(opts)
   if kept and kept.stamp == stamp and time() - kept.time < 60 then return kept.result end
   local function In(t) return not from or (t or 0) >= from end
 
-  local ids, Lookup = Tracked(log)
   local source, events = Source(), {}
+  if source and not ns.LedgerReady(log.since) then return nil, true end
+  local ids, Lookup = Tracked(log)
   for _, e in ipairs(log) do table.insert(events, e) end
   for _, e in ipairs(source and source.read(log.since) or {}) do
     e.id = e.id or Lookup(e.name)

@@ -61,8 +61,8 @@ local function Label(button)
 end
 -- The views of View, the header's drop-down (UI.lua's VIEWS, in order), and their names.
 local L = ns.L
-local VIEWS = { "crafts", "cooldowns", "disenchant", "deals", "resell", "flow" }
-local NAMES = { crafts = L["Crafts"], cooldowns = L["Cooldowns"], disenchant = L["Disenchant (crafted)"],
+local VIEWS = { "advice", "crafts", "cooldowns", "disenchant", "deals", "resell", "flow" }
+local NAMES = { advice = L["What to do"], crafts = L["Crafts"], cooldowns = L["Cooldowns"], disenchant = L["Disenchant (crafted)"],
   deals = L["Disenchant from the AH"], resell = L["Resell"], flow = L["Flow"] }
 -- View's list, the kit's menu: opened by a click on View, a row per view offered (its value the view's key).
 local function ViewMenu(main)
@@ -183,6 +183,20 @@ ns.ControlSet("profession", false)
 View(main, "cooldowns")
 Select()
 Shot("main-cooldowns-selected", MAIN .. ", " .. NAMES.cooldowns, "A recipe selected", { main })
+View(main, "advice")
+ns.ControlSet("adviceRate", false) -- (these prices make silver)
+ns.ControlSet("adviceWho", "all")
+ns.ControlSet("adviceMax", 5) -- Reset shown: the line at its widest
+Shot("main-advice-all", MAIN .. ", " .. NAMES.advice, "All my characters, a most to spend", { main })
+TiboCraftProfitDB.adviceHidden = { ["farm:Nowhere"] = true }
+ns.ControlSet("adviceWho", "all")
+Shot("main-advice-hides", MAIN .. ", " .. NAMES.advice, "The same, with one hidden", { main })
+ns.ControlSet("adviceHidden", true)
+Shot("main-advice-hidden", MAIN .. ", " .. NAMES.advice, "What the player hid", { main })
+ns.ControlSet("adviceHidden", false)
+TiboCraftProfitDB.adviceHidden = nil
+ns.ControlSet("adviceMax", false)
+ns.ControlSet("adviceWho", "me")
 View(main, "resell")
 local resell = MAIN .. ", " .. NAMES.resell
 Select()
@@ -228,6 +242,8 @@ if offered.flow then
   SpanishClient(true)
   View(main, "flow")
   Shot("settings-filters-flow", SETTINGS, Label(panel.pages[1].button) .. ", " .. NAMES.flow, { main, panel })
+  View(main, "advice")
+  Shot("settings-filters-advice", SETTINGS, Label(panel.pages[1].button) .. ", " .. NAMES.advice, { main, panel })
 end
 SpanishClient(false)
 View(main, "crafts")
