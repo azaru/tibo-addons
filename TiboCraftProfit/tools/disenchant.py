@@ -4,8 +4,8 @@ The client's ItemDisenchantLoot table gives the brackets (item class, quality, i
 this gives what each bracket yields. Keyed by (quality, item class, bracket MinLevel) as in
 ItemDisenchantLoot; each result is (chance %, min count, max count, item name).
 Source: warcraft.wiki.gg/wiki/Disenchanting_tables (Classic rows), and Wowhead Forever's observed results
-(the "Disenchanted from" lists of each material) where Forever differs. Of the low rare brackets, armor 5-15 and
-weapons 16-20 were observed there; armor 16-20 is still a guess, and so is a quarter of weapons 16-20.
+(the "Disenchanted from" lists of each material) where Forever differs. Of the low rare brackets, armor 5-15,
+armor 16-20 and weapons 16-20 were observed there, but for the dust of weapons 16-20, a guess.
 SPLITS gives some items of a client bracket results of their own, which the client's brackets can't tell apart.
 """
 
@@ -75,12 +75,14 @@ for cls in (WEAPON, ARMOR):
 
 # Forever's own bracket, for its new low rares: no shard (Wowhead Forever: 78% and 22% of 768 disenchants).
 TABLE[(RARE, ARMOR, 5)] = [(80, 2, 3, "Strange Dust"), (20, 2, 3, "Lesser Magic Essence")]
-# Forever: no shard here either. Weapons: Greater Magic Essence in 75.4% of 1,771 disenchants of 19 items, 2 or 3
-# half and half (Wowhead Forever); the other quarter wasn't listed, so Strange Dust 2-3 is a guess by armor 5-15's.
-TABLE[(RARE, WEAPON, 16)] = [(75, 2, 3, "Greater Magic Essence"), (25, 2, 3, "Strange Dust")]
-# Armor: a guess. No Forever row in Small Glimmering Shard's list (which isn't cut) and nothing else observed, so
-# mostly dust, as armor 5-15 is and the mirror of weapons 16-20.
-TABLE[(RARE, ARMOR, 16)] = [(75, 2, 3, "Strange Dust"), (25, 2, 3, "Greater Magic Essence")]
+# Forever: no shard here either, and each count one more than an uncommon's of the same level. Armor: Cavedweller
+# Bracers (14147), 61 disenchants (Wowhead Forever): dust in 46, 3 or 4 half and half; essence in 14, 2 or 3; and one
+# Small Glimmering Shard, left out: no other rare of this level that is new in Forever is in that shard's list. Seen in
+# game: 4 dust, once.
+TABLE[(RARE, ARMOR, 16)] = [(75, 3, 4, "Strange Dust"), (25, 2, 3, "Greater Magic Essence")]
+# Weapons: Greater Magic Essence in 75.4% of 1,771 disenchants of 19 items, 2 or 3 half and half (Wowhead Forever); the
+# other quarter wasn't listed, so Strange Dust 3-4 is a guess by armor's.
+TABLE[(RARE, WEAPON, 16)] = [(75, 2, 3, "Greater Magic Essence"), (25, 3, 4, "Strange Dust")]
 
 # Splits: (quality, item class, min item level, min item ID, results). The items of the client bracket of at least
 # that item level and that item ID disenchant this way instead, but not crafts (build_recipes.py keeps any item a
