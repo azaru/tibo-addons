@@ -1195,6 +1195,7 @@ do
         function frame:GetItem() return self.item end
         function frame:PostItem() posted[#posted + 1] = amount end
         function frame:UpdatePostState() end
+        function frame:GetDepositAmount() return self.deposit end
         function frame:SetItem(item)
             self.item, self.listDisplayedItemKey = item, item and { itemID = item.id } or nil
             self.PriceInput:SetAmount(0)
@@ -1222,6 +1223,11 @@ do
     Send("ADDON_LOADED", "Blizzard_AuctionHouseUI")
     local panel = undercut.panel
     Check(panel and not Visible(panel), "undercut: the auction house loaded, the panel made and hidden")
+    for _, frame in ipairs({ items, commodities }) do
+        Check(frame:GetDepositAmount() == 0, "undercut: a deposit the game does not give is 0")
+        frame.deposit = 25
+        Check(frame:GetDepositAmount() == 25, "undercut: a deposit it gives is left as it is")
+    end
     local function Prices()
         return ("%s %s %s"):format(tostring(panel.match.price), tostring(panel.percent.price),
             tostring(panel.amount.price))

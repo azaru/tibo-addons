@@ -17,7 +17,8 @@
 -- posted; the game wants a click behind it, and Auctionator posts from its
 -- own button, SaleItem.lua), SetItem and UpdatePostState (run after any
 -- change of the price) hooked, and ItemSellFrame.listDisplayedItemKey (the
--- key its search results are under).
+-- key its search results are under). GetDepositAmount is replaced on both
+-- (KnownDeposit), for an error of the game's own.
 -- Not tested in game, the panel's place included. Auctionator's Selling tab
 -- is another window: the panel stays hidden there.
 --
@@ -378,6 +379,18 @@ end
 
 -- Events -------------------------------------------------------------------------
 
+-- Makes `frame`'s deposit 0 when the game gives none, as it may: its window
+-- does sums with the nil, an error on its Max button (seen in game, build
+-- 1.60.1). The fix not tested in game.
+local function KnownDeposit(frame)
+    local deposit = frame.GetDepositAmount
+    if deposit then
+        frame.GetDepositAmount = function(self)
+            return deposit(self) or 0
+        end
+    end
+end
+
 -- Builds the panel and hooks the game's sell frames, once: the hooks stay
 -- with the module off, when Refresh only hides the panel.
 local function Attach()
@@ -388,6 +401,7 @@ local function Attach()
             Refresh()
         end)
         hooksecurefunc(frame, "UpdatePostState", Refresh)
+        KnownDeposit(frame)
         frame:HookScript("OnShow", Refresh)
         frame:HookScript("OnHide", Refresh)
     end

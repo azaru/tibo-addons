@@ -71,7 +71,8 @@ other module reads another addon.
 - `Undercut.lua`: the undercut module, a panel at the right of the game's auction house while an item is in its Sell
   tab (not Auctionator's Selling tab, which has its own undercut in Auctionator's options). `Blizzard_AuctionHouseUI`
   loads on demand, so `Attach` waits for its `ADDON_LOADED`, then builds the panel and hooks the two sell frames
-  once (inert with the module off). A click on a price writes it in the game's window
+  once (inert with the module off, but for `KnownDeposit`, which makes a deposit the game does not give 0: its own
+  window fails on the nil). A click on a price writes it in the game's window
   (`PriceInput:SetAmount`) and, with `post` on (off at first), runs that window's own `PostItem`, unless a vendor
   pays more: posting needs a click of the player's behind it, so never post from an event or a timer. What is read of those frames is from Blizzard's
   source for this client (its header says where). An item is compared by item level and random suffix, as
