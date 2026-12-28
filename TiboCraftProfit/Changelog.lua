@@ -29,7 +29,7 @@ ns.Changelog = {
       "part of what sells in a day, and a recipe to resell counts by how often you saw its vendor have it. Choose this " ..
       "character or all of yours, the most to spend and the goal (safest counts on low prices, small batches and little gold in each " ..
       "item; balanced and most profit on more, but never on what loses gold on average); and in Filters, which kinds to list and the limits: the least gold an hour (your time counts), " ..
-      "the longest time, the least profit (on average, or in %) and the least Confidence.",
+      "the longest time, the least profit (on average, or in %, which cuts a batch to what still makes it) and the least Confidence.",
     "What to do also looks for gold outside your professions: recipes worth learning (from a trainer, a vendor or the " ..
       "auction house, when the first batch pays for them), auctions far under the next one and the usual price to list " ..
       "again, auctions under what a vendor pays, bids worth making, vendor goods worth more at the auction house, essences to turn into " ..
@@ -41,6 +41,20 @@ ns.Changelog = {
       "(the details say on how many of the days you scanned it would have paid). A recipe to learn or a " ..
       "profession to raise is only for a character with the level and specialization it takes: log in once on each. The cross at a " ..
       "row's end hides it; the Hidden button over the list shows what you hid, to have it back. The auctions to list again need a full scan from the last 6 hours.",
+    "Jobs: what you set out to make, in View: Flow, which opens on them. Add to jobs, in the details of a recipe or of a " ..
+      "What to do row, and Add the plan, for all of it at once: they stay as they are whatever you spend. By task puts " ..
+      "together what every job needs: what is left to buy, less what you hold, then each character's crafts, the mail, " ..
+      "the disenchants and the sales. By job shows each one with its steps, to change how many it makes, finish it or " ..
+      "delete it. One Shopping list has what they all miss, less what you hold or have in the mail, what you just bought " ..
+      "included; Copy list gives it as a line to paste into AHledger. What to do leaves out what your jobs have, sets " ..
+      "aside the gold they are to spend and counts what they are to sell. Crafts and disenchants count by themselves, on any of your " ..
+      "characters; mails are marked by hand. With Journalator, sales count too when you open their mail: what you made " ..
+      "says how many to list, at what price each beside the one planned, and from which one you don't lose, what is on the auction house, " ..
+      "what sold and when its mail arrives (once you open the auction house's Auctions tab), what came back and when to open the mail to know; and each job says what it has really made so far, by what its materials cost you, beside what was expected. " ..
+      "What Flow showed before is in Show, under Results. Not tested in game.",
+    "Watch list, a button of What to do: an Auctionator list with the materials of what your characters craft, each with " ..
+      "the most to pay for it so that a recipe pays. Search it whenever you are at the auction house: only those cheap " ..
+      "enough come out, and What to do then counts on the new prices. Not tested in game.",
     "Disenchant (crafted), a view of the window: every craft priced as if you disenchanted it and sold the " ..
       "materials (Sell: AH, or Safe with AHledger), in place of Crafts' Disenchant column. Its Enchanting column " ..
       "says whether the item binds on pickup or on equip, in green when one of your characters can disenchant " ..
@@ -55,7 +69,7 @@ ns.Changelog = {
       "cost and at today's price, and the period's sales, profit and net. Pick all time or the last 7 or 30 days. " ..
       "Right-click an item to take it out of the flow (gear you wear), one after another. Select one for all of it " ..
       "spelled out, by where it came from, or to write off stock that left without a sale (it asks how many, and " ..
-      "Undo takes it back). Show: Not in the flow lists what you bought or sold that it leaves out, and what you " ..
+      "Undo takes it back). Results: not in the flow lists what you bought or sold that it leaves out, and what you " ..
       "took out: right-click one there to put it back in. A right-click on Profit's title shows it for each one " ..
       "sold instead of all of them.",
     "More professions: a rogue's Poisons, those that can be sold (Blinding Powder), and the camp items of Fishing, " ..
@@ -180,6 +194,13 @@ ns.Changelog = {
       "count the auction house when another source says the item doesn't sell. Your own auctions that came back no " ..
       "longer lower Confidence or the suggested price: they're only shown. TradeSkillMaster can be switched off in " ..
       "Settings, General.",
+    "How fast an item sells comes from AHledger and TradeSkillMaster together: the auctions gone a day from this " ..
+      "auction house, cancelled ones too, times the share of auctions that sell over the region. Before, all those gone " ..
+      "counted as sold and nearly everything looked fast. Stock, Best batch, What to do, Sell: Safe and Confidence go by " ..
+      "it, so they advise less and smaller batches. A ? in Stock: only AHledger says, or the two don't agree, and then " ..
+      "the lower counts. Point at a recipe for how it comes out. What's listed is the total the auction house gives: " ..
+      "when you search for an item, and in a quick scan that starts by itself after each full scan (keep the auction " ..
+      "house open), as a full scan's auctions lack some. Not tested in game.",
     "A profession you unlearn takes its recipes with it: their materials no longer count as crafted by you (Iron " ..
       "Bars after dropping Mining, say), here or for your other characters.",
     "A recipe's details read at a glance: first a verdict (Craft it, With care or Don't craft it, with the " ..
@@ -239,6 +260,8 @@ ns.Changelog = {
       "frame (it says \"Calculating...\" meanwhile), each price is asked for once, and choosing a row or another " ..
       "order calculates nothing again. Journalator's log is read a piece at a time, a few seconds after the window " ..
       "opens: your own purchases and sales show in the details once it's read.",
+    "After a visit to a vendor that asks far more than an item's own vendor price, such as the Black Market's for an " ..
+      "Arcane Crystal, TiboCraftProfit no longer takes the item as cheap: it counts at the auction house's price, up to what that vendor asks.",
   } },
   { "0.3.4", {
     "Craft costs in item tooltips: any item a profession makes shows what it costs to craft, from the " ..
@@ -331,7 +354,7 @@ ns.ChangelogSpanish = {
       "una receta para revender cuenta según las veces que viste que su vendedor la tenía. Elige este personaje o todos los tuyos, el " ..
       "gasto máximo y el objetivo (más segura cuenta con precios bajos, lotes pequeños y poco oro en cada objeto; " ..
       "equilibrado y más beneficio, con más, pero nunca con lo que de media pierde oro); y en Filtros, qué tipos salen y los límites: el mínimo de oro por " ..
-      "hora (tu tiempo cuenta), el tiempo máximo, el beneficio mínimo (de media, o en %) y la Confianza mínima.",
+      "hora (tu tiempo cuenta), el tiempo máximo, el beneficio mínimo (de media, o en %, que recorta el lote a lo que aún lo deja) y la Confianza mínima.",
     "Qué hacer busca también oro fuera de tus profesiones: recetas que compensa aprender (de un instructor, un " ..
       "vendedor o la casa de subastas, cuando el primer lote ya las paga), subastas muy por debajo de la siguiente y " ..
       "del precio habitual para volver a ponerlas a la venta, subastas por debajo de lo que paga un vendedor, " ..
@@ -345,6 +368,22 @@ ns.ChangelogSpanish = {
       "aprender o una profesión que subir es solo para un personaje con el nivel y la especialización que piden: entra una vez con cada uno. La cruz al " ..
       "final de una fila la oculta; el botón Ocultas, sobre la lista, muestra lo que ocultaste, para recuperarlo. Las subastas para revender necesitan un escaneo completo de las " ..
       "últimas 6 horas.",
+    "Encargos: lo que te propones fabricar, en Vista: Flujo, que se abre con ellos. Añadir a encargos, en los detalles " ..
+      "de una receta o de una fila de Qué hacer, y Añadir el plan, para todo a la vez: se quedan como están gastes lo " ..
+      "que gastes. Por tarea junta lo que necesitan todos: lo que queda por comprar, menos lo que tienes, y luego las " ..
+      "fabricaciones de cada personaje, el correo, los desencantamientos y las ventas. Por encargo muestra cada uno con " ..
+      "sus pasos, para cambiar cuántos hace, terminarlo o borrarlo. Una sola Lista de compras tiene lo que les falta a " ..
+      "todos, menos lo que tienes o te espera en el correo, también lo que acabas de comprar; Copiar lista la da en una " ..
+      "línea para pegarla en AHledger. Qué hacer deja fuera lo que ya está en tus encargos, aparta el oro que les queda " ..
+      "por gastar y cuenta lo que van a vender. Las fabricaciones y los desencantamientos se cuentan solos, con cualquiera de tus personajes; los envíos " ..
+      "se marcan a mano. Con Journalator, las ventas cuentan también al abrir su correo: lo que fabricaste dice cuántos " ..
+      "poner a la venta, a qué precio cada uno junto al previsto, desde cuál no pierdes, lo que está en subasta, lo que " ..
+      "se vendió y cuándo llega su correo (al abrir la pestaña Subastas de la casa de subastas), lo que " ..
+      "volvió y cuándo abrir el correo para saberlo; y cada " ..
+      "encargo dice lo que lleva ganado de verdad, según lo que te costaron sus materiales, junto a lo previsto. Lo que Flujo mostraba antes está en Ver, en Resultados. Sin probar en el juego.",
+    "Vigilancia, un botón de Qué hacer: una lista de Auctionator con los materiales de lo que fabrican tus personajes, cada " ..
+      "uno con lo máximo que pagar por él para que una receta compense. Búscala siempre que estés en la casa de " ..
+      "subastas: solo salen los que están lo bastante baratos, y Qué hacer cuenta entonces con los precios nuevos. Sin probar en el juego.",
     "Desencantar (fabricado), una vista de la ventana: cada fabricación valorada como si la desencantaras y " ..
       "vendieras los materiales (Venta: subasta, o segura con AHledger), en lugar de la columna Desencantar de " ..
       "Fabricaciones. Su columna Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde " ..
@@ -361,7 +400,7 @@ ns.ChangelogSpanish = {
       "precio de hoy, y las ventas, el beneficio y el neto del periodo. Elige todo o los últimos 7 o 30 días. " ..
       "Haz clic derecho en un objeto para sacarlo del flujo (equipo que llevas), uno tras otro. Selecciona uno para " ..
       "verlo todo explicado, por su origen, o para dar de baja stock que salió sin venderse (pregunta cuántos, y " ..
-      "Deshacer lo anula). Ver: fuera del flujo lista lo que compraste o vendiste y el flujo deja fuera, y lo que " ..
+      "Deshacer lo anula). Resultados: fuera del flujo lista lo que compraste o vendiste y el flujo deja fuera, y lo que " ..
       "sacaste: haz clic derecho en uno allí para volver a meterlo. Un clic derecho en el título de Beneficio lo " ..
       "muestra por unidad vendida en vez de para todas.",
     "Más profesiones: los Venenos del pícaro que se pueden vender (Polvo cegador), y los objetos de campamento de " ..
@@ -500,6 +539,14 @@ ns.ChangelogSpanish = {
       "muestran cada una. Venta: segura no cuenta la casa de subastas cuando otra fuente dice que el objeto no se " ..
       "vende. Tus subastas que volvieron ya no bajan la Confianza ni el precio sugerido: solo se muestran. " ..
       "TradeSkillMaster se puede desactivar en Ajustes, General.",
+    "Lo rápido que se vende un objeto sale de AHledger y TradeSkillMaster juntos: los anuncios que desaparecen al día " ..
+      "de esta subasta, también los cancelados, por la parte de los anuncios que se vende en la región. Antes todos " ..
+      "contaban como vendidos y casi todo parecía rápido. Stock, Mejor lote, Qué hacer, Venta: segura y Confianza van " ..
+      "por ahí, así que aconsejan menos y en lotes más pequeños. Un ? en Stock: solo lo dice AHledger, o los dos no " ..
+      "cuadran, y entonces cuenta la cifra más baja. Pasa el ratón por una receta para ver de dónde sale. Lo que hay en " ..
+      "venta es el total que da la casa de subastas: al buscar un objeto, y en un escaneo rápido que empieza solo tras " ..
+      "cada escaneo completo (deja abierta la casa de subastas), porque a los anuncios de un escaneo completo le faltan " ..
+      "algunos. No probado en el juego.",
     "Una profesión que olvidas se lleva sus recetas: sus materiales ya no cuentan como fabricados por ti (las " ..
       "Barras de hierro tras dejar Minería, por ejemplo), ni aquí ni para tus otros personajes.",
     "Los detalles de una receta se leen de un vistazo: primero un veredicto (Fabrícala, Con cuidado o No la " ..
@@ -562,6 +609,8 @@ ns.ChangelogSpanish = {
       "(mientras, dice \"Calculando...\"), cada precio se pregunta una sola vez, y elegir una fila u otro orden no " ..
       "vuelve a calcular nada. El registro de Journalator se lee por trozos, unos segundos después de abrir la " ..
       "ventana: tus compras y ventas salen en los detalles cuando está leído.",
+    "Tras visitar a un vendedor que pide mucho más que el precio de vendedor de un objeto, como el del Mercado Negro por un " ..
+      "Arcane Crystal, TiboCraftProfit ya no lo cuenta como barato: cuenta el precio de la casa de subastas, hasta lo que pide ese vendedor.",
   },
   ["0.3.4"] = {
     "Coste de fabricación en los tooltips de objetos: cualquier objeto que fabrica una profesión muestra lo que " ..

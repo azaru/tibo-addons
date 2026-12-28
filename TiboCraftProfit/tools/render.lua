@@ -3,7 +3,7 @@
 -- open, each view with a filter Reset sets back changed (the line at its widest), with a recipe
 -- selected (for a set number of crafts, and for gold to spend), Crafts' Alchemy (recipes with a cooldown, a clock
 -- before their names), Cooldowns (a shared cooldown's section and the own cooldowns' one), Resell and Disenchant from
--- the AH with one selected, resized with its grip larger and to its least, on Flow with an item selected, its
+-- the AH with one selected, resized with its grip larger and to its least, on Flow with jobs by task and by job, on its results with an item selected, its
 -- write-off asked, made (with its undo) and the items not in the flow, with its settings docked beside it on each
 -- page and its Filters page on Flow too, the "what's new" window, the copyable text window (/tcp debug) and /tcp
 -- path's window. With
@@ -127,13 +127,67 @@ for _, key in ipairs({ "crafts", "cooldowns", "disenchant", "flow" }) do
   if offered[key] then
     SpanishClient(key == "flow")
     View(main, key)
-    if key == "flow" then ns.ControlSet("flowDays", 7) else ns.ControlSet("profession", "Tailoring") end
+    if key == "flow" then ns.ControlSet("flowShow", "all") ns.ControlSet("flowDays", 7) else ns.ControlSet("profession", "Tailoring") end
     Shot("main-" .. key .. "-reset", MAIN, NAMES[key] .. ", a filter changed (Reset shown)", { main })
     if key == "flow" then ns.ControlSet("flowDays", false) else ns.ControlSet("profession", false) end
   end
 end
 SpanishClient(false)
--- The Flow view: an item selected (one sold with some left, so it can be written off), its write-off asked, and
+-- The jobs, on Flow: What to do's plan and two batches of recipes, by task and by job, a task and a job selected; and the
+-- buttons that add them, on What to do and on a recipe.
+if offered.flow then
+  local jobs = MAIN .. ", " .. NAMES.flow
+  local function Row(test) -- (scrolled to, when it isn't in view)
+    for page = 0, 4 do
+      main.scroll:SetValue(page * 8)
+      for _, w in ipairs(S.all) do
+        if w._frame and w._parent == main and w.cells and w.e and not w.e.header and w._shown and test(w.e) then return Click(w) end
+      end
+    end
+    error("no such row")
+  end
+  View(main, "advice")
+  ns.ControlSet("adviceRate", false)
+  ns.ControlSet("adviceWho", "all")
+  Row(function(e) return e.plan end)
+  Shot("main-advice-jobs", MAIN .. ", " .. NAMES.advice, "The plan, to add as jobs", { main })
+  Click(main.jobAddPlan)
+  ns.ControlSet("adviceWho", "me")
+  for _, spellID in ipairs({ S.tailoring[1], S.tailoring[3] }) do assert(ns.AddRecipeJob(spellID, 12, "auction")) end
+  ns.JobCrafted(S.tailoring[1])
+  View(main, "flow")
+  ns.ControlSet("flowShow", "jobs")
+  Click(main.jobsTask)
+  Row(function(e) return e.act == "craft" end)
+  Shot("main-jobs-task", jobs, "Jobs by task, a craft selected", { main })
+  Row(function(e) return e.act == "buy" end)
+  Shot("main-jobs-buy", jobs, "Jobs by task, something to buy selected", { main })
+  -- What the first batch made, held and to list; then its sales, and what it really made.
+  local spellID, owned, source = S.tailoring[1], ns.Owned, ns.FlowSources[1]
+  local item, read, log = ns.Recipes[spellID].m[1], source.read, TiboCraftProfitDB.flow["Testrealm-Alliance"]
+  local entries, sales = #log, {}
+  for _ = 1, 11 do S.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", nil, spellID) end
+  ns.Owned = function(id) if id == item then return 11, { [ns.MyName()] = 11 } end return owned(id) end
+  ns.ControlSet("flowShow", "jobs")
+  Row(function(e) return e.act == "sell" and e.itemID == item end)
+  Shot("main-jobs-sell", jobs, "Jobs by task, something to list selected", { main })
+  source.read = function() return sales end
+  sales[1] = { t = time() + 5, kind = "sell", id = item, n = 11, money = 3300, gross = 3474, character = "Tester" }
+  for _, job in ipairs(ns.Jobs()) do if job.key == spellID then ns.SetJobCount(job, 11) end end
+  ns.FlowChanged()
+  ns.ControlSet("flowShow", "jobs")
+  Row(function(e) return e.job and e.job.closed end)
+  Shot("main-jobs-made", jobs, "A finished job, and what it really made", { main })
+  source.read, ns.Owned = read, owned
+  for i = #log, entries + 1, -1 do table.remove(log, i) end
+  ns.FlowChanged()
+  Click(main.jobsJob)
+  Row(function(e) return e.job end)
+  Shot("main-jobs-job", jobs, "Jobs by job, one selected", { main })
+  TiboCraftProfitDB.jobs = nil
+  ns.ControlSet("flowShow", "all")
+end
+-- The Flow view's results: an item selected (one sold with some left, so it can be written off), its write-off asked, and
 -- Show: Not in the flow with an item selected.
 if offered.flow then
   View(main, "flow")
@@ -155,7 +209,7 @@ if offered.flow then
   ns.ControlSet("flowShow", "out")
   SelectRow(function(e) return e.itemID ~= nil end)
   Shot("main-flow-out", flow, "Not in the flow, an item selected", { main })
-  ns.ControlSet("flowShow", "all")
+  ns.ControlSet("flowShow", "jobs")
 end
 SpanishClient(false)
 View(main, "crafts")
@@ -191,6 +245,20 @@ Shot("main-advice-all", MAIN .. ", " .. NAMES.advice, "All my characters, a most
 TiboCraftProfitDB.adviceHidden = { ["farm:Nowhere"] = true }
 ns.ControlSet("adviceWho", "all")
 Shot("main-advice-hides", MAIN .. ", " .. NAMES.advice, "The same, with one hidden", { main })
+do
+  local list = ns.WatchList -- (the made-up prices have no days that were cheaper)
+  ns.WatchList = function()
+    local rows = {}
+    for i, e in ipairs({ { 2840, 420, 510 }, { 2841, 960, 900 }, { 2770, 77, 80 } }) do
+      rows[i] = { itemID = e[1], limit = e[2], price = e[3], spellID = 2668 }
+    end
+    return rows
+  end
+  Click(main.watchButton)
+  S.Drain()
+  ns.WatchList = list
+end
+Shot("main-advice-watch", MAIN .. ", " .. NAMES.advice, "The watch list, made", { main })
 ns.ControlSet("adviceHidden", true)
 Shot("main-advice-hidden", MAIN .. ", " .. NAMES.advice, "What the player hid", { main })
 ns.ControlSet("adviceHidden", false)

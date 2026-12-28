@@ -102,7 +102,10 @@ end
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 tinsert = table.insert
-hooksecurefunc = function() end
+hooksecurefunc = function(t, name, fn) -- (a table's functions only)
+  local before = type(t) == "table" and t[name]
+  if before then t[name] = function(...) before(...) fn(...) end end
+end
 GetTime = function() return 1000 end
 GetGameTime = function() return 18, 30 end
 GetLocale = function() return "enUS" end
@@ -259,7 +262,8 @@ Auctionator = {
     GetAuctionAgeByItemID = function(_, itemID) return Price(itemID) and Age(itemID) or nil end,
     RegisterForDBUpdate = function(_, fn) S.dbUpdate = fn end,
     CreateShoppingList = function(_, name, terms) S.lists[name] = terms end,
-    ConvertToSearchString = function(_, term) return term.searchString .. ";" .. tostring(term.quantity or "") end,
+    ConvertToSearchString = function(_, term) return term.searchString .. ";" .. tostring(term.quantity or "")
+      .. (term.maxPrice and ";" .. term.maxPrice or "") end,
     MultiSearch = function() end,
     MultiSearchExact = function() end,
   } },
@@ -317,6 +321,11 @@ end
 -- by S.Answer from the price; every third item gets none. All of an item's results have loaded for even item IDs.
 S.searches, S.results = {}, {}
 C_AuctionHouse = {
+  ConfirmCommoditiesPurchase = function() end,
+  PlaceBid = function() end,
+  PostItem = function() end,
+  PostCommodity = function() end,
+  GetAuctionInfoByID = function(id) return { itemKey = { itemID = id }, quantity = 1 } end,
   MakeItemKey = function(itemID) return { itemID = itemID } end,
   GetNumCommoditySearchResults = function(itemID) return #(S.results[itemID] or {}) end,
   GetCommoditySearchResultInfo = function(itemID, i) return S.results[itemID] and S.results[itemID][i] end,

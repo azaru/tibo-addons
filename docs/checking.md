@@ -317,6 +317,9 @@ used by other Forever addons; what is not known is how they behave here.
     Then `/tcp lists`. Pass: it asks first, says how many, and only the lists TiboCraftProfit made go ("Profit: ..."
     ones too), after a `/reload` as well. It can't be undone. Settles: deleting through Auctionator's own list
     manager, which is not its public API (`TiboHub/Providers/Auctionator.lua`).
+    What to do's **Watch list**: Auctionator has "TiboCraftProfit: watch", each material with a maximum price, the one the
+    details say. Search it. Pass: only those at or under it come out, and one that doesn't has its new price in `/tcp`
+    all the same. Settles: the maximum price, in that same file, and the prices a search saves (`ns.MakeWatchList`).
 
     20c. Every TiboCraftProfit window resized by its grip (the grip itself is settled on TiboQoL's window, steps 45 to 52): the main window (`/tcp`), `/tcp path`,
     `/tcp changelog` and `/tcp debug`'s text. Drag each grip wider and taller, let go. Pass: the main window's list

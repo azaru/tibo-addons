@@ -431,6 +431,15 @@ if not BARE then Run("What to do", function()
     for _, piece in pairs(tile) do if type(piece) == "table" and piece._text == L["Total profit"] then total = true end end
   end
   assert(total and main.headers.profit, "no total profit in the details")
+  -- (its % beside it, and the gold an hour in a column of its own)
+  assert(main.headers.margin.text:GetText() == "%" and main.headers.crafts.text:GetText() == L["Gold/h"], "no % or no gold an hour")
+  for _, row in ipairs(Listed()) do
+    local e = row.e
+    if not e.header and e.cost > 0 then
+      local shown = row.cells.margin:GetText():match("|cff%x%x%x%x%x%x(%-?%d+)%%")
+      assert(tonumber(shown) == math.floor(e.profit / e.cost * 100 + 0.5), "another % than its total profit's: " .. e.name)
+    end
+  end
   for key, kind in pairs({ adviceCraft = "craft", adviceDisenchant = "disenchant", adviceDeal = "deal",
       adviceResell = "resell", adviceLearn = "learn" }) do
     ns.ControlSet(key, false)
@@ -453,6 +462,13 @@ if not BARE then Run("What to do", function()
   end
   ns.ControlSet("adviceRaise", false)
   assert(Count("goal") == 0, "goals still listed when off")
+  -- (the watch list's button, by these choices, says what it did in the details)
+  Click(main.watchButton)
+  S.Drain()
+  assert(Visible(main.watchButton) and ((main.detail._text or ""):find("TiboCraftProfit: " .. L["watch"], 1, true)
+    or main.detail._text:find(L["Nothing to watch: no recipe would pay at the lowest prices of the last days, with these choices."], 1, true)),
+    "the watch list says nothing: " .. (main.detail._text or ""))
+  assert(not Visible(main.jobsGo) and not Visible(main.jobAdd), "the jobs' buttons on the watch list")
   -- (a row's cross hides it, a right-click does nothing; the line's button lists the hidden, one the list hasn't now too)
   do
     local function Has(key) for _, row in ipairs(Listed()) do if row.e.key == key then return row end end end
@@ -690,12 +706,285 @@ Run("Filters and Reset", function()
   if Offers("flow") then
     View("flow")
     assert(Keys() == "" and main.filters.state == "disabled", "Flow has filters on the Filters page")
-    assert(Visible(main.flowDaysDropdown) and Visible(main.flowShowDropdown) and not Visible(main.batchDropdown),
-      "Flow's line doesn't have its own controls")
+    ns.ControlSet("flowShow", "all")
+    assert(Visible(main.flowDaysDropdown) and Visible(main.flowShowDropdown) and not Visible(main.batchDropdown)
+      and not Visible(main.jobsTask), "Flow's line doesn't have its own controls")
+    ns.ControlSet("flowShow", "jobs")
+    assert(not Visible(main.flowDaysDropdown) and Visible(main.jobsTask) and Visible(main.jobsJob)
+      and Visible(main.jobsList) == not BARE, "the jobs' line doesn't have its own controls")
   end
   View("crafts")
   Click(main.filters)
 end)
+-- The jobs: a recipe's batch and What to do's plan added from their details, a craft that counts itself, the two ways to
+-- group them, the shopping list, a task marked by hand and taken back, and a job changed, finished, opened and deleted.
+if Offers("flow") and not BARE then Run("the jobs", function()
+  local L = ns.L
+  local log = TiboCraftProfitDB.flow["Testrealm-Alliance"]
+  local entries, sorts = #log, TiboCraftProfitCharDB.window.sorts
+  TiboCraftProfitDB.jobs = nil
+  local function Rows()
+    local list = {}
+    for _, w in ipairs(S.all) do
+      if w._frame and w._parent == main and w.cells and w.e and Visible(w) then list[#list + 1] = w end
+    end
+    return list
+  end
+  local function Find(test) for _, w in ipairs(Rows()) do if not w.e.header and test(w.e) then return w end end end
+  local function Task(act) return function(e) return e.act == act end end
+  local function Open(e) return e.job and not e.job.closed end
+  local function Detail() return main.detail._text or "" end
+  View("flow")
+  ns.ControlSet("flowShow", "jobs")
+  Click(main.jobsTask)
+  assert(#Rows() == 0 and Detail():find(L["Add to jobs"], 1, true), "with no jobs, the details don't say how to add one")
+  assert(not Visible(main.flowMark) and not Visible(main.jobDone) and not Visible(main.jobCount), "buttons with no job")
+  assert(main.jobsList.state == "disabled" or BARE, "a shopping list of nothing")
+  Click(assert(Visible(main.jobsGo) and main.jobsGo, "no way to What to do from no jobs"))
+  assert(Visible(main.adviceWhoDropdown), "it doesn't open What to do")
+  View("flow")
+  -- A batch of 4 from Crafts.
+  View("crafts")
+  ns.ControlSet("batch", "crafts")
+  main.crafts:SetText("4")
+  main.crafts:Commit()
+  Click(assert(Find(function(e) return e.known and e.crafts == 4 and e.recipe.p == "Tailoring" end), "no recipe to add"))
+  local made = ns.Recipes[TiboCraftProfitCharDB.window and main.detailKey]
+  assert(made and Visible(main.jobAdd) and not Visible(main.jobAddPlan) and Visible(main.shopping), "no Add to jobs on a recipe")
+  local clock, now = GetTime, GetTime() + 60 -- (past the clicks of the tests before)
+  GetTime = function() return now end
+  Click(main.jobAdd)
+  Click(main.jobAdd)
+  GetTime = clock
+  assert(#ns.Jobs() == 1, "a double click adds " .. #ns.Jobs())
+  local job = ns.Jobs()[1]
+  assert(job and job.n == 4 and job.name == made.n and main.jobAdd.text._text == L["Add again"], "the batch isn't a job")
+  -- The plan from What to do, once.
+  View("advice")
+  ns.ControlSet("adviceWho", "all")
+  ns.ControlSet("adviceRate", false)
+  local planned = 0
+  for _, w in ipairs(Rows()) do if w.e.plan then planned = planned + 1 end end
+  Click(assert(Find(function(e) return e.plan end), "no plan"))
+  assert(planned > 1 and Visible(main.jobAdd) and Visible(main.jobAddPlan), "no Add the plan on a row of it")
+  Click(main.jobAddPlan)
+  local count = #ns.Jobs()
+  assert(not Visible(main.jobAdd) and Visible(main.jobsGo), "after the plan, one more click adds another row")
+  assert(count > 1 and count <= planned + 1, "the plan isn't in the jobs: " .. count)
+  assert(ns.AddPlan({ { plan = true, key = ns.Jobs()[count].key } }) == 0, "the plan was added twice")
+  -- Then What to do hasn't got it, says so, and still says what the click did.
+  for _, w in ipairs(Rows()) do
+    assert(w.e.header or w.e.kind == "have" or w.e.kind == "goal" or not ns.HasJob(w.e.key), "advised again: " .. tostring(w.e.name))
+  end
+  assert(main.status._text:find(L["%d left out: your open jobs have them."]:gsub("^%%d ", ""), 1, true),
+    "the status bar doesn't say what the jobs have: " .. main.status._text)
+  -- By task: a section for each, what to buy first; none sorted by a click on a title.
+  View("flow")
+  local rows = Rows()
+  assert(rows[1].e.header and rows[1].e.title == L["Buy at the auction house"] and rows[2].e.act == "buy", "nothing to buy first")
+  Click(main.headers.stock)
+  assert(Rows()[2].e.key == rows[2].e.key, "a click on a title sorted the jobs")
+  assert(main.status._text:find(string.format("%d", count), 1, true), "the status bar doesn't count the jobs")
+  for _, w in ipairs(rows) do
+    if not w.e.header then
+      Click(w)
+      assert(main.detailTitle._text == w.e.name and Visible(main.jobDone) == (w.e.act ~= "buy"), "the wrong buttons on " .. w.e.name)
+    end
+  end
+  S.lists.TiboCraftProfit = nil
+  Click(main.jobsList)
+  local own = S.lists[ns.JobsListName()]
+  assert(own and #own > 0 and not S.lists.TiboCraftProfit and Detail():find(ns.JobsListName(), 1, true),
+    "no shopping list of the jobs' own, or the details don't say so")
+  -- A search that finds nothing says so.
+  main.search:SetText("zzzz")
+  assert(#Rows() == 0 and Detail():find("zzzz", 1, true), "a search with no match says nothing")
+  main.search:SetText("")
+  -- A craft of two jobs, marked by hand: said on the button, and undone from the card once the row is gone.
+  do
+    local other = assert(ns.AddRecipeJob(job.key, 2, "auction"))
+    main.search:SetText(made.n) -- (the rows in view)
+    local function Both(e) return e.act == "craft" and e.spellID == job.key end
+    Click(assert(Find(Both), "no craft of both"))
+    assert(main.jobDone.text._text == string.format(L["Mark as done in %d jobs"], 2) and main.jobDone.kind == nil,
+      "it doesn't say it marks two jobs, or asks for it in gold")
+    local before = job.steps[#job.steps - 1].done
+    Click(main.jobDone)
+    assert(not Find(Both) and Visible(main.jobDone) and main.jobDone.text._text == L["Undo"], "no way to undo the mark")
+    Click(main.jobDone)
+    assert(Find(Both) and other.steps[#other.steps - 1].done == 0 and job.steps[#job.steps - 1].done == before, "not undone")
+    ns.DeleteJob(other)
+    main.search:SetText("")
+  end
+  -- The same as a line to paste; without the addon that takes it, no button.
+  do
+    local show, line, help = ns.ShowText, nil, nil
+    ns.ShowText = function(_, how, text) help, line = how, text end
+    Click(main.jobsCopy)
+    ns.ShowText = show
+    assert(line and line:find("^AHL%-LIST:1:") and help:find("/ahl list import", 1, true), "no line to paste")
+    TiboCraftProfitDB.off = { AHledger = true }
+    ns.ControlSet("flowShow", "jobs")
+    assert(not Visible(main.jobsCopy), "Copy list with its addon switched off")
+    TiboCraftProfitDB.off = nil
+    ns.ControlSet("flowShow", "jobs")
+  end
+  -- What is bought is in the mail, not to buy again; what the mailbox says then takes its place.
+  do
+    local buy = Find(Task("buy")).e.buy
+    local id, missing = buy.itemID, buy.need - buy.have
+    C_AuctionHouse.ConfirmCommoditiesPurchase(id, missing)
+    S.Fire("COMMODITY_PURCHASE_FAILED")
+    assert(ns.InMail(id) == 0, "a failed purchase counts")
+    C_AuctionHouse.ConfirmCommoditiesPurchase(id, missing)
+    S.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+    S.Drain()
+    assert(ns.InMail(id) == missing and not Find(function(e) return e.act == "buy" and e.itemID == id end), "bought, and still to buy")
+    local getID = C_Item.GetItemID -- how long an auction lasts, by how it was posted
+    C_Item.GetItemID = function(location) return location.id end
+    C_AuctionHouse.PostItem({ id = id }, 3, 1, nil, 100)
+    assert(ns.AuctionHours(id) == 24, "posted for the longest")
+    C_AuctionHouse.PostCommodity({ id = id }, 1, 5, 100)
+    assert(ns.AuctionHours(id) == 2, "posted again for the shortest")
+    C_AuctionHouse.PostItem({}, 3, 1, nil, 100)
+    C_Item.GetItemID, TiboCraftProfitDB.postHours = getID, nil
+    C_AuctionHouse.PlaceBid(id, 100)
+    S.Fire("AUCTION_HOUSE_PURCHASE_COMPLETED", id)
+    assert(ns.InMail(id) == missing + 1, "a buyout isn't in the mail")
+    GetInboxNumItems = function() return 2, 2 end
+    GetInboxHeaderInfo = function(i) return nil, nil, "x", "x", 0, i == 2 and 50 or 0, 3, 1 end -- (the second, to pay for)
+    GetInboxItem = function(_, at) if at == 1 then return "x", id, nil, 2 end end
+    S.Fire("MAIL_INBOX_UPDATE")
+    assert(ns.InMail(id) == missing + 1, "an inbox read away from the mailbox")
+    S.Fire("MAIL_SHOW")
+    S.Fire("MAIL_INBOX_UPDATE")
+    assert(ns.InMail(id) == 2, "the mailbox isn't what is in the mail: " .. ns.InMail(id))
+    GetInboxNumItems = function() return 0, 0 end
+    S.Fire("MAIL_INBOX_UPDATE")
+    S.Fire("MAIL_CLOSED")
+    S.Drain()
+    assert(ns.InMail(id) == 0 and Find(function(e) return e.act == "buy" and e.itemID == id end), "taken, and still in the mail")
+    GetInboxNumItems, GetInboxHeaderInfo, GetInboxItem = nil, nil, nil
+  end
+  -- Your auctions as the game has them, up and sold; a list with more to load isn't taken.
+  do
+    local house, me, full = C_AuctionHouse, ns.MyName(), true
+    local list = { { itemKey = { itemID = 2589 }, quantity = 5, status = 0, timeLeftSeconds = 7200 },
+      { itemKey = { itemID = 2589 }, quantity = 3, status = 1, timeLeftSeconds = 1800 }, { status = 0 } }
+    house.GetNumOwnedAuctions = function() return #list end
+    house.GetOwnedAuctionInfo = function(i) return list[i] end
+    house.HasFullOwnedAuctionResults = function() return full end
+    S.Fire("OWNED_AUCTIONS_UPDATED")
+    local seen = ns.AuctionsSeen(2589, me)
+    assert(seen.on == 5 and seen.sold == 3 and math.abs(seen.arrives - time() - 1800) < 5, "the owned auctions aren't read")
+    list[2].timeLeftSeconds = 80000
+    S.Fire("OWNED_AUCTIONS_UPDATED")
+    seen = ns.AuctionsSeen(2589, me)
+    assert(seen.sold == 3 and not seen.arrives, "a time that isn't the mail's taken for it")
+    list, full = {}, false
+    S.Fire("OWNED_AUCTIONS_UPDATED")
+    assert(ns.AuctionsSeen(2589, me).on == 5, "a list with more to load taken as whole")
+    full = true
+    S.Fire("OWNED_AUCTIONS_UPDATED")
+    assert(ns.AuctionsSeen(2589, me).on == 0, "auctions gone and still there")
+    house.GetNumOwnedAuctions, house.GetOwnedAuctionInfo, house.HasFullOwnedAuctionResults = nil, nil, nil
+    ns.AllCharacters()[me].auctions = nil
+    S.Drain()
+  end
+  -- A craft counts itself.
+  local spellID = job.key
+  S.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", nil, spellID)
+  S.Drain()
+  local step
+  for _, s in ipairs(job.steps) do if s.spellID == spellID then step = s end end
+  assert(step.done == 1, "the craft didn't count")
+  -- What is made is to list, at a price; its sale counts itself and its job says what it really made.
+  do
+    local source, owned, price = ns.FlowSources[1], ns.Owned, ns.AuctionPrice(made.m[1])
+    local read, sales = source.read, {}
+    source.read = function() return sales end
+    ns.Owned = function(itemID)
+      if itemID == made.m[1] then return 1, { [ns.MyName()] = 1 } end
+      return owned(itemID)
+    end
+    ns.FlowChanged()
+    main.search:SetText(made.n)
+    local function Selling() return Find(function(e) return e.act == "sell" and e.itemID == made.m[1] end) end
+    local row = assert(Selling(), "what was made isn't to sell")
+    assert(price and row.e.ready == 1 and row.e.gives:find(ns.FormatMoney(row.e.at.price), 1, true), "no price to list it at")
+    Click(row)
+    local tiles = {}
+    for _, tile in ipairs(main.detailPools.tiles) do if tile.label._shown then tiles[tile.label._text] = tile.value._text end end
+    assert(tiles[L["To list"]] == "1" and tiles[L["Not to lose, from"]] and Visible(main.jobDone), "no figures to list it")
+    sales[1] = { t = time() + 5, kind = "sell", id = made.m[1], n = 1, money = 5000, gross = 5263, character = "Tester" }
+    ns.FlowChanged()
+    Click(main.jobsJob)
+    row = assert(Find(function(e) return e.job == job end), "no row for the job")
+    assert(row.cells.revenue._text ~= "" and row.cells.profit._text ~= "", "the list doesn't say what it made, or should")
+    Click(row)
+    local real
+    for _, tile in ipairs(main.detailPools.tiles) do real = real or tile.label._shown and tile.label._text == L["Profit so far"] end
+    assert(real and Selling().e.done == 1, "the sale didn't count, or the job doesn't say what it made")
+    source.read, ns.Owned = read, owned
+    for i = #log, entries + 1, -1 do table.remove(log, i) end
+    ns.FlowChanged()
+    main.search:SetText("")
+    Click(main.jobsTask)
+  end
+  -- By job, each with its steps; one marked by hand and taken back.
+  assert(main.headers.yellow.text._text == L["For"], "By task doesn't say what for")
+  Click(main.jobsJob)
+  assert(main.jobsJob.state == "active" and main.jobsTask.state == "normal", "By job isn't lit")
+  assert(main.headers.yellow.text._text == L["Who"], "By job doesn't say who")
+  Click(assert(Find(function(e) return e.steps and e.steps[1].step == step and e.act == "craft" end), "no craft under its job"))
+  assert(main.jobDone.text._text == L["Mark as done"], "not to mark")
+  Click(main.jobDone)
+  assert(step.done == 4 and main.jobDone.text._text == L["Not done"], "not marked as done")
+  Click(main.jobDone)
+  assert(step.done == 1, "the mark isn't taken back")
+  -- The job itself.
+  Click(assert(Find(function(e) return e.job == job end), "the job has no row"))
+  assert(Visible(main.jobCount) and main.jobCount._text == "4" and not Visible(main.jobDone), "not a job's buttons")
+  main.jobCount:SetText("6")
+  main.jobCount:Commit()
+  assert(job.n == 6 and Find(function(e) return e.job == job end).e.name:find("6 ", 1, true), "its number didn't change")
+  Click(main.jobFinish)
+  assert(job.closed and Rows()[#Rows()], "not finished")
+  for _ = 1, 20 do
+    if Find(function(e) return e.job == job end) then break end
+    main.scroll:SetValue(select(2, main.scroll:GetMinMaxValues()))
+  end
+  Click(assert(Find(function(e) return e.job == job end), "a finished job isn't listed"))
+  assert(main.jobFinish.text._text == L["Open again"], "not to open again")
+  Click(main.jobFinish)
+  assert(not job.closed, "not open again")
+  main.scroll:SetValue(0)
+  Click(assert(Find(function(e) return e.job == job end)))
+  Click(main.jobDelete)
+  assert(#ns.Jobs() == count and main.jobDelete.text._text == L["Delete it?"], "deleted without asking")
+  Click(assert(Find(function(e) return Open(e) and e.job ~= job end)))
+  assert(main.jobDelete.text._text == L["Delete"], "it still asks on another job")
+  Click(assert(Find(function(e) return e.job == job end)))
+  Click(main.jobDelete)
+  Click(main.jobFinish)
+  Click(main.jobFinish)
+  Click(main.jobDelete)
+  assert(#ns.Jobs() == count, "deleted without asking again, after something else")
+  Click(main.jobDelete)
+  assert(#ns.Jobs() == count - 1 and not Find(function(e) return e.job == job end), "not deleted")
+  -- Every handler, both ways; then the Results keep their own sort.
+  Exercise("main window, jobs by job", { main })
+  View("flow")
+  ns.ControlSet("flowShow", "jobs")
+  Click(main.jobsTask)
+  if Rows()[2] then Click(Rows()[2]) end
+  Exercise("main window, jobs by task", { main })
+  View("flow")
+  ns.ControlSet("flowShow", "all")
+  TiboCraftProfitDB.jobs, TiboCraftProfitCharDB.window.sorts = nil, sorts
+  View("crafts")
+end) end
+
 -- The Flow view: its Period, which the summary under the list follows and Reset sets back, and each Show; an item taken
 -- out of the flow and put back from Not in the flow (one bought and sold, one never traded; then by right-clicks), one
 -- no recipe uses put in and taken out again; a write-off asked, cancelled, made (its count kept to the stock) and
@@ -1736,6 +2025,8 @@ if not BARE then Run("whether it sells, from every source", function()
       if id == itemID and region.rate then
         return { scope = "region", rate = region.rate, perDay = not region.few and (region.perDay or 500) or nil }
       end
+      local row = region.all and AHledgerAPI.GetPrice(id)
+      if row then return { scope = "region", rate = 0.5, perDay = row.soldPerDay * 0.5 / 3 } end
     end }
   Registry.Add("sales", fake)
   -- Its second provider table, as an addon with two kinds of evidence registers: your record, rate `region.yours`.
@@ -1746,7 +2037,7 @@ if not BARE then Run("whether it sells, from every source", function()
   AHledgerAPI.GetPrice = function(id) -- no falling price, so the pace alone moves the chance
     if id ~= itemID then return getPrice(id) end
     return house.perDay and { quantity = 0, soldPerDay = house.perDay, median7d = price, median30d = price,
-      low30d = price, snapshot = house.seed }
+      low30d = price, snapshot = house.seed, updated = house.updated }
   end
   local added = {}
   local function Add(section, entry)
@@ -1760,7 +2051,7 @@ if not BARE then Run("whether it sells, from every source", function()
     end
     added = {}
   end
-  -- The pace (fast at 10 a day, none without), the region's rate and a seeded house row; read afresh.
+  -- The pace (fast at 200 a day even with a poor rate, none without), the region's rate and a seeded house row; read afresh.
   local function Set(perDay, rate, seed)
     house.perDay, house.seed, region.rate = perDay, seed, rate
     ns.IntegrationChanged()
@@ -1793,7 +2084,7 @@ if not BARE then Run("whether it sells, from every source", function()
     return false
   end
   local ok, err = pcall(function()
-    Set(10, nil)
+    Set(200, nil)
     local fast, why, guess = Confidence()
     assert(Kinds() == "house" and Has(why, ns.PaceNames[1]) and not guess, "the house alone: " .. Kinds() .. ", " .. why)
     local after = fast / 0.9 -- what the later reasons multiply it by, the same in every case
@@ -1804,13 +2095,13 @@ if not BARE then Run("whether it sells, from every source", function()
     local said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[2], 35)
     assert(Kinds() == "region" and Near(chance, 0.7 * after) and Has(text, said), "the region alone: " .. text)
     -- Both say it sells fast (the region from 0.5): their mean.
-    Set(10, 0.8)
+    Set(200, 0.8)
     chance, text = Confidence()
     said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[1], 80)
     assert(Near(chance, 0.9 * after) and Has(text, string.format(L["%d sources agree"], 2)) and Has(text,
       ns.PaceNames[1]) and Has(text, said), "agreeing sources: " .. chance .. ", " .. text)
     -- The region slow (from 0.1): the lowest, but no veto, so Sell: Safe still counts the auction sale.
-    Set(10, 0.12)
+    Set(200, 0.12)
     chance, text = Confidence()
     said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[3], 12)
     assert(Near(chance, 0.4 * after) and Has(text, L["the sources disagree, so the lowest counts"])
@@ -1819,7 +2110,7 @@ if not BARE then Run("whether it sells, from every source", function()
       "a slow region vetoes Sell: Safe")
     -- The house says fast, the region that it barely sells (under 0.1): the lowest, both shown, and Sell: Safe counts
     -- no auction sale.
-    Set(10, 0.08)
+    Set(200, 0.08)
     chance, text = Confidence()
     said = string.format(L["%s: %s, %d%% of auctions sell (region)"], "Fake Region", ns.PaceNames[4], 8)
     assert(Near(chance, 0.1 * after) and Has(text, L["the sources disagree, so the lowest counts"])
@@ -1830,7 +2121,7 @@ if not BARE then Run("whether it sells, from every source", function()
       "the details don't say which source kept Sell: Safe off the auction house")
     -- A good rate, but none sold a day across the region: it barely sells, and vetoes too.
     region.few = true
-    Set(10, 0.8)
+    Set(200, 0.8)
     chance, text = Confidence()
     said = string.format(L["%s: %d%% of auctions sell, but hardly any a day (region)"], "Fake Region", 80)
     assert(Near(chance, 0.1 * after) and Has(text, said) and ns.SellVeto(itemID, 1), "none a day: " .. text)
@@ -1869,20 +2160,20 @@ if not BARE then Run("whether it sells, from every source", function()
     AHledgerAPI = api
     -- Switched off: the region's no isn't heard, and /tcp debug says so.
     TiboCraftProfitDB.off = { TiboFakeRegion = true }
-    Set(10, 0.08)
+    Set(200, 0.08)
     assert(Kinds() == "house" and Near((Confidence()), fast) and ns.Evaluate(spellID, "safe", 1).soldTo == "auction",
       "a source switched off is heard")
     debug = Debug()
     assert(Has(debug, "\n  Whether it sells: Fake Region (switched off in Settings)"), "/tcp debug: " .. debug)
     TiboCraftProfitDB.off = off
     -- A seeded house row alone: weak, halfway to 60%, as a guess.
-    Set(10, nil, true)
+    Set(200, nil, true)
     chance, text, guess = Confidence()
     assert(Kinds() == "house?" and guess and Near(chance, 0.75 * after) and Has(text, string.format(L["a guess: %s"],
       string.format(L["%s, from %s's bundled data"], ns.PaceNames[1], "AHledger"))), "a seeded house: " .. text)
     -- Your own auctions, all back unsold, the latest an hour ago, and an addon's record of yours: only the market's
     -- data counts, so the chance, its reasons, the veto and the suggested price stay the same.
-    Set(10, 0.35)
+    Set(200, 0.35)
     chance, text = Confidence()
     local suggested = ns.SuggestedPrice(itemID).price
     for k = 1, 4 do
@@ -1890,12 +2181,113 @@ if not BARE then Run("whether it sells, from every source", function()
       Add("Failures", { time = S.NOW - k * 3600, count = 1, failedType = "expired" })
     end
     region.yours = 0.05
-    Set(10, 0.35)
+    Set(200, 0.35)
     local again, same = Confidence()
     assert(ns.YourAuctions(itemID).returned.price == 5, "your returns weren't read")
     assert(Kinds() == "house,region" and Near(again, chance) and same == text and not ns.SellVeto(itemID, 1)
       and ns.SuggestedPrice(itemID).price == suggested, "your own returns count: " .. Kinds() .. ", " .. same)
     region.yours = nil
+    -- What sells a day: those gone times the region's share that sell; without a share, or far from the region's sold
+    -- a day at this house's size (the lower then), in doubt.
+    for _, case in ipairs({ { 200, nil, 200, "alone" }, { 200, 0.35, 70 }, { 200, 0.35, 70, share = 2, region = 40 },
+      { 200, 0.35, 4, "apart", share = 2, region = 2 }, { 10, 0.5, 5, "apart", share = 2, region = 500 },
+      { 200, 0.8, 0, "apart", few = true }, { 0, nil, 0 } }) do
+      region.perDay, region.few = case.region, case.few
+      Set(case[1], case[2])
+      ns.houseShare = case.share and { t = time(), share = case.share }
+      local pace = ns.Pace(itemID, 1)
+      assert(Near(pace.perDay, case[3]) and pace.doubt == case[4] and (pace.perDay > 0 and Near(pace.days, 1 / case[3])
+        or pace.days == math.huge), "sold a day at " .. case[1] .. " gone, region " .. tostring(case[2]) .. ": "
+        .. pace.perDay .. " " .. tostring(pace.doubt))
+      local lines = table.concat(ns.PaceLines(pace), "\n")
+      assert(#ns.PaceLines(pace) >= 2 and Has(lines, "?") == (case[4] ~= nil), "how it comes out: " .. lines)
+    end
+    region.perDay, region.few = nil, nil
+    -- This house's size: every item at a share of 0.5 selling a third of that in the region.
+    region.all = true
+    Set(200, 0.35)
+    ns.Pace(itemID, 1)
+    assert(ns.houseShare and ns.houseShare.share and Near(ns.houseShare.share, 3), "the house's size: "
+      .. tostring(ns.houseShare and ns.houseShare.share))
+    region.all = nil
+    -- What's listed: the last full scan's count, every price, unless the sales addon's is newer or has no date.
+    local key = next(TiboCraftProfitDB.market or {})
+    local kept = key and TiboCraftProfitDB.market[key]
+    local function Entry(count, buyout) return { replicateInfo = { [3] = count, [10] = buyout, [17] = itemID } } end
+    S.Bus("FullScanComplete", { Entry(5, 500), Entry(2, 800), Entry(1, 0) })
+    S.Drain()
+    local function ListedAt(updated)
+      house.updated = updated
+      Set(10, nil)
+      return ns.Pace(itemID, 1).listed
+    end
+    assert(ListedAt(time()) == 7 and ListedAt(time() + 500) == 7, "not the scan's count: " .. ListedAt(time()))
+    assert(ListedAt(time() + 3600) == 0 and ListedAt(nil) == 0, "an older scan's count used, or beside an undated one")
+    assert(ns.ScanListed(-1, time()) == 0, "one the scan didn't see is listed")
+    -- A search's count goes before a scan's, also a later one, for an hour. Bags have an item level;
+    -- of an item with random suffixes, the rows add up.
+    local clock, later = time, 0
+    time = function(...) return clock(...) + (... and 0 or later) end
+    S.Fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", { { itemKey = { itemID = itemID, itemLevel = 20 }, totalQuantity = 800 },
+      { itemKey = { itemID = 4241, itemLevel = 15, itemSuffix = 1 }, totalQuantity = 9 },
+      { itemKey = { itemID = 4241, itemLevel = 15, itemSuffix = 2 }, totalQuantity = 5 },
+      { itemKey = { itemID = -2, itemLevel = 20 }, totalQuantity = 9 } })
+    house.updated = time()
+    Set(10, nil)
+    local pace = ns.Pace(itemID, 1)
+    assert(Has(table.concat(ns.PaceLines(pace), "\n"), L["Listed: the total the auction house gave, %s ago."]:match("^[^%%]+")),
+      "the lines don't say it's the search's")
+    assert(pace.listed == 800 and pace.searched and ns.ScanListed(-2, time()) == 0
+      and ns.ScanListed(4241, time()) == 14, "not the search's: " .. pace.listed)
+    S.Bus("FullScanComplete", { Entry(5, 500) })
+    S.Drain()
+    assert(ns.Pace(itemID, 1).listed == 800, "a scan undoes the search's count")
+    later = 3700
+    S.Bus("FullScanComplete", { Entry(5, 500) })
+    S.Drain()
+    Set(10, nil)
+    pace = ns.Pace(itemID, 1)
+    assert(pace.listed == 5 and not pace.searched, "a search from over an hour ago before a new scan: " .. pace.listed)
+    local results, info = C_AuctionHouse.GetNumCommoditySearchResults, C_AuctionHouse.GetCommoditySearchResultInfo
+    local full = C_AuctionHouse.HasFullCommoditySearchResults
+    C_AuctionHouse.GetNumCommoditySearchResults = function() return 2 end
+    C_AuctionHouse.GetCommoditySearchResultInfo = function(_, i) return { unitPrice = i, quantity = 30 * i } end
+    for _, all in ipairs({ false, true }) do
+      C_AuctionHouse.HasFullCommoditySearchResults = function() return all end
+      S.Fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemID)
+      assert(ns.Pace(itemID, 1).listed == 90, "an item's own search, all loaded " .. tostring(all))
+    end
+    -- With some still to load, only more than is known counts; an item key's search, as a bag's.
+    C_AuctionHouse.HasFullCommoditySearchResults = function() return false end
+    C_AuctionHouse.GetNumCommoditySearchResults = function() return 1 end
+    S.Fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemID)
+    assert(ns.Pace(itemID, 1).listed == 90, "a search half loaded lowers the count")
+    C_AuctionHouse.GetItemSearchResultsQuantity = function() return 20 end
+    C_AuctionHouse.HasFullItemSearchResults = function() return true end
+    S.Fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = itemID, itemLevel = 30, itemSuffix = 0 })
+    C_AuctionHouse.GetItemSearchResultsQuantity, C_AuctionHouse.HasFullItemSearchResults = nil, nil
+    assert(ns.Pace(itemID, 1).listed == 20 and Has(Debug(), "level 30, suffix 0: 20"), "an item key's search")
+    -- After a full scan with the auction house open, the quick one, whose totals count.
+    local quick = {}
+    function quick:InitiateScan() self.doingFullScan = true end
+    local state = Auctionator.State
+    Auctionator.State = { IncrementalScanFrameRef = quick }
+    S.Bus("FullScanComplete", { Entry(5, 500) })
+    S.Drain()
+    assert(not quick.doingFullScan, "the quick scan started with the auction house closed")
+    S.Fire("AUCTION_HOUSE_SHOW")
+    S.Bus("FullScanComplete", { Entry(5, 500) })
+    S.Drain()
+    assert(quick.doingFullScan and ns.counting, "no quick scan after a full one")
+    S.Bus("IncrementalScanComplete", { { itemKey = { itemID = itemID, itemLevel = 0 }, totalQuantity = 700 } })
+    assert(ns.Pace(itemID, 1).listed == 700 and not ns.counting, "the quick scan's totals don't count")
+    S.Fire("AUCTION_HOUSE_CLOSED")
+    Auctionator.State = state
+    C_AuctionHouse.GetNumCommoditySearchResults, C_AuctionHouse.GetCommoditySearchResultInfo = results, info
+    C_AuctionHouse.HasFullCommoditySearchResults, time = full, clock
+    house.updated = nil
+    if kept then TiboCraftProfitDB.market[key] = kept end
+    ns.WatchMarket()
   end)
   Clear()
   AHledgerAPI = api

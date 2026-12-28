@@ -5,7 +5,7 @@ local _, ns = ...
 -- { [zone's name] = { t (its last loot), s (seconds spent), c (copper looted), i = { [itemID] = how many } } }.
 -- Not tested in game.
 -- ns.FarmRows(opts, size) -> ns.Trades' rows (Trades.lua), kind "farm": key "farm:<zone>", name the zone, no itemID,
--- cost 0, seconds the time to stay, measured (the seconds it's known from), items = { { itemID, count, sold (how
+-- cost 0, seconds the time to stay (an hour with no limit), measured (the seconds it's known from), items = { { itemID, count, sold (how
 -- many at the auction house, the rest to a vendor), value } } the ones that leave most first, coins (copper), and its chance and confidence already.
 -- License: GPL-3.0-or-later.
 
@@ -69,7 +69,7 @@ local function OnMoney()
 end
 
 local function Row(who, name, zone, opts, size)
-  local seconds = opts.seconds or 3600
+  local seconds = opts.seconds and opts.seconds < math.huge and opts.seconds or 3600
   local share = seconds / zone.s
   local coins = zone.c * share
   local revenue, expected, items = coins, coins, {}

@@ -14,6 +14,7 @@ local addonName, ns = ...
 -- TiboCraftProfitDB.flowMarks[itemID]: true puts an item in the flow though no recipe or disenchant has it, false
 -- takes it out. An item out of the flow has its purchases and sales ignored and no row; crafts and disenchants still
 -- take and make it, as if it had never been bought (so a craft prices it at its price then, an estimate).
+-- ns.JobFlow replays the same for the jobs (Jobs.lua): what each one's own cost and sold for.
 -- License: GPL-3.0-or-later.
 
 -- Ledger addons TiboCraftProfit can read, the first one in use (ns.Uses(use)) wins: two would count everything twice. key:
@@ -117,8 +118,9 @@ end
 -- disenchanted, and what flowMarks puts in, less what it takes out. Anything else bought or sold (gear to wear,
 -- vendored junk) is left out. And Lookup(name) -> the itemID of one of them by name (a sale's mail may have no item,
 -- only its name): the data's English one, else, on a client in another language, the game's (LocalName), asked for
--- only once a name isn't the data's. An English client asks the game nothing.
-local function Tracked(log)
+-- only once a name isn't the data's. An English client asks the game nothing. With `jobs` (ns.JobFlow's), what they
+-- sell too, and nothing is taken out: what a job's materials cost counts whatever the marks say.
+local function Tracked(log, jobs)
   local ids, names = {}, {}
   local function Add(itemID)
     if itemID and not ids[itemID] then ids[itemID], names[Name(itemID)] = true, itemID end
@@ -137,7 +139,10 @@ local function Tracked(log)
     end
   end
   for itemID, mark in pairs(TiboCraftProfitDB.flowMarks or {}) do
-    if mark then Add(itemID) else ids[itemID] = nil end
+    if mark then Add(itemID) elseif not jobs then ids[itemID] = nil end
+  end
+  for _, job in ipairs(jobs or {}) do
+    for _, wants in ipairs({ job.buys, job.loose }) do for itemID in pairs(wants) do Add(itemID) end end
   end
   local localized = false
   local function Lookup(name)
@@ -212,21 +217,23 @@ function ns.FlowChanged() cache = {} end
 --   "unknown"), profit, sources ({ { itemID, n }, ... }: for disenchanted kinds, how many came from disenchanting
 --   each item, since recording began, most first) } }.
 -- A row is listed when it has stock or something in the period. nil before recording began.
+-- For ns.JobFlow, opts.jobs (its `jobs`) and opts.stamp: the result then has `jobs`, and no rows.
 function ns.Flow(opts)
+  local jobs = opts and opts.jobs
   local log = Log()
   if not log then return nil end
   ns.FollowLedger()
   local from, days = PeriodStart(opts)
   local last = log[#log]
-  local stamp = #log .. ":" .. (last and last.t or 0) .. ":" .. (last and last.n or 0)
-  local slot = days and tostring(days) or "all"
+  local stamp = #log .. ":" .. (last and last.t or 0) .. ":" .. (last and last.n or 0) .. (jobs and opts.stamp or "")
+  local slot = jobs and "jobs" or days and tostring(days) or "all"
   local kept = cache[slot]
   if kept and kept.stamp == stamp and time() - kept.time < 60 then return kept.result end
   local function In(t) return not from or (t or 0) >= from end
 
   local source, events = Source(), {}
   if source and not ns.LedgerReady(log.since) then return nil, true end
-  local ids, Lookup = Tracked(log)
+  local ids, Lookup = Tracked(log, jobs)
   for _, e in ipairs(log) do table.insert(events, e) end
   for _, e in ipairs(source and source.read(log.since) or {}) do
     e.id = e.id or Lookup(e.name)
@@ -250,16 +257,23 @@ function ns.Flow(opts)
     table.insert(lots[itemID], lot)
   end
   -- Takes `count` of an item, oldest lots first: { { n, cost, est, kind }, ... }, the last one `loose` (no cost)
-  -- for what no lot covered.
-  local function Take(itemID, count)
+  -- for what no lot covered. `mine`(lot): those lots before the others, a job's own (`job`, its id).
+  local function Take(itemID, count, mine)
     local queue, pieces = lots[itemID], {}
-    while queue and count > 0 and queue[queue.head] do
-      local lot = queue[queue.head]
-      local n = math.min(count, lot.n)
-      table.insert(pieces, { n = n, cost = n * lot.c, est = lot.est, kind = lot.kind })
-      count, lot.n = count - n, lot.n - n
-      if lot.n == 0 then queue.head = queue.head + 1 end
+    local function From(wanted)
+      for i = queue.head, #queue do
+        if count <= 0 then break end
+        local lot = queue[i]
+        if lot.n > 0 and (not wanted or wanted(lot)) then
+          local n = math.min(count, lot.n)
+          table.insert(pieces, { n = n, cost = n * lot.c, est = lot.est, kind = lot.kind, job = lot.job })
+          count, lot.n = count - n, lot.n - n
+        end
+      end
+      while queue[queue.head] and queue[queue.head].n == 0 do queue.head = queue.head + 1 end
     end
+    if queue and mine then From(mine) end
+    if queue then From() end
     if count > 0 then table.insert(pieces, { n = count, loose = true, kind = "unknown" }) end
     return pieces
   end
@@ -310,6 +324,44 @@ function ns.Flow(opts)
     end
     return row
   end
+  -- The jobs' part (ns.JobFlow): what each made or bought to sell, and what of it sold.
+  local made = {} -- [job's id] = its result
+  for _, job in ipairs(jobs or {}) do
+    made[job.id] = { items = {}, sold = 0, got = 0, cost = 0, deposits = 0 }
+  end
+  local function Item(job, itemID)
+    local items = made[job.id].items
+    items[itemID] = items[itemID] or { made = 0, madeCost = 0, sold = 0, got = 0, cost = 0 }
+    return items[itemID]
+  end
+  -- Shares `n` of something among the jobs that still want it (`wants`, their field, by `id`), the oldest first, those
+  -- begun by `t`: fn(job, how many), with no job for the rest.
+  local function Share(wants, id, n, t, fn)
+    for _, job in ipairs(jobs or {}) do
+      local most = n > 0 and (t or 0) >= job.t and job[wants][id] or 0
+      if most > 0 then
+        local part = math.min(most, n)
+        job[wants][id], n = most - part, n - part
+        fn(job, part)
+      end
+    end
+    if n > 0 then fn(nil, n) end
+  end
+  local function PushFor(job, itemID, lot)
+    if job then
+      lot.job = job.id
+      local item = Item(job, itemID)
+      item.made, item.madeCost, item.est = item.made + lot.n, item.madeCost + lot.n * lot.c, item.est or lot.est
+    end
+    Push(itemID, lot)
+  end
+  local function OfJob(lot) return lot.job ~= nil end
+  local function SoldFor(id, itemID, n, money, cost, est, t)
+    local result, item = made[id], Item({ id = id }, itemID)
+    item.sold, item.got, item.cost = item.sold + n, item.got + money, item.cost + cost
+    result.sold, result.got, result.cost = result.sold + n, result.got + money, result.cost + cost
+    result.est, result.last = result.est or est, t
+  end
   local postings = {} -- ["character:itemID"] = { { n, deposit, price, left }, ... }, oldest first
 
   for _, e in ipairs(events) do
@@ -321,15 +373,19 @@ function ns.Flow(opts)
         local c, estimated = Cost(Take(r[i], (r[i + 1] or 0) * crafts), r[i + 2])
         cost, est = cost + c, est or estimated
       end
-      local made = e.i and crafts * (e.y or 0) or 0
-      if made > 0 then
-        Push(e.i, { n = made, c = cost / made, est = est, kind = "crafted" })
+      local count = e.i and crafts * (e.y or 0) or 0
+      if count > 0 then
+        Share("crafts", e.s, crafts, e.t, function(job, n)
+          PushFor(job, e.i, { n = n * e.y, c = cost / count, est = est, kind = "crafted" })
+        end)
       elseif In(e.t) then
         result.used = result.used + cost
       end
     elseif e.d then -- a disenchant
       if In(e.t) then result.disenchants = result.disenchants + 1 end
-      local pieces = Take(e.d, 1)
+      local owner
+      Share("disenchants", e.d, 1, e.t, function(job) owner = job end)
+      local pieces = Take(e.d, 1, owner and function(lot) return lot.job == owner.id end)
       local cost, est = Cost(pieces, e.p)
       local took = pieces[1].kind
       local kind = "de" .. (took == "crafted" and "crafted" or took == "bought" and "bought" or "held")
@@ -338,7 +394,7 @@ function ns.Flow(opts)
         for i = 1, #e.r, 2 do
           local matID, count = e.r[i], e.r[i + 1] or 0
           if count > 0 then
-            Push(matID, { n = count, c = cost * weights[(i + 1) / 2] / total / count, est = est, kind = kind })
+            PushFor(owner, matID, { n = count, c = cost * weights[(i + 1) / 2] / total / count, est = est, kind = kind })
             produced[matID] = produced[matID] or {}
             local from = produced[matID][kind] or {}
             produced[matID][kind], from[e.d] = from, (from[e.d] or 0) + count
@@ -353,7 +409,9 @@ function ns.Flow(opts)
         if row then row.writtenOff = row.writtenOff + piece.n end
       end
     elseif e.kind == "buy" then
-      Push(e.id, { n = e.n, c = e.money / e.n, kind = "bought" })
+      Share("buys", e.id, e.n, e.t, function(job, n)
+        PushFor(job, e.id, { n = n, c = e.money / e.n, kind = "bought" })
+      end)
     elseif e.kind == "post" then
       local key = (e.character or "") .. ":" .. e.id
       postings[key] = postings[key] or {}
@@ -368,6 +426,13 @@ function ns.Flow(opts)
         local n = math.min(e.n, post.left)
         post.left = post.left - n
         if post.price then lastReturned[e.id] = { t = e.t, price = post.price, how = e.how } end
+        for _, job in ipairs(post.deposit > 0 and jobs or {}) do -- (the oldest job with some of it to sell)
+          local item = made[job.id].items[e.id]
+          if item and item.made > item.sold and e.t >= job.t then
+            made[job.id].deposits = made[job.id].deposits + post.deposit * n / post.n
+            break
+          end
+        end
         local row = In(e.t) and post.deposit > 0 and Row(e.id)
         if row then
           local lost = post.deposit * n / post.n
@@ -376,7 +441,16 @@ function ns.Flow(opts)
       end
     elseif e.kind == "sell" then -- each lot's share of the money
       if not e.vendor and e.gross then lastSold[e.id] = { t = e.t, price = e.gross / e.n, n = e.n } end
-      local pieces, row = Take(e.id, e.n), In(e.t) and Row(e.id)
+      local pieces, row = Take(e.id, e.n, jobs and OfJob), In(e.t) and Row(e.id)
+      for _, piece in ipairs(jobs and pieces or {}) do
+        local each = e.money / e.n
+        if piece.job then SoldFor(piece.job, e.id, piece.n, each * piece.n, piece.cost, piece.est, e.t)
+        else -- (made in a way the log hasn't, or yours from before: at what the job was to cost)
+          Share("loose", e.id, piece.n, e.t, function(job, n)
+            if job then SoldFor(job.id, e.id, n, each * n, job.unit * n, true, e.t) end
+          end)
+        end
+      end
       for _, piece in ipairs(row and pieces or {}) do
         local money, part = e.money * piece.n / e.n, Kind(row, piece.kind)
         row.sold, row.got = row.sold + piece.n, row.got + money
@@ -398,6 +472,12 @@ function ns.Flow(opts)
         end
       end
     end
+  end
+
+  if jobs then
+    result = { jobs = made, source = result.source }
+    cache[slot] = { result = result, time = time(), stamp = stamp }
+    return result
   end
 
   -- What's left: every lot of an item in the flow has a row.
@@ -504,6 +584,16 @@ function ns.FlowUndoWriteOff(itemID)
   ns.FlowChanged()
   return true
 end
+
+-- What the jobs really cost and sold for, from the same replay, but that a sale takes what a job made before anything
+-- else of the item. `jobs`, oldest first: { id, t (its start), and what it can count as its own, by what it is, each
+-- used up as it's found: crafts ({ [spellID] = crafts }), disenchants and buys ({ [itemID] = count }: gear disenchanted,
+-- and what is bought to sell as it is), loose ({ [itemID] = count }: what it has to sell that no event tells), unit
+-- (what one of those was to cost) }. `stamp`: changes whenever they do. Returns { source (the ledger addon's key, nil
+-- without one: nothing is then seen sold), jobs = { [id] = { items = { [itemID] = { made, madeCost, est, sold, got, cost
+-- (of the sold) } }, sold, got (after the cut), cost, est (part of the cost is an estimate), deposits (lost on returns),
+-- last (the last sale) } } }; nil before recording began, and nil and true while the ledger's log isn't ready.
+function ns.JobFlow(jobs, stamp) return ns.Flow({ jobs = jobs, stamp = stamp }) end
 
 -- What the ledger addon logs bought or sold that the flow leaves out, so a window can offer to put it in, for the
 -- last `opts.days` days (as ns.Flow): { { id (nil when the log only names it), name, bought, spent, sold, got (counts,

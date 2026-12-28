@@ -22,11 +22,13 @@ Core.lua
 Path.lua
 Record.lua
 Known.lua
+Mail.lua
 Hub.lua
 Flow.lua
 Farm.lua
 Trades.lua
 Advice.lua
+Jobs.lua
 Theme.lua
 Tour.lua
 UI.lua

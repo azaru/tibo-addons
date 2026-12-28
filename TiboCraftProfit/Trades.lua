@@ -234,12 +234,10 @@ local function Goods(Add, size, max)
   local seen, patterns = TiboCraftProfitDB.merchant or {}, ns.PatternItems()
   local function Try(itemID)
     ns.Breathe()
-    local supply = not patterns[itemID] and ns.VendorSupply(itemID)
-    local item = ns.Items[itemID]
-    local price = supply and (item and item.b > 0 and item.b or seen[itemID] and seen[itemID].price)
-    if not (price and price > 0 and ns.AuctionAge(itemID) == 0) then return end
+    local supply = not patterns[itemID] and (ns.VendorSupply(itemID) or ns.PriceCap(itemID) and "unlimited")
+    local cost = supply and ns.VendorPrice(itemID)
+    if not (cost and cost > 0 and ns.AuctionAge(itemID) == 0) then return end
     local each, usual = Worth(itemID)
-    local cost = ns.VendorCost(price)
     local list = each and each > cost * DEAREST and cost * DEAREST or nil -- (what to list it at, when that's less)
     if list then each, usual = list * CUT, nil end
     if not (each and each > cost * (1 + MARGIN)) or ns.BindsOnPickup(itemID) then return end
@@ -281,12 +279,14 @@ local function Held(Add, size, all, enchanter, skill)
   local function Bag(who, held)
     for itemID, count in pairs(held) do
       ns.Breathe()
+      if size.jobs then count = size.jobs.free(itemID, who, count) end -- (what a job counts on isn't to sell)
       local each, usual = Worth(itemID)
       local vendor = ns.SellValue(itemID)
       local n = math.min(count, Room(itemID, size))
       local need = enchanter == who and ns.DisenchantSkill(itemID)
       local value = need and need <= skill and ns.DisenchantValue(itemID)
-      if value and value > math.max(each or 0, vendor) then
+      if count <= 0 then -- (all of it a job's)
+      elseif value and value > math.max(each or 0, vendor) then
         local main, gives = ns.DisenchantMain(itemID)
         Add(Row("have", itemID, { count = count, who = who, cost = 0, revenue = value * count, soldTo = "disenchant",
           saleItem = main, saleCount = gives * count, seconds = 3 * count }))

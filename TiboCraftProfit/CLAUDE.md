@@ -31,7 +31,7 @@ the data pipeline and the recording workflow. The repository's rules and map are
   auction house (`ns.ScanName`), the played
   character's Legacy perks Master Chef and Bartering read from its Legacy professions tree (`ns.ReadLegacy`, kept in
   `TiboCraftProfitCharDB.legacy`; other ranks to try, set in Options, in `.legacyTry`, which replaces them
-  everywhere while on: `ns.TryPerks`, `ns.SetPerkTry`), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`,
+  everywhere while on: `ns.TryPerks`, `ns.SetPerkTry`), pricing (`ns.Evaluate`, with the Sell: Safe mode and its price cap `ns.SafePrices`), the suggested price (`ns.SuggestedPrice`), sell pace and usual price from the sales addon (`ns.Pace`: its listings gone a day times the region's share of auctions that sell, checked against the region's sold a day at this house's size, `doubt` when they don't agree or only one says; as lines, `ns.PaceLines`; what's listed, from the auction house's totals of the last hour (`ns.NoteSearch`, `ns.NoteBrowse`, and `ns.CountAll`'s quick scan after a full one), else the last full scan unless the addon's is newer: `ns.ScanListed`;
   `ns.UsualPrice`), whether an item sells from every kind of evidence at once (`ns.SellEvidence`: this house's pace,
   the first region-wide sale rate in `TiboHub.Sales.Evidence`, counted by tiers (`REGION_RATES`) and capped at slow
   for a batch its units a day per auction house would take long to sell; never your own auctions, nor a
@@ -92,8 +92,8 @@ the data pipeline and the recording workflow. The repository's rules and map are
   `ns.VendorRecipes` in one ranking, the money its whole batch's, by what each leaves on average (`expected`), what loses
   left out; the goal (`ns.AdviceGoals`) changes what is counted on, not the ranking: `SIZES`, whose numbers were measured
   on one player's scans and auctions; on top, the plan (`row.plan`, `info.plan`): the rows to do together, each cut to
-  what the ones before it leave of the gold (deposits counted) and of each item's buyers (`Fit`, `ns.planBought`: what they buy); each recipe its better way and each cooldown once (`Uses`), those waiting left out and
-  counted; with all your characters planned in `ns.PlanAll`, a craft's steps and who makes each (`Chain`; nothing that
+  what the ones before it leave of the gold (deposits counted) and of each item's buyers (`Fit`, `ns.planBought`: what they buy); each recipe its better way and each cooldown once (`Uses`; a known recipe whose own cooldown a row above takes is listed outside the plan, `instead`), those waiting left out and
+  counted; with all your characters planned in `ns.PlanAll`, after what the played one does alone (the better way of each stays, so "all" never lists less than "me"), a craft's steps and who makes each (`Chain`; nothing that
   binds on pickup changes hands); a craft's materials got by disenchanting, priced only here (`Extracted`: while
   `ns.planDisenchant` is set Core.lua's `Plan` asks it for each material; what replans such a row goes through
   `ns.AsAdvised`; the same row without it, `plain`, takes its place when another row uses its gear); its batches are sized by `SIZES` (`ns.planSize`, which Core.lua's
@@ -105,12 +105,12 @@ the data pipeline and the recording workflow. The repository's rules and map are
   sale of what your characters have listed (`ns.YoursToday`, from the ledger addon's log: what is up now or sold in a day, never how well your sales went);
   ranked by `worth`, that money less its time at
   `opts.rate` (Least gold an hour; `HANDLING` and `TRIP` are estimates), the kinds and limits set on the Filters page
-  (`Limited`, counted); its details' verdict, figures and steps (`ns.AdviceVerdict`, `ns.AdviceFigures`, `ns.AdviceSteps`, a section for each turn of a character, in
+  (`Limited`, counted; a batch under Least profit, % is first cut to what makes it, `Cut`); its details' verdict, figures and steps (`ns.AdviceVerdict`, `ns.AdviceFigures`, `ns.AdviceSteps`, a section for each turn of a character, in
   `row.path`'s order; also the row's tooltip, `ns.AdviceTip`), which UI.lua's `ShowDetail` puts over
   the usual ones. Beyond that it prices nothing itself: the chance and score are Core.lua's `ns.SellChance` and `ns.ConfidenceScore`,
   which `ns.Confidence` uses too. Recipes to learn (`ns.Learner`, `ns.LearnCost`) are crafts whose first batch pays for
   them; recipes that need more skill, or whose vendor's price isn't in gold or known (`from`), (`info.goals`, kind "goal", by
-  `perDay`) are listed apart, under the best one;
+  `perDay`) are listed apart, under the best one, within the same limits (`Limited`);
   both only for a character whose specialization (`ns.HasSpecialty`) and level (`ns.CanRaise`) allow it, and not known is no;
   a row nobody should count on has a `doubt`, the reason (`Doubt`), and is ranked after every other, under a title of its
   own; a price without sales is believed up to a multiple of a vendor's (`ns.Believed`, Trades.lua's `Usual`), as the
@@ -119,7 +119,32 @@ the data pipeline and the recording workflow. The repository's rules and map are
   above all; a craft's `paid` of `days` is on how many of the days scanned it would have
   paid at that day's prices (`Paid`, over `ns.DailyLows`), which told luck from habit in one player's 19 days;
   what the player hides is `TiboCraftProfitDB.adviceHidden`, by the row's key (`ns.HideAdvice`, the cross on each row),
-  listed whole by the line's Hidden button (`ns.HiddenGone`: those the list wouldn't have now).
+  listed whole by the line's Hidden button (`ns.HiddenGone`: those the list wouldn't have now); the watch list
+  (`ns.WatchList`, `ns.MakeWatchList`): the most each material may cost for its recipe to be solid advice, from the same
+  `Auctioned` and `Doubt`, as the auction addon's maximum price (`Market.SearchTerm`'s `most`). A strict maximum at the usual price lost
+  gold in the lab: it leaves out what pays anyway.
+- `Jobs.lua`: the jobs, what the player set out to make (`TiboCraftProfitDB.jobs`, by realm and faction; its shape in the
+  header): made from a row of `ns.Advice` (`ns.AddJob`, `ns.AddPlan`) or a recipe's batch (`ns.AddRecipeJob`, its sale at the usual price at most, over
+  Advice.lua's `Chain`, `ns.CraftChain`), its steps kept as they were then and scaled by its number (`Times`); crafts and
+  disenchants counted from Record.lua (`ns.JobCrafted`, `ns.JobDisenchanted`: the oldest open job that wants one),
+  the rest marked by hand (`ns.MarkJob`). What is left to buy and what can be done now are worked out on each draw
+  from `ns.Owned`, the oldest job first (`State`), never saved. Its list for UI.lua (`ns.JobRows`, by task or by job, with
+  `ns.JobColumns`, `ns.JobDetails`, `ns.JobsStatus`) and the one shopping list (`ns.JobsShopping`, under a name of its own,
+  `ns.JobsListName`, for a recipe's list not to replace it). With a
+  ledger, its sales count (`CountSales`) and a job says what it really made (`Real`), both from `ns.JobFlow` (Flow.lua: the
+  same replay as `ns.Flow` with each job's own lots marked, from what `Trackers` says it may count, and a sale taking those
+  first; the Results stay first in, first out); what is listed, sold with its mail on its way, came back or ran out of time with its mail still to take
+  (a sale's count, `Progress`, has them all; only the ledger's close a job)
+  is `ns.YourAuctions`' and the game's own Auctions tab's, as last seen (`Listed`, over `ns.AuctionsSeen` and `ns.AuctionHours`), and what to
+  list at `ns.SuggestedPrice`'s, never under the cost (`ListAt`), shown beside yours and the one the job counted on
+  (`Planned`), with a verdict on whether it still pays (`Prices`). What the open jobs have taken already (`ns.JobsHold`: gold to spend, items to sell and
+  to buy, recipes, cooldowns, and what the bags hold for them) is in `ns.planSize.jobs` while What to do plans, so
+  that Advice.lua, `ns.SalesRoom` and Trades.lua's bags don't count on it again. `ns.JobsLine` is the shopping list as a line to paste
+  (`ns.Adapters.Lists`: `TiboHub.Lists`, AHledger's today).
+- `Mail.lua`: what waits in the mail (`ns.InMail`, each character's `mail`): the inbox as of the last visit, and what was
+  bought at the auction house since, seen by hooking the game's purchase functions. Jobs and shopping lists count it
+  (`ns.Holding`); `ns.Owned` doesn't. Also how long you posted each item for (`postHours`, read by `ns.AuctionHours`), and
+  each character's own auctions, up or sold, whenever the game loads them (`auctions`, `ns.AuctionsSeen`).
 - `Trades.lua`: the ways of making gold that take no profession, as rows for What to do (`ns.Trades`): auctions to list
   again or to sell to a vendor, from the auctions a full scan kept (`ns.Bargain`, which Core.lua's `Rungs` asks for each
   item that is no material; none that was already falling, `ns.BeforeDip`), bids (`ns.GoodBid`), essences to convert (`ns.Conversions`, also a source of materials in Advice.lua), vendor
@@ -158,7 +183,7 @@ the data pipeline and the recording workflow. The repository's rules and map are
   row of `state.list`, `{ header = true, title, value }`, with no key: `SetRow` draws it as a band and title, and
   whatever reads `state.list` for recipes skips it), `ns.CooldownSet`'s recipes marked in gold and the others known
   muted, each row's tooltip saying why, the set's total in the status bar.
-  What to do lists `ns.Advice`'s rows, recipes and items together, under columns of its own (`ADVICE_COLUMNS`), the plan's
+  What to do lists `ns.Advice`'s rows, recipes and items together, under columns of its own (`ADVICE_COLUMNS`; money to the gold from ten on, `AdviceMoney`, and the room to spare between them), the plan's
   first under a title with its total, then the others and the doubtful, the best on top whatever the sort and selected until the player picks another (`AdviceSections`, `suggested`); what replans one of its rows goes through `ns.AsShown`.
   Disenchant from the AH lists items from `ns.DisenchantDeals` instead of recipes; Resell lists recipe items from
   `ns.VendorRecipes` (who sells each, and where: `ns.RecipeVendors`, over `TiboHub.Vendors.List`, the row naming the one it goes to, `e.vendor`;
@@ -172,9 +197,12 @@ the data pipeline and the recording workflow. The repository's rules and map are
   `ns.MarkVendorRecipes` the marks in its window),
   under columns of its own (`RESELL_COLUMNS`; Listed only when Options turns it on, `TiboCraftProfitDB.resellListed`:
   there's no room for it beside the others).
-  The Flow view has its Period and Show on the line (`flowDays`, `flowShow`), its own columns (`FLOW_COLUMNS`, whose
+  The Flow view opens on the jobs (`flowShow` "jobs", `FlowJobs`; Jobs.lua's rows, never sorted, `flowGroup` "task" or
+  "job"; their buttons in `Draw.JobButtons` and `Draw.PlaceJobButtons`, the one that adds a job on every view with
+  recipes too; after adding one in What to do nothing is selected, `Draw.added`, for a second click not to add the next row;
+  a mark by hand is undone from the card, `Draw.marked`); its other Shows are the results, `ns.Flow`'s: they have their Period and Show on the line (`flowDays`, `flowShow`), their own columns (`FLOW_COLUMNS`, whose
   Profit a right-click on its title switches between all sold and each, `flowEach`; and
-  `FLOW_OUT_COLUMNS` for Show: Not in the flow; money to the silver from a gold on and to the gold from a
+  `FLOW_OUT_COLUMNS` for Results: not in the flow; money to the silver from a gold on and to the gold from a
   thousand, `ListMoney`, so they fit),
   its stock and the period's totals in the status bar, and on the details the buttons that take an item out or put it in and write off its
   stock, asked how many in the card, with an undo of the last write-off; a right-click on a row takes it out or puts
@@ -272,7 +300,7 @@ There's no game client here. Syntax-check with `luajit -bl <file> > /dev/null` (
 stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/tools/preview.lua`):
 
 - `luajit tools/golden.lua | diff -u tools/golden.expected -`: the logic's output (ranking, pricing, Legacy perks, cooldowns, details, disenchant
-  deals, What to do's ranking and steps, flow, path, shopping lists, item searches) for fixed data, read through the real surfaces
+  deals, What to do's ranking and steps, jobs, flow, path, shopping lists, item searches) for fixed data, read through the real surfaces
   (`../TiboHub`; the stubs stand in for the other addons' globals). A change that should leave the logic alone leaves it empty; when the
   logic changes on purpose, check the diff and write the new output to `tools/golden.expected`.
 - `luajit tools/ui_smoke.lua`: loads TiboKit, TiboHub and TiboCraftProfit, opens every window and view and runs every

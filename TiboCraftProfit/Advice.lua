@@ -8,12 +8,15 @@ local addonName, ns = ...
 -- auction counted twice (Fit; none in a search or among what's hidden, as it's of everything), then the others, then the doubtful ones (doubt), each by worth; and { plan = { count,
 -- cost, expected, seconds } (the plan's in all, the deposits in cost), waiting = crafts left out because a cooldown isn't ready, limited = items
 -- left out by the limits (rate to seconds), limitedBest = the most one of those leaves on average, goals = recipes that
--- would pay with more skill, or whose vendor asks for something else than gold or for how much isn't known, by perDay (kind
--- "goal", their learn not in cost: perDay, and skill and needs, or from, the vendor as the data has it), stops = every resale's, to ask their trips }.
+-- would pay with more skill, or whose vendor asks for something else than gold or for how much isn't known, within the limits too (not in `limited`), by perDay (kind
+-- "goal", their learn not in cost: perDay, and skill and needs, or from, the vendor as the data has it), stops = every resale's, to ask their trips,
+-- jobs = the rows left out because an open job has them, or their cooldown or auction, kept = the gold set aside for what
+-- the open jobs still have to buy }. What those are to sell counts against the market as what you have listed does
+-- (ns.JobsHold, in SIZES' `jobs` while it plans).
 -- opts: { who ("me", or "all": your other characters' recipes, for the materials too, and Enchanting), goal (ns.AdviceGoals' key), max (the
 --   most copper to spend on one; nil: any), search, off ({ [kind] = true }: the kinds not wanted), rate (what an hour of
 --   your time is worth, in copper: taken from what each makes; nil: nothing), least (the least it makes on average, in
---   copper), margin (the least total profit, in % of the cost), sure (the least Confidence), seconds (the longest: a batch is cut to it, a trip over it left out; nil: a
+--   copper), margin (the least total profit, in % of the cost: a batch is cut to what still makes it), sure (the least Confidence), seconds (the longest: a batch is cut to it, a trip over it left out; nil: a
 --   batch of half an hour, any trip), hidden (true: only the rows the player hid, ns.HideAdvice) }
 -- A row, its money for the whole batch in copper:
 --   { key (as the other views': a recipe's spell ID, or "item:<id>"), name, kind ("craft", "disenchant": crafted, then
@@ -28,13 +31,14 @@ local addonName, ns = ...
 --     sells (the chance that it sells at all, whatever the price), deposit (what listing it takes), fallen (what it
 --     leaves if the sale brings SIZES' `falls` less), fewer (the same with fewer crafts: Sized), saleItem (a deal's or a resale's: what's listed), usual (true: counted at the usual price, today's being well
 --     over it), batch (ns.Batch's), chain (a craft's steps, Chain's), stop, vendor (a resale's, ns.VendorRecipes'),
---     unsure (true: it takes a cooldown not known to be ready), size (SIZES' it was planned with), stocked (a resale's: the chance the vendor has it, 0 to 1), had, visits
---     (ns.VendorOdds'), together (true: made by all your characters), extracted (true: disenchanting gives some of its materials; plain
+--     unsure (true: it takes a cooldown not known to be ready), instead (the name of the row above that takes its cooldown: out of the plan), size (SIZES' it was planned with), stocked (a resale's: the chance the vendor has it, 0 to 1), had, visits
+--     (ns.VendorOdds'), together (true: planned with all your characters; nil: with the played one alone, which "all" lists too when that's better), extracted (true: disenchanting gives some of its materials; plain
 --     is then the same row without it, nil when that doesn't pay), learn (what learning it costs, in cost and
 --     loss), pattern (the item that teaches it, nil: a trainer), doubt (why it's no solid advice, nil when it is: Doubt), paid and days (on how many of the
 --     days scanned a craft would have paid: Paid; nil when too few are known), path (the names of who takes part, in order),
 --     casters ([spellID] = who casts it, of the chain's crafts), plan (true: in the plan), bought (what the plan's rows
---     before it buy, { [itemID] = count }, when it was planned after them), again (a craft's: again(n) is the row for n
+--     before it buy, { [itemID] = count }, when it was planned after them), ahead (how many of what it sells the open
+--     jobs are still to list, nil: none), again (a craft's: again(n) is the row for n
 --     crafts, or nil) }
 -- What it takes as it is today: another character's crafts are priced with the played one's Legacy perks and gold
 -- (ns.Rank); reselling, from where the played one stands.
@@ -67,8 +71,8 @@ local HOUR = 50000
 -- measured in game.
 local HANDLING, TRIP = 120, 900
 local TRIPS = { resell = true, goods = true } -- the kinds whose seconds are a trip's
--- Rows worth less than this share of the best are left out, or than ENOUGH (copper) when that's less: small change isn't
--- worth the clicks.
+-- Rows worth less than this share of the best the played character does alone are left out, or than ENOUGH (copper) when
+-- that's less: small change isn't worth the clicks. Rows made with the others don't count, for "all" to list all that "me" does.
 local LEAST, ENOUGH = 0.05, 10000
 local GOALS, WORTHY = 5, 10000 -- how many recipes to raise a profession for or to get are listed, and the least one leaves a day, in copper
 local SAFE = 7 -- the least Confidence of a safe one: the greens, as the Crafts view's Confident only
@@ -91,9 +95,13 @@ end
 -- sold (175 shards, 0.46 of that day, in 12 hours), and big ones 13% to 19% over it came back. Only two were past 0.3, so
 -- a little under that, and less past 0.6.
 local SOLD = { { 0.3, 0.85 }, { 0.6, 0.8 }, { 1, 0.6 }, { math.huge, 0.35 } }
--- What you have listed or sold today counts in it. Second value: the most of it that sells as well as `count` does.
+-- What you have listed or sold today counts in it, and what your open jobs are to sell (Yours). Second value: the most of
+-- it that sells as well as `count` does.
+local function Yours(item)
+  return ns.YoursToday(item) + (ns.planSize.jobs and ns.planSize.jobs.sells[item] or 0)
+end
 local function SoldShare(item, count)
-  local region, listed = ns.RegionPerDay(item), ns.YoursToday(item)
+  local region, listed = ns.RegionPerDay(item), Yours(item)
   for _, s in ipairs(region and SOLD or {}) do
     if (count + listed) / region <= s[1] + 0.001 then return s[2], region * s[1] - listed end
   end
@@ -174,13 +182,15 @@ local LIKELY, WORTH = 50, 0.9
 -- The chance that nobody outbids you: an estimate, not tested in game.
 local WIN = 0.3
 -- One converted from another (ns.Conversions) is got the same way, and is no luck: `convert` in its node and its source.
-local enchanter, skill -- of the last ns.Advice: who disenchants, nil when nobody does or it's switched off
--- What to disenchant, by material: { craft = { itemID, each }, the item to make that gives it cheapest (`each`: how many
+-- Of the last ns.Advice, by ns.planAll (false: what this character does alone): { enchanter (nil when nobody disenchants
+-- or it's switched off), sources }.
+local means = {}
+local function Means() return means[ns.planAll or false] end
+-- `sources`: what to disenchant, by material: { craft = { itemID, each }, the item to make that gives it cheapest (`each`: how many
 -- on average), gear = { { itemID, cost, each } }, the auctions of ns.DisenchantDeals, one of each, the cheapest for what
--- they give first, convert = its entry of ns.Conversions }. Of the last ns.Advice. With `deals` nil, only the conversions.
-local sources
-local function ReadSources(deals)
-  local sources = {} -- (whole before it takes the last ones' place: the window's details read those meanwhile)
+-- they give first, convert = its entry of ns.Conversions }. With `deals` nil, only the conversions.
+local function ReadSources(deals, skill)
+  local sources = {}
   for _, c in ipairs(ns.Conversions) do sources[c[3]] = { gear = {}, convert = c } end
   if not deals then return sources end
   local function Give(gearID, fn) -- fn(the material's sources, each) for what it mostly gives
@@ -222,7 +232,7 @@ end
 -- ns.planDisenchant: the plan (as Core.lua's Plan returns) of getting `count` of a material by disenchanting, or nil
 -- when buying or making it, `cost`, is as good. `plan(itemID, count)` plans something to disenchant.
 local function Extract(itemID, count, cost, used, plan)
-  local from, best = sources[itemID], nil
+  local from, best = Means().sources[itemID], nil
   if not from then return nil end
   local function Try(way)
     if (not cost or way.cost <= cost * WORTH) and (not best or way.cost < best.cost) then best = way end
@@ -306,7 +316,7 @@ local function Chain(batch, spellID, crafter, crafts)
     if not maker then
       maker = { spellID = node.spellID, item = node.itemID, times = 0, count = 0, bought = {}, made = {},
         convert = node.convert,
-        who = node.convert and step.who or node.pieces and enchanter or ns.MakerOf(node.spellID, step.who) }
+        who = node.convert and step.who or node.pieces and Means().enchanter or ns.MakerOf(node.spellID, step.who) }
       by[key] = maker
       table.insert(steps, maker)
     end
@@ -332,6 +342,7 @@ local function Chain(batch, spellID, crafter, crafts)
   end
   return order
 end
+ns.CraftChain = Chain -- (Jobs.lua's, for a recipe outside What to do)
 
 -- On how many of the days before the last scanned a batch would have paid, at each day's prices, and of how many (those
 -- with a price for all it buys and for what it makes): a profit that is there every day is no luck. In 19 days of one
@@ -376,12 +387,12 @@ end
 -- A crafted row from ns.Rank's `e` (with `learner`, { who, cost, pattern }, for one to learn first), `n` crafts of it; nil when it doesn't pay or can't be done, and true with it when
 -- only a cooldown isn't over.
 local function Crafted(e, sellTo, opts, n)
-  local id, first = e.key, e
+  local id, first, all = e.key, e, ns.planAll
   if not (n and e.batch and e.batch.cost and #e.batch.short == 0) then return nil end
   local crafter, who, color, known = e.learner and e.learner.who or ns.MakerOf(e.key), nil, e.color, e.known
   if sellTo == "disenchant" then
     local mine = (ns.SkillLevel("Enchanting") or -1) >= (e.enchanting or 0)
-    if mine and (not e.deBop or known) then who = ns.MyName() elseif opts.who == "all" and e.deCan then who = e.deWho end
+    if mine and (not e.deBop or known) then who = ns.MyName() elseif ns.planAll and e.deCan then who = e.deWho end
     if not who then return nil end
     if e.deBop then crafter = ns.CooldownState(id, who) ~= "waiting" and who or nil end -- it can't be passed on
   end
@@ -416,12 +427,14 @@ local function Crafted(e, sellTo, opts, n)
     paid, days = Paid(e.batch, outs)
   end
   local row = { key = id, spellID = id, name = e.recipe.n, chain = chain, paid = paid, days = days,
-    together = opts.who == "all" or nil, size = ns.planSize, unsure = unsure, learn = learn > 0 and learn or nil, pattern = pattern,
+    together = all, size = ns.planSize, unsure = unsure, learn = learn > 0 and learn or nil, pattern = pattern,
     kind = learn > 0 and "learn" or sellTo == "disenchant" and "disenchant" or "craft",
     known = known, color = color, cooldowns = e.cooldowns, sellTo = sellTo, soldTo = e.soldTo, crafts = n,
     crafter = crafter, who = who, cost = e.batch.cost + learn, revenue = revenue * n, profit = profit,
     seconds = e.batch.seconds and e.batch.seconds + ns.SellSeconds(e, n), usual = usual, batch = e.batch,
-    again = function(m) return (Crafted(Again(first, sellTo, m), sellTo, opts, m)) end }
+    again = function(m)
+      return With("planAll", all, function() return (Crafted(Again(first, sellTo, m), sellTo, opts, m)) end)
+    end }
   if e.soldTo == "vendor" then return Weigh(row, 1, 0, nil, {}) end
   local why = {}
   local chance, guess = ns.SellChance(item, count, why)
@@ -431,7 +444,7 @@ end
 -- Whether a plan's tree buys something that disenchanting gives, or (`done`) disenchants.
 local function Extractable(nodes, done)
   for _, node in ipairs(nodes) do
-    if done and node.pieces or not done and not node.children and sources[node.itemID] then return true end
+    if done and node.pieces or not done and not node.children and Means().sources[node.itemID] then return true end
     if node.children and Extractable(node.children, done) then return true end
   end
   return false
@@ -519,7 +532,7 @@ local function Sized(row)
   if row and row.again then item, count = Selling(row) end
   local region = item and ns.RegionPerDay(item)
   if not region then return row end
-  local yours, each, before = ns.YoursToday(item), row.revenue / count, SoldShare(item, 0)
+  local yours, each, before = Yours(item), row.revenue / count, SoldShare(item, 0)
   local function Value(way)
     return way.expected - yours * each * math.max(0, before - SoldShare(item, count * way.crafts / row.crafts))
   end
@@ -535,6 +548,25 @@ local function Sized(row)
   end
   if yours > 0 and value <= 0 then return nil end
   if least ~= best then best.fewer = least end
+  return best
+end
+
+-- Whether a row's total profit is under `margin` % of its cost.
+local function Under(row, margin) return row.profit * 100 < margin * row.cost end
+
+-- A crafted row, or when it makes under `margin` %, its biggest batch that makes it: a batch goes on while one more
+-- craft pays at all, dear materials included, so its first crafts make more. The same row when no size does.
+local function Cut(row, margin)
+  if not (row and row.again and margin and Under(row, margin)) then return row end
+  local best, lo, hi = nil, 0, row.crafts
+  while hi - lo > 1 do
+    ns.Breathe()
+    local n = math.floor((lo + hi) / 2)
+    local way = row.again(n)
+    if way and not Under(way, margin) then best, lo = way, n else hi = n end
+  end
+  if not best then return row end
+  if row.fewer and row.fewer.crafts < best.crafts then best.fewer = row.fewer end
   return best
 end
 
@@ -567,74 +599,92 @@ end
 
 local function Advice(opts)
   local rows, info, waiting = {}, {}, {}
+  local jobs = ns.planSize.jobs
   lows = {}
   local best = { mode = "best", amount = 0 }
   info.stops = {}
-  enchanter, skill = nil, nil
-  if ns.ShowDisenchant() then enchanter, skill = Enchanter(opts.who) end
-  local deals = skill and ns.DisenchantDeals(nil, skill) or {}
-  sources = ReadSources(skill and opts.goal ~= "safe" and deals or nil) -- (Safest doesn't count on what disenchanting gives)
   local sales, off = {}, opts.off or {}
   if not off.craft then table.insert(sales, "highest") end
   if ns.ShowDisenchant() and not off.disenchant then table.insert(sales, "disenchant") end
-  for _, sellTo in ipairs(sales) do
-    for _, e in ipairs(ns.Rank(opts.who == "all" and "characters" or "known", nil, opts.search, sellTo, best)) do
-      ns.Breathe()
-      local row, wait = Crafted(e, sellTo, opts, e.crafts or ONE_CRAFT[e.noBatch] and 1)
-      if wait then waiting[e.key] = true end
-      row = Sized(row)
-      local n = row and row.crafts or e.crafts or ONE_CHEAPER[e.noBatch] and 1
-      local cheaper = n and not wait and Extracted(e, sellTo, opts, n)
-      if cheaper then cheaper.plain, row = row, cheaper end
-      if row then table.insert(rows, row) end
+  local goals = {}
+  -- The recipes, made by all your characters while ns.planAll is set, else by this one alone. Returns who disenchants,
+  -- their skill and the gear to.
+  local function Recipes()
+    local enchanter, skill
+    if ns.ShowDisenchant() then enchanter, skill = Enchanter(ns.planAll and "all" or "me") end
+    local deals = skill and ns.DisenchantDeals(nil, skill) or {}
+    -- (Safest doesn't count on what disenchanting gives; whole before it takes the last one's place, which the window's
+    -- details read meanwhile)
+    means[ns.planAll or false] = { enchanter = enchanter,
+      sources = ReadSources(skill and opts.goal ~= "safe" and deals or nil, skill) }
+    for _, sellTo in ipairs(sales) do
+      for _, e in ipairs(ns.Rank(ns.planAll and "characters" or "known", nil, opts.search, sellTo, best)) do
+        ns.Breathe()
+        local row, wait = Crafted(e, sellTo, opts, e.crafts or ONE_CRAFT[e.noBatch] and 1)
+        if wait then waiting[e.key] = true end
+        row = Cut(Sized(row), opts.margin)
+        local n = row and row.crafts or e.crafts or ONE_CHEAPER[e.noBatch] and 1
+        local cheaper = n and not wait and Extracted(e, sellTo, opts, n)
+        if cheaper then cheaper.plain, row = row, cheaper end
+        if row then table.insert(rows, row) end
+      end
     end
-  end
-  -- Recipes one of those counted could learn now, or with more skill (`goals`), and none knows, sold as they are; a pattern from the auction house
-  -- only while it's there.
-  local learners, goals = {}, {}
-  local function Learnable(spellID)
-    if off.learn and off.goal or ns.IsKnown(spellID) or ns.CanMake(spellID) then return false end
-    local cost, pattern = ns.LearnCost(spellID)
-    if not cost then
-      local from
-      for _, line in ipairs(ns.Recipes[spellID].w or {}) do from = from or line:match("^Vendor %((.+)%)$") end
-      local who = from and not off.goal and ns.Learner(spellID, opts.who == "all", nil, true)
-      learners[spellID] = who and { who = who, cost = 0, from = from } or nil
+    -- Recipes one of those counted could learn now, or with more skill (`goals`), and none knows, sold as they are; a pattern from the auction house
+    -- only while it's there.
+    local learners = {}
+    local function Learnable(spellID)
+      if off.learn and off.goal or ns.IsKnown(spellID) or ns.CanMake(spellID) then return false end
+      if opts.who == "all" and not ns.planAll and ns.KnownByOther(spellID) then return false end
+      local cost, pattern = ns.LearnCost(spellID)
+      if not cost then
+        local from
+        for _, line in ipairs(ns.Recipes[spellID].w or {}) do from = from or line:match("^Vendor %((.+)%)$") end
+        local who = from and not off.goal and ns.Learner(spellID, ns.planAll, nil, true)
+        learners[spellID] = who and { who = who, cost = 0, from = from } or nil
+        return learners[spellID] ~= nil
+      end
+      if pattern and not ns.VendorSupply(pattern) and ns.AuctionAge(pattern) ~= 0 then return false end
+      local who = ns.Learner(spellID, ns.planAll)
+      if who and not off.learn then
+        learners[spellID] = { who = who, cost = cost, pattern = pattern }
+      elseif not off.goal and not ns.Learner(spellID, opts.who == "all") then
+        local skill, needs
+        who, skill, needs = ns.Learner(spellID, ns.planAll, true)
+        learners[spellID] = who and { who = who, cost = 0, price = cost, pattern = pattern, skill = skill, needs = needs }
+      end
       return learners[spellID] ~= nil
     end
-    if pattern and not ns.VendorSupply(pattern) and ns.AuctionAge(pattern) ~= 0 then return false end
-    local who = ns.Learner(spellID, opts.who == "all")
-    if who and not off.learn then
-      learners[spellID] = { who = who, cost = cost, pattern = pattern }
-    elseif not who and not off.goal then
-      local skill, needs
-      who, skill, needs = ns.Learner(spellID, opts.who == "all", true)
-      learners[spellID] = who and { who = who, cost = 0, price = cost, pattern = pattern, skill = skill, needs = needs }
-    end
-    return learners[spellID] ~= nil
-  end
-  for _, e in ipairs(ns.Rank(Learnable, nil, opts.search, "highest", best)) do
-    ns.Breathe()
-    e.learner = learners[e.key]
-    local row, stocked = Sized((Crafted(e, "highest", opts, e.crafts or ONE_CRAFT[e.noBatch] and 1))), 1
-    if row and row.pattern and ns.VendorSupply(row.pattern) then
-      row.vendor = ns.RecipeVendors(row.pattern)[1]
-      stocked, row.had, row.visits = Stocked(row.pattern, row.vendor)
-      if row.vendor and row.vendor.usable == false then stocked = 0 end -- (only the other faction's)
-      row.stocked, row.expected = stocked, row.expected * stocked
-    end
-    if row and (e.learner.needs or e.learner.from) then
-      row.kind, row.skill, row.needs, row.learn = "goal", e.learner.skill, e.learner.needs, e.learner.price
-      row.from = e.learner.from
-      -- (a batch is a share of what sells in a day; a cooldown's one craft, once each time it's ready)
-      row.perDay = row.expected * math.min(1, 86400 / (ns.Cooldown(row.spellID) or 86400))
-      if row.perDay >= WORTHY and not Doubt(row) and (opts.goal ~= "safe" or row.confidence >= SAFE) then
-        table.insert(goals, row)
+    for _, e in ipairs(ns.Rank(Learnable, nil, opts.search, "highest", best)) do
+      ns.Breathe()
+      e.learner = learners[e.key]
+      local row, stocked = Cut(Sized((Crafted(e, "highest", opts, e.crafts or ONE_CRAFT[e.noBatch] and 1))), opts.margin), 1
+      if row and row.pattern and ns.VendorSupply(row.pattern) then
+        row.vendor = ns.RecipeVendors(row.pattern)[1]
+        stocked, row.had, row.visits = Stocked(row.pattern, row.vendor)
+        if row.vendor and row.vendor.usable == false then stocked = 0 end -- (only the other faction's)
+        row.stocked, row.expected = stocked, row.expected * stocked
       end
-    elseif row and stocked > 0 then
-      table.insert(rows, row)
+      if row and (e.learner.needs or e.learner.from) then
+        row.kind, row.skill, row.needs, row.learn = "goal", e.learner.skill, e.learner.needs, e.learner.price
+        row.from = e.learner.from
+        -- (a batch is a share of what sells in a day; a cooldown's one craft, once each time it's ready)
+        row.perDay = row.expected * math.min(1, 86400 / (ns.Cooldown(row.spellID) or 86400))
+        if row.perDay >= WORTHY and not Doubt(row) and (opts.goal ~= "safe" or row.confidence >= SAFE) then
+          table.insert(goals, row)
+        end
+      elseif row and stocked > 0 then
+        table.insert(rows, row)
+      end
     end
+    return enchanter, skill, deals
   end
+  -- (with the others, first what this one does alone: their help, or their turns, can leave a recipe under a limit that
+  -- it passes without them. The better way of each stays)
+  if opts.who == "all" then
+    With("planAll", nil, Recipes)
+    waiting = {} -- (another's cooldown may be over)
+  end
+  local enchanter, skill, deals = Recipes()
   for _, e in ipairs(ns.Trades(opts, ns.planSize, off, enchanter, skill)) do
     if e.kind == "farm" then -- (its chance is its items')
     elseif e.soldTo == "vendor" then
@@ -684,7 +734,7 @@ local function Advice(opts)
   end
   local function Limited(row)
     return opts.rate and row.worth < 0 or opts.least and row.expected < opts.least
-      or opts.margin and row.profit * 100 < opts.margin * row.cost
+      or opts.margin and Under(row, opts.margin)
       or opts.sure and row.confidence < opts.sure
       or opts.seconds and TRIPS[row.kind] and (row.seconds or 0) > opts.seconds
   end
@@ -703,31 +753,51 @@ local function Advice(opts)
     return tostring(a.key) < tostring(b.key)
   end
   local list, used, out, hidden = {}, {}, {}, TiboCraftProfitDB.adviceHidden or {}
-  local limited, put = {}, {} -- (by key: a recipe has a row for each way of selling it)
+  local limited, put, taken = {}, {}, {} -- (by key: a recipe has a row for each way of selling it)
+  -- Whether an open job has it already; what the player hid is listed all the same.
+  local function Taken(row)
+    if not jobs or opts.hidden or row.kind == "have" then return false end -- (of what you hold, only what's free)
+    for _, key in ipairs(Uses(row)) do if jobs.uses[key] then return true end end
+    return false
+  end
   for _, row in ipairs(rows) do
-    if row.plain and (not Fits(row) or Limited(row) or Doubt(row) and not Doubt(row.plain)) then row = row.plain end
+    if row.plain and (not Fits(row) or Limited(row) or Doubt(row) and not Doubt(row.plain) or Taken(row)) then row = row.plain end
     if row and Fits(row) and (hidden[row.key] or false) ~= (opts.hidden or false) then
       if hidden[row.key] and not Limited(row) then put[row.key] = true end
+    elseif row and Fits(row) and Taken(row) then
+      if not Limited(row) then taken[row.key] = true end
     elseif row and Fits(row) then
       if Limited(row) then limited[row.key] = row.expected else table.insert(list, row) end
     end
   end
   for _, row in ipairs(list) do limited[row.key], row.doubt = nil, Doubt(row) end
-  info.hidden, info.limited = 0, 0
+  info.hidden, info.limited, info.jobs, info.kept = 0, 0, 0, opts.kept or 0
+  for _ in pairs(taken) do info.jobs = info.jobs + 1 end
   for _ in pairs(put) do info.hidden = info.hidden + 1 end
   for _, leaves in pairs(limited) do
     info.limited, info.limitedBest = info.limited + 1, math.max(info.limitedBest or leaves, leaves)
   end
   table.sort(list, Before)
   -- Each recipe sold its best way, each cooldown spent once and each auction bought once: a row whose gear another takes
-  -- goes back to its place without disenchanting.
-  local i, least = 1, list[1] and math.min(list[1].worth * LEAST, ENOUGH)
+  -- goes back to its place without disenchanting, and a known recipe whose own cooldown another takes stays out of the
+  -- plan (`instead`), for the player to choose which to make.
+  local top = list[1] -- the best one done alone, or the best when none is
+  for _, row in ipairs(list) do
+    local path = Path(row)
+    if not row.together and (#path == 0 or #path == 1 and path[1] == ns.MyName()) then top = row break end
+  end
+  local i, least = 1, top and math.min(top.worth * LEAST, ENOUGH)
   while list[i] do
     local row = list[i]
-    local uses, free = Uses(row), row.worth >= least
-    for _, key in ipairs(uses) do free = free and not used[key] end
+    local uses, free, rival = Uses(row), row.worth >= least, nil
+    local own = row.spellID and not row.learn and select(2, ns.Cooldown(row.spellID))
+    own = own and own .. " " .. row.crafter
+    for _, key in ipairs(uses) do
+      if key == own then rival = used[key] else free = free and not used[key] end
+    end
     if free then
-      for _, key in ipairs(uses) do used[key] = true end
+      row.instead = rival and rival.name
+      for i, key in ipairs(uses) do if i == 1 or not rival then used[key] = row end end -- (first, its recipe or item)
       row.path, row.casters = Path(row), {}
       for _, step in ipairs(row.chain or {}) do if step.spellID then row.casters[step.spellID] = step.who end end
       table.insert(out, row)
@@ -746,7 +816,7 @@ local function Advice(opts)
   -- What sells the same item shares `stake` of the gold (opts.max), for its price to fall on part of it alone.
   local left, bought, sold, spent
   -- Another size of a row, as the row was weighed; whether it can take its place.
-  local function Taken(way, row)
+  local function Replaces(way, row)
     for _, field in ipairs({ "vendor", "stocked", "had", "visits" }) do way[field] = row[field] end
     way.expected = way.expected * (way.stocked or 1)
     Time(way)
@@ -769,7 +839,7 @@ local function Advice(opts)
       for part = 4, 1, -1 do
         local n = math.floor(most * part / 4)
         local way = n >= 1 and row.again(n)
-        if way and Taken(way, row) and way.cost + (way.deposit or 0) <= left and (not best or way.timed > best.timed) then
+        if way and Replaces(way, row) and way.cost + (way.deposit or 0) <= left and (not best or way.timed > best.timed) then
           best = way
         end
       end
@@ -782,12 +852,13 @@ local function Advice(opts)
   end
   local order = {}
   for at, row in ipairs((opts.hidden or (opts.search or "") ~= "") and {} or out) do
-    if not row.doubt and row.kind ~= "farm" and row.kind ~= "bid" and row.timed > 0 then
-      table.insert(order, { at = at, row = row, fewer = row.fewer and Taken(row.fewer, row) and row.fewer or row })
+    if not row.doubt and not row.instead and row.kind ~= "farm" and row.kind ~= "bid" and row.timed > 0 then
+      table.insert(order, { at = at, row = row, fewer = row.fewer and Replaces(row.fewer, row) and row.fewer or row })
     end
   end
   local function Planned(size)
     left, bought, sold, spent = opts.gold or math.huge, {}, {}, {}
+    for item, n in pairs(jobs and jobs.buys or {}) do bought[item] = n end -- (the open jobs buy theirs first)
     local plan, rows = { count = 0, cost = 0, expected = 0, seconds = 0 }, {}
     local worth = 0
     for _, entry in ipairs(order) do
@@ -824,6 +895,10 @@ local function Advice(opts)
     out[entry.at] = row
   end
   table.sort(out, Before)
+  for _, row in ipairs(jobs and out or {}) do
+    local item = Selling(row)
+    row.ahead = item and jobs.sells[item]
+  end
   info.plan = plan
   -- The best recipes to raise a profession for or to get: one of each cooldown.
   table.sort(goals, function(a, b)
@@ -833,10 +908,10 @@ local function Advice(opts)
   info.goals = {}
   for _, row in ipairs(goals) do
     local key = select(2, ns.Cooldown(row.spellID)) or row.key
-    if #info.goals < GOALS and not used["goal:" .. key] and (hidden[row.key] or false) == (opts.hidden or false) then
+    Time(row)
+    if #info.goals < GOALS and not Limited(row) and not used["goal:" .. key] and (hidden[row.key] or false) == (opts.hidden or false) then
       used["goal:" .. key] = true
       row.path, row.casters = Path(row), {}
-      Time(row)
       table.insert(info.goals, row)
     end
   end
@@ -881,12 +956,104 @@ function ns.AdviceMax(choice)
   return choice and choice * 10000 or nil
 end
 
-function ns.Advice(opts)
-  local size, money = { held = {} }, ns.Money() -- (nobody spends what they don't have)
+-- ns.planSize for a goal: its SIZES, and what the player's time takes.
+local function SizeOf(opts)
+  local size = { held = {} }
   for k, v in pairs(SIZES[opts.goal]) do size[k] = v end
   size.seconds, size.lambda = opts.seconds or size.seconds, (opts.rate or HOUR) / 3600
+  return size
+end
+
+-- The watch list: the auction house materials of what your characters can craft, each with the most to pay for it
+-- (`limit`). A recipe's materials may cost, at most, what leaves its sale, counted as What to do counts it, solid advice (Doubt)
+-- and worth the time (`lambda`). While they cost less, each may go up in the same proportion, so that with all of them
+-- under their limits it pays; while they cost more, each has to come down on its own, the others as they are. The recipe
+-- that can pay most for a material sets its limit. Only prices it has been down to in the last days, and what then makes
+-- ENOUGH (or `least`) in a batch: { itemID, limit, spellID, price (today's), gain (that batch's) }, the most gain first.
+local WATCH, WATCH_DAYS = 5, 14 -- crafts priced together (one of a cooldown), and those last days
+local function Watch(opts)
+  local by, list, size, off, hidden = {}, {}, ns.planSize, opts.off or {}, TiboCraftProfitDB.adviceHidden or {}
+  local sales = {}
+  if not off.craft then table.insert(sales, "highest") end
+  if ns.ShowDisenchant() and not off.disenchant then table.insert(sales, "disenchant") end
+  local least = {} -- [itemID] = the lowest of the last days
+  local function Least(itemID)
+    if not least[itemID] then
+      local lows, newest = ns.DailyLows(itemID)
+      least[itemID] = ns.AuctionPrice(itemID)
+      for day, low in pairs(lows) do if day > newest - WATCH_DAYS then least[itemID] = math.min(least[itemID], low) end end
+    end
+    return least[itemID]
+  end
+  for _, sellTo in ipairs(sales) do
+    for _, e in ipairs(ns.Rank(ns.planAll and "characters" or "known", nil, nil, sellTo, WATCH)) do
+      ns.Breathe()
+      e = ns.AtUsual(e)
+      local n = e.crafts or e.mostCrafts and WATCH -- (short of materials today: they may be listed when it's cheap)
+      if n and not hidden[e.key] and e.revenue and e.batch.cost and e.seconds and #e.batch.auction > 0 and (sellTo ~= "disenchant" or e.deCan) then
+        local revenue = e.revenue * n
+        local row = { spellID = e.key, soldTo = e.soldTo, crafts = n, cost = 0, revenue = revenue, profit = revenue }
+        local day = ns.Cooldown(e.key) and 1 or size.seconds / e.seconds * n -- how many crafts a batch has at most
+        if e.soldTo == "vendor" then
+          Weigh(row, 1, 0, nil, {})
+        else
+          local item, count = ns.SaleItem(e, n)
+          local why = {}
+          local chance, guess = ns.SellChance(item, count, why)
+          Auctioned(row, item, count, e.soldTo == "auction" and (e.vendorValue or 0) * n or 0, chance, guess, why)
+          day = math.min(day, (ns.RegionPerDay(item) or size.blind) * size.region * n / count)
+        end
+        local bought = 0
+        for _, m in ipairs(e.batch.auction) do bought = bought + ns.AuctionCost(m.itemID, 0, m.count) end
+        local most = math.min(row.expected / (1 + THIN), row.fallen or math.huge, revenue / (1 + (opts.margin or 0) / 100))
+          - e.seconds * size.lambda - (e.batch.cost - bought)
+        for _, m in ipairs(not Doubt(row) and most > 0 and e.batch.auction or {}) do
+          local cost = ns.AuctionCost(m.itemID, 0, m.count)
+          local limit = math.floor((most > bought and cost * most / bought or cost + most - bought) / m.count)
+          local gain = (limit - Least(m.itemID)) * m.count / n * day
+          if gain >= (opts.least or ENOUGH) and (not by[m.itemID] or limit > by[m.itemID].limit) then
+            by[m.itemID] = { itemID = m.itemID, limit = limit, spellID = e.key, price = ns.AuctionPrice(m.itemID), gain = gain }
+          end
+        end
+      end
+    end
+  end
+  for _, w in pairs(by) do table.insert(list, w) end
+  table.sort(list, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.itemID < b.itemID end)
+  return list
+end
+-- opts: ns.Advice's who, goal, rate, seconds, least, margin and off.
+function ns.WatchList(opts)
+  if opts.who == "all" then return With("planSize", SizeOf(opts), ns.PlanAll, Watch, opts) end
+  return With("planSize", SizeOf(opts), Watch, opts)
+end
+-- Replaces the auction addon's list of its own with it: searched, it shows only what is under its limit, and brings every
+-- price up to date for What to do (read in Auctionator's code, not tested in game). Returns the lines that say so.
+function ns.MakeWatchList(opts)
+  local Market, name, terms, said = ns.Adapters.Market, addonName .. ": " .. L["watch"], {}, {}
+  for i, w in ipairs(ns.WatchList(opts)) do
+    terms[i] = Market.SearchTerm(ns.ItemName(w.itemID), nil, w.limit)
+    said[i] = string.format(w.price <= w.limit and L["%s: up to %s, cheap enough now at %s (%s)"] or L["%s: up to %s, now %s (%s)"],
+      ns.ItemName(w.itemID), ns.FormatMoney(w.limit), ns.FormatMoney(w.price), ns.Recipes[w.spellID].n)
+  end
+  if #terms == 0 then
+    Market.DeleteList(name) -- (the last one's limits no longer hold)
+    return { L["Nothing to watch: no recipe would pay at the lowest prices of the last days, with these choices."] }
+  end
+  Market.MakeList(name, terms)
+  table.insert(said, 1, string.format(L["%s list \"%s\": %d materials, each with the most to pay for it."], Market.name, name, #terms))
+  table.insert(said, 2, L["Search it at the auction house: only those cheap enough for their recipe to pay come out. Then look " ..
+    "here again, at the new prices, before you buy."])
+  return said
+end
+
+function ns.Advice(opts)
+  local size, money = SizeOf(opts), ns.Money() -- (nobody spends what they don't have)
+  size.jobs = ns.JobsHold and ns.JobsHold() or nil
   if money then
-    opts = setmetatable({ gold = money, max = math.min(opts.max or math.huge, math.floor(money * size.stake)) }, { __index = opts })
+    local kept = math.min(money, math.floor((size.jobs and size.jobs.cost or 0) + 0.5)) -- (what the open jobs are to spend)
+    money = money - kept
+    opts = setmetatable({ gold = money, kept = kept, max = math.min(opts.max or math.huge, math.floor(money * size.stake)) }, { __index = opts })
   end
   if opts.who == "all" then return With("planSize", size, ns.PlanAll, Advice, opts) end
   return With("planSize", size, Advice, opts)
@@ -904,6 +1071,9 @@ function ns.AdviceVerdict(row)
         or L["If not, you lose about %s, listed again for less or sold to a vendor."], ns.FormatMoney(math.abs(row.loss)))
   end
   if row.doubt then reason = row.doubt .. ". " .. reason end
+  if row.instead then
+    reason = string.format(L["It shares its cooldown with %s, which is ranked above: make only one of them."], row.instead) .. " " .. reason
+  end
   if row.soldTo ~= "vendor" and #row.why > 0 then reason = reason .. " (" .. table.concat(row.why, "; ") .. ")" end
   if row.days then
     reason = reason .. " " .. string.format(L["It would have paid on %d of the last %d days scanned."], row.paid, row.days)
@@ -1135,6 +1305,9 @@ function ns.AdviceSteps(row)
   local listed = row.soldTo ~= "vendor" and item and ns.YoursToday(item) or 0
   if listed > 0 then
     note = (note and note .. " " or "") .. string.format(L["You have %d listed or sold today: this batch counts them in what sells in a day."], listed)
+  end
+  if row.ahead then
+    note = (note and note .. " " or "") .. string.format(L["Your open jobs have %d more to sell: they count too."], row.ahead)
   end
   local region, addon = nil, nil
   if row.soldTo ~= "vendor" and item then region, addon = ns.RegionPrice(item) end

@@ -235,6 +235,9 @@ local DISENCHANT = 13262
 local GetItemInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
 local GetContainerItemID = C_Container and C_Container.GetContainerItemID or GetContainerItemID
 local clickedItem, pendingDisenchant -- { itemID, time }
+-- Quest items (not gear) that disenchant into Luminous Residue, which only their quests want: Crude Wax Effigy and Hexed
+-- Pendant, the only ones whose text in the client data says they can be disenchanted. Not recorded. Seen in game: the Pendant.
+local QUEST_DISENCHANTS = { [247883] = true, [275724] = true }
 
 -- Left-clicking a bag item while targeting picks it up; right-clicking (and /use) uses it.
 local function OnBagItemClick(bag, slot)
@@ -279,6 +282,7 @@ end
 ns.FlowLog = Flow
 
 local function RecordCraft(spellID)
+  if ns.JobCrafted then ns.JobCrafted(spellID) end -- (Jobs.lua loads after this file)
   local recipe, flow = ns.Recipes[spellID], Flow()
   local last = flow[#flow]
   if last and last.s == spellID and time() - (last.f or last.t) < 60 then
@@ -330,6 +334,7 @@ local function RecordDisenchant(itemID)
   end
   local prices = {}
   for i = 1, #gave, 2 do table.insert(prices, (ns.BuyPrice(gave[i])) or 0) end
+  if ns.JobDisenchanted then ns.JobDisenchanted(itemID) end
   table.insert(Flow(), { t = time(), d = itemID, p = (ns.BuyPrice(itemID)) or 0, r = gave, v = prices })
   if #surprises > 0 then
     StaticPopup_Show("TIBOCRAFTPROFIT_DISENCHANT_FOUND", string.format(L["%sTiboCraftProfit: disenchanting %s gave " ..
@@ -344,7 +349,7 @@ local function OnLoot()
   if not pending or GetTime() - pending.time > 5 then return end
   pendingDisenchant = nil
   local itemID = LootSourceItem() or pending.itemID
-  if itemID then RecordDisenchant(itemID) end
+  if itemID and not QUEST_DISENCHANTS[itemID] then RecordDisenchant(itemID) end
 end
 
 -- Everything recorded, as one line of text players can copy and send us. tools/import_recorded.py

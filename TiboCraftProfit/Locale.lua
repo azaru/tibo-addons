@@ -219,6 +219,20 @@ if ns.Spanish then
   L[", counting yours"] = ", contando el tuyo"
   L[", counting your %d"] = ", contando los %d tuyos"
   L["At that pace it %s%s."] = "A ese ritmo, %s%s."
+  L["%d listed + %d yours, and none sell"] = "%d en venta + %d tuyos, y no se vende ninguno"
+  L["(%d listed + %d yours) / %s sold a day = %.1f days"] = "(%d en venta + %d tuyos) / %s ventas al día = %.1f días"
+  L["Listed: from %s."] = "En venta: según %s."
+  L["Listed: the total the auction house gave, %s ago."] = "En venta: el total que dio la subasta, hace %s."
+  L["Listed: from your last full scan, %s ago; it may lack some. Search for the item to count them all."] =
+    "En venta: según tu último escaneo completo, hace %s; pueden faltar. Busca el objeto para contarlos todos."
+  L["Sold: %s a day gone from this auction house (%s) x %.1f%% of auctions that sell over the region (%s) = %s."] =
+    "Ventas: %s al día desaparecen de esta subasta (%s) x %.1f%% de anuncios que se venden en la región (%s) = %s."
+  L["? They don't agree: by the region's sales, about %s a day would sell here. The lower counts."] =
+    "? No cuadran: según las ventas de la región, aquí se venderían unos %s al día. Cuenta la cifra más baja."
+  L["? Only %s says: %s a day gone, cancelled and expired ones too, so fewer sell."] =
+    "? Solo lo dice %s: %s al día desaparecen, también cancelados y caducados, así que se venden menos."
+  L["By the region's sales alone, about %s a day would sell here."] =
+    "Solo por las ventas de la región, aquí se venderían unos %s al día."
   L["Post for"] = "Publica por"
   L["24 h · no deposit"] = "24 h · sin depósito"
   L["No deposit to lose when posting it: vendors don't buy it."] =
@@ -237,6 +251,11 @@ if ns.Spanish then
   L["%s to %s"] = "de %s a %s"
   L["|cffff4040%s's price %s is %d%% above the usual: it may not sell at that.|r"] =
     "|cffff4040El precio de %s, %s, está un %d%% por encima del habitual: puede que no se venda a ese precio.|r"
+  L["|cffff4040%s, which it disenchants into, is at %s, %d%% above the usual, %s: it may not sell at that. A job counts " ..
+    "it at the usual one.|r"] = "|cffff4040%s, lo que da al desencantarlo, está a %s, un %d%% por encima del habitual, " ..
+    "%s: puede que no se venda a ese precio. Un encargo lo cuenta al habitual.|r"
+  L["Counted at the usual price, as today's is %d%% above it: %s in all."] =
+    "Contado al precio habitual, porque el de hoy está un %d%% por encima: %s en total."
   L["Today's price, %s, is %d%% above the usual, so it isn't counted: the profit here is at the usual one, %s."] =
     "El precio de hoy, %s, está un %d%% por encima del habitual, así que no se cuenta: el beneficio de aquí es al habitual, %s."
   L["Price, last 30 days"] = "Precio, últimos 30 días"
@@ -636,8 +655,8 @@ if ns.Spanish then
   L["%s. Optional: without it, or switched off here, TiboCraftProfit leaves that out."] =
     "%s. Opcional: sin él, o desactivado aquí, TiboCraftProfit deja eso fuera."
   L["Switching it off also stops its auction prices."] = "Desactivarlo también deja fuera sus precios de subasta."
-  L["Another say on whether an item sells, beside Stock: in Confidence, a recipe's details and Sell: Safe"] =
-    "Otra opinión sobre si un objeto se vende, junto al Stock: en Confianza, los detalles de una receta y Venta: segura"
+  L["Another say on whether an item sells: in Stock, Confidence, Best batch, a recipe's details and Sell: Safe"] =
+    "Otra opinión sobre si un objeto se vende: en Stock, Confianza, Mejor lote, los detalles de una receta y Venta: segura"
   L["not installed"] = "no instalado"
   L["Window"] = "Ventana"
   L["Minimap button"] = "Botón del minimapa"
@@ -926,10 +945,14 @@ if ns.Spanish then
     "para ver por qué."
   L["Stock"] = "Stock"
   L["Days for what's listed of the item, plus your batch, to sell, from %s's sales. Green: fast. White: " ..
-    "steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold."] =
+    "steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold. " ..
+    "With TradeSkillMaster, only the share of auctions that sell over the region counts as sold. A ?: only one of them " ..
+    "says, or they don't agree. Point at a row for how it comes out."] =
     "Días para que se venda lo que hay en venta del objeto, más tu lote, según las ventas de %s. Verde: " ..
     "rápido. Blanco: a buen ritmo. Amarillo: despacio. Gris: apenas se vende. Rojo: su precio está muy por encima " ..
-    "del habitual, así que ese ritmo puede no mantenerse."
+    "del habitual, así que ese ritmo puede no mantenerse. Con TradeSkillMaster, solo cuenta como vendida la parte " ..
+    "de los anuncios que se vende en la región. Un ?: solo lo dice uno de los dos, o no cuadran. Pasa el ratón por una " ..
+    "fila para ver de dónde sale."
   L["How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select the " ..
     "recipe for why."] =
     "Cuántas fabricaciones tiene el lote de esta receta, según lo elegido en Lote. Un - rojo significa que no cabe " ..
@@ -992,13 +1015,15 @@ if ns.Spanish then
     "recipes by profit. Cooldowns: the recipes with a cooldown, by profit a day. " ..
     "Disenchant (crafted): the crafts, each disenchanted and its materials sold. Disenchant from the AH: gear on " ..
     "the auction house worth more disenchanted than it costs (for enchanters). Resell: recipes vendors sell that " ..
-    "the auction house pays more for. Flow: what you sold and what it really cost."] =
+    "the auction house pays more for. Flow: your jobs, what is left to buy, make and sell of what you set out to, and " ..
+    "what you sold and what it really cost."] =
     "Lo que muestra la ventana. Qué hacer: la mejor forma de ganar oro ahora, de todo lo que calculan las demás. " ..
     "Fabricaciones: recetas por beneficio. Reutilización: las recetas con tiempo de " ..
     "reutilización, por beneficio al día. Desencantar (fabricado): las fabricaciones, cada una desencantada y sus " ..
     "materiales vendidos. Desencantar de la subasta: equipo de la casa de subastas que vale más desencantado de lo " ..
     "que cuesta (para encantadores). Reventa: recetas que venden los vendedores y por las que la casa de subastas " ..
-    "paga más. Flujo: lo que vendiste y lo que de verdad costó."
+    "paga más. Flujo: tus encargos, lo que falta por comprar, fabricar y vender de lo que te propusiste, y lo que " ..
+    "vendiste y lo que de verdad costó."
   -- The What to do view
   L["Goal: safest"] = "Objetivo: más segura"
   L["Goal: balanced"] = "Objetivo: equilibrado"
@@ -1046,6 +1071,25 @@ if ns.Spanish then
   L["Hide it from What to do"] = "Ocultarla de Qué hacer"
   L["Have it back in What to do"] = "Recuperarla en Qué hacer"
   L["Hidden: %d"] = "Ocultas: %d"
+  L["Watch list"] = "Vigilancia"
+  L["watch"] = "vigilancia"
+  L["A list in %s of the materials for what your characters craft, each with the most to pay for it so that a recipe " ..
+    "pays, by the Characters, Goal and filters chosen here. Search it whenever you are at the auction house: only what is " ..
+    "cheap enough comes out. Make it again every day or so, as the limits follow what the crafts sell for."] =
+    "Una lista en %s con los materiales de lo que fabrican tus personajes, cada uno con lo máximo que pagar por él para " ..
+    "que una receta compense, según los Personajes, el Objetivo y los filtros elegidos aquí. Búscala siempre que estés en la casa " ..
+    "de subastas: solo sale lo que está lo bastante barato. Hazla de nuevo cada día o así, pues los límites siguen el " ..
+    "precio al que se vende lo fabricado."
+  L["%s: up to %s, cheap enough now at %s (%s)"] = "%s: hasta %s, ya compensa a %s (%s)"
+  L["%s: up to %s, now %s (%s)"] = "%s: hasta %s, ahora %s (%s)"
+  L["Nothing to watch: no recipe would pay at the lowest prices of the last days, with these choices."] =
+    "Nada que vigilar: ninguna receta compensaría a los precios más bajos de los últimos días, con estas opciones."
+  L["%s list \"%s\": %d materials, each with the most to pay for it."] =
+    "Lista de %s \"%s\": %d materiales, cada uno con lo máximo que pagar por él."
+  L["Search it at the auction house: only those cheap enough for their recipe to pay come out. Then look here again, at " ..
+    "the new prices, before you buy."] =
+    "Búscala en la casa de subastas: solo salen los que están lo bastante baratos para que su receta compense. Luego vuelve a mirar " ..
+    "aquí, con los precios nuevos, antes de comprar."
   L["What you hid: the green tick has one back"] = "Lo que ocultaste: la marca verde la recupera"
   L["Everything you hid, whatever your filters."] = "Todo lo que ocultaste, sean cuales sean tus filtros."
   L["Not in the list now"] = "Ahora no saldría"
@@ -1073,6 +1117,8 @@ if ns.Spanish then
   L["No sales data says it sells"] = "Ningún dato de ventas dice que se venda"
   L["It sells slowly or seldom"] = "Se vende despacio o pocas veces"
   L["It hardly ever paid on the days before"] = "Los días anteriores casi nunca daba dinero"
+  L["It shares its cooldown with %s, which is ranked above: make only one of them."] =
+    "Comparte el tiempo de reutilización con %s, que está más arriba: haz solo una de las dos."
   L["In the region it sells for far less"] = "En la región se vende por mucho menos"
   L["%s: over the region, one sells for %s on average."] = "%s: en la región, cada uno se vende de media por %s."
   L["It would have paid on %d of the last %d days scanned."] = "Habría dado dinero en %d de los últimos %d días escaneados."
@@ -1096,7 +1142,7 @@ if ns.Spanish then
   L["Seen %s ago."] = "Vistas hace %s."
   L["converted"] = "convertido"
   L["from %s of looting there"] = "con %s de saqueo allí"
-  L["Learn, craft"] = "Aprender, fabricar"
+  L["Learn, craft"] = "Aprender, fabr."
   L["Buy, relist"] = "Comprar, resubastar"
   L["Buy, sell to a vendor"] = "Comprar, a un vendedor"
   L["Buy, convert"] = "Comprar, convertir"
@@ -1136,9 +1182,9 @@ if ns.Spanish then
     "auctions far under the next one and the usual price. Buy, sell to a vendor: auctions under what a vendor " ..
     "pays. Bid, resell: an auction whose next bid is far under what the item brings. Buy, convert: essences " ..
     "turned into others. Sell yours: what your bags hold. Farm: a zone to loot, by what it gave you before."] =
-    "Fabricar: hacerlo y venderlo. Fabricar, desencantar: hacerlo, desencantarlo y vender los materiales. " ..
-    "Comprar, desencantar: lo mismo con equipo de la casa de subastas. Comprar, revender: una receta o un " ..
-    "artículo de un vendedor, vendido en la casa de subastas. Aprender, fabricar: una receta que aprender, " ..
+    "Fabricar: hacerlo y venderlo. Fabr., desenc.: hacerlo, desencantarlo y vender los materiales. " ..
+    "Comprar, desenc.: lo mismo con equipo de la casa de subastas. Comprar, revender: una receta o un " ..
+    "artículo de un vendedor, vendido en la casa de subastas. Aprender, fabr.: una receta que aprender, " ..
     "cuyo primer lote ya la paga. Comprar, resubastar: subastas muy por debajo de la siguiente y del precio " ..
     "habitual. Comprar, a un vendedor: subastas por debajo de lo que paga un vendedor. Pujar, revender: una " ..
     "subasta cuya siguiente puja está muy por debajo de lo que deja el objeto. Comprar, convertir: esencias " ..
@@ -1192,8 +1238,8 @@ if ns.Spanish then
     "las bolsas y zonas para farmear. Nada compensa con este Objetivo y este Gasto máximo."
   L["%d hidden by you."] = "%d ocultas por ti."
   L["Craft"] = "Fabricar"
-  L["Craft, disenchant"] = "Fabricar, desencantar"
-  L["Buy, disenchant"] = "Comprar, desencantar"
+  L["Craft, disenchant"] = "Fabr., desenc."
+  L["Buy, disenchant"] = "Comprar, desenc."
   L["Buy, resell"] = "Comprar, revender"
   L["What to make or buy. The best one is on top, whatever the list is sorted by. Click one for its steps."] =
     "Qué fabricar o comprar. La mejor está arriba, se ordene como se ordene la lista. Haz clic en una para " ..
@@ -1216,6 +1262,12 @@ if ns.Spanish then
     "Sorted with your time counted, at the least gold an hour in Filters."] =
     "Lo que deja de media: el beneficio si se vende y la pérdida si no, cada uno por su probabilidad. Se ordena " ..
     "contando tu tiempo, al oro mínimo por hora de Filtros."
+  L["Total profit as a share of the cost, what Least profit, % in Filters asks for. It can be less " ..
+    "than in Crafts or Disenchant: here it's the whole batch's, whose last crafts pay dearer materials, and a price " ..
+    "over the usual counts as the usual one."] =
+    "El beneficio total como parte del coste, lo que pide Beneficio mín., % en Filtros. Puede ser menor que en " ..
+    "Fabricaciones o Desencantar: aquí es el del lote entero, cuyas últimas fabricaciones pagan materiales más " ..
+    "caros, y un precio por encima del habitual cuenta como el habitual."
   L["What it leaves on average for each hour it takes: the crafts " ..
     "or the trip, and 2 minutes for each character in it to buy, mail and list."] =
     "Lo que deja de media por cada hora que lleva: las " ..
@@ -1249,9 +1301,9 @@ if ns.Spanish then
     "venderse. 10 de oro si se vende, al 50%, y 2 perdidos si no: 4 de media."
   L["Least profit, %"] = "Beneficio mín., %"
   L["Leaves out what makes less than this on what it costs, if all of it sells: at 20%, each gold spent has to " ..
-    "bring back 1g 20s."] =
+    "bring back 1g 20s. A batch is cut to as many crafts as still make it."] =
     "Quita lo que deja menos que esto sobre lo que cuesta, si se vende todo: con 20%, cada moneda de oro gastada " ..
-    "tiene que volver como 1 de oro y 20 de plata."
+    "tiene que volver como 1 de oro y 20 de plata. Un lote se recorta a las fabricaciones que aún lo dejan."
   L["Least Confidence"] = "Confianza mínima"
   L["Leaves out what has a lower Confidence (Conf), 0 to 10. Goal: safest always asks for 7."] =
     "Quita lo que tiene una Confianza (Conf) menor, de 0 a 10. Objetivo: más segura siempre pide 7."
@@ -1408,10 +1460,11 @@ if ns.Spanish then
   L["All time"] = "Todo"
   L["Last 7 days"] = "Últimos 7 días"
   L["Last 30 days"] = "Últimos 30 días"
-  L["Show: sold"] = "Ver: vendidos"
-  L["Show: in stock"] = "Ver: en stock"
-  L["Show: everything"] = "Ver: todo"
-  L["Show: not in the flow"] = "Ver: fuera del flujo"
+  L["Show: jobs"] = "Ver: encargos"
+  L["Results: sold"] = "Resultados: vendidos"
+  L["Results: in stock"] = "Resultados: en stock"
+  L["Results: everything"] = "Resultados: todo"
+  L["Results: not in the flow"] = "Resultados: fuera del flujo"
   L["Period"] = "Periodo"
   L["What Sold and Profit count, and the totals in the status bar: everything since recording began, or only the " ..
     "last 7 or 30 days. What you have, what it cost, today's prices and the last sale and return are always as " ..
@@ -1419,10 +1472,12 @@ if ns.Spanish then
     "Lo que cuentan Vendidos y Beneficio, y los totales de la barra de estado: todo desde que empezó el registro, o " ..
     "solo los últimos 7 o 30 días. Lo que tienes, lo que costó, los precios de hoy y la última venta y devolución " ..
     "son siempre los de ahora."
-  L["Which items to list. Sold: those sold in the period. In stock: those you still have some of. Everything: " ..
+  L["Jobs: what is left of what you set out to make, to buy, craft, mail and sell. Results: what each sale really " ..
+    "made. Of them, Sold: those sold in the period. In stock: those you still have some of. Everything: " ..
     "both, and what lost a deposit or was written off. Not in the flow: what you bought or sold that the flow " ..
     "leaves out, and what you took out, to put it in."] =
-    "Qué objetos listar. Vendidos: los vendidos en el periodo. En stock: aquellos de los que aún te queda algo. " ..
+    "Encargos: lo que falta de lo que te propusiste fabricar, por comprar, fabricar, enviar y vender. Resultados: lo " ..
+    "que de verdad ganó cada venta. De ellos, Vendidos: los vendidos en el periodo. En stock: aquellos de los que aún te queda algo. " ..
     "Todo: ambos, y lo que perdió un depósito o se dio de baja. Fuera del flujo: lo que compraste o vendiste que el " ..
     "flujo deja fuera, y lo que sacaste tú, para meterlo."
   L["taken out of the flow"] = "sacado del flujo"
@@ -1453,7 +1508,7 @@ if ns.Spanish then
     "deposits and returns come from %s, when you open the mail. Nothing from before recording began is counted." ..
     "\n\nRight-click an item to take it out of the flow (gear you wear, what you don't sell). Click it for its " ..
     "details, where you can also write off what left without a sale (traded, used, destroyed): it stops counting " ..
-    "as stock, and its cost as lost. Show: Not in the flow lists what you bought or sold that the flow leaves out, " ..
+    "as stock, and its cost as lost. Results: not in the flow lists what you bought or sold that the flow leaves out, " ..
     "and what you took out: right-click one there to put it in.\n\nEach row is an item, its money for one of it " ..
     "but Profit (right-click its title for each one): what one cost you on average, what one sells for today, the lowest price not to lose, the last " ..
     "sale and return. The status bar sums up your stock and the period. Point at a column's title for what it " ..
@@ -1466,7 +1521,7 @@ if ns.Spanish then
     "correo. No cuenta nada de antes de empezar a registrar.\n\nHaz clic derecho en un objeto para sacarlo del " ..
     "flujo (equipo que llevas, lo que no vendes). Haz clic en él para ver sus detalles, donde también puedes dar " ..
     "de baja lo que salió sin venderse (comerciado, usado, destruido): deja de contar como stock, y su coste " ..
-    "cuenta como perdido. Ver: fuera del flujo lista lo que compraste o vendiste que el flujo deja fuera, y lo que " ..
+    "cuenta como perdido. Resultados: fuera del flujo lista lo que compraste o vendiste que el flujo deja fuera, y lo que " ..
     "sacaste: haz clic derecho en uno allí para meterlo.\n\nCada fila es un objeto, su " ..
     "dinero por unidad salvo el beneficio (clic derecho en su título para verlo por unidad): lo que te costó uno de media, por cuánto se vende hoy, el precio más " ..
     "bajo para no perder, la última venta y devolución. La barra de estado resume tu stock y el periodo. Pasa el " ..
@@ -1478,9 +1533,9 @@ if ns.Spanish then
     "el registro."
   L["Take out of the flow"] = "Sacar del flujo"
   L["For what isn't for selling: gear you wear, what you use. Its purchases and sales stop counting and its row " ..
-    "goes; crafts still use it. Show: Not in the flow lists it, to put it back in."] =
+    "goes; crafts still use it. Results: not in the flow lists it, to put it back in."] =
     "Para lo que no es para vender: equipo que llevas, lo que usas. Sus compras y ventas dejan de contar y su fila " ..
-    "desaparece; las fabricaciones lo siguen usando. Ver: fuera del flujo lo lista, para volver a meterlo."
+    "desaparece; las fabricaciones lo siguen usando. Resultados: fuera del flujo lo lista, para volver a meterlo."
   L["For stock that left without a sale: traded, mailed away, used, destroyed. It stops counting as stock, and " ..
     "its cost counts as lost. Asks how many first."] =
     "Para stock que salió sin venderse: comerciado, enviado por correo, usado, destruido. Deja de contar como " ..
@@ -1500,8 +1555,8 @@ if ns.Spanish then
     "%s se fueron en depósitos perdidos, bajas y fabricaciones que no dan objeto."
   L["Recording since %s."] = "Registrando desde el %s."
   L["%s is in the flow now."] = "%s ya está en el flujo."
-  L["%s is out of the flow. Show: Not in the flow lists it, to put it back in."] =
-    "%s está fuera del flujo. Ver: fuera del flujo lo lista, para volver a meterlo."
+  L["%s is out of the flow. Results: not in the flow lists it, to put it back in."] =
+    "%s está fuera del flujo. Resultados: fuera del flujo lo lista, para volver a meterlo."
   L["Write off..."] = "Dar de baja..."
   L["Write off"] = "Dar de baja"
   L["The last write-off of %s is undone: it counts as stock again."] =
@@ -1513,12 +1568,268 @@ if ns.Spanish then
   L["How many to write off, oldest first: at most what you have."] =
     "Cuántos dar de baja, los más antiguos primero: como mucho los que tienes."
   L["Cancel"] = "Cancelar"
-  L["Wrote off %d %s: their cost counts as lost. Its details, under Show: everything, can undo it."] =
-    "Dados de baja %d %s: su coste cuenta como perdido. Sus detalles, en Ver: todo, pueden deshacerlo."
+  L["Wrote off %d %s: their cost counts as lost. Its details, under Results: everything, can undo it."] =
+    "Dados de baja %d %s: su coste cuenta como perdido. Sus detalles, en Resultados: todo, pueden deshacerlo."
   L["They stop counting as stock, and what they cost counts as lost, taken from the period's net in the status " ..
     "bar. Undo the last write-off takes it back."] =
     "Dejan de contar como stock, y lo que costaron cuenta como perdido, restado del neto del periodo en la barra de " ..
     "estado. Deshacer la última baja lo anula."
+  -- The jobs (Jobs.lua, and Flow's in the window)
+  L["It makes nothing to sell."] = "No da nada que vender."
+  L["One of its materials binds to who makes it, and another character needs it."] =
+    "Uno de sus materiales se liga a quien lo fabrica, y lo necesita otro personaje."
+  L["Learn: %s"] = "Aprender: %s"
+  L["Craft: %s"] = "Fabricar: %s"
+  L["Convert into: %s"] = "Convertir en: %s"
+  L["Mail: %s"] = "Enviar: %s"
+  L["Disenchant: %s"] = "Desencantar: %s"
+  L["Sell: %s"] = "Vender: %s"
+  L["Sell to a vendor: %s"] = "Vender a un vendedor: %s"
+  L["done"] = "hecho"
+  L["ready"] = "listo"
+  L["waiting for the recipe"] = "espera la receta"
+  L["waiting for the disenchants"] = "espera a desencantar"
+  L["ready: %d"] = "listos: %d"
+  L["not on %s yet"] = "aún no lo tiene %s"
+  L["waiting for materials"] = "faltan materiales"
+  L["not ready yet"] = "aún no"
+  L["missing %d"] = "faltan %d"
+  L["finished"] = "terminado"
+  L["1 step left"] = "queda 1 paso"
+  L["%d steps left"] = "quedan %d pasos"
+  L["Buy: %s"] = "Comprar: %s"
+  L["Finished"] = "Terminados"
+  L["Task"] = "Tarea"
+  L["Done"] = "Hechos"
+  L["How many are done, of how many; of something to buy, how many you hold, of how many the crafts still to " ..
+    "make take. ~: what disenchanting gives on average."] =
+    "Cuántos llevas, de cuántos; de algo que comprar, cuántos tienes, de los que piden las fabricaciones que " ..
+    "quedan. ~: lo que da de media desencantar."
+  L["State"] = "Estado"
+  L["For"] = "Para"
+  L["To buy"] = "Por comprar"
+  L["What the ones you still miss cost at today's lowest price."] =
+    "Lo que cuestan los que aún te faltan al precio más bajo de hoy."
+  L["Profit expected"] = "Beneficio previsto"
+  L["Cost expected"] = "Coste previsto"
+  L["From %s to %s."] = "De %s a %s."
+  L["Steps"] = "Pasos"
+  L["Added %s ago, at the prices of then."] = "Añadido hace %s, con los precios de entonces."
+  L["%d of them"] = "%d de ellos"
+  L["Missing"] = "Faltan"
+  L["One costs now"] = "Cada uno cuesta hoy"
+  L["What you have"] = "Lo que tienes"
+  L["You hold"] = "Tienes"
+  L["The jobs take"] = "Piden los encargos"
+  L["Ready now"] = "Listos ya"
+  L["You hold %s."] = "Tienes %s."
+  L["What is left takes"] = "Lo que queda necesita"
+  L["It counts by itself as you make them, on any of your characters."] =
+    "Se cuenta solo según los haces, con cualquiera de tus personajes."
+  L["list again: %d"] = "relistar: %d"
+  L["to list: %d"] = "por poner: %d"
+  L["open the mail: %d"] = "abre el correo: %d"
+  L["sold: %d, mail in %s"] = "vendido: %d, correo en %s"
+  L["sold: %d, mail on its way"] = "vendido: %d, correo en camino"
+  L["Sold, mail on its way"] = "Vendido, correo en camino"
+  L["What is up and what sold: by the auction house's Auctions tab, as you had it %s ago."] =
+    "Lo que está puesto y lo vendido: según la pestaña Subastas de la casa de subastas, como la viste hace %s."
+  L["Open the auction house's Auctions tab to know what sold before its mail arrives."] =
+    "Abre la pestaña Subastas de la casa de subastas para saber qué se vendió antes de que llegue su correo."
+  L["at %s"] = "a %s"
+  L["What is left to do. Click one for which jobs it's for and what it takes; with the auction house open, " ..
+    "something to buy or sell is searched there too, and a craft of yours opens in your profession window."] =
+    "Lo que queda por hacer. Haz clic en una para ver para qué encargos es y lo que necesita; con la casa de " ..
+    "subastas abierta, lo que hay que comprar o vender se busca allí también, y una fabricación tuya se abre en " ..
+    "la ventana de tu profesión."
+  L["Whether it can be done now with what you hold: ready: 5, five of them. Not on Khamul yet: another of your " ..
+    "characters has what it takes. To list: what isn't on the auction house yet, and at what price, each; list " ..
+    "again: some came back unsold. Sold, by the auction house's Auctions tab as you last had it: its mail is on its way."] =
+    "Si se puede hacer ya con lo que tienes: listos: 5, cinco de ellos. Aún no lo tiene Khamul: lo que hace " ..
+    "falta lo lleva otro de tus personajes. Por poner: lo que aún no está en la subasta, y a qué precio cada " ..
+    "uno; relistar: volvió alguno sin venderse. Vendido, según la pestaña Subastas de la casa de subastas la última " ..
+    "vez que la abriste: su correo está en camino."
+  L["Expected"] = "Previsto"
+  L["What the job should make once all of it sells, by the prices of when you added it."] =
+    "Lo que debería ganar el encargo cuando se venda todo, con los precios de cuando lo añadiste."
+  L["Made"] = "Ganado"
+  L["What it has really made so far: what sold, after the cut, less what that cost you. A sale counts when " ..
+    "you open its mail. ?: finished, and its sales weren't seen. ~: part of its cost is an estimate."] =
+    "Lo que ha ganado de verdad hasta ahora: lo vendido, quitada la comisión, menos lo que te costó. Una venta " ..
+    "cuenta cuando abres su correo. ?: terminado, y no se vieron sus ventas. ~: parte de su coste es una estimación."
+  L["Made so far: %s."] = "Ganado hasta ahora: %s."
+  L["Profit made"] = "Beneficio real"
+  L["Profit so far"] = "Beneficio hasta ahora"
+  L["It lost %s"] = "Perdió %s"
+  L["It made %s"] = "Ganó %s"
+  L["%s less than expected."] = "%s menos de lo previsto."
+  L["%s more than expected."] = "%s más de lo previsto."
+  L["They cost %s."] = "Costaron %s."
+  L["What sold"] = "Lo vendido"
+  L["To list"] = "Por poner"
+  L["Listed now"] = "En subasta ahora"
+  L["List each at"] = "Pon cada uno a"
+  L["Price of each"] = "Precio de cada uno"
+  L["You listed it at"] = "Lo pusiste a"
+  L["The last time, %s ago."] = "La última vez, hace %s."
+  L["The job counted on"] = "El encargo contaba con"
+  L["When you added it."] = "Al añadirlo."
+  L["An estimate: the job is from before this was kept."] = "Estimado: el encargo es de antes de guardarse esto."
+  L["Each leaves %s."] = "Cada uno deja %s."
+  L["The usual one: the lowest auction asks more."] = "El habitual: la subasta más baja pide más."
+  L["By the lowest auction."] = "Según la subasta más baja."
+  L["Seen today."] = "Vista hoy."
+  L["Seen %d days ago: scan again."] = "Vista hace %d días: vuelve a escanear."
+  L["Now"] = "Ahora"
+  L["On another day"] = "Otro día"
+  L["An estimate: the lowest auction was at that or more on %d of the last %d days scanned."] =
+    "Estimado: la subasta más baja estuvo a eso o más %d de los últimos %d días escaneados."
+  L["Today it is too."] = "Hoy también."
+  L["Its median over %d days, by %s: %s."] = "Su mediana de %d días, según %s: %s."
+  L["Sold over the region at"] = "En la región se vende a"
+  L["What it really sold for on average, by %s."] = "Lo que se pagó de media, según %s."
+  L["On none of the last %d days scanned did it reach what these cost."] =
+    "Ninguno de los últimos %d días escaneados llegó a lo que te costaron."
+  L["Better to a vendor"] = "Mejor a un vendedor"
+  L["Not at today's price"] = "Al precio de hoy, no"
+  L["Still pays"] = "Sigue compensando"
+  L["Still pays, but less"] = "Compensa, pero menos"
+  L["Each leaves %s at today's price."] = "Cada uno deja %s al precio de hoy."
+  L["The job counted on %s."] = "El encargo contaba con %s."
+  L["Not to lose, from"] = "Para no perder, desde"
+  L["The lowest auction, %s, is under what these cost: wait, or list at %s or more."] =
+    "La subasta más baja, %s, está por debajo de lo que costaron: espera, o ponlos a %s o más."
+  L["A vendor pays more for one: %s."] = "Un vendedor paga más por uno: %s."
+  L["Some came back unsold: list them again."] = "Alguno volvió sin venderse: ponlos otra vez."
+  L["The auction of %d is over, sold or not: their mail says. Once you take it, the sold count and the rest are to " ..
+    "list again."] = "La subasta de %d ha terminado, con venta o sin ella: lo dice su correo. Cuando lo recojas, los " ..
+    "vendidos cuentan y el resto queda por poner otra vez."
+  L["The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's " ..
+    "lower, and never one that loses. Sales, listings and returns come from %s: a sale's money counts when you " ..
+    "open its mail."] =
+    "El precio es 1c menos que la subasta más baja (el mismo, si es tuya), o el habitual cuando es más bajo, y " ..
+    "nunca uno con el que pierdas. Las ventas, lo puesto en subasta y las devoluciones vienen de %s: el dinero " ..
+    "de una venta cuenta cuando abres su correo."
+  L["Mark it as done once it's sold."] = "Márcalo como hecho cuando esté vendido."
+  L["Mark it as done once it's sold. With %s loaded, sales count by themselves."] =
+    "Márcalo como hecho cuando esté vendido. Con %s cargado, las ventas se cuentan solas."
+  L["Jobs are what you set out to make. Add them from What to do (the whole plan, or one of its rows) or from " ..
+    "any recipe's details: Add to jobs.\n\nBy task puts together what every job needs: one trip to the auction " ..
+    "house, then one character's crafts after another's. By job shows each one with its own steps, to change how " ..
+    "many it makes, finish it or delete it.\n\nCrafts and disenchants count by themselves, on any of your " ..
+    "characters. Sales do too, with a ledger addon, when you open their mail; mails are marked by hand. What you " ..
+    "hold is given to the oldest job first.\n\nShow has the Results too: what you hold and what each sale really " ..
+    "made."] =
+    "Los encargos son lo que te propones fabricar. Añádelos desde Qué hacer (el plan entero, o una de sus filas) " ..
+    "o desde los detalles de cualquier receta: Añadir a encargos.\n\nPor tarea junta lo que necesitan todos los " ..
+    "encargos: un solo viaje a la subasta, y luego las fabricaciones de un personaje tras otro. Por encargo " ..
+    "muestra cada uno con sus pasos, para cambiar cuántos hace, terminarlo o borrarlo.\n\nLas fabricaciones y " ..
+    "los desencantamientos se cuentan solos, con cualquiera de tus personajes. Las ventas también, con un addon " ..
+    "de registro, al abrir su correo; los envíos se marcan a mano. Lo que tienes se reparte primero al encargo " ..
+    "más antiguo.\n\nVer tiene también los Resultados: lo que tienes y lo que de verdad ganó cada venta."
+  L["The finished ones made %s, of %s expected."] = "Los terminados ganaron %s, de %s previstos."
+  L["To list: %d."] = "Por poner a la venta: %d."
+  L["For what can't be seen from here: the mail, or something you did another way. By job, the same button takes " ..
+    "it back."] =
+    "Para lo que no se puede ver desde aquí: el correo, o algo que hiciste de otra forma. En Por encargo, el " ..
+    "mismo botón lo deshace."
+  L["Your open jobs have %d more to sell: they count too."] =
+    "Tus encargos abiertos tienen %d más por vender: también cuentan."
+  L["take it from the mail"] = "recógelo del correo"
+  L["%d in the mail"] = "%d en el correo"
+  L["Copy list"] = "Copiar lista"
+  L["The same list as a line of text to paste into %s, which then counts what you buy."] =
+    "La misma lista en una línea de texto para pegarla en %s, que luego cuenta lo que compras."
+  L["Shopping list for %s"] = "Lista de compras para %s"
+  L["Press Ctrl+C (Cmd+C on Mac) to copy it, then type %s and paste it there. It has only what is bought at the " ..
+    "auction house. Each copy is a new list in %s: delete the old one."] =
+    "Pulsa Ctrl+C (Cmd+C en Mac) para copiarla, luego escribe %s y pégala allí. Solo tiene lo que se compra en " ..
+    "la subasta. Cada copia es una lista nueva en %s: borra la anterior."
+  L["%d left out: your open jobs have them."] = "%d fuera: ya están en tus encargos abiertos."
+  L["%s set aside for what those have to buy."] = "%s apartado para lo que les falta por comprar."
+  L["%s: learn"] = "%s: aprender"
+  L["%s: craft"] = "%s: fabricar"
+  L["%s: convert"] = "%s: convertir"
+  L["%s: disenchant"] = "%s: desencantar"
+  L["Convert"] = "Convertir"
+  L["Mail"] = "Enviar"
+  L["finished by hand"] = "terminado a mano"
+  L["Progress"] = "Progreso"
+  L["Which of your characters does it."] = "Cuál de tus personajes lo hace."
+  L["The job it's for, and how many more."] = "El encargo para el que es, y cuántos más."
+  L["Bags and banks count, as Settings, Prices says, and so does what you bought or have in the mail."] =
+    "Cuentan las bolsas y los bancos, como dice Ajustes, Precios, y también lo que compraste o tienes en el " ..
+    "correo."
+  L["jobs"] = "encargos"
+  L["Period: %s"] = "Periodo: %s"
+  L["Nothing here has \"%s\" in its name. Clear the search to see it all."] =
+    "Nada de aquí tiene \"%s\" en su nombre. Borra la búsqueda para verlo todo."
+  L["Click another row to see what else pays."] = "Haz clic en otra fila para ver qué más compensa."
+  L["One list in %s with what every open job still needs from the auction house, less what you hold or have in " ..
+    "the mail. It takes the place of the last one made here, never of a recipe's."] =
+    "Una lista en %s con lo que aún necesitan de la subasta todos los encargos abiertos, menos lo que tienes o " ..
+    "te espera en el correo. Ocupa el lugar de la última hecha aquí, nunca el de la de una receta."
+  L["Open What to do"] = "Abrir Qué hacer"
+  L["See your jobs"] = "Ver tus encargos"
+  L["What pays now with your gold: add its plan, or any of its rows, to your jobs."] =
+    "Lo que compensa ahora con tu oro: añade su plan, o cualquiera de sus filas, a tus encargos."
+  L["In View: Flow, with what is left to do."] = "En Vista: Flujo, con lo que queda por hacer."
+  L["Undo"] = "Deshacer"
+  L["Mark as done in %d jobs"] = "Marcar como hecho en %d encargos"
+  L["No open jobs. Add them from What to do or from a recipe's details."] =
+    "No hay encargos abiertos. Añádelos desde Qué hacer o desde los detalles de una receta."
+  L["%d finished."] = "%d terminados."
+  L["%d open job, %s of profit expected."] = "%d encargo abierto, %s de beneficio previsto."
+  L["%d open jobs, %s of profit expected."] = "%d encargos abiertos, %s de beneficio previsto."
+  L["Nothing left to buy."] = "No queda nada por comprar."
+  L["Left to buy: about %s."] = "Queda por comprar: unos %s."
+  L["Some of it has no price."] = "Algo no tiene precio."
+  L["%s list \"%s\" for every open job: %s"] = "Lista de %s \"%s\" para todos los encargos abiertos: %s"
+  L["The open jobs need nothing from the auction house."] =
+    "Los encargos abiertos no necesitan nada de la casa de subastas."
+  L["By task"] = "Por tarea"
+  L["What every job needs, together: all there is to buy, then each character's crafts, the mail, and what to " ..
+    "sell."] =
+    "Lo que necesitan todos los encargos, junto: todo lo que hay que comprar, y luego las fabricaciones de cada " ..
+    "personaje, el correo y lo que hay que vender."
+  L["By job"] = "Por encargo"
+  L["Each job with its own steps. Click a job to change how many it makes, finish it or delete it."] =
+    "Cada encargo con sus pasos. Haz clic en un encargo para cambiar cuántos hace, terminarlo o borrarlo."
+  L["Add to jobs"] = "Añadir a encargos"
+  L["%s is in your jobs."] = "%s está en tus encargos."
+  L["View: Flow lists them, with what is left to do."] = "Vista: Flujo los lista, con lo que queda por hacer."
+  L["It can't be a job."] = "No puede ser un encargo."
+  L["Add the plan"] = "Añadir el plan"
+  L["Adds every row of your plan to your jobs, but those an open job already has. They stay as they are now, " ..
+    "whatever you spend."] =
+    "Añade a tus encargos todas las filas de tu plan, menos las que ya tiene un encargo abierto. Se quedan como " ..
+    "están ahora, gastes lo que gastes."
+  L["%d job added."] = "%d encargo añadido."
+  L["%d jobs added."] = "%d encargos añadidos."
+  L["%d were there already."] = "%d ya estaban."
+  L["Mark as done"] = "Marcar como hecho"
+  L["%s: marked as done."] = "%s: marcado como hecho."
+  L["%s: not done."] = "%s: sin hacer."
+  L["How many the job makes. What is left, its cost and its profit follow in proportion."] =
+    "Cuántos hace el encargo. Lo que queda, su coste y su beneficio cambian en proporción."
+  L["Delete"] = "Borrar"
+  L["Takes the job out of the list. What you made or bought for it stays yours. Asks once more."] =
+    "Quita el encargo de la lista. Lo que fabricaste o compraste para él sigue siendo tuyo. Pregunta una vez más."
+  L["Delete it?"] = "¿Borrarlo?"
+  L["%s: deleted."] = "%s: borrado."
+  L["Finish"] = "Terminar"
+  L["Counts the job as finished as it is, its steps left undone too, or opens it again."] =
+    "Da el encargo por terminado tal como está, aunque queden pasos, o lo abre de nuevo."
+  L["%s: finished."] = "%s: terminado."
+  L["%s: open again."] = "%s: abierto de nuevo."
+  L["Open again"] = "Abrir de nuevo"
+  L["Not done"] = "Sin hacer"
+  L["Add again"] = "Añadir otra vez"
+  L["Adds it to your jobs, in View: Flow: what is left to buy, craft, mail and sell, all your jobs together. It " ..
+    "stays as it is now, whatever the prices do."] =
+    "Lo añade a tus encargos, en Vista: Flujo: lo que queda por comprar, fabricar, enviar y vender, con todos " ..
+    "tus encargos juntos. Se queda como está ahora, hagan lo que hagan los precios."
+  L["An open job has it already."] = "Ya lo tiene un encargo abierto."
   L["%s x%d"] = "%s x%d"
   L["%s total"] = "%s total"
   L["Click to sort."] = "Clic para ordenar."

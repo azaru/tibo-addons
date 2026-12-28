@@ -368,7 +368,7 @@ end
 -- craft and hold: TiboCraftProfitDB.characters["realm-faction"][name] = { skills, known, cooldowns, items }. The first three
 -- are TiboCraftProfitCharDB's own tables (linked at login); items[itemID] = { bags, bank } counts each material, the bank as of
 -- the last bank visit. Characters on another realm or faction aren't listed: they can't trade or mail. Entries can
--- also have farm (Farm.lua) and forSale (Trades.lua), and class and rested, from when TiboCraftProfit kept rested XP:
+-- also have farm (Farm.lua), forSale (Trades.lua), mail and auctions (Mail.lua), and class and rested, from when TiboCraftProfit kept rested XP:
 -- nothing reads those two now.
 local function Characters()
   TiboCraftProfitDB.characters = TiboCraftProfitDB.characters or {}

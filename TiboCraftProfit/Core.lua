@@ -31,14 +31,14 @@ ns.AH_CUT = AH_CUT
 -- What TiboCraftProfit reads from other addons, all through TiboHub's surfaces: prices, profession routes and who
 -- sells an item, and, under the names the rest of TiboCraftProfit knows them by (ns.Adapters), the auction addon's
 -- other services (Market: TiboHub.AuctionHouse, with this addon's name passed on), sales (Pace: TiboHub.Sales) and
--- your trades (Ledger: TiboHub.Ledger). Which addon is behind each is the hub's to know: what is there is asked of it
+-- your trades (Ledger: TiboHub.Ledger), and shopping lists to paste (Lists: TiboHub.Lists). Which addon is behind each is the hub's to know: what is there is asked of it
 -- by feature (TiboHub.Has), and each one's `key` and `name`, to show, are the addon's at the time they're asked.
 local Data = TiboHub
 local Prices, Crafting, Vendors, Travel = Data.Prices, Data.Crafting, Data.Vendors, Data.Travel
 -- The feature each kind of data TiboCraftProfit reads comes down to, by surface.
 local FEATURES = { prices = "prices.Price", sales = "sales.Row", ledger = "ledger.Log",
   crafting = "crafting.RecipeRequirement", vendors = "vendors.Sellers", travel = "travel.Seconds",
-  inventory = "inventory.Count", auctionhouse = "auctionhouse" }
+  inventory = "inventory.Count", auctionhouse = "auctionhouse", lists = "lists.Line" }
 -- The addon that gives surface `key`'s data now, else the one that would: its folder name, its name and its state
 -- ("ok", or why not). For prices, not one switched off (TiboCraftProfitDB.off) while another is loaded.
 local function SourceOf(key)
@@ -59,7 +59,7 @@ end
 local AuctionHouse = Data.AuctionHouse
 ns.Adapters = {
   Market = Seam(AuctionHouse, "auctionhouse", {
-    SearchTerm = function(name, quantity) return AuctionHouse.SearchTerm(addonName, name, quantity) end,
+    SearchTerm = function(name, quantity, most) return AuctionHouse.SearchTerm(addonName, name, quantity, most) end,
     MakeList = function(name, terms) AuctionHouse.MakeList(addonName, name, terms) end,
     Search = function(names, loose) AuctionHouse.Search(addonName, names, loose) end }),
   Pace = Seam(Data.Sales, "sales", {
@@ -68,6 +68,7 @@ ns.Adapters = {
       return Data.Sales.Credit() or string.format(L["Prices from %s"], ns.ProviderName("sales"))
     end }),
   Ledger = Seam(Data.Ledger, "ledger", {}),
+  Lists = Seam(Data.Lists, "lists", {}),
 }
 local Market, PaceSource, Ledger = ns.Adapters.Market, ns.Adapters.Pace, ns.Adapters.Ledger
 
@@ -394,16 +395,105 @@ local function EvidenceRows(itemID)
   return evidenceRows[itemID]
 end
 
--- How fast an item sells, from the sales addon: { listed, perDay, days, yours }, or nil without it or an estimate.
--- days: for what's listed plus `yours` (default 1; a batch's items) to sell (math.huge when none sell).
--- perDay is the sales addon's estimate from listings gone between players' scans, cancelled ones too, so it's on the
--- high side.
-function ns.Pace(itemID, yours)
-  local p = PaceRow(itemID)
-  if not p or not p.perDay then return nil end
-  local listed, perDay = p.listed or 0, p.perDay
-  yours = yours or 1
-  return { listed = listed, perDay = perDay, yours = yours, days = perDay > 0 and (listed + yours) / perDay or math.huge }
+do
+  -- How far apart the two sources may be before one is taken as wrong; and how many items say how much this auction
+  -- house sells for each one the region's does, at least and at most (each asks two addons).
+  local APART, FEWEST, MOST = 4, 30, 200
+
+  -- The region's entry with a share of auctions that sell, from an addon not switched off; nil without one.
+  local function Region(itemID)
+    local off = TiboCraftProfitDB.off or {}
+    for _, entry in ipairs(EvidenceRows(itemID)) do
+      if entry.scope == "region" and entry.rate and not off[entry.key] then return entry end
+    end
+  end
+
+  -- How many sell on this auction house for each one that sells on the region's average one: the middle one of the
+  -- crafted items' (2.1 for Forever-EU's PvP Horde, 2026-12-28). nil with too few to say. Kept an hour, a miss a minute.
+  local made
+  local function HouseShare()
+    local kept = ns.houseShare
+    if kept and time() - kept.t < (kept.share and 3600 or 60) then return kept.share end
+    if not made then
+      local seen = {}
+      made = {}
+      for _, r in pairs(ns.Recipes) do
+        if r.m and not seen[r.m[1]] then
+          seen[r.m[1]] = true
+          table.insert(made, r.m[1])
+        end
+      end
+      table.sort(made)
+    end
+    local shares, STEP = {}, 7 -- (spread over every kind of item)
+    for first = 1, STEP do
+      for i = first, #made, STEP do
+        local row, region = PaceRow(made[i]), Region(made[i])
+        if #shares < MOST and row and (row.perDay or 0) > 0 and region and region.rate > 0 and (region.perDay or 0) > 0 then
+          table.insert(shares, row.perDay * math.min(1, region.rate) / region.perDay)
+        end
+      end
+    end
+    table.sort(shares)
+    ns.houseShare = { t = time(), share = #shares >= FEWEST and shares[math.ceil(#shares / 2)] or nil }
+    return ns.houseShare.share
+  end
+
+  -- How fast an item sells, or nil without the sales addon or its estimate: { listed, seen (when you saw that many
+  -- listed, ns.ScanListed; nil: the sales addon's count), searched (true: in the auction house's lists, not a full scan), yours (default 1; a batch's items), perDay, days (for what's
+  -- listed plus `yours` to sell; math.huge when none sell), and what perDay is made of: gone, rate, region, expected,
+  -- doubt }. gone: the sales addon's a day, listings gone between players' scans, cancelled and expired ones too, so far
+  -- too many. rate: the share of auctions that sell over the region (region: its entry), nil without one. perDay is
+  -- gone x rate. expected: what the region's sold a day would be here (HouseShare). doubt, when perDay isn't to be
+  -- trusted: "alone" (no rate: perDay is gone), or "apart" (over APART times from expected: the lower is taken).
+  function ns.Pace(itemID, yours)
+    local p = PaceRow(itemID)
+    if not p or not p.perDay then return nil end
+    local listed, seen, searched = ns.ScanListed(itemID, p.updated)
+    local pace = { listed = listed or p.listed or 0, seen = seen, searched = searched, yours = yours or 1, gone = p.perDay,
+      perDay = p.perDay, doubt = p.perDay > 0 and "alone" or nil }
+    local region = Region(itemID)
+    if region then
+      pace.region, pace.rate = region, math.max(0, math.min(1, region.rate))
+      pace.perDay, pace.doubt = p.perDay * pace.rate, nil
+      -- (a rate without units a day: about none sell there, as ns.SellEvidence reads it)
+      local share = region.perDay and HouseShare()
+      pace.expected = not region.perDay and 0 or share and region.perDay * share or nil
+      local low, high = pace.expected, pace.perDay
+      if low and low > high then low, high = high, low end
+      if low and high > low * APART then pace.perDay, pace.doubt = low, "apart" end
+    end
+    pace.days = pace.perDay > 0 and (pace.listed + pace.yours) / pace.perDay or math.huge
+    return pace
+  end
+
+  local function N(n) return string.format((n >= 10 or n == 0) and "%.0f" or n >= 0.1 and "%.1f" or "%.2f", n) end
+  -- How an item's days to sell come out, as lines, for a row's tooltip and the details.
+  function ns.PaceLines(pace)
+    local sales, lines = ns.ProviderName("sales"), {}
+    local function Add(fmt, ...) table.insert(lines, string.format(fmt, ...)) end
+    if pace.days == math.huge then Add(L["%d listed + %d yours, and none sell"], pace.listed, pace.yours)
+    else Add(L["(%d listed + %d yours) / %s sold a day = %.1f days"], pace.listed, pace.yours, N(pace.perDay), pace.days) end
+    if pace.seen then
+      Add(pace.searched and L["Listed: the total the auction house gave, %s ago."]
+        or L["Listed: from your last full scan, %s ago; it may lack some. Search for the item to count them all."],
+        ns.Ago(time() - pace.seen))
+    else
+      Add(L["Listed: from %s."], sales)
+    end
+    if pace.rate then
+      Add(L["Sold: %s a day gone from this auction house (%s) x %.1f%% of auctions that sell over the region (%s) = %s."],
+        N(pace.gone), sales, pace.rate * 100, pace.region.name, N(pace.gone * pace.rate))
+    end
+    if pace.doubt == "apart" then
+      Add(L["? They don't agree: by the region's sales, about %s a day would sell here. The lower counts."], N(pace.expected))
+    elseif pace.doubt then
+      Add(L["? Only %s says: %s a day gone, cancelled and expired ones too, so fewer sell."], sales, N(pace.gone))
+    elseif pace.expected then
+      Add(L["By the region's sales alone, about %s a day would sell here."], N(pace.expected))
+    end
+    return lines
+  end
 end
 
 -- How many sell a day per auction house over the region, a floor: units and the addon's name; nil when none says.
@@ -432,13 +522,15 @@ end
 
 -- How many of an item to sell at most when What to do plans with `size` (Advice.lua's SIZES): its share of what sells in
 -- a day, however many others list, no more than its `region` share of the region's figure nor than bags hold; its `blind`
--- with no sales data. Less what you have listed or sold today (ns.YoursToday): the same buyers.
+-- with no sales data. Less what you have listed or sold today (ns.YoursToday) and what your open jobs are to sell
+-- (size.jobs, ns.JobsHold's): the same buyers.
 function ns.SalesRoom(itemID, size)
   local pace, region = ns.Pace(itemID), ns.RegionPerDay(itemID)
   local perDay = pace and pace.perDay or region
   local units = perDay and perDay * size.share or size.blind
   units = math.min(units, region and math.max(1, region * size.region) or units)
-  return math.min(math.max(0, units - ns.YoursToday(itemID)), ns.BagRoom(itemID))
+  local jobs = size.jobs and size.jobs.sells[itemID] or 0
+  return math.min(math.max(0, units - ns.YoursToday(itemID) - jobs), ns.BagRoom(itemID))
 end
 
 -- What an item usually goes for, from the sales addon: its median over 7 days, or 30 with TiboCraftProfitDB.usual30 (set in
@@ -610,7 +702,7 @@ end
 -- Your latest sale and return of each item over 90 days on this realm and faction, from the ledger addon's log
 -- (TiboHub.Ledger), by item name: { sold = { price, time }, returned = { price, time, how }, bought = { count,
 -- spent, price, time } (what you bought on the auction house, any of your characters: how many, for how much, and
--- the latest one's price), posted = { { price, left, t } } (each posting, and how many of it neither sold nor came
+-- the latest one's price), posted = { { price, left, t, who } } (each posting, whose, and how many of it neither sold nor came
 -- back), sales = { { n, t } } }, kept a minute, or until the ledger addon logs more (ns.FollowLedger); nil without the
 -- ledger addon. Only shown: whether an item sells and at what price is told by the market's data alone.
 -- A return's log has no price: it's the posting it came back from, the oldest one of that item with some left after
@@ -664,7 +756,7 @@ local function YourAuctions()
     local item = yours[e.name] or { posted = {}, sales = {} }
     yours[e.name] = item
     if e.kind == "post" then
-      table.insert(item.posted, { price = e.money and e.money > 0 and e.money or nil, left = e.n, t = e.t })
+      table.insert(item.posted, { price = e.money and e.money > 0 and e.money or nil, left = e.n, t = e.t, who = e.character })
     elseif e.kind == "buy" then
       local b = item.bought or { count = 0, spent = 0 }
       b.count, b.spent, b.price, b.time = b.count + e.n, b.spent + e.money, e.money / e.n, e.t
@@ -686,12 +778,17 @@ function ns.YourAuctions(itemID)
   local name = GetItemInfo and GetItemInfo(itemID) or ns.ItemName(itemID)
   return all and all[name]
 end
+-- How many hours your auctions of an item last: as you last posted it (Mail.lua), else as the auction addon posts
+-- (Market.PostHours), else the longest.
+function ns.AuctionHours(itemID)
+  return TiboCraftProfitDB.postHours and TiboCraftProfitDB.postHours[itemID] or Market.PostHours() or 24
+end
 -- How many of an item your characters have on the auction house now or sold in the last 24 hours, by the ledger addon's
 -- log: both take from what sells in a day. On it now: what they posted and neither sold nor came back, while the auction
--- lasts (Market.PostHours, else the longest, 24 hours). 0 without the ledger addon.
+-- lasts (ns.AuctionHours). 0 without the ledger addon.
 function ns.YoursToday(itemID)
   local mine, count = ns.YourAuctions(itemID), 0
-  local from = time() - (Market.PostHours() or 24) * 3600
+  local from = time() - ns.AuctionHours(itemID) * 3600
   for _, lot in ipairs(mine and mine.posted or {}) do if lot.t > from then count = count + lot.left end end
   for _, sale in ipairs(mine and mine.sales or {}) do if sale.t > time() - 86400 then count = count + sale.n end end
   return count
@@ -728,11 +825,26 @@ local function Recorded(section, key)
   return TiboCraftProfitDB and TiboCraftProfitDB[section] and TiboCraftProfitDB[section][key]
 end
 
--- "unlimited", "limited" or nil.
+-- What a vendor you visited asks for an item when that's over the data's price: the Black Market's reagents (a 50 gold
+-- Arcane Crystal, 80 silver in the data). Such a vendor caps what the auction house can ask, it isn't where the item is
+-- had. nil for any other: of the 194 one player saw at vendors, none was over the data's price, and 67 were under it by
+-- the discounts their windows had taken off already.
+function ns.DearPrice(itemID)
+  local item, seen = ns.Items[itemID], Recorded("merchant", itemID)
+  if item and item.b > 0 and not item.vs and seen and seen.price > item.b * 1.01 then return seen.price end -- (0.01: rounding)
+end
+-- The same when that vendor never runs out: the most one can cost.
+function ns.PriceCap(itemID)
+  local dear = ns.DearPrice(itemID)
+  return dear and not Recorded("merchant", itemID).limited and dear or nil
+end
+
+-- "unlimited", "limited" or nil: nil too for one always there but dear (ns.PriceCap), which is bought at the auction house.
 function ns.VendorSupply(itemID)
   local item, seen = ns.Items[itemID], Recorded("merchant", itemID)
-  if (item and item.vs) or (seen and not seen.limited) then return "unlimited" end
-  if (item and item.vl) or seen then return "limited" end
+  local cap = ns.PriceCap(itemID)
+  if (item and item.vs) or (seen and not seen.limited and not cap) then return "unlimited" end
+  if (item and item.vl) or (seen and not cap) then return "limited" end
 end
 
 -- Legacy perks, spent per character in its Legacy professions tree: Bartering (vendors' gold prices 5% lower per
@@ -834,16 +946,20 @@ local function VendorCost(copper)
   return copper and math.floor(copper * (1 - 0.05 * ns.BarteringRanks()) + 0.5)
 end
 
-ns.VendorCost = VendorCost
+-- What a vendor charges you for an item: the data's price, else the one seen at a vendor, Bartering taken off; a dear
+-- one's as its window showed it. nil when neither is known.
+function ns.VendorPrice(itemID)
+  local item, seen = ns.Items[itemID], Recorded("merchant", itemID)
+  return ns.DearPrice(itemID) or VendorCost(item and item.b > 0 and item.b or seen and seen.price)
+end
 
 -- Vendor materials cost their list price everywhere (reputation discounts aside; Bartering counted); everything
--- else is priced from the auction house. Returns price, "vendor" | "auction".
+-- else is priced from the auction house, up to what a dear vendor asks (ns.PriceCap). Returns price, "vendor" | "auction".
 local function BuyPrice(itemID)
-  if ns.VendorSupply(itemID) == "unlimited" then
-    local item, seen = ns.Items[itemID], Recorded("merchant", itemID)
-    return VendorCost((item and item.b > 0 and item.b) or (seen and seen.price)), "vendor"
-  end
-  return AuctionPrice(itemID), "auction"
+  if ns.VendorSupply(itemID) == "unlimited" then return ns.VendorPrice(itemID), "vendor" end
+  local price, cap = AuctionPrice(itemID), ns.PriceCap(itemID)
+  if cap and not (price and price <= cap) then return cap, "vendor" end
+  return price, "auction"
 end
 ns.BuyPrice = BuyPrice
 
@@ -1233,7 +1349,7 @@ end
 function ns.IntegrationChanged()
   paceRows, paceTime, yours, craftingTrainers, craftingSources = {}, 0, nil, {}, {}
   hasPrices = nil -- (a price addon switched off may have been the one that had prices)
-  evidenceRows, evidenceTime = {}, 0
+  evidenceRows, evidenceTime, ns.houseShare = {}, 0, nil
   ns.ForgetSellers()
   if ns.FlowChanged then ns.FlowChanged() end -- Flow.lua loads after this file
   ns.Refresh()
@@ -1490,7 +1606,7 @@ end
 -- Market depth: every auction of each material, kept from the auction addon's full scans (Market.OnFullScan) and
 -- from item searches (the addon itself saves only the lowest price), so a batch's materials cost what buying
 -- that many would. TiboCraftProfitDB.market["realm-faction"] = { time, items = { [itemID] = rungs }, bargains
--- (the same, of other items: ns.Bargain), bids (Rungs') }, where rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. Without full
+-- (the same, of other items: ns.Bargain), bids (Rungs'), listed (Rungs', of the last full scan), seen (ns.NoteSearch's) }, where rungs is { unit price, count, unit price, count, ..., t = when seen } by price, cheapest first. Without full
 -- scans prices are the lowest ones.
 local materials, market = {}, nil
 for _, recipe in pairs(ns.Recipes) do
@@ -1505,7 +1621,8 @@ end
 -- cheapest rungs (Trades.lua's ns.Bargain says which). Each entry holds the auction's
 -- GetAuctionItemInfo (legacy auction house) or GetReplicateItemInfo values, which share indexes. Gear with a random
 -- suffix is left out of the bargains: one item ID, a price for each suffix. Third, the lowest bid of each item that
--- takes one worth making (Trades.lua's ns.GoodBid): { [itemID] = { each, count, cost, t } }.
+-- takes one worth making (Trades.lua's ns.GoodBid): { [itemID] = { each, count, cost, t } }. Fourth, how many of every
+-- item are listed with a buyout: { [itemID] = units, t = when seen }, but those a vendor always has.
 local function Rungs(entries)
   local counts, suffixed, lowest = {}, {}, {} -- (counts[itemID] false: one a vendor always has)
   for _, entry in ipairs(entries) do
@@ -1532,6 +1649,7 @@ local function Rungs(entries)
     end
   end
   local byItem, bargains, bids, now = {}, {}, {}, time()
+  local listed = { t = now }
   for itemID, bid in pairs(lowest) do
     ns.Breathe()
     bid.t = now
@@ -1546,6 +1664,7 @@ local function Rungs(entries)
     for _, price in ipairs(prices) do
       table.insert(rungs, price)
       table.insert(rungs, byPrice[price])
+      listed[itemID] = (listed[itemID] or 0) + byPrice[price]
     end
     if materials[itemID] then
       byItem[itemID] = rungs[1] and rungs or nil
@@ -1553,14 +1672,100 @@ local function Rungs(entries)
       bargains[itemID] = ns.Bargain(itemID, rungs)
     end
   end
-  return byItem, bargains, bids
+  return byItem, bargains, bids, listed
 end
 
-local function SaveMarket(items, bargains, bids)
-  market = { time = time(), items = items, bargains = bargains, bids = bids }
+-- How many of an item the auction house's own lists say are up: a search's results, with each item's total, an item's
+-- auctions, and the quick scan TiboCraftProfit starts after a full one (ns.CountAll). Surer than the full scan's auctions,
+-- which lack some. Seen in game (2026-12-28): 37 Tanning Racks in it, near 800 in the search minutes later; why isn't
+-- known. market.seen[itemID] = { n, t (when) }, of the items recipes use: counted before any full scan for SEEN_HOLDS
+-- seconds (ns.ScanListed). A search's count reaching Stock: seen in game (2026-12-28); bags and the quick scan, not tested.
+-- market.heard: the last answers the auction house gave, oldest first, as text for /tcp debug.
+do
+  local SEEN_HOLDS, HEARD = 3600, 12
+  local function Hear(fmt, ...)
+    if not market then ns.NewMarket() end
+    market.heard = market.heard or {}
+    table.insert(market.heard, date("%H:%M:%S ") .. string.format(fmt, ...))
+    if #market.heard > HEARD then table.remove(market.heard, 1) end
+  end
+  function ns.SeenHolds(seen) return time() - seen.t < SEEN_HOLDS end
+  -- Those that still hold, for the market a full scan makes anew.
+  function ns.SeenListed(old)
+    local kept
+    for itemID, seen in pairs(old and old.seen or {}) do
+      if ns.SeenHolds(seen) then
+        kept = kept or {}
+        kept[itemID] = seen
+      end
+    end
+    return kept
+  end
+  -- `all`: these are all there are; else (some to load yet, or an item with random suffixes) at least these, which count
+  -- only over what is known.
+  local function Note(itemID, n, all)
+    if n <= 0 or not ns.Items[itemID] then return false end
+    if not market then ns.NewMarket() end
+    market.seen = market.seen or {}
+    local seen = market.seen[itemID]
+    local known = seen and ns.SeenHolds(seen) and seen.n or market.listed and market.listed[itemID] or 0
+    if not all and n <= known then return false end
+    market.seen[itemID] = { n = n, t = time() }
+    return true
+  end
+  -- An item's own auctions: a commodity's (its ID), or those of an item key, gear and bags.
+  function ns.NoteSearch(item)
+    local noted
+    if type(item) == "number" then
+      local n = 0
+      for i = 1, C_AuctionHouse.GetNumCommoditySearchResults(item) do
+        local info = C_AuctionHouse.GetCommoditySearchResultInfo(item, i)
+        n = n + (info and info.quantity or 0)
+      end
+      local all = C_AuctionHouse.HasFullCommoditySearchResults(item)
+      noted = Note(item, n, all)
+      Hear("search of %d: %d%s", item, n, all and "" or ", not all loaded")
+    elseif C_AuctionHouse.GetItemSearchResultsQuantity and C_AuctionHouse.HasFullItemSearchResults then
+      local n, all = C_AuctionHouse.GetItemSearchResultsQuantity(item) or 0, C_AuctionHouse.HasFullItemSearchResults(item)
+      noted = Note(item.itemID, n, all and (item.itemSuffix or 0) == 0)
+      Hear("search of %d, level %s, suffix %s: %d%s", item.itemID, tostring(item.itemLevel), tostring(item.itemSuffix), n,
+        all and "" or ", not all loaded")
+    end
+    if noted then ns.Refresh() end
+  end
+  -- A list of items, each with its total: one with random suffixes has a row for each.
+  function ns.NoteBrowse(results)
+    local totals, suffixed, noted = {}, {}, false
+    for _, result in ipairs(type(results) == "table" and results or {}) do
+      local key, n = result.itemKey, result.totalQuantity
+      if key and key.itemID and n then
+        totals[key.itemID] = (totals[key.itemID] or 0) + n
+        suffixed[key.itemID] = suffixed[key.itemID] or (key.itemSuffix or 0) ~= 0
+      end
+    end
+    for itemID, n in pairs(totals) do noted = Note(itemID, n, not suffixed[itemID]) or noted end
+    local first = not ns.counting and type(results) == "table" and results[1]
+    if first and first.itemKey then
+      Hear("list of %d, first %d, level %s: %s", #results, first.itemKey.itemID, tostring(first.itemKey.itemLevel),
+        tostring(first.totalQuantity))
+    end
+    if noted and not ns.counting then ns.Refresh() end -- (the quick scan's many pages: once, at its end)
+  end
+  -- Starts the quick scan, after a full one while the auction house is open. ns.counting: true while it runs.
+  function ns.CountAll()
+    if ns.CanScanMaterials() and Market.StartQuickScan() then ns.counting = true end
+    Hear("counting after a full scan: %s", ns.counting and "started" or "not started")
+  end
+end
+
+local function SaveMarket(items, bargains, bids, listed)
+  market = { time = time(), items = items, bargains = bargains, bids = bids, listed = listed, seen = ns.SeenListed(market),
+    heard = market and market.heard }
   TiboCraftProfitDB.market = TiboCraftProfitDB.market or {}
   TiboCraftProfitDB.market[MarketKey()] = market
 end
+
+function ns.NewMarket() SaveMarket({}) end
 
 -- Options: how many materials have auctions kept for this realm and faction, and forgetting them.
 function ns.MarketCount()
@@ -1612,11 +1817,14 @@ local function OnFullScan(rawFullScan)
     SaveMarket(Rungs(rawFullScan))
     SavePatternScan(rawFullScan)
     ns.Refresh()
+    ns.CountAll()
   end)
 end
 
 -- The auction addon's quick full scan (browse results, no single auctions) on the modern auction house.
 local function OnQuickScan(rawScan)
+  ns.counting = nil
+  ns.NoteBrowse(rawScan)
   SavePatternScan(rawScan)
   ns.Refresh()
 end
@@ -1625,6 +1833,7 @@ end
 -- item's auctions by unit price, cheapest first. When not all have loaded, its rungs replace the kept ones
 -- up to its dearest price (where loading may stop partway) and the kept ones above that stay.
 local function OnCommoditySearch(itemID)
+  ns.NoteSearch(itemID)
   if not (materials[itemID] and ns.VendorSupply(itemID) ~= "unlimited") then return end
   local rungs = { t = time() }
   for i = 1, C_AuctionHouse.GetNumCommoditySearchResults(itemID) do
@@ -1735,7 +1944,7 @@ function ns.WatchMarket()
   Market.OnFullScan(Safely(OnFullScan))
   Market.OnQuickScan(Safely(OnQuickScan))
   if C_AuctionHouse and C_AuctionHouse.GetCommoditySearchResultInfo then
-    local onSearch, events = Safely(OnCommoditySearch), CreateFrame("Frame")
+    local onSearch, onItem, events = Safely(OnCommoditySearch), Safely(ns.NoteSearch), CreateFrame("Frame")
     for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_ADDED",
       "ITEM_SEARCH_RESULTS_UPDATED" }) do
       pcall(events.RegisterEvent, events, event)
@@ -1745,7 +1954,18 @@ function ns.WatchMarket()
     events:SetScript("OnEvent", function(_, event, arg)
       if type(arg) == "number" then onSearch(arg) end
       if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then Searched(arg) end
-      if event == "ITEM_SEARCH_RESULTS_UPDATED" and type(arg) == "table" then Searched(arg.itemID) end
+      if event == "ITEM_SEARCH_RESULTS_UPDATED" and type(arg) == "table" then
+        onItem(arg)
+        Searched(arg.itemID)
+      end
+    end)
+    local browse, onBrowse = CreateFrame("Frame"), Safely(ns.NoteBrowse)
+    for _, event in ipairs({ "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" }) do
+      pcall(browse.RegisterEvent, browse, event)
+    end
+    browse:SetScript("OnEvent", function(_, event, added)
+      if event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then return onBrowse(added) end
+      onBrowse(C_AuctionHouse.GetBrowseResults and C_AuctionHouse.GetBrowseResults())
     end)
   end
   -- Material scan: also the next search once the auction addon has any search's results (one the player starts
@@ -1757,7 +1977,7 @@ function ns.WatchMarket()
   for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do pcall(house.RegisterEvent, house, event) end
   house:SetScript("OnEvent", function(_, event)
     auctionHouseOpen = event == "AUCTION_HOUSE_SHOW"
-    if not auctionHouseOpen then scan = nil end
+    if not auctionHouseOpen then scan, ns.counting = nil, nil end
     ns.Refresh()
   end)
 end
@@ -1785,22 +2005,24 @@ function ns.MarketItems() return market and market.items or {} end
 
 -- What buying `count` of an auction item costs once `from` have been bought for the same batch: its
 -- auctions cheapest first (part of the last stack, pro rata), anything past them at the dearest
--- price seen. Without kept auctions, the lowest price for all of them.
+-- price seen, none over what a vendor that always has it asks (ns.PriceCap). Without kept auctions, the lowest price for
+-- all of them.
 local function AuctionCost(itemID, from, count)
   local rungs, first = Ladder(itemID)
+  local cap = ns.PriceCap(itemID) or math.huge
   if not rungs then
     local price = AuctionPrice(itemID)
-    return price and price * count
+    return price and math.min(price, cap) * count
   end
   local cost, finish, seen = 0, from + count, 0
   for i = first, #rungs, 2 do
-    local price, n = rungs[i], rungs[i + 1]
+    local price, n = math.min(rungs[i], cap), rungs[i + 1]
     local lo, hi = math.max(from, seen), math.min(finish, seen + n)
     if hi > lo then cost = cost + (hi - lo) * price end
     seen = seen + n
     if seen >= finish then return cost end
   end
-  return cost + (finish - math.max(from, seen)) * rungs[#rungs - 1]
+  return cost + (finish - math.max(from, seen)) * math.min(rungs[#rungs - 1], cap)
 end
 
 ns.AuctionCost = AuctionCost
@@ -1818,6 +2040,23 @@ do
     return Prices.Listed(itemID)
   end
   function ns.Listed(itemID) return ns.OncePass("listed", itemID, Listed) end
+end
+
+-- How many of an item you last saw listed, and when: in the auction house's lists (third value true; ns.NoteSearch), else in your last
+-- full scan (0: none). nil without either, for an item a vendor always has, or when `updated`, the time of the count it
+-- would replace, is newer or not known (but for one of those lists that still holds). Not Prices.Listed: that is a day's
+-- highest. SAME_SCAN: that count may come from this very scan, stamped a little later; two are 15 minutes apart.
+do
+  local SAME_SCAN = 600
+  function ns.ScanListed(itemID, updated)
+    if not market or ns.VendorSupply(itemID) == "unlimited" then return nil end
+    local listed, seen = market.listed, market.seen and market.seen[itemID]
+    if seen and (ns.SeenHolds(seen) or updated and seen.t + SAME_SCAN >= updated and not (listed and listed.t > seen.t)) then
+      return seen.n, seen.t, true
+    end
+    if not (listed and updated) or listed.t + SAME_SCAN < updated then return nil end
+    return listed[itemID] or 0, listed.t
+  end
 end
 
 -- Cheapest way to get `count` of an item: buy it, or make it with a known recipe (ns.CanMake). Unlike
@@ -2048,14 +2287,14 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
     for _, m in ipairs(list) do table.insert(parts, m.count .. "x " .. ns.ItemName(m.itemID)) end
     return table.concat(parts, ", ")
   end
-  -- What you already hold (ns.Owned, as Options has it) comes off: the costs stay at market prices.
+  -- What you already hold or have in the mail (ns.Holding, as Options has it) comes off: the costs stay at market prices.
   local have = {}
   local function ToBuy(list)
     local left = {}
     for _, m in ipairs(list) do
-      local owned, by = ns.Owned(m.itemID)
+      local owned, where = ns.Holding(m.itemID)
       if owned > 0 then
-        table.insert(have, string.format("%dx %s (%s)", math.min(owned, m.count), ns.ItemName(m.itemID), OwnedBy(by)))
+        table.insert(have, string.format("%dx %s (%s)", math.min(owned, m.count), ns.ItemName(m.itemID), where))
       end
       if m.count > owned then table.insert(left, { itemID = m.itemID, count = m.count - owned }) end
     end
@@ -2098,8 +2337,8 @@ function ns.CreateShoppingList(spellID, crafts, disenchant)
   return said
 end
 
--- The auction addon's shopping lists this addon made: CreateShoppingList's, and those of when each recipe had its own,
--- "TiboCraftProfit: <recipe>" and, under its old name, "Profit: <recipe>".
+-- The auction addon's shopping lists this addon made: CreateShoppingList's, the jobs' and the watch list, and those of when
+-- each recipe had its own, "TiboCraftProfit: <recipe>" and, under its old name, "Profit: <recipe>".
 function ns.OwnLists()
   local own = {}
   for _, name in ipairs(Market.Has("deleteLists") and Market.ListNames() or {}) do
@@ -2683,6 +2922,7 @@ function ns.Rank(filter, profession, search, sellTo, crafts)
       local saleItem, saleCount = recipe.m and ns.SaleItem(e, n or 1)
       local pace = saleItem and ns.Pace(saleItem, saleCount)
       e.stock = pace and pace.days
+      e.pace = pace
       if n then
         local batch
         e.perHour, batch = ns.PerHour(spellID, n, e.revenue, e.batch, ns.SellSeconds(e, n))
@@ -2890,16 +3130,13 @@ function ns.BeforeDip(itemID)
 end
 
 -- What a vendor charges in gold for recipe item `itemID`, Bartering taken off; nil when no vendor sells it for gold.
--- The vendor's price as BuyPrice takes it: the data's, else the one recorded at a vendor (only gold prices are). Whether
--- the vendor's window shows a price with Bartering already off, which VendorCost would take off again, is not tested in
--- game.
+-- The vendor's price as BuyPrice takes it (ns.VendorPrice; only gold prices are recorded).
 local function RecipeVendorPrice(itemID)
-  local spellID, item, seen = ns.PatternItems()[itemID], ns.Items[itemID], Recorded("merchant", itemID)
-  local listed = item and item.b > 0 and item.b or seen and seen.price
-  if not (spellID and listed) then return nil end
+  local spellID, price = ns.PatternItems()[itemID], ns.VendorPrice(itemID)
+  if not (spellID and price) then return nil end
   -- (the data marks no enchanting formula as a vendor's, only names who sells it)
   if not (ns.VendorSupply(itemID) or NamedVendors(spellID)[1]) then return nil end
-  return VendorCost(listed)
+  return price
 end
 
 -- What reselling recipe item `itemID` makes: { itemID, spellID, cost (the vendor's price), today (its auction price),
@@ -3455,7 +3692,10 @@ function ns.VendorRecipeDetails(itemID)
     elseif e.usual then
       Note(L["Usual price: the middle of its lowest price on each of %d days."], e.days)
     end
-    if pace then Note(L["At that pace it %s%s."], ns.PaceNames[ns.PaceTier(pace.days)], "") end
+    if pace then
+      Note(L["At that pace it %s%s."], ns.PaceNames[ns.PaceTier(pace.days)], "")
+      for _, line in ipairs(ns.PaceLines(pace)) do Note("%s", line) end
+    end
     if deposit and deposit > 0 then Note("%s", L["The deposit is lost if it doesn't sell."]) end
   end
   if soldOut then Note("%s", L["Sold out: most likely; it comes back after a while."]) end
@@ -3996,6 +4236,7 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
         .. string.format(L["%d listed"], pace.listed))
       Row(L["Would sell in"], SellsIn(pace, tier))
       Note(L["At that pace it %s%s."], ns.PaceNames[tier], e.overUsual and L[" at its usual price"] or "")
+      for _, line in ipairs(ns.PaceLines(pace)) do Note("%s", line) end
     end
     -- How long to post for, so the deposit pays for hours with buyers. Not when vendors pay more.
     local dayDeposit = pace and On("post", "sell") and Deposit(r.m[1], count, 24)
@@ -4035,6 +4276,14 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
         Alert(L["Today's price, %s, is %d%% above the usual, so it isn't counted: the profit here is at the usual one, %s."],
           FormatMoney(AuctionPrice(r.m[1])), math.floor((e.atUsual - 1) * 100 + 0.5), FormatMoney(usual))
       end
+    end
+    -- (disenchanted, what counts is its main material's price; Sell: Safe has its own limit, and What to do too)
+    local material = e.soldTo == "disenchant" and sellTo ~= "desafe" and not ns.planSize and ns.SaleItem(e, crafts)
+    local normal, price = material and ns.UsualPrice(material), material and AuctionPrice(material)
+    if normal and price and price > normal * HighPrice() and On("usual", "sell") then
+      Alert(L["|cffff4040%s, which it disenchants into, is at %s, %d%% above the usual, %s: it may not sell at that. A job counts " ..
+        "it at the usual one.|r"], ns.ItemName(material), FormatMoney(price), math.floor((price / normal - 1) * 100 + 0.5),
+        FormatMoney(normal))
     end
     if sells and e.soldTo ~= "vendor" and e.soldTo ~= "nothing" then
       Row(L["Vendors pay"], e.vendorValue and Each(e.vendorValue / ns.Yield(r)) or L["nothing"])
@@ -4099,10 +4348,10 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
   local have, held = {}, {} -- [item ID] = how many of the batch's to buy you hold; "Coarse Thread (Tester 3)"
   for _, list in ipairs({ batch and batch.auction or {}, batch and batch.vendor or {} }) do
     for _, m in ipairs(list) do
-      local owned, by = ns.Owned(m.itemID)
+      local owned, where = ns.Holding(m.itemID)
       if owned > 0 then
         have[m.itemID] = math.min(owned, m.count)
-        table.insert(held, string.format("%s (%s)", ItemName(m.itemID), OwnedBy(by)))
+        table.insert(held, string.format("%s (%s)", ItemName(m.itemID), where))
       end
     end
   end
@@ -4589,6 +4838,12 @@ local API_FEATURES = {
   { "Stock column", Via(Named("sales"), Serves("sales.Row")), optional = true, integration = "pace" },
   { "Posting duration (realm time)", { "GetGameTime", "GetGameTime" }, optional = true },
   { "Best batch: your gold", { "GetMoney", "GetMoney" }, optional = true },
+  { "What waits in the mail", { "mailbox", "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxItem" }, optional = true },
+  { "What you buy, before its mail", { "purchases", "C_AuctionHouse.ConfirmCommoditiesPurchase", "C_AuctionHouse.PlaceBid",
+    "C_AuctionHouse.GetAuctionInfoByID" }, optional = true },
+  { "How long your auctions last", { "C_AuctionHouse.PostItem", "C_AuctionHouse.PostCommodity", "C_Item.GetItemID" }, optional = true },
+  { "Your auctions, sold or not", { "Auctions tab", "C_AuctionHouse.GetNumOwnedAuctions",
+    "C_AuctionHouse.GetOwnedAuctionInfo" }, optional = true },
   { "Your last sale and return", Via(Named("ledger", " logs"), Serves("ledger.Log")), optional = true,
     integration = "ledger" },
   { "Flow view: purchases and sales", Via(Named("ledger", " logs"), Serves("ledger.Log")), optional = true,
@@ -4621,7 +4876,9 @@ local API_FEATURES = {
   { "Whether a cooldown is ready", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeCooldown" }, optional = true },
   { "Recipe materials from the game", { "C_TradeSkillUI", "C_TradeSkillUI.GetRecipeSchematic" }, optional = true },
   { "List icons", { "C_Item", "C_Item.GetItemIconByID" }, { "GetItemIcon", "GetItemIcon" }, optional = true },
+  { "Counting what's listed after a full scan", Via(Named("auctionhouse"), MarketHas("startQuickScan")), optional = true },
   { "Shopping lists", Via(Named("auctionhouse"), MarketHas("shoppingList")), optional = true },
+  { "Shopping lists as text", Via(Named("lists"), Serves("lists.Line")), optional = true },
   { "Deleting shopping lists", Via(Named("auctionhouse"), MarketHas("deleteLists")), optional = true },
   { "Create All time", { "Professions window", "C_TradeSkillUI.GetCraftableCount", "EventRegistry.RegisterCallback" },
     optional = true },
@@ -4699,6 +4956,7 @@ local function DebugText()
       source.name, STATES[source.state()] or "?"),
       source.off() and " (switched off in Settings)" or "")
   end
+  for _, line in ipairs(market and market.heard or {}) do add("  Auction house, %s", line) end
   for _, line in ipairs(ns.CooldownDebug()) do add("  Cooldown: %s", line) end
   local professions, known = {}, 0
   for name, skill in pairs(TiboCraftProfitCharDB.skills) do table.insert(professions, name .. " " .. skill) end

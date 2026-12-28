@@ -83,12 +83,12 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   1257017 name="Woolen Reagent Bag" noBatch="loss" cost=2125 revenue=1250 soldTo="vendor" profit=-875 margin=-41.1765 stock=28 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=5937.5000 vendorValue=1250
   1257368 name="Novice Arcanist's Sash" noBatch="loss" cost=1540 revenue=174 soldTo="vendor" profit=-1366 margin=-88.7013 stock=3 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=2490.9000 vendorValue=174 deValue=1710 deProfit=170
   1257369 name="Novice Ardent's Sash" noBatch="loss" cost=2180 revenue=176 soldTo="vendor" profit=-2004 margin=-91.9266 stock=2.6667 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=3344 vendorValue=176 deValue=1710 deProfit=-470
-  1257372 name="Flame Boots" noBatch="listed" mostCrafts=7 cost=5298 revenue=323 soldTo="vendor" profit=-4975 margin=-93.9034 stock=9.3333 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=6903.6500 vendorValue=323 deValue=1069.3438 deProfit=-4228.6563
-  1257375 name="Shining Boots" noBatch="listed" mostCrafts=7 cost=5650 revenue=330 soldTo="vendor" profit=-5320 margin=-94.1593 stock=inf confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=7847 vendorValue=330 deValue=1069.3438 deProfit=-4580.6563
-  1257378 name="Filigreed Flame Gown" noBatch="listed" mostCrafts=7 cost=5546 revenue=345 soldTo="vendor" profit=-5201 margin=-93.7793 stock=8.6667 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=4910.5500 vendorValue=345 deValue=1069.3438 deProfit=-4476.6563
-  1257381 name="Filigreed Shining Gown" noBatch="listed" mostCrafts=7 cost=6250 revenue=332 soldTo="vendor" profit=-5918 margin=-94.6880 stock=21.3333 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=5512.8500 vendorValue=332 deValue=1069.3438 deProfit=-5180.6563
-  1257384 name="Flame Gloves" noBatch="loss" cost=5071 revenue=341 soldTo="vendor" profit=-4730 margin=-93.2755 stock=inf confidence=0 color="green" known=false canLearn=true belowVendor=false ahRevenue=6490.4000 vendorValue=341 deValue=1069.3438 deProfit=-4001.6563
-  1257387 name="Shining Gloves" noBatch="loss" cost=5775 revenue=349 soldTo="vendor" profit=-5426 margin=-93.9567 stock=1.3333 confidence=0 color="green" known=false canLearn=true belowVendor=false ahRevenue=7459.4000 vendorValue=349 deValue=1069.3438 deProfit=-4705.6563
+  1257372 name="Flame Boots" noBatch="listed" mostCrafts=7 cost=5298 revenue=323 soldTo="vendor" profit=-4975 margin=-93.9034 stock=9.3333 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=6903.6500 vendorValue=323 deValue=1496.8438 deProfit=-3801.1563
+  1257375 name="Shining Boots" noBatch="listed" mostCrafts=7 cost=5650 revenue=330 soldTo="vendor" profit=-5320 margin=-94.1593 stock=inf confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=7847 vendorValue=330 deValue=1496.8438 deProfit=-4153.1563
+  1257378 name="Filigreed Flame Gown" noBatch="listed" mostCrafts=7 cost=5546 revenue=345 soldTo="vendor" profit=-5201 margin=-93.7793 stock=8.6667 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=4910.5500 vendorValue=345 deValue=1496.8438 deProfit=-4049.1563
+  1257381 name="Filigreed Shining Gown" noBatch="listed" mostCrafts=7 cost=6250 revenue=332 soldTo="vendor" profit=-5918 margin=-94.6880 stock=21.3333 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=5512.8500 vendorValue=332 deValue=1496.8438 deProfit=-4753.1563
+  1257384 name="Flame Gloves" noBatch="loss" cost=5071 revenue=341 soldTo="vendor" profit=-4730 margin=-93.2755 stock=inf confidence=0 color="green" known=false canLearn=true belowVendor=false ahRevenue=6490.4000 vendorValue=341 deValue=1496.8438 deProfit=-3574.1563
+  1257387 name="Shining Gloves" noBatch="loss" cost=5775 revenue=349 soldTo="vendor" profit=-5426 margin=-93.9567 stock=1.3333 confidence=0 color="green" known=false canLearn=true belowVendor=false ahRevenue=7459.4000 vendorValue=349 deValue=1496.8438 deProfit=-4278.1563
   1257390 name="Flame Sash" noBatch="loss" cost=16519 revenue=471 soldTo="vendor" profit=-16048 margin=-97.1487 confidence=0 color="yellow" known=false canLearn=true vendorValue=471 deValue=0.9500 deProfit=-16518.0500
   1257393 name="Shining Sash" noBatch="loss" cost=17575 revenue=448 soldTo="vendor" profit=-17127 margin=-97.4509 stock=inf confidence=0 color="yellow" known=false canLearn=true belowVendor=false ahRevenue=6386.8500 vendorValue=448 deValue=0.9500 deProfit=-17574.0500
   1257396 name="Filigreed Flame Leggings" noBatch="loss" cost=16042 revenue=674 soldTo="vendor" profit=-15368 margin=-95.7985 stock=7.3333 confidence=0 color="grey" known=false canLearn=true belowVendor=false ahRevenue=11211.9000 vendorValue=674 deValue=0.9500 deProfit=-16041.0500
@@ -2364,6 +2364,9 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Gold per hour over 0m 07s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   The price to list at: capped at its usual price
   At that pace it sells slowly.
+  (10 listed + 1 yours) / 2.5 sold a day = 4.4 days
+  Listed: from AHledger.
+  ? Only AHledger says: 2.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   If it doesn't sell: vendor it for 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 2|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -2413,6 +2416,9 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   The price to list at: capped at its usual price
   Sells for 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each.
   At that pace it sells slowly.
+  (10 listed + 5 yours) / 2.5 sold a day = 6.0 days
+  Listed: from AHledger.
+  ? Only AHledger says: 2.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
@@ -2457,6 +2463,9 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Sell counts no auction sale: the price to list at is to list it anyway.
   The price to list at: capped at its usual price
   At that pace it sells slowly.
+  (10 listed + 3 yours) / 2.5 sold a day = 5.2 days
+  Listed: from AHledger.
+  ? Only AHledger says: 2.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 19|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   |cffa0a0a0Prices from AHledger (test data)|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
@@ -2498,6 +2507,9 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Gold per hour over 0m 07s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   The price to list at: capped at its usual price
   At that pace it sells slowly.
+  (17 listed + 1 yours) / 1.5 sold a day = 12.0 days
+  Listed: from AHledger.
+  ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 45|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   If it doesn't sell: vendor it for 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -2547,6 +2559,9 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   The price to list at: capped at its usual price
   Sells for 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each.
   At that pace it barely sells.
+  (17 listed + 5 yours) / 1.5 sold a day = 14.7 days
+  Listed: from AHledger.
+  ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
@@ -2591,6 +2606,9 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Sell counts no auction sale: the price to list at is to list it anyway.
   The price to list at: capped at its usual price
   At that pace it sells slowly.
+  (17 listed + 3 yours) / 1.5 sold a day = 13.3 days
+  Listed: from AHledger.
+  ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 35|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   |cffa0a0a0Prices from AHledger (test data)|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
@@ -2665,6 +2683,8 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Gold per hour over 0m 06s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   The price to list at: capped at its usual price
   At that pace it barely sells.
+  22 listed + 1 yours, and none sell
+  Listed: from AHledger.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -2711,6 +2731,8 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   The price to list at: capped at its usual price
   Sells for 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each.
   At that pace it barely sells.
+  22 listed + 5 yours, and none sell
+  Listed: from AHledger.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 9|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
@@ -2752,6 +2774,8 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Sell counts no auction sale: the price to list at is to list it anyway.
   The price to list at: capped at its usual price
   At that pace it barely sells.
+  22 listed + 3 yours, and none sell
+  Listed: from AHledger.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 5|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   |cffa0a0a0Prices from AHledger (test data)|r
   The shopping list leaves out what you have: Rough Stone (Tester 3).
@@ -2838,7 +2862,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   deal "item:3474" "Gemmed Copper Gauntlets" crafts=- cost=324 profit=667.8000 chance=0.5100 loss=202.5551 expected=241.3260 confidence=4 guess=true usual=true doubt="No sales data says it sells" crafter=- who="Tester"
 ## all, safe: 0 rows, waiting 0
 ## all, safe, at most 5000: 0 rows, waiting 0
-## all, balanced: 12 rows, waiting 0
+## all, balanced: 13 rows, waiting 0
   craft 2671 "Rough Bronze Bracers" crafts=1 cost=800 profit=4620.7000 chance=0.2890 loss=-1291.4277 expected=2253.5874 confidence=3 guess=- usual=true doubt="It sells slowly or seldom" crafter="Altone" who=-
   steps of "Rough Bronze Bracers" (craft Altone): bad "22|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 54|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t on average" "It sells slowly or seldom. Chance it sells at the price counted: 29%. If it does, you make 46|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 21|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t. If not, listed again for less it still leaves about 12|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 91|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t. (sells slowly; price falling (7 days 18% under 30))"
      "What to do: on Altone" - -
@@ -2858,34 +2882,387 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   disenchant 2397 "Reinforced Linen Cape" crafts=4 cost=1400 profit=2567.2000 chance=0.5100 loss=914.2204 expected=861.3040 confidence=3 guess=true usual=true doubt="No sales data says it sells" crafter="Tester" who="Tester"
   deal "item:4316" "Heavy Woolen Pants" crafts=- cost=371 profit=1766.8087 chance=0.5100 loss=109.2275 expected=847.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
   deal "item:6264" "Greater Adept's Robe" crafts=- cost=442 profit=1695.8087 chance=0.5100 loss=180.2275 expected=776.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
-## all, balanced, at most 5000: 10 rows, waiting 0
+## all, balanced, at most 5000: 11 rows, waiting 0
   craft 2671 "Rough Bronze Bracers" crafts=1 cost=800 profit=4620.7000 chance=0.2890 loss=-1291.4277 expected=2253.5874 confidence=3 guess=- usual=true doubt="It sells slowly or seldom" crafter="Altone" who=-
   disenchant 2662 "Copper Chain Pants" crafts=4 cost=480 profit=3487.2000 chance=0.5100 loss=-5.7796 expected=1781.3040 confidence=6 guess=true usual=true doubt="No sales data says it sells" crafter="Altone" who="Tester"
   disenchant 2661 "Copper Chain Belt" crafts=4 cost=720 profit=3247.2000 chance=0.5100 loss=234.2204 expected=1541.3040 confidence=5 guess=true usual=true doubt="No sales data says it sells" crafter="Altone" who="Tester"
   disenchant 2397 "Reinforced Linen Cape" crafts=4 cost=1400 profit=2567.2000 chance=0.5100 loss=914.2204 expected=861.3040 confidence=3 guess=true usual=true doubt="No sales data says it sells" crafter="Tester" who="Tester"
   deal "item:4316" "Heavy Woolen Pants" crafts=- cost=371 profit=1766.8087 chance=0.5100 loss=109.2275 expected=847.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
   deal "item:6264" "Greater Adept's Robe" crafts=- cost=442 profit=1695.8087 chance=0.5100 loss=180.2275 expected=776.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
-## all, profit: 12 rows, waiting 0
+## all, profit: 13 rows, waiting 0
   craft 2671 "Rough Bronze Bracers" crafts=1 cost=800 profit=4620.7000 chance=0.2890 loss=-1291.4277 expected=2253.5874 confidence=3 guess=- usual=true doubt="It sells slowly or seldom" crafter="Altone" who=-
   disenchant 2662 "Copper Chain Pants" crafts=4 cost=480 profit=3487.2000 chance=0.5100 loss=-5.7796 expected=1781.3040 confidence=6 guess=true usual=true doubt="No sales data says it sells" crafter="Altone" who="Tester"
   disenchant 2661 "Copper Chain Belt" crafts=4 cost=720 profit=3247.2000 chance=0.5100 loss=234.2204 expected=1541.3040 confidence=5 guess=true usual=true doubt="No sales data says it sells" crafter="Altone" who="Tester"
   disenchant 2397 "Reinforced Linen Cape" crafts=4 cost=1400 profit=2567.2000 chance=0.5100 loss=914.2204 expected=861.3040 confidence=3 guess=true usual=true doubt="No sales data says it sells" crafter="Tester" who="Tester"
   deal "item:4316" "Heavy Woolen Pants" crafts=- cost=371 profit=1766.8087 chance=0.5100 loss=109.2275 expected=847.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
   deal "item:6264" "Greater Adept's Robe" crafts=- cost=442 profit=1695.8087 chance=0.5100 loss=180.2275 expected=776.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
-## all, profit, at most 5000: 10 rows, waiting 0
+## all, profit, at most 5000: 11 rows, waiting 0
   craft 2671 "Rough Bronze Bracers" crafts=1 cost=800 profit=4620.7000 chance=0.2890 loss=-1291.4277 expected=2253.5874 confidence=3 guess=- usual=true doubt="It sells slowly or seldom" crafter="Altone" who=-
   disenchant 2662 "Copper Chain Pants" crafts=4 cost=480 profit=3487.2000 chance=0.5100 loss=-5.7796 expected=1781.3040 confidence=6 guess=true usual=true doubt="No sales data says it sells" crafter="Altone" who="Tester"
   disenchant 2661 "Copper Chain Belt" crafts=4 cost=720 profit=3247.2000 chance=0.5100 loss=234.2204 expected=1541.3040 confidence=5 guess=true usual=true doubt="No sales data says it sells" crafter="Altone" who="Tester"
   disenchant 2397 "Reinforced Linen Cape" crafts=4 cost=1400 profit=2567.2000 chance=0.5100 loss=914.2204 expected=861.3040 confidence=3 guess=true usual=true doubt="No sales data says it sells" crafter="Tester" who="Tester"
   deal "item:4316" "Heavy Woolen Pants" crafts=- cost=371 profit=1766.8087 chance=0.5100 loss=109.2275 expected=847.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
   deal "item:6264" "Greater Adept's Robe" crafts=- cost=442 profit=1695.8087 chance=0.5100 loss=180.2275 expected=776.5510 confidence=5 guess=true usual=- doubt="No sales data says it sells" crafter=- who="Tester"
+## all against me: 7 of 13, missing 0 best 2253.5874 of "Altone"
+## all against me, an alt's worth far more: 7 of 19, missing 0 best 999994 of "Altone"
+# ns.JobRows
+## none: open 0 closed=0 profit=0 missing=0 buys=0 unpriced=-
+  status: No open jobs. Add them from What to do or from a recipe's details.
+the plan added 0, had 0
+added craft: "Rough Bronze Bracers"
+added disenchant: "Copper Chain Pants"
+added deal: "Heavy Woolen Pants"
+added resell: "Pattern: Gaea's Embrace"
+## by task: open 4 closed=0 profit=35299.7087 missing=136651 buys=4 unpriced=false
+  = Buy at the auction house 1651
+  buy:2841 "Bronze Bar" "0 / 4" "missing 4" "Rough Bronze Bracers" missing=800
+  buy:2840 "Copper Bar" "0 / 16" "missing 16" "4 Copper Chain Pants" missing=480
+  buy:4316 "Heavy Woolen Pants" "0 / 1" "missing 1" "Heavy Woolen Pants" missing=371
+  = Buy from vendors 135000
+  buy:22683 "Pattern: Gaea's Embrace" "0 / 1" "missing 1" "Pattern: Gaea's Embrace" missing=135000
+  = Altone: craft -
+  craft:Altone:2671 "Rough Bronze Bracers" "0 / 1" "waiting for materials" "Rough Bronze Bracers" missing=-
+  craft:Altone:2662 "Copper Chain Pants" "0 / 4" "waiting for materials" "4 Copper Chain Pants" missing=-
+  = Mail to Tester -
+  mail:Tester:2852:Altone "Copper Chain Pants" "0 / 4" "not ready yet" "4 Copper Chain Pants" missing=-
+  = Tester: disenchant -
+  disenchant:Tester:2852 "Copper Chain Pants" "0 / 4" "not ready yet" "4 Copper Chain Pants" missing=-
+  disenchant:Tester:4316 "Heavy Woolen Pants" "0 / 1" "not ready yet" "Heavy Woolen Pants" missing=-
+  = Sell at the auction house -
+  sell::2867 "Rough Bronze Bracers" "0 / 1" "not ready yet" "Rough Bronze Bracers" missing=-
+  sell::10940:about "Strange Dust" "0 / ~7" "waiting for the disenchants" "4 Copper Chain Pants +1" missing=-
+  sell::22683 "Pattern: Gaea's Embrace" "0 / 1" "not ready yet" "Pattern: Gaea's Embrace" missing=-
+  status: 4 open jobs, 3|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 53|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit expected. Left to buy: about 13|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 66|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 51|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t.
+## by job: open 4 closed=0 profit=35299.7087 missing=136651 buys=4 unpriced=false
+  job:1 "Rough Bronze Bracers" "0 / 2" "2 steps left" - missing=-
+  job:1:buy:2841 "Buy: Bronze Bar" "0 / 4" "missing 4" "Altone" missing=800
+  job:1:1 "Craft: Rough Bronze Bracers" "0 / 1" "waiting for materials" "Altone" missing=-
+  job:1:2 "Sell: Rough Bronze Bracers" "0 / 1" "not ready yet" "Altone" missing=-
+  job:2 "4 Copper Chain Pants" "0 / 4" "4 steps left" - missing=-
+  job:2:buy:2840 "Buy: Copper Bar" "0 / 16" "missing 16" "Altone" missing=480
+  job:2:1 "Craft: Copper Chain Pants" "0 / 4" "waiting for materials" "Altone" missing=-
+  job:2:2 "Mail: Copper Chain Pants" "0 / 4" "not ready yet" "Altone > Tester" missing=-
+  job:2:3 "Disenchant: Copper Chain Pants" "0 / 4" "not ready yet" "Tester" missing=-
+  job:2:4 "Sell: Strange Dust" "0 / ~4" "waiting for the disenchants" "Tester" missing=-
+  job:3 "Heavy Woolen Pants" "0 / 2" "2 steps left" - missing=-
+  job:3:buy:4316 "Buy: Heavy Woolen Pants" "0 / 1" "missing 1" "Tester" missing=371
+  job:3:1 "Disenchant: Heavy Woolen Pants" "0 / 1" "not ready yet" "Tester" missing=-
+  job:3:2 "Sell: Strange Dust" "0 / ~3" "waiting for the disenchants" "Tester" missing=-
+  job:4 "Pattern: Gaea's Embrace" "0 / 1" "1 step left" - missing=-
+  job:4:buy:22683 "Buy: Pattern: Gaea's Embrace" "0 / 1" "missing 1" "Tester" missing=135000
+  job:4:1 "Sell: Pattern: Gaea's Embrace" "0 / 1" "not ready yet" "Tester" missing=-
+  status: 4 open jobs, 3|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 53|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit expected. Left to buy: about 13|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 66|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 51|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t.
+## details of job:1
+  Rough Bronze Bracers
+  Profit expected: |cff40c04046|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Cost expected: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  |cffffd100Steps|r
+  1. Craft: 0 / 1
+      Rough Bronze Bracers · Altone
+  2. Sell: 0 / 1
+      Rough Bronze Bracers · Altone
+  Added 1 min ago, at the prices of then.
+## details of job:1:buy:2841
+  Buy: Bronze Bar
+  Missing: 4
+  One costs now: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  |cffffd100For|r
+  Rough Bronze Bracers: 4 of them
+   
+  |cffffd100What you have|r
+  You hold: 0
+  The jobs take: 4
+  Bags and banks count, as Settings, Prices says, and so does what you bought or have in the mail.
+## details of job:1:1
+  Craft: Rough Bronze Bracers
+  Done: 0 / 1
+  Ready now: 0
+   
+  |cffffd100For|r
+  Rough Bronze Bracers: 1 left
+   
+  |cffffd100What is left takes|r
+  Bronze Bar: 4
+      You hold 0.
+  It counts by itself as you make them, on any of your characters.
+## details of job:1:2
+  Sell: Rough Bronze Bracers
+  |cff40c040Still pays|r: Each leaves ~|cff40c04046|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r at today's price. The job counted on ~|cff40c04046|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  To list: 0
+  Listed now: 0
+  List each at: 57|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Not to lose, from: 8|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 43|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t ~
+   
+  |cffffd100Price of each|r
+  The job counted on: 57|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      When you added it. Each leaves ~|cff40c04046|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  On another day: 57|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      Its median over 7 days, by AHledger: 57|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. Each leaves ~|cff40c04046|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+   
+  |cffffd100For|r
+  Rough Bronze Bracers: 1 left
+   
+  |cffffd100What you have|r
+  You hold: 0
+  Sold: 0 / 1
+  Deposit: 8 h · 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never one that loses. Sales, listings and returns come from Journalator: a sale's money counts when you open its mail.
+  Open the auction house's Auctions tab to know what sold before its mail arrives.
+## details of job:2:2
+  Mail: Copper Chain Pants
+  Done: 0 / 4
+  Ready now: 0
+   
+  |cffffd100For|r
+  4 Copper Chain Pants: 4 left
+   
+  |cffffd100What is left takes|r
+  Copper Chain Pants: 4
+      You hold 0.
+## details of job:2:3
+  Disenchant: Copper Chain Pants
+  Done: 0 / 4
+  Ready now: 0
+   
+  |cffffd100For|r
+  4 Copper Chain Pants: 4 left
+   
+  |cffffd100What is left takes|r
+  Copper Chain Pants: 4
+      You hold 0.
+  It counts by itself as you make them, on any of your characters.
+  said: Auctionator list "TiboCraftProfit: jobs" for every open job: 4x Bronze Bar, 16x Copper Bar, 1x Heavy Woolen Pants
+  said: From vendors: 1x Pattern: Gaea's Embrace
+## the shopping list
+## two of one craft, materials for 4: open 2 closed=0 profit=261.5000 missing=210 buys=2 unpriced=false
+  = Buy at the auction house 160
+  buy:2996 "Bolt of Linen Cloth" "4 / 5" "missing 1" "3 Brown Linen Vest +1" missing=160
+  = Buy from vendors 50
+  buy:2320 "Coarse Thread" "0 / 5" "missing 5" "3 Brown Linen Vest +1" missing=50
+  = Tester: craft -
+  craft:Tester:2385 "Brown Linen Vest" "0 / 5" "waiting for materials" "3 Brown Linen Vest +1" missing=-
+  = Sell at the auction house -
+  sell::2568 "Brown Linen Vest" "0 / 5" "not ready yet" "3 Brown Linen Vest +1" missing=-
+  status: 2 open jobs, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 61|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit expected. Left to buy: about 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t.
+## four made: open 2 closed=0 profit=261.5000 missing=170 buys=2 unpriced=false
+  job:1 "3 Brown Linen Vest" "1 / 2" "1 step left" - missing=-
+  job:1:1 "Craft: Brown Linen Vest" "3 / 3" "done" "Tester" missing=-
+  job:1:2 "Sell: Brown Linen Vest" "0 / 3" "not ready yet" "Tester" missing=-
+  job:2 "2 Brown Linen Vest" "0 / 2" "2 steps left" - missing=-
+  job:2:buy:2996 "Buy: Bolt of Linen Cloth" "0 / 1" "missing 1" "Tester" missing=160
+  job:2:buy:2320 "Buy: Coarse Thread" "0 / 1" "missing 1" "Tester" missing=10
+  job:2:1 "Craft: Brown Linen Vest" "1 / 2" "waiting for materials" "Tester" missing=-
+  job:2:2 "Sell: Brown Linen Vest" "0 / 2" "not ready yet" "Tester" missing=-
+  status: 2 open jobs, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 61|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit expected. Left to buy: about 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 70|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t.
+## both finished: open 0 closed=2 profit=0 missing=0 buys=0 unpriced=-
+  = Finished -
+  job:2 "Brown Linen Vest" "2 / 2" "finished" - missing=-
+  job:1 "3 Brown Linen Vest" "2 / 2" "finished" - missing=-
+  status: No open jobs. Add them from What to do or from a recipe's details. 2 finished.
+# ns.JobFlow
+## to list
+  Sell: Brown Linen Vest
+  |cff40c040Still pays|r: Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r at today's price. The job counted on ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  To list: 3
+  Listed now: 0
+  List each at: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Not to lose, from: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t ~
+   
+  |cffffd100Price of each|r
+  The job counted on: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      When you added it. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Now: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      By the lowest auction. Seen today. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+   
+  |cffffd100For|r
+  3 Brown Linen Vest: 3 left
+   
+  |cffffd100What you have|r
+  You hold: 3 (Tester 3)
+  Sold: 0 / 3
+  Deposit: 8 h · 18|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never one that loses. Sales, listings and returns come from Journalator: a sale's money counts when you open its mail.
+  Open the auction house's Auctions tab to know what sold before its mail arrives.
+  state: open the mail: 3
+## time over
+  Sell: Brown Linen Vest
+  |cff40c040Still pays|r: Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r at today's price. The job counted on ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  The auction of 3 is over, sold or not: their mail says. Once you take it, the sold count and the rest are to list again.
+  To list: 0
+  Listed now: 0
+  List each at: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Not to lose, from: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t ~
+   
+  |cffffd100Price of each|r
+  You listed it at: 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      The last time, 9 h ago. Each leaves ~|cff40c0408|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  The job counted on: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      When you added it. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Now: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      By the lowest auction. Seen today. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+   
+  |cffffd100For|r
+  3 Brown Linen Vest: 3 left
+   
+  |cffffd100What you have|r
+  You hold: 0
+  Sold: 0 / 3
+  Deposit: 8 h · 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never one that loses. Sales, listings and returns come from Journalator: a sale's money counts when you open its mail.
+  Open the auction house's Auctions tab to know what sold before its mail arrives.
+  tab, one up, one sold, one gone: 1 up, 1 sold, 1 in the mail, 0 to list: open the mail: 1, sold: 1, mail in 40 min, 1 listed
+## sold
+  Sell: Brown Linen Vest
+  |cff40c040Still pays|r: Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r at today's price. The job counted on ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  The auction of 1 is over, sold or not: their mail says. Once you take it, the sold count and the rest are to list again.
+  To list: 0
+  Listed now: 1
+  List each at: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Not to lose, from: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t ~
+   
+  |cffffd100Price of each|r
+  You listed it at: 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      The last time, 1 h ago. Each leaves ~|cff40c0408|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  The job counted on: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      When you added it. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Now: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      By the lowest auction. Seen today. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+   
+  |cffffd100For|r
+  3 Brown Linen Vest: 2 left
+   
+  |cffffd100What you have|r
+  You hold: 0
+  Sold: 1 / 3
+  Sold, mail on its way: 1
+  Deposit: 8 h · 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never one that loses. Sales, listings and returns come from Journalator: a sale's money counts when you open its mail.
+  What is up and what sold: by the auction house's Auctions tab, as you had it 1 min ago.
+  the sold one's time not known: 1 up, 2 sold, 0 in the mail, 0 to list: sold: 2, mail on its way, 1 listed
+  all up: 3 up, 0 sold, 0 in the mail, 0 to list: 3 listed
+  state: list again: 1 at 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 1 listed
+## one sold, one back
+  Sell: Brown Linen Vest
+  |cff40c040Still pays|r: Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r at today's price. The job counted on ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Some came back unsold: list them again.
+  To list: 1
+  Listed now: 1
+  List each at: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Not to lose, from: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t ~
+   
+  |cffffd100Price of each|r
+  You listed it at: 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      The last time, 1 min ago. Each leaves ~|cff40c0408|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  The job counted on: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      When you added it. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Now: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      By the lowest auction. Seen today. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+   
+  |cffffd100For|r
+  3 Brown Linen Vest: 2 left
+   
+  |cffffd100What you have|r
+  You hold: 1 (Tester 1)
+  Sold: 1 / 3
+  Deposit: 8 h · 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never one that loses. Sales, listings and returns come from Journalator: a sale's money counts when you open its mail.
+  Open the auction house's Auctions tab to know what sold before its mail arrives.
+## one sold, by task
+  Brown Linen Vest
+  |cff40c040Still pays|r: Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r at today's price. The job counted on ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Some came back unsold: list them again.
+  To list: 1
+  Listed now: 1
+  List each at: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Not to lose, from: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t ~
+  Profit so far: |cff40c0408|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r ~
+  Profit expected: |cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 57|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+   
+  |cffffd100Price of each|r
+  You listed it at: 10|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      The last time, 1 min ago. Each leaves ~|cff40c0408|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  The job counted on: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      When you added it. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+  Now: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      By the lowest auction. Seen today. Each leaves ~|cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r.
+   
+  |cffffd100For|r
+  3 Brown Linen Vest: 2 left
+   
+  |cffffd100What you have|r
+  You hold: 1 (Tester 1)
+  Sold: 1 / 3
+  Deposit: 8 h · 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  The price is 1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never one that loses. Sales, listings and returns come from Journalator: a sale's money counts when you open its mail.
+  Open the auction house's Auctions tab to know what sold before its mail arrives.
+  status: 1 open job, 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 57|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t of profit expected. Made so far: |cff40c0408|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r. Nothing left to buy. To list: 1.
+## all sold
+  3 Brown Linen Vest
+  |cff40c040It made 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r: 23|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 83|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t more than expected.
+  Profit made: |cff40c04025|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r ~
+  Sold for: 28|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Profit expected: |cff40c0401|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 57|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
+  Cost expected: 5|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  |cffffd100What sold|r
+  Brown Linen Vest: 3 · 28|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+      They cost 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t.
+  Deposits lost: 10|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+   
+  |cffffd100Steps|r
+  1. Craft: 3 / 3
+      Brown Linen Vest · Tester
+  2. Sell: 3 / 3
+      Brown Linen Vest · Tester
+  ~: estimated, as some materials weren't seen bought: they count at their price when you crafted.
+  Added 1 min ago, at the prices of then.
+  status: No open jobs. Add them from What to do or from a recipe's details. 1 finished. The finished ones made |cff40c04025|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 40|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r, of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 57|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t expected.
+  a material's spike: |cffff4040Strange Dust, which it disenchants into, is at 6|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, 69% above the usual, 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t: it may not sell at that. A job counts it at the usual one.|r
+  Counted at the usual price, as today's is 37% above it: |cff40c0406|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 67|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r in all.
+## without a ledger
+  Sell: Brown Linen Vest
+  Done: 0 / 1
+  Ready now: 0
+   
+  |cffffd100For|r
+  Brown Linen Vest: 1 left
+   
+  |cffffd100What is left takes|r
+  Brown Linen Vest: 1
+      You hold 0.
+  Mark it as done once it's sold. With Journalator loaded, sales count by themselves.
+# ns.JobsHold
+  in the mail: take it from the mail
+  held: 4 in the mail
+## a list with it in the mail
+  Brown Linen Vest needs nothing from the auction house.
+  The list also searches Brown Linen Vest, to refresh its price.
+  You already have: 4x Bolt of Linen Cloth (4 in the mail), 4x Coarse Thread (4 in the mail)
+  the plan: 1 jobs, kept 9550, left out 1, then 0
 ## safe, everything sells, cooldown 0 s: waiting 0
+  job of Delicate Arcanite Converter, 1: craft Arcanite Bar x1 Tester 1 Thorium Bar, 1 Arcane Crystal
+  job of Delicate Arcanite Converter, 2: craft Delicate Arcanite Converter x1 Tester 1 Ironweb Spider Silk, 1 Arcanite Bar made
+  job of Delicate Arcanite Converter, 3: sell Delicate Arcanite Converter x1 Tester 1 Delicate Arcanite Converter made
   craft "Delicate Arcanite Converter" crafts=1 cost=215000 profit=640000 confidence=9 usual=-
      "What to do" - -
      "1. Buy at the auction house" "21|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Thorium Bar, 1 Arcane Crystal, 1 Ironweb Spider Silk"
      "2. Craft with Tester" "1x" "Transmute: Arcanite. |cff40c040Ready.|r"
      "3. Craft with Tester" "1x" "Delicate Arcanite Converter"
      "4. Sell at the auction house" "85|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 2.0 sell a day, 6 listed now."
+  craft "Transmute: Arcanite" crafts=1 cost=205000 profit=175000 confidence=9 usual=-
+     It shares its cooldown with Delicate Arcanite Converter, which is ranked above: make only one of them. Chance it sells at the price counted: 77%. If it does, you make 17|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. If not, listed again for less it still leaves about 8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 48|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. (sells fast)
+     "What to do" - -
+     "1. Buy at the auction house" "20|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Thorium Bar, 1 Arcane Crystal"
+     "2. Craft with Tester" "1x" "Transmute: Arcanite. |cff40c040Ready.|r"
+     "3. Sell at the auction house" "38|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 40|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now."
+  craft "Transmute: Water to Air" crafts=1 cost=50000 profit=92500 confidence=9 usual=-
+     It shares its cooldown with Delicate Arcanite Converter, which is ranked above: make only one of them. Chance it sells at the price counted: 77%. If it does, you make 9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. If not, listed again for less it still leaves about 5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 92|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. (sells fast)
+     "What to do" - -
+     "1. Buy at the auction house" "5|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Essence of Water"
+     "2. Craft with Tester" "1x" "Transmute: Water to Air. |cff40c040Ready.|r"
+     "3. Sell at the auction house" "14|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 25|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 15|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 4.0 sell a day, 2 listed now."
 ## balanced, everything sells, cooldown 0 s: waiting 0
   craft "Delicate Arcanite Converter" crafts=1 cost=215000 profit=640000 confidence=9 usual=-
      "What to do" - -
@@ -2893,6 +3270,18 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
      "2. Craft with Tester" "1x" "Transmute: Arcanite. |cff40c040Ready.|r"
      "3. Craft with Tester" "1x" "Delicate Arcanite Converter"
      "4. Sell at the auction house" "85|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 2.0 sell a day, 6 listed now."
+  craft "Transmute: Arcanite" crafts=1 cost=205000 profit=175000 confidence=9 usual=-
+     It shares its cooldown with Delicate Arcanite Converter, which is ranked above: make only one of them. Chance it sells at the price counted: 77%. If it does, you make 17|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. If not, listed again for less it still leaves about 8|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 48|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. (sells fast)
+     "What to do" - -
+     "1. Buy at the auction house" "20|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Thorium Bar, 1 Arcane Crystal"
+     "2. Craft with Tester" "1x" "Transmute: Arcanite. |cff40c040Ready.|r"
+     "3. Sell at the auction house" "38|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 40|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now."
+  craft "Transmute: Water to Air" crafts=1 cost=50000 profit=92500 confidence=9 usual=-
+     It shares its cooldown with Delicate Arcanite Converter, which is ranked above: make only one of them. Chance it sells at the price counted: 77%. If it does, you make 9|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. If not, listed again for less it still leaves about 5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 92|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t. (sells fast)
+     "What to do" - -
+     "1. Buy at the auction house" "5|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Essence of Water"
+     "2. Craft with Tester" "1x" "Transmute: Water to Air. |cff40c040Ready.|r"
+     "3. Sell at the auction house" "14|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 25|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 15|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 4.0 sell a day, 2 listed now."
 ## balanced, everything sells, cooldown 7200 s: waiting 2
   craft "Delicate Arcanite Converter" crafts=1 cost=410000 profit=445000 confidence=9 usual=-
 ## paid 10 of the 10 days before, safe: 10 of 10 doubt=-
@@ -2908,6 +3297,32 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
 ## the region pays 1 times less: doubt=- "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 2.0 sell a day, 6 listed now. Region: over the region, one sells for 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t on average."
 ## the region pays 2.9 times less: doubt=- "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 2.0 sell a day, 6 listed now. Region: over the region, one sells for 31|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 3|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 45|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t on average."
 ## the region pays 3.1 times less: doubt="In the region it sells for far less" "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 2.0 sell a day, 6 listed now. Region: over the region, one sells for 29|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 3|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 23|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t on average."
+## the watch list, as they are
+  Arcanite Bar limit=823914 price=400000 gain=1497393.6000 Delicate Arcanite Converter
+  Arcane Crystal limit=411957 price=200000 gain=187174.2000 Delicate Arcanite Converter
+  Ironweb Spider Silk limit=20597 price=10000 gain=46791 Delicate Arcanite Converter
+  Essence of Water limit=63663 price=50000 gain=38663 Transmute: Water to Air
+## the watch list, a crystal too dear
+  Arcanite Bar limit=745562 price=400000 gain=1636686 Delicate Arcanite Converter
+  Arcane Crystal limit=164263 price=2000000 gain=64263 Transmute: Arcanite
+  Ironweb Spider Silk limit=18639 price=10000 gain=40917 Delicate Arcanite Converter
+  Essence of Water limit=63663 price=50000 gain=38663 Transmute: Water to Air
+  at 1 times its limit, solid advice: true
+  at 1.1 times its limit, solid advice: false
+## what it says
+  Auctionator list "TiboCraftProfit: watch": 4 materials, each with the most to pay for it.
+  Search it at the auction house: only those cheap enough for their recipe to pay come out. Then look here again, at the new prices, before you buy.
+  Arcanite Bar: up to 74|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 55|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 62|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, cheap enough now at 40|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (Delicate Arcanite Converter)
+  Arcane Crystal: up to 16|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 42|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, now 200|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (Transmute: Arcanite)
+  Ironweb Spider Silk: up to 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 86|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 39|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, cheap enough now at 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (Delicate Arcanite Converter)
+  Essence of Water: up to 6|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 36|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 63|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, cheap enough now at 5|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t (Transmute: Water to Air)
+## the list
+  Arcanite Bar;;745562
+  Arcane Crystal;;164263
+  Ironweb Spider Silk;;18639
+  Essence of Water;;63663
+## with nothing to craft
+  Nothing to watch: no recipe would pay at the lowest prices of the last days, with these choices.
 ## three characters, the other's cooldown 0 s: waiting 0
   "Delicate Arcanite Converter" cost=215000 profit=640000 Thirdalt > Tester
      "What to do: on Thirdalt" - -
@@ -2921,12 +3336,42 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
     alert |cffff8000Needs a cooldown|r: Arcanite Bar is made with Transmute: Arcanite, once every 1 day 23 h. |cff40c040Ready.|r
     alert Without that cooldown, the profit is |cff40c04044|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
     cast by "Thirdalt" "ready"
+  "Transmute: Arcanite" cost=205000 profit=175000 Thirdalt
+     "What to do: on Thirdalt" - -
+     "1. Buy at the auction house" "20|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Thorium Bar, 1 Arcane Crystal"
+     "2. Craft with Thirdalt" "1x" "Transmute: Arcanite. |cff40c040Ready.|r"
+     "3. Sell at the auction house" "38|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 40|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now."
+    alert |cffff8000Cooldown|r: it can be made once every 1 day 23 h, shared with the other recipes of its group. |cff40c040Ready.|r
+  "Rough Bronze Leggings" cost=300 profit=7099.5500 Tester > Thirdalt > Altone
+     "What to do: on Tester" - -
+     "1. Buy at the auction house" "3|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t in all" "3 Copper Ore"
+     "2. Craft with Tester" "3x" "Smelt Copper"
+     "3. Mail to Thirdalt" "" "3 Copper Bar"
+     "Then, on Thirdalt" - -
+     "4. Buy at the auction house" "(included)" "3 Tin Bar"
+     "5. Craft with Thirdalt" "3x" "Smelt Bronze"
+     "6. Mail to Altone" "" "6 Bronze Bar"
+     "Then, on Altone" - -
+     "7. Craft with Altone" "1x" "Rough Bronze Leggings"
+     "8. Sell at the auction house" "74|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. Counted at 77|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 89|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t each: today's price may not last. Unsold, list it again at about that. About 1.5 sell a day, 25 listed now."
 ## three characters, the other's cooldown 3600 s: waiting 1
   "Delicate Arcanite Converter" cost=410000 profit=445000 Tester
      "What to do" - -
      "1. Buy at the auction house" "41|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Arcanite Bar, 1 Ironweb Spider Silk"
      "2. Craft with Tester" "1x" "Delicate Arcanite Converter"
      "3. Sell at the auction house" "85|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. About 2.0 sell a day, 6 listed now."
+  "Rough Bronze Leggings" cost=300 profit=7099.5500 Tester > Thirdalt > Altone
+     "What to do: on Tester" - -
+     "1. Buy at the auction house" "3|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t in all" "3 Copper Ore"
+     "2. Craft with Tester" "3x" "Smelt Copper"
+     "3. Mail to Thirdalt" "" "3 Copper Bar"
+     "Then, on Thirdalt" - -
+     "4. Buy at the auction house" "(included)" "3 Tin Bar"
+     "5. Craft with Thirdalt" "3x" "Smelt Bronze"
+     "6. Mail to Altone" "" "6 Bronze Bar"
+     "Then, on Altone" - -
+     "7. Craft with Altone" "1x" "Rough Bronze Leggings"
+     "8. Sell at the auction house" "74|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 90|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now. Counted at 77|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 89|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t each: today's price may not last. Unsold, list it again at about that. About 1.5 sell a day, 25 listed now."
 ## three characters, the other's cooldown 0 s, bronze binds: waiting 0
   "Delicate Arcanite Converter" cost=215000 profit=640000 Thirdalt > Tester
      "What to do: on Thirdalt" - -
@@ -2940,7 +3385,21 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
     alert |cffff8000Needs a cooldown|r: Arcanite Bar is made with Transmute: Arcanite, once every 1 day 23 h. |cff40c040Ready.|r
     alert Without that cooldown, the profit is |cff40c04044|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 50|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t|r
     cast by "Thirdalt" "ready"
+  "Transmute: Arcanite" cost=205000 profit=175000 Thirdalt
+     "What to do: on Thirdalt" - -
+     "1. Buy at the auction house" "20|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "1 Thorium Bar, 1 Arcane Crystal"
+     "2. Craft with Thirdalt" "1x" "Transmute: Arcanite. |cff40c040Ready.|r"
+     "3. Sell at the auction house" "38|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "List each just under the lowest auction, 40|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t now."
+    alert |cffff8000Cooldown|r: it can be made once every 1 day 23 h, shared with the other recipes of its group. |cff40c040Ready.|r
   after it: planAll -, Smelt Bronze false
+## leggings alone or with help, bars that bind, me: 1
+  "Rough Bronze Leggings" cost=5100 worth=1530.6491 Tester
+## leggings alone or with help, bars that bind, all: 1
+  "Rough Bronze Leggings" cost=5100 worth=1530.6491 Tester
+## leggings alone or with help, an hour worth 2g, me: 1
+  "Rough Bronze Leggings" cost=5100 worth=830.6491 Tester
+## leggings alone or with help, an hour worth 2g, all: 1
+  "Rough Bronze Leggings" cost=5100 worth=830.6491 Tester
 ## dust for a helm and an oil, auctions
   "Minor Wizard Oil" extracted=true crafts=5 cost=1913 profit=17087 seconds=21 Tester
      "What to do" - -
@@ -3029,7 +3488,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
       "8 Bronze Bar" "16|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t |cffa0a0a0auction|r"
       "2 Coarse Grinding Stone" "1|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 20|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t |cffa0a0a0auction|r"
       "6 Strange Dust" "|cff40c040have 3|r  90|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t |cffa0a0a0auction|r"
-  auctions to disenchant and sell: Gemmed Copper Gauntlets after it -
+  auctions to disenchant and sell: Gemmed Copper Gauntlets, Brown Linen Pants after it -
 ## dust for a helm and an oil, safest
   "Minor Wizard Oil" extracted=- crafts=5 cost=8520 profit=10480 seconds=10 Tester
      "What to do" - -
@@ -3951,6 +4410,7 @@ flow source: -
   Profit: Old
   TiboCraftProfit
   TiboCraftProfit: Old
+  TiboCraftProfit: jobs
 ## left
   My herbs
   SkillUp: Tester: Tailoring
@@ -4481,6 +4941,9 @@ no vendor's price in the data, none recorded: not priced
   Profit each is after the cut, at the lower of the lowest auction and the usual price.
   Usual price: the median of its sales over 7 days, by AHledger.
   At that pace it sells slowly.
+  (23 listed + 1 yours) / 2.0 sold a day = 12.0 days
+  Listed: from AHledger.
+  ? Only AHledger says: 2.0 a day gone, cancelled and expired ones too, so fewer sell.
   The deposit is lost if it doesn't sell.
   The lowest auction is an asking price, the usual one is from sales: few buyers look for a recipe, so list one at a time.
   Click the item with the auction house open to search for it.
@@ -4633,6 +5096,9 @@ no vendor's price in the data, none recorded: not priced
   |cffa0a0a0No gold per hour: its cooldown, not the time to craft it, is what limits it|r
   The price to list at: capped at its usual price
   At that pace it sells fast.
+  (2 listed + 1 yours) / 4.0 sold a day = 0.8 days
+  Listed: from AHledger.
+  ? Only AHledger says: 4.0 a day gone, cancelled and expired ones too, so fewer sell.
   Posted now, it runs until tomorrow 02:30, through the evening (19:00-01:00 realm time).
   If it doesn't sell: vendor it for 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, and lose the deposit
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -4817,6 +5283,9 @@ only Water to Air CooldownBest 11479 -
   The price to list at: capped at its usual price
   Sells for 16|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 93|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each.
   At that pace it sells slowly.
+  (15 listed + 3 yours) / 1.5 sold a day = 12.0 days
+  Listed: from AHledger.
+  ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 46|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
   If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 44|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 67|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 48|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -5027,12 +5496,12 @@ cooldown state cast "waiting" 169200 Water to Air "waiting"
 cooldown state cast, window still ready "waiting" 169200 Water to Air "waiting"
 cooldown state over "ready" - Water to Air "ready"
 # What to do's plan
-## safe, with 5000: 3 of 15, cost=2517 expected=13652.6754 seconds=20.5000
+## safe, with 5000: 3 of 18, cost=2517 expected=13652.6754 seconds=20.5000
   craft "Rough Bronze Leggings" crafts=1 cost=1200 expected=6069.2018 sells 1 Rough Bronze Leggings 
   craft "Rough Bronze Bracers" crafts=1 cost=800 expected=4542.6919 sells 1 Rough Bronze Bracers after what the others buy
   craft "Runed Copper Belt" crafts=1 cost=300 expected=3040.7817 sells 1 Runed Copper Belt 
   the gold is enough: true, sold over what sells: none
-## balanced, with 5000: 4 of 17, cost=4968 expected=19369.6470 seconds=27
+## balanced, with 5000: 4 of 18, cost=4968 expected=19369.6470 seconds=27
   craft "Rough Bronze Leggings" crafts=1 cost=1200 expected=6478.4061 sells 1 Rough Bronze Leggings 
   craft "Rough Bronze Bracers" crafts=1 cost=800 expected=4842.4440 sells 1 Rough Bronze Bracers after what the others buy
   craft "Woolen Boots" crafts=1 cost=2380 expected=4820.5991 sells 1 Woolen Boots 
@@ -5207,6 +5676,8 @@ sell price 126 a vendor pays 0 auctions under it kept: false
      . "Coins" "1|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 21|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" -
 ## a zone farmed, half an hour of it: hidden 0
   farm "farm:Tanaris" count=- cost=0 profit=15787.3418 each=- chance=0.9398 loss=0 expected=14837.3418 seconds=1800
+## a zone farmed, with no limit of time: hidden 0
+  farm "farm:Tanaris" count=- cost=0 profit=22174.6835 each=- chance=0.9572 loss=0 expected=21224.6835 seconds=3600
   kept: seconds=2370 coins=8000 flips=40
 ## all: hidden 0
   have "item:900006" count=10 cost=0 profit=28500 each=- chance=0.7650 loss=-21903.3751 expected=26949.7931 seconds=-
@@ -5252,4 +5723,24 @@ sell price 126 a vendor pays 0 auctions under it kept: false
      "2. Learn the recipe" "36|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "From a trainer."
      "3. Buy at the auction house" "10|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 26|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 0|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" "8 Bolt of Runecloth, 1 Essence of Earth"
 ## goals: 0
+## goals, rate at 0.99 of what it makes: 1
+## goals, rate at 1.01 of what it makes: 0
+## goals, least at 0.99 of what it makes: 1
+## goals, least at 1.01 of what it makes: 0
+# A dear vendor
+  not seen, 16g: supply -, 160000 "auction", 3 cost 480000
+  at 50g, 16g: supply -, 160000 "auction", 3 cost 480000
+  at 50g, 60g: supply -, 500000 "vendor", 3 cost 1500000
+  at 50g, none listed: supply -, 500000 "vendor", 3 cost -
+  at 50g, a few, 60g: supply "limited", 600000 "auction", 3 cost 1800000
+  at the data's price, 16g: supply "unlimited", 8000 "vendor", 3 cost 480000
+  under it by a discount, 16g: supply "unlimited", 8000 "vendor", 3 cost 480000
+# What to do, the least profit in %
+## false: limited 0
+  disenchant crafts=120 margin=140.1887
+## 150: limited 0
+  disenchant crafts=104 margin=150.1108
+## 200: limited 0
+  disenchant crafts=40 margin=200.7087
+## 1000: limited 1
 # Printed after loading

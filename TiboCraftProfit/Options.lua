@@ -328,8 +328,8 @@ local function GeneralPage()
   -- The other sales addons (ns.SalesSources), as TiboHub lists them when this page is first built.
   for _, source in ipairs(ns.SalesSources()) do
     addons[#addons + 1] = { source.name, string.format(L["%s. Optional: without it, or switched off here, " ..
-      "TiboCraftProfit leaves that out."], L["Another say on whether an item sells, beside Stock: in Confidence, a " ..
-      "recipe's details and Sell: Safe"]) .. PricesToo(source.key), function()
+      "TiboCraftProfit leaves that out."], L["Another say on whether an item sells: in Stock, Confidence, Best " ..
+      "batch, a recipe's details and Sell: Safe"]) .. PricesToo(source.key), function()
         local installed = source.installed()
         return installed and "" or L["not installed"], installed and not source.off(), not installed
       end, function()

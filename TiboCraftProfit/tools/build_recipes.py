@@ -385,6 +385,10 @@ def vendor_items(sparse, recorded):
         for item_id in ids:
             vendor[item_id] = "unlimited"
     for item_id, seen in recorded["merchant"].items():
+        # One that asks more than the client's price (the Black Market) isn't where the item is had: Core.lua's
+        # ns.DearPrice takes it from the player's own visits.
+        if item_id in sparse and seen["price"] > unit_price(sparse[item_id]) * 1.01 > 0:
+            continue
         if not seen.get("limited"):
             vendor[item_id] = "unlimited"
         else:

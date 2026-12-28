@@ -15,7 +15,8 @@ local addonName, ns = ...
 --                ns.RecipeDetails gives, for every row (ns.FlowDetails, ns.VendorRecipeDetails, ns.DisenchantDetails,
 --                OutDetails too): a verdict band, alerts, figure tiles (a wide one, the best batch size, on a line of
 --                its own), sections of rows and More detail; and its buttons
---                (on Flow: taking an item out of the flow or putting it in, writing off)
+--                (on Flow: taking an item out of the flow or putting it in, writing off; on its jobs, marking a task as
+--                done and changing, finishing or deleting a job; on a recipe or a What to do row, adding it as one)
 --   status bar   what the list holds (on Flow, the stock and the period's totals), and what a new player still has to
 --                do
 -- and the copyable text window (/tcp export, /tcp debug), the kit's.
@@ -119,7 +120,8 @@ local COLUMNS = {
     tip = function()
       return string.format(L["Days for what's listed of the item, plus your batch, to sell, from %s's sales. Green: " ..
         "fast. White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace " ..
-        "may not hold."], ns.ProviderName("sales"))
+        "may not hold. With TradeSkillMaster, only the share of auctions that sell over the region counts as sold. A ?: " ..
+        "only one of them says, or they don't agree. Point at a row for how it comes out."], ns.ProviderName("sales"))
     end },
   -- what an item disenchants into (Disenchant from the AH only), green what SkillUp Forever's Enchanting route still
   -- needs
@@ -185,7 +187,7 @@ end
 -- in ns.Evaluate), and Disenchant from the AH gear on the auction house (ns.DisenchantDeals): both while
 -- disenchanting is shown (Options), the second for enchanters (DeFromAHOffered). Resell lists recipes vendors sell
 -- for gold that the auction house asks more for (ns.VendorRecipes). Flow lists what you sold and what it really cost
--- (ns.Flow). What to do ranks what the others price together (ns.Advice, Advice.lua), the best one on top.
+-- (ns.Flow), or first, with Show: jobs, what's left of what you set out to make (ns.JobRows, Jobs.lua). What to do ranks what the others price together (ns.Advice, Advice.lua), the best one on top.
 local VIEWS = { { "advice", L["What to do"], "advice" }, { "crafts", L["Crafts"], "crafts" }, { "cooldowns", L["Cooldowns"], "cooldowns" },
   { "disenchant", L["Disenchant (crafted)"], "disenchant", "crafted" },
   { "deals", L["Disenchant from the AH"], "disenchant", "ah" }, { "resell", L["Resell"], "resell" },
@@ -198,11 +200,12 @@ end
 -- The ledger addon's name: the one TiboHub.Ledger reads from when asked, named even while it isn't loaded.
 local function LedgerName() return ns.Adapters.Ledger.name end
 -- Money in the Flow view's list: to the silver from a gold on, to the gold from a thousand, so its six columns of money
--- fit the list in Spanish too (the details give it to the copper); `up` rounds up, for a price not to go under.
+-- fit the list in Spanish too (the details give it to the copper); `up` rounds up, for a price not to go under; `gold`,
+-- the copper from which it's to the gold instead.
 local SMALL_PARTS = { " 0|TInterface\\MoneyFrame\\UI%-CopperIcon[^|]*|t$", -- ns.FormatMoney's "0c", then "0s"
   " 0|TInterface\\MoneyFrame\\UI%-SilverIcon[^|]*|t$" }
-local function ListMoney(copper, up)
-  local unit = math.abs(copper) >= 10000000 and 10000 or math.abs(copper) >= 10000 and 100 or 1
+local function ListMoney(copper, up, gold)
+  local unit = math.abs(copper) >= (gold or 10000000) and 10000 or math.abs(copper) >= 10000 and 100 or 1
   copper = (up and math.ceil(copper / unit) or math.floor(copper / unit + 0.5)) * unit
   local text = ns.FormatMoney(copper)
   for _, part in ipairs(SMALL_PARTS) do text = text:gsub(part, "") end
@@ -258,7 +261,7 @@ local FLOW_COLUMNS = {
     "they cost, oldest first. ?: no cost known: sold without being bought or made since recording began. Deposits " ..
     "lost and what was written off, and whether part of the cost is an estimate: in its details."] },
 }
--- Show: Not in the flow lists what the ledger addon logged bought or sold that the flow leaves out (ns.FlowUntracked),
+-- Results: not in the flow lists what the ledger addon logged bought or sold that the flow leaves out (ns.FlowUntracked),
 -- and every item taken out: its own columns, the same way.
 local FLOW_OUT_COLUMNS = {
   name = { L["Item"], tip = function()
@@ -275,6 +278,11 @@ local FLOW_OUT_COLUMNS = {
   revenue = { L["Sold for"], function(e) return e.got > 0 and Money(e.got) or "" end,
     tip = L["What they sold for, after the auction house's cut."] },
 }
+
+-- Show: jobs lists what is left of the jobs (ns.JobRows), in sections, never sorted.
+local JOB_COLUMNS = ns.JobColumns and ns.JobColumns(ListMoney, function(copper) -- (a file added by an update: it takes a restart)
+  return Kit.Hex(copper < 0 and Kit.C_EMPTY or Kit.C_BOUND) .. ListMoney(copper) .. "|r"
+end)
 
 -- The Resell view (ns.VendorRecipes' rows, put under these keys by Update): who sells each and where (the row's
 -- vendor, e.vendor), what it costs there and what it goes for.
@@ -403,7 +411,8 @@ local COOLDOWN_COLUMNS = {
 }
 
 -- The What to do view (ns.Advice's rows, all kinds in one ranking; Update puts them under these keys): the money of a
--- row is its whole batch's.
+-- row is its whole batch's, to the gold from ten on: with silver, its four columns of money read as one.
+local function AdviceMoney(copper) return ListMoney(copper, false, 100000) end
 local ADVICE_KINDS = { craft = L["Craft"], disenchant = L["Craft, disenchant"], deal = L["Buy, disenchant"],
   resell = L["Buy, resell"], learn = L["Learn, craft"], flip = L["Buy, relist"], vendor = L["Buy, sell to a vendor"],
   convert = L["Buy, convert"], goods = L["Buy, resell"], have = L["Sell yours"], bid = L["Bid, resell"], farm = L["Farm"],
@@ -420,17 +429,20 @@ local ADVICE_COLUMNS = {
   enchanting = { L["Who"], when = function() return ns.AdviceAll() end,
     tip = L["Which of your characters take part, in order: each one buys what its crafts take, makes its part and " ..
       "mails it to the next. Point at a row for what each one does."] },
-  cost = { L["Cost"], function(e) return ListMoney(e.cost) end, tip = L["What you spend to do it once: the whole " ..
+  cost = { L["Cost"], function(e) return AdviceMoney(e.cost) end, tip = L["What you spend to do it once: the whole " ..
     "batch's materials, or the item you buy."] },
-  profit = { L["Total profit"], function(e) return Kit.Hex(Kit.C_BOUND) .. ListMoney(e.profit) .. "|r" end,
+  profit = { L["Total profit"], function(e) return Kit.Hex(Kit.C_BOUND) .. AdviceMoney(e.profit) .. "|r" end,
     tip = L["The profit of the whole batch if all of it sells, after the auction house's cut and the materials. A " ..
       "price well over the usual counts as the usual one."] },
   perHour = { L["On average"], function(e) return Kit.Hex(e.expected < 0 and Kit.C_EMPTY or Kit.C_BOUND)
-    .. ListMoney(e.expected) .. "|r" end, sort = function(e) return e.byAverage end,
+    .. AdviceMoney(e.expected) .. "|r" end, sort = function(e) return e.byAverage end,
     tip = L["What it leaves on average: the profit if it sells and the loss if it doesn't, each by its chance. " ..
       "Sorted with your time counted, at the least gold an hour in Filters."] },
-  margin = { L["Gold/h"], function(e) return Kit.Hex(e.hourly < 0 and Kit.C_EMPTY or Kit.C_BOUND)
-    .. ListMoney(e.hourly) .. "|r" end, sort = function(e) return e.hourly end,
+  margin = { "%", function(e) return MarginText(e) end, tip = L["Total profit as a share of the cost, what Least profit, % in Filters asks for. It can be less " ..
+    "than in Crafts or Disenchant: here it's the whole batch's, whose last crafts pay dearer materials, and a price " ..
+    "over the usual counts as the usual one."] },
+  crafts = { L["Gold/h"], function(e) return Kit.Hex(e.hourly < 0 and Kit.C_EMPTY or Kit.C_BOUND)
+    .. AdviceMoney(e.hourly) .. "|r" end, sort = function(e) return e.hourly end,
     tip = L["What it leaves on average for each hour it takes: the crafts " ..
       "or the trip, and 2 minutes for each character in it to buy, mail and list."] },
   confidence = { L["Conf"], function(e)
@@ -481,9 +493,10 @@ end
 
 -- The order of the columns on the views that name them their own way; the others' are empty there.
 local ORDER = {
-  advice = { "name", "gives", "enchanting", "seconds", "cost", "profit", "perHour", "margin", "confidence", "favorite" }, -- (its cross, last)
+  advice = { "name", "gives", "enchanting", "seconds", "cost", "profit", "margin", "perHour", "crafts", "confidence", "favorite" }, -- (its cross, last)
   cooldowns = { "favorite", "name", "seconds", "cost", "revenue", "profit", "perHour", "confidence" },
   flow = { "favorite", "name", "stock", "cost", "revenue", "margin", "perHour", "yellow", "gives", "crafts", "profit" },
+  flowJobs = { "favorite", "name", "stock", "gives", "yellow", "profit", "revenue", "perHour" },
   flowOut = { "favorite", "name", "gives", "crafts", "cost", "perHour", "revenue" },
   resell = { "favorite", "name", "gives", "enchanting", "seconds", "stock", "cost", "revenue", "perHour", "crafts",
     "profit" },
@@ -501,7 +514,9 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   deSure = false, -- Disenchant: only crafts that disenchant into one material (ns.DisenchantSure)
   deSource = "crafted", -- Disenchant: what it lists, "crafted" or "ah" (Disenchant from the AH)
   flowDays = false, -- Flow: the period, its last 7 or 30 days (false: since recording began),
-  flowShow = "all", -- and its rows: "sold" (in the period), "stock" (some left), "all", or "out" (not in the flow)
+  flowShow = "jobs", -- and its rows: "jobs", or the results: "sold" (in the period), "stock" (some left), "all", or
+  -- "out" (not in the flow)
+  flowGroup = "task", -- Show: jobs: "task" (every job's tasks together) or "job" (each job with its own)
   flowEach = false, -- and its Profit for each one sold instead of all of them
   adviceWho = "me", adviceGoal = "balanced", adviceMax = false, -- What to do: ns.Advice's opts (money in gold),
   adviceRate = 5, adviceSeconds = 1800, adviceLeast = false, adviceMargin = false,
@@ -512,7 +527,7 @@ local state = { filter = DEFAULT_FILTER, profession = nil, sellTo = "auction", d
   adviceHidden = false } -- true: only what the player hid
 -- Kept per character in TiboCraftProfitCharDB.window, so the window opens as it was left; the filter by its key.
 local SAVED = { "profession", "sellTo", "deSellTo", "sortKey", "ascending", "crafts", "batchMode", "amount", "perCraft",
-  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "deSource", "flowDays", "flowShow", "flowEach",
+  "tab", "sorts", "profitable", "skillUps", "confident", "deSure", "deSource", "flowDays", "flowShow", "flowGroup", "flowEach",
   "adviceWho", "adviceGoal", "adviceMax", "adviceRate", "adviceSeconds", "adviceLeast", "adviceMargin", "adviceSure",
   "adviceCraft",  "adviceDisenchant", "adviceDeal", "adviceResell", "adviceLearn", "adviceFlip", "adviceConvert",
   "adviceHave", "adviceFarm", "adviceBid", "adviceRaise" }
@@ -540,12 +555,19 @@ local function LoadState()
     state.tab, state.sortKey, state.ascending = "crafts", sort[1], sort[2]
   end
   state.sorts.upgrades, state.sorts.crafted = nil, nil
-  local shows = { sold = true, stock = true, all = true, out = true }
-  if not shows[state.flowShow] then state.flowShow = "all" end
+  local shows = { jobs = true, sold = true, stock = true, all = true, out = true }
+  -- (a save from before the jobs opens Flow on them)
+  if not shows[state.flowShow] or not saved.flowGroup then state.flowShow = "jobs" end
+  if state.flowGroup ~= "job" then state.flowGroup = "task" end
   if state.flowDays ~= 7 and state.flowDays ~= 30 then state.flowDays = false end
   if state.deSource ~= "ah" then state.deSource = "crafted" end
 end
 local rows, window, Update = {}
+-- What the list shows (one local: UI.lua's main chunk is near Lua's 200): Draw.Rows works it out, over as many frames as
+-- it takes, and Draw.List draws it. Draw.worked: { list (its rows, in no order), and what the status bar says of them:
+-- tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised, jobs }; nil while the first is
+-- under way, or one for other choices.
+local Draw = {}
 local listWidth, listRows = LIST_WIDTH, ROWS -- the list's width and its rows in view, at the window's size (FitList)
 local stateLoaded = false -- LoadState once, by the window or Options, whichever comes first
 local function EnsureState()
@@ -574,6 +596,9 @@ local function SellFor() return state.tab == "disenchant" and state.deSellTo or 
 -- RESELL_COLUMNS), and their order (ORDER's key).
 local function FlowTab() return state.tab == "flow" end
 local function FlowOut() return FlowTab() and state.flowShow == "out" end
+local function FlowJobs() return FlowTab() and state.flowShow == "jobs" and ns.JobRows ~= nil end
+ns.JobsShown = FlowJobs -- (CreateWindow is at Lua's 60 upvalues)
+function ns.JobsByJob() return state.flowGroup == "job" end
 -- Disenchant from the AH, for enchanters while disenchanting is shown; else a saved one lists crafts (Disenchant
 -- (crafted)), its deSource kept for when it's offered again.
 local function DeFromAHOffered() return ns.ShowDisenchant() and ns.SkillLevel("Enchanting") ~= nil end
@@ -601,10 +626,10 @@ function ns.AsShown(row, fn, ...)
   return fn(...)
 end
 local function TabColumns()
-  return FlowOut() and FLOW_OUT_COLUMNS or FlowTab() and FLOW_COLUMNS or ResellMode() and RESELL_COLUMNS
+  return FlowOut() and FLOW_OUT_COLUMNS or FlowJobs() and JOB_COLUMNS or FlowTab() and FLOW_COLUMNS or ResellMode() and RESELL_COLUMNS
     or CooldownsTab() and COOLDOWN_COLUMNS or AdviceTab() and ADVICE_COLUMNS or nil
 end
-local function OrderKey() return FlowOut() and "flowOut" or state.tab end
+local function OrderKey() return FlowOut() and "flowOut" or FlowJobs() and "flowJobs" or state.tab end
 -- A column's side and its widest in the list shown: the view's own (justify, width), else COLUMNS'.
 local function Justify(col)
   local own = TabColumns() and TabColumns()[col[1]]
@@ -656,7 +681,7 @@ local function HeaderText(col)
     local own = tab[col[1]]
     if own and own.when and not own.when() then return "" end
     if own and own.each and state.flowEach then return string.format(L["%s each"], own[1]) end
-    return own and own[1] or ""
+    return own and (type(own[1]) == "function" and own[1]() or own[1]) or ""
   end
   if DisenchantMode() then return col[5] end
   if col[1] == "crafts" then return state.batchMode == "crafts" and "" or col[2] end
@@ -687,7 +712,7 @@ local function HeaderTip(header)
     or L["Click to sort. Right-click to show it for each one."])
     or (own or not col.batch) and L["Click to sort."] or Each(col[1])
     and L["Click to sort. Right-click to show it for the whole batch."] or L["Click to sort. Right-click to show it per craft."]
-  header.tipText = (tip and (tip .. "\n") or "") .. MUTED .. sort .. "|r"
+  header.tipText = FlowJobs() and tip or (tip and (tip .. "\n") or "") .. MUTED .. sort .. "|r"
 end
 
 -- The red marks of a recipe without a batch, which the status bar explains.
@@ -773,7 +798,7 @@ function RevenueText(e)
     .. (e.soldTo == "auction" and e.overUsual and SellFor() ~= "safe" and " |cffff4040^|r" or "")
 end
 
--- "0.3d", colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
+-- "0.3d", with a ? when its sales a day aren't to be trusted (ns.Pace's doubt), colored by ns.PaceTier: green, white, yellow, grey. Red when the auction price is far above the
 -- usual one (e.overUsual): the pace was at the usual price, so it says nothing about selling at this one
 -- (Sell: Safe counts the usual price, so not there).
 local PACE_COLORS = ns.PaceColors
@@ -781,7 +806,14 @@ function StockText(e)
   local days = e.stock
   if not days then return "" end
   return (e.overUsual and e.soldTo == "auction" and SellFor() ~= "safe" and "|cffff4040" or PACE_COLORS[ns.PaceTier(days)]) .. (days >= 100 and ">99d" or days < 10 and string.format("%.1fd", days)
-    or string.format("%dd", math.floor(days))) .. "|r"
+    or string.format("%dd", math.floor(days))) .. "|r" .. (e.pace and e.pace.doubt and Kit.Hex(Kit.C_MUTED) .. "?|r" or "")
+end
+
+-- How a row's days to sell come out (ns.PaceLines), in the tooltip; `titled`: as its title too.
+function ns.StockTip(e, titled)
+  if titled then GameTooltip:SetText(L["Stock"] .. ": " .. StockText(e)) end
+  local c = Kit.C_MUTED
+  for _, line in ipairs(ns.PaceLines(e.pace)) do GameTooltip:AddLine(line, c[1], c[2], c[3], true) end
 end
 
 function MarginText(e)
@@ -853,8 +885,8 @@ local function FilterChoices()
   return choices
 end
 local FLOW_PERIODS = { { false, L["All time"] }, { 7, L["Last 7 days"] }, { 30, L["Last 30 days"] } }
-local FLOW_SHOWS = { { "sold", L["Show: sold"] }, { "stock", L["Show: in stock"] }, { "all", L["Show: everything"] },
-  { "out", L["Show: not in the flow"] } }
+local FLOW_SHOWS = { { "jobs", L["Show: jobs"] }, { "sold", L["Results: sold"] }, { "stock", L["Results: in stock"] },
+  { "all", L["Results: everything"] }, { "out", L["Results: not in the flow"] } }
 local function Label(choices, value)
   for _, c in ipairs(choices) do if c[1] == value then return c[2] end end
 end
@@ -951,23 +983,23 @@ local CONTROLS = {
         "materials get dearer."], ns.JumpPct(), ns.KeepMarginPct(), ns.MinMarginPct(), ns.ProviderName("sales"))
     end },
   { key = "flowDays", field = "flowDaysDropdown", label = L["Period"], choices = function() return FLOW_PERIODS end,
-    reset = true, text = function() return Label(FLOW_PERIODS, state.flowDays) end,
+    reset = true, text = function() return string.format(L["Period: %s"], Label(FLOW_PERIODS, state.flowDays)) end,
     tip = L["What Sold and Profit count, and the totals in the status bar: everything since recording began, or " ..
       "only the last 7 or 30 days. What you have, what it cost, today's prices and the last sale and return are " ..
       "always as they are now."] },
   { key = "flowShow", field = "flowShowDropdown", label = L["Show"], choices = function() return FLOW_SHOWS end,
-    reset = true, text = function() return Label(FLOW_SHOWS, state.flowShow) end,
+    text = function() return Label(FLOW_SHOWS, state.flowShow) end,
     set = function(value)
-      -- Not in the flow has its own columns: each list keeps its sort, as each view does (state.sorts).
-      local before, after = state.flowShow == "out" and "flowOut" or "flow", value == "out" and "flowOut" or "flow"
-      if before ~= after then
-        state.sorts[before] = { state.sortKey, state.ascending }
-        local sort = state.sorts[after] or { after == "flowOut" and "cost" or "stock", false }
-        state.sortKey, state.ascending = sort[1], sort[2]
-      end
+      -- The jobs and Not in the flow have their own columns: each list keeps its sort, as each view does (state.sorts).
+      local before = OrderKey()
+      state.sorts[before] = { state.sortKey, state.ascending }
       state.flowShow, state.offset, state.selected = value, 0, nil
+      local after = OrderKey()
+      local sort = state.sorts[after] or { after == "flowOut" and "cost" or "stock", false }
+      if before ~= after then state.sortKey, state.ascending = sort[1], sort[2] end
     end,
-    tip = L["Which items to list. Sold: those sold in the period. In stock: those you still have some of. " ..
+    tip = L["Jobs: what is left of what you set out to make, to buy, craft, mail and sell. Results: what each sale " ..
+      "really made. Of them, Sold: those sold in the period. In stock: those you still have some of. " ..
       "Everything: both, and what lost a deposit or was written off. Not in the flow: what you bought or sold that " ..
       "the flow leaves out, and what you took out, to put it in."] },
   { key = "adviceWho", field = "adviceWhoDropdown", label = L["Characters"], choices = function() return ADVICE_WHO end,
@@ -1039,7 +1071,7 @@ local CONTROLS = {
   { key = "adviceMargin", page = true, label = L["Least profit, %"], reset = true,
     choices = function() return ADVICE_MARGIN end,
     tip = L["Leaves out what makes less than this on what it costs, if all of it sells: at 20%, each gold spent has to " ..
-      "bring back 1g 20s."] },
+      "bring back 1g 20s. A batch is cut to as many crafts as still make it."] },
   { key = "adviceSure", page = true, label = L["Least Confidence"], reset = true,
     choices = function() return ADVICE_SURE end,
     tip = L["Leaves out what has a lower Confidence (Conf), 0 to 10. Goal: safest always asks for 7."] },
@@ -1229,6 +1261,11 @@ end
 
 -- The details with no row selected: what the last action did, what's missing, then what the view is.
 local function FlowIdleText()
+  if Draw.saidIn ~= state.flowShow then note = nil end -- (said in another of Flow's lists)
+  if state.search ~= "" and state.list and #state.list == 0 then
+    return (note and note .. "\n\n" or "") .. string.format(L["Nothing here has \"%s\" in its name. Clear the search to see it all."], state.search)
+  end
+  if FlowJobs() then return (note and note .. "\n\n" or "") .. ns.JobsIdle() end
   local ledger, lines = state.ledger, {}
   if note then table.insert(lines, note .. "\n") end
   local function Head(color, title, text) table.insert(lines, Kit.Hex(color) .. title .. "|r\n" .. text .. "\n") end
@@ -1251,7 +1288,7 @@ local function FlowIdleText()
     "on); purchases, sales, deposits and returns come from %s, when you open the mail. Nothing from before " ..
     "recording began is counted.\n\nRight-click an item to take it out of the flow (gear you wear, what you don't " ..
     "sell). Click it for its details, where you can also write off what left without a sale (traded, used, " ..
-    "destroyed): it stops counting as stock, and its cost as lost. Show: Not in the flow lists what you bought or " ..
+    "destroyed): it stops counting as stock, and its cost as lost. Results: not in the flow lists what you bought or " ..
     "sold that the flow leaves out, and what you took out: right-click one there to put it in.\n\nEach row is an " ..
     "item, its money for one of it but Profit (right-click its title for each one): what one cost you on " ..
     "average, what one sells for today, the lowest price not to lose, the last sale and return. The status bar " ..
@@ -1290,7 +1327,7 @@ local function DrawFlowButtons(row)
     f.flowMark.text:SetText(L["Take out of the flow"])
     Kit.SetState(f.flowMark, "normal")
     f.flowMark.tipTitle, f.flowMark.tipText = L["Take out of the flow"], L["For what isn't for selling: gear you " ..
-      "wear, what you use. Its purchases and sales stop counting and its row goes; crafts still use it. Show: Not " ..
+      "wear, what you use. Its purchases and sales stop counting and its row goes; crafts still use it. Results: not " ..
       "in the flow lists it, to put it back in."]
     local stock = ItemStock(row.itemID) > 0 -- of every kind: a write-off takes the item's oldest
     Kit.SetState(f.flowWriteOff, stock and "normal" or "disabled")
@@ -1351,9 +1388,10 @@ end
 -- Says what an action on Flow did, at the top of the details, and redraws the list.
 local function FlowDone(text)
   note, writeOff = Kit.Hex(Kit.C_DIFF) .. text .. "|r", nil -- the kit's blue: changed since last time
+  Draw.saidIn = state.flowShow
   Update()
 end
--- Takes a Flow row's item out of the flow, or puts one listed by Show: Not in the flow in (its details' button, or a
+-- Takes a Flow row's item out of the flow, or puts one listed by Results: not in the flow in (its details' button, or a
 -- right-click on its row). A mark only where the default differs: true on what no recipe or disenchant uses, false
 -- on what they do.
 local function ToggleFlowMark(e)
@@ -1364,7 +1402,7 @@ local function ToggleFlowMark(e)
     FlowDone(string.format(L["%s is in the flow now."], e.name))
   else
     if mark == true then ns.FlowMark(e.itemID, nil) else ns.FlowMark(e.itemID, false) end
-    FlowDone(string.format(L["%s is out of the flow. Show: Not in the flow lists it, to put it back in."], e.name))
+    FlowDone(string.format(L["%s is out of the flow. Results: not in the flow lists it, to put it back in."], e.name))
   end
 end
 
@@ -1534,7 +1572,7 @@ local function ShowDetail(key)
   if gone then advice = nil end
   local route = ResellMode() and routeNote -- in place of the selected recipe's, without a title
   local details = route and { lines = { route } }
-    or row and (row.untracked and OutDetails(row) or ns.FlowDetails(row, state.flowDays))
+    or row and (row.task and ns.JobDetails(row) or row.untracked and OutDetails(row) or ns.FlowDetails(row, state.flowDays))
     or itemID and (ResellMode() or advice and advice.kind == "resell") and ns.VendorRecipeDetails(itemID)
     or advice and ns.TradeDetails(advice)
     or itemID and RecipeTab() and ns.DisenchantDetails(itemID)
@@ -1557,7 +1595,7 @@ local function ShowDetail(key)
     for i, section in ipairs(ns.AdviceSteps(advice)) do table.insert(details.sections, i, section) end
   end
   -- What the last action did goes first, with the alerts, under the verdict.
-  if note and details and not route then table.insert(details.alerts, 1, note) end
+  if note and details and details.alerts and not route then table.insert(details.alerts, 1, note) end
   -- The card's head: the item's icon beside the first line, its name, as tall as that wraps; the rest scrolls under
   -- it. With nothing selected there's no head.
   window.detailIcon:SetShown(title ~= nil)
@@ -1574,7 +1612,8 @@ local function ShowDetail(key)
     head = head + 8
   end
   window.detailScroll:SetPoint("TOPLEFT", window.card, "TOPLEFT", 8, -8 - head)
-  local height = DrawDetails(details or { lines = { FlowTab() and FlowIdleText() or DisenchantMode() and
+  local height = DrawDetails(details or { lines = { FlowTab() and FlowIdleText() or AdviceTab() and Draw.added and note
+    and note .. "\n\n" .. L["Click another row to see what else pays."] or DisenchantMode() and
     string.format(L["Gear on the auction house worth more disenchanted than its price, from your last %s " ..
     "scan. Select an item for what it disenchants into; with the auction house open, clicking it " ..
     "also searches for it."], ns.ScanName()) or ResellMode() and
@@ -1585,8 +1624,8 @@ local function ShowDetail(key)
     "gear to disenchant, vendor goods and auctions to resell, essences to convert, what your bags hold and zones " ..
     "to farm. Nothing here pays under this Goal and Most to spend."]
     or StartText() } })
-  -- The buttons at the card's bottom: one line of them, two for Flow's.
-  local buttons = DrawFlowButtons(FlowTab() and row or nil)
+  -- The buttons at the card's bottom: one line of them, two for Flow's and over a recipe's, to add it as a job.
+  local buttons = DrawFlowButtons(row and not row.task and row or nil)
   local resell = (ResellMode() or advice and (advice.kind == "resell" or advice.kind == "goods")) and itemID
   DrawRoute()
   window.pin:SetShown(resell and true or false)
@@ -1597,6 +1636,7 @@ local function ShowDetail(key)
       "and opens the map there. With several vendors, the first on the list above that your faction can buy from."],
       v.name, ns.VendorPlace(v.vendor)) or L["No vendor your faction can buy from has a known point on the map."]
   end
+  buttons = Draw.PlaceJobButtons(row, advice, recipeKey and not gone, resell or recipeKey, buttons)
   window.detailScroll:SetPoint("BOTTOMRIGHT", window.card, "BOTTOMRIGHT", -18, buttons)
   -- A new selection starts at the top; redraws of the same one keep the scroll position.
   if key ~= window.detailKey then window.detailScroll:Fit(0) end
@@ -1608,6 +1648,7 @@ end
 local function Say(lines)
   note = Kit.Hex(Kit.C_DIFF) .. lines[1] .. "|r" .. (lines[2] and "\n" .. table.concat(lines, "\n", 2) or "")
   window.detailKey = nil -- (scrolled to its top)
+  Draw.saidIn = state.flowShow
   ShowDetail(state.selected)
 end
 
@@ -1676,9 +1717,14 @@ do
     measured = fitted
   end
   function ColumnWidths()
-    local widths, others = {}, 0
-    for key, width in pairs(measured) do widths[key], others = width, others + width end
+    local widths, others, count = {}, 0, 0
+    for key, width in pairs(measured) do
+      widths[key], others, count = width, others + width, count + (width > 0 and 1 or 0)
+    end
     local over = others + MIN_NAME - listWidth
+    -- (What to do's are nearly all figures: up to 8 more between two, of what's to spare)
+    local more = AdviceTab() and over < 0 and math.min(8, math.floor(-over / count)) or 0
+    for key, width in pairs(widths) do if width > 0 then widths[key], others = width + more, others + more end end
     Shrink(widths, Shrink(widths, over, true))
     widths.name = math.max(MIN_NAME, listWidth - others)
     return widths
@@ -1703,6 +1749,7 @@ local function Layout(widths)
       row.cells[key]:SetPoint("LEFT", x + indent, 0)
       row.cells[key]:SetJustifyH(justify)
     end
+    if key == "name" then Draw.nameLeft, Draw.nameWidth = x + indent, width - 6 - indent end -- (SetRow's)
     x = x + width
   end
 end
@@ -1738,13 +1785,21 @@ local function SetRow(row, e)
   if e.header then
     row.title:SetText(MUTED .. e.title .. "|r")
     for _, col in ipairs(COLUMNS) do row.cells[col[1]]:SetText("") end
-    row.cells.perHour:SetText(e.value and MUTED .. ns.FormatMoney(math.floor(e.value + 0.5)) .. "|r" or "")
+    local value = e.value and (AdviceTab() and AdviceMoney(e.value) or ns.FormatMoney(math.floor(e.value + 0.5)))
+    row.cells.perHour:SetText(value and MUTED .. value .. "|r" or "")
     return
   end
   -- Every listed recipe makes an item; on Flow, what the ledger addon logged by name only has no item: a question mark.
   row.iconButton.itemID = e.itemID or e.spellID and ns.Recipes[e.spellID].m[1]
   row.icon:SetTexture(ItemIcon(row.iconButton.itemID, e.kind))
   for _, col in ipairs(COLUMNS) do row.cells[col[1]]:SetText(CellText(col, e)) end
+  -- By job: a job over a band, its steps further in, their icons with them.
+  if Draw.nameLeft then
+    local further = e.indent and ICON or 0
+    row.cells.name:SetPoint("LEFT", Draw.nameLeft + further, 0)
+    row.cells.name:SetWidth(math.max(0, Draw.nameWidth - further))
+  end
+  row.band:SetShown(e.job ~= nil and e.key ~= state.selected)
 end
 
 -- The visible rows of state.list from state.offset; scrolling only needs this.
@@ -1796,15 +1851,16 @@ end
 -- Show view `key` (VIEWS'): each view keeps its own sort; the selection goes with the list.
 local function SelectView(key)
   if key == ViewKey() then return end
-  state.sorts[ViewKey()] = { state.sortKey, state.ascending }
-  -- Flow: what holds most gold first; Cooldowns: what pays most a day; What to do: on average
-  local sort = state.sorts[key] or { key == "flow" and "stock" or (key == "cooldowns" or key == "advice")
-    and "perHour" or "profit", false }
+  local function Sorted(view) return view == "flow" and OrderKey() or view end -- (each of Flow's lists has its own)
+  state.sorts[Sorted(ViewKey())] = { state.sortKey, state.ascending }
   for _, view in ipairs(VIEWS) do
     if view[1] == key then state.tab, state.deSource = view[3], view[4] or state.deSource end
   end
+  -- Flow: what holds most gold first; Cooldowns: what pays most a day; What to do: on average
+  local sort = state.sorts[Sorted(key)] or { key == "flow" and (FlowOut() and "cost" or "stock")
+    or (key == "cooldowns" or key == "advice") and "perHour" or "profit", false }
   state.sortKey, state.ascending = sort[1], sort[2]
-  state.selected, state.offset, note, routeNote = nil, 0, nil, nil
+  state.selected, state.offset, note, routeNote, Draw.added = nil, 0, nil, nil, nil
   ShowDetail(nil)
   Update()
 end
@@ -1825,8 +1881,8 @@ end
 
 -- The control line, left to right, by the window's fields: those the view has (Applies), closed up. They fit the line
 -- at its widest, in every language: their widths are fixed, Reset's and Filters' aside.
-local LINE = { "search", "adviceWhoDropdown", "adviceGoalDropdown", "adviceMaxDropdown", "hiddenButton", "filterDropdown", "professionDropdown", "flowDaysDropdown",
-  "flowShowDropdown", "batchDropdown", "crafts", "sellDropdown", "deSellDropdown", "scanButton" }
+local LINE = { "search", "adviceWhoDropdown", "adviceGoalDropdown", "adviceMaxDropdown", "hiddenButton", "watchButton", "filterDropdown", "professionDropdown", "flowShowDropdown",
+  "flowDaysDropdown", "jobsTask", "jobsJob", "jobsList", "jobsCopy", "batchDropdown", "crafts", "sellDropdown", "deSellDropdown", "scanButton" }
 local EDGE, GAP = 10, 6 -- the line's room left and right of its controls, and the room between them
 
 -- Which controls the view and its list have: the line's by the window's field, the Filters page's by their key.
@@ -1836,7 +1892,9 @@ local function Applies()
   local recipes = listed and not CooldownsTab()
   local disenchant = recipes and state.tab == "disenchant"
   return { search = true, filterDropdown = listed, professionDropdown = listed,
-    flowDaysDropdown = FlowTab(), flowShowDropdown = FlowTab(),
+    flowDaysDropdown = FlowTab() and not FlowJobs(), flowShowDropdown = FlowTab(),
+    jobsTask = FlowJobs(), jobsJob = FlowJobs(), jobsList = FlowJobs() and Market.CanMakeLists(),
+    jobsCopy = FlowJobs() and ns.CanCopyJobs(),
     batchDropdown = recipes,
     crafts = recipes and state.batchMode ~= "best", -- the batch only applies to recipes
     adviceWhoDropdown = AdviceTab(), adviceGoalDropdown = AdviceTab(), adviceMaxDropdown = AdviceTab(),
@@ -1846,6 +1904,7 @@ local function Applies()
     adviceLearn = AdviceTab(), adviceFlip = AdviceTab(), adviceConvert = AdviceTab(), adviceHave = AdviceTab(),
     adviceFarm = AdviceTab(), adviceBid = AdviceTab(), adviceRaise = AdviceTab(),
     hiddenButton = AdviceTab() and (state.adviceHidden or ns.HiddenCount() > 0),
+    watchButton = AdviceTab() and Market.CanMakeLists(),
     adviceHidden = AdviceTab(), adviceSeconds = AdviceTab(), adviceLeast = AdviceTab(), adviceMargin = AdviceTab(), adviceSure = AdviceTab(),
     profitable = recipes, skillUps = recipes, confident = recipes, deSure = disenchant }
 end
@@ -1951,18 +2010,14 @@ local function AdviceSections(list, advised)
     for _, e in ipairs(doubts[title]) do table.insert(out, e) end
     advised.doubtful = advised.doubtful + #doubts[title]
   end
-  if not found or state.selected == suggested then
+  if Draw.added and not found then -- (one more click on Add to jobs would add the next one)
+    suggested, state.selected = nil, nil
+  elseif not found or state.selected == suggested then
     suggested = best and best.key
     state.selected = suggested
   end
   return out
 end
-
--- What the list shows (one local: UI.lua's main chunk is near Lua's 200): Draw.Rows works it out, over as many frames as
--- it takes, and Draw.List draws it. Draw.worked: { list (its rows, in no order), and what the status bar says of them:
--- tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised }; nil while the first is
--- under way, or one for other choices.
-local Draw = {}
 
 -- What a click on a row's star, tick or cross does (UpdateStar), and what its tooltip says it will (nil: nothing).
 function Draw.ClickStar(e)
@@ -1993,7 +2048,7 @@ function Draw.HiddenButton(f)
   local c = CONTROL.adviceHidden
   f.hiddenButton = Kit.FlatButton(f.bar, 40, "", function()
     c.set(not c.get())
-    state.offset = 0
+    state.offset, note, Draw.added = 0, nil, nil
     Update()
   end)
   f.hiddenButton.tipTitle, f.hiddenButton.tipText, f.hiddenButton.tipAnchor = c.label, c.tip, "ANCHOR_TOP"
@@ -2001,6 +2056,265 @@ end
 function Draw.PaintHidden()
   Kit.SetLabel(window.hiddenButton, string.format(L["Hidden: %d"], ns.HiddenCount()))
   Kit.SetState(window.hiddenButton, state.adviceHidden and "active" or "normal")
+end
+
+-- What to do's choices, as ns.Advice takes them.
+function Draw.AdviceOpts()
+  return { who = state.adviceWho, goal = state.adviceGoal, search = state.search,
+    max = ns.AdviceMax(state.adviceMax), hidden = state.adviceHidden, rate = state.adviceRate and state.adviceRate * 10000 or nil,
+    least = state.adviceLeast and state.adviceLeast * 10000 or nil, margin = state.adviceMargin or nil, sure = state.adviceSure or nil,
+    seconds = state.adviceSeconds or math.huge, off = { craft = not state.adviceCraft,
+      disenchant = not state.adviceDisenchant, deal = not state.adviceDeal, resell = not state.adviceResell,
+      learn = not state.adviceLearn, flip = not state.adviceFlip, convert = not state.adviceConvert,
+      have = not state.adviceHave, farm = not state.adviceFarm, bid = not state.adviceBid,
+      goal = not state.adviceRaise } }
+end
+
+-- What to do's button for the watch list (ns.MakeWatchList), worked out over several frames.
+function Draw.WatchButton(f)
+  f.watchButton = Kit.FlatButton(f.bar, 40, "", function()
+    local opts = Draw.AdviceOpts()
+    ns.Later(function()
+      ns.PricePass(true)
+      local said = ns.MakeWatchList(opts)
+      ns.PricePass()
+      if not AdviceTab() then return end
+      Draw.added, state.selected = "watch", nil -- (alone in the details, until another row is picked)
+      Say(said)
+      Update("drawn")
+    end)
+  end)
+  Kit.SetLabel(f.watchButton, L["Watch list"])
+  f.watchButton.tipTitle, f.watchButton.tipAnchor = L["Watch list"], "ANCHOR_TOP"
+  f.watchButton.tipText = string.format(L["A list in %s of the materials for what your characters craft, each with the " ..
+    "most to pay for it so that a recipe pays, by the Characters, Goal and filters chosen here. Search it whenever " ..
+    "you are at the auction house: only what is cheap enough comes out. Make it again every day or so, as the limits follow " ..
+    "what the crafts sell for."], ns.ProviderName("auctionhouse"))
+end
+
+-- A click on a job's task: something to buy or sell is searched at the auction house, and a craft you know opens in its window.
+function Draw.OpenTask(e)
+  if e.act == "buy" or e.act == "sell" then
+    Market.Search({ ItemName(e.itemID) })
+  elseif e.act == "craft" and ns.IsKnown(e.spellID) then
+    local _, why = ns.OpenRecipe(e.spellID)
+    if why then Say({ why }) end
+  end
+end
+
+-- The jobs' buttons: on the control line, how the list is grouped and the shopping list of them all; on the details, what
+-- can be done with the row (PlaceJobButtons).
+function Draw.JobButtons(f)
+  local function Button(parent, label, title, text, click, look)
+    local button = Kit.FlatButton(parent, 40, "", click, look)
+    Kit.SetLabel(button, label)
+    button.tipTitle, button.tipText, button.tipAnchor = title, text, "ANCHOR_TOP"
+    return button
+  end
+  local function Group(group)
+    return function()
+      state.flowGroup, state.offset, state.selected, note = group, 0, nil, nil
+      Update()
+    end
+  end
+  f.jobsTask = Button(f.bar, L["By task"], L["By task"], L["What every job needs, together: all there is to buy, then " ..
+    "each character's crafts, the mail, and what to sell."], Group("task"))
+  f.jobsJob = Button(f.bar, L["By job"], L["By job"], L["Each job with its own steps. Click a job to change how many it " ..
+    "makes, finish it or delete it."], Group("job"))
+  f.jobsList = Button(f.bar, L["Shopping list"], L["Shopping list"], string.format(L["One list in %s with what every open " ..
+    "job still needs from the auction house, less what you hold or have in the mail. It takes the place of the " ..
+    "last one made here, never of a recipe's."], ns.ProviderName("auctionhouse")), function()
+      state.selected = nil
+      Say(ns.JobsShopping())
+      Update("drawn")
+    end, "primary")
+  f.jobsCopy = Button(f.bar, L["Copy list"], L["Copy list"], string.format(L["The same list as a line of text to paste " ..
+    "into %s, which then counts what you buy."], ns.ProviderName("lists")), function()
+      local line, addon = ns.JobsLine(), ns.ProviderName("lists")
+      if line then
+        return ns.ShowText(string.format(L["Shopping list for %s"], addon), string.format(L["Press Ctrl+C (Cmd+C on Mac) " ..
+          "to copy it, then type %s and paste it there. It has only what is bought at the auction house. Each copy is a " ..
+          "new list in %s: delete the old one."], ns.Adapters.Lists.How(), addon), line)
+      end
+      state.selected = nil
+      Say({ L["The open jobs need nothing from the auction house."] })
+      Update("drawn")
+    end)
+
+  local function Selected()
+    for _, e in ipairs(state.list or {}) do if e.key and e.key == state.selected then return e end end
+  end
+  local function Wide(button, y) -- (across the card, `y` over its bottom)
+    button:SetHeight(22)
+    button:SetPoint("BOTTOMLEFT", f.card, "BOTTOMLEFT", 8, y)
+    button:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -8, y)
+  end
+  f.jobAdd = Button(f.card, L["Add to jobs"], L["Add to jobs"], nil, function(self)
+    if GetTime() < (self.again or 0) then return end -- (a double click adds one)
+    self.again = GetTime() + 1
+    f.crafts:ClearFocus()
+    f.crafts:Commit()
+    local key, advice, job, why = state.selected, AdviceRow(state.selected), nil, nil
+    if advice then
+      job = ns.AddJob(advice)
+    else
+      local row, count = Selected(), SelectedCrafts()
+      if not count then return end
+      job, why = ns.AddRecipeJob(key, count, SellFor(), row and not row.known and row.crafter or nil)
+    end
+    Say(job and { string.format(L["%s is in your jobs."], job.name), L["View: Flow lists them, with what is left to do."], why }
+      or { why or L["It can't be a job."] })
+    if job and advice then -- (What to do leaves out what the jobs have)
+      Draw.added = true
+      Update("again")
+    end
+  end)
+  f.jobAddPlan = Button(f.card, L["Add the plan"], L["Add the plan"], L["Adds every row of your plan to your jobs, but " ..
+    "those an open job already has. They stay as they are now, whatever you spend."], function()
+      local added, had = ns.AddPlan(state.list or {})
+      Say({ string.format(added == 1 and L["%d job added."] or L["%d jobs added."], added)
+        .. (had > 0 and " " .. string.format(L["%d were there already."], had) or ""),
+        L["View: Flow lists them, with what is left to do."] })
+      if added > 0 then
+        Draw.added = true
+        Update("again")
+      end
+    end)
+  f.jobDone = Button(f.card, "", L["Mark as done"], L["For what can't be seen from here: the mail, or something " ..
+    "you did another way. By job, the same button takes it back."], function()
+      local row, undo = Selected(), Draw.marked
+      if undo and undo.note == note and not row then
+        ns.MarkJob(undo.row, true)
+        return FlowDone(string.format(L["%s: not done."], undo.row.name))
+      end
+      if not (row and row.steps) then return end
+      local done = ns.MarkJob(row)
+      FlowDone(string.format(done and L["%s: marked as done."] or L["%s: not done."], row.name))
+      Draw.marked = done and { row = row, note = note } or nil -- (By task lists it no more: undone from the card)
+      ShowDetail(state.selected)
+    end)
+  Wide(f.jobDone, 6)
+  -- With no jobs, the way to where they come from; after adding some in What to do, the way to them.
+  f.jobsGo = Button(f.card, "", "", nil, function()
+    if FlowTab() then return SelectView("advice") end
+    SelectView("flow")
+    ns.ControlSet("flowShow", "jobs")
+  end, "primary")
+  Wide(f.jobsGo, 6)
+  f.jobCount = Kit.ValueBox(f.card, 50, function() return f.jobCount and f.jobCount.job and tostring(f.jobCount.job.n) or "" end,
+    function(text)
+      local job, n = f.jobCount.job, tonumber(text)
+      if not (job and n) or math.floor(n) == job.n then return end
+      ns.SetJobCount(job, n)
+      Update("again")
+    end)
+  f.jobCount:SetMaxLetters(3)
+  f.jobCount:SetPoint("BOTTOMLEFT", f.card, "BOTTOMLEFT", 8, 5)
+  f.jobCount.tipTitle, f.jobCount.tipText = L["How many"], L["How many the job makes. What is left, its cost and its " ..
+    "profit follow in proportion."]
+  f.jobDelete = Button(f.card, L["Delete"], L["Delete"], L["Takes the job out of the list. What you made or bought for it " ..
+    "stays yours. Asks once more."], function(self)
+      local job = f.jobCount.job
+      if not job then return end
+      if self.sure ~= job then
+        self.sure = job
+        Kit.SetLabel(self, L["Delete it?"])
+        return
+      end
+      self.sure = nil
+      ns.DeleteJob(job)
+      FlowDone(string.format(L["%s: deleted."], job.name))
+    end, "danger")
+  f.jobDelete:SetHeight(22)
+  f.jobDelete:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -8, 6)
+  f.jobFinish = Button(f.card, "", L["Finish"], L["Counts the job as finished as it is, its steps left undone too, or " ..
+    "opens it again."], function()
+      local job = f.jobCount.job
+      if not job then return end
+      ns.CloseJob(job)
+      FlowDone(string.format(job.closed and L["%s: finished."] or L["%s: open again."], job.name))
+    end)
+  f.jobFinish:SetHeight(22)
+  f.jobFinish:SetPoint("LEFT", f.jobCount, "RIGHT", 6, 0)
+  f.jobFinish:SetPoint("RIGHT", f.jobDelete, "LEFT", -6, 0)
+end
+
+-- Shows the jobs' buttons the selected row has: `row` Flow's, `advice` What to do's, `recipe` whether it's a recipe;
+-- `under`: its other buttons are on the card's bottom line, so to add it goes over them. `room`: what the others take
+-- at the card's bottom; returns it with these.
+function Draw.PlaceJobButtons(row, advice, recipe, under, room)
+  local f, task = window, row and row.task and row or nil
+  local job = task and task.job
+  local made = ns.JobRows and recipe and ns.Recipes[state.selected].m
+  local add = advice and ns.CanJob and ns.CanJob(advice) or not advice and made or false
+  for _, w in ipairs({ f.jobCount, f.jobFinish, f.jobDelete }) do w:SetShown(job ~= nil) end
+  local byHand = task and not job and task.act ~= "buy" and (task.left > 0 or task.marked)
+  local undo = not row and FlowJobs() and note and Draw.marked and Draw.marked.note == note
+  f.jobDone:SetShown(byHand or undo or false)
+  local go = not row and not advice and not recipe and not undo and (FlowJobs() and state.search == "" and Draw.worked
+    and Draw.worked.jobs and Draw.worked.jobs.open == 0 and L["Open What to do"]
+    or AdviceTab() and Draw.added == true and L["See your jobs"]) or nil
+  f.jobsGo:SetShown(go ~= nil)
+  if go then
+    f.jobsGo.text:SetText(go)
+    f.jobsGo.tipTitle = go
+    f.jobsGo.tipText = FlowTab() and L["What pays now with your gold: add its plan, or any of its rows, to your jobs."]
+      or L["In View: Flow, with what is left to do."]
+  end
+  f.jobAdd:SetShown(add and true or false)
+  local planned = 0
+  for _, e in ipairs(add and advice and advice.plan and state.list or {}) do if e.plan then planned = planned + 1 end end
+  f.jobAddPlan:SetShown(planned > 1)
+  if job then
+    if f.jobCount.job ~= job then
+      f.jobCount.job = job
+      f.jobCount:SetText(tostring(job.n))
+    end
+    f.jobFinish.text:SetText(job.closed and L["Open again"] or L["Finish"])
+  end
+  if f.jobDelete.sure then -- (asked, and then something else done: it asks again)
+    f.jobDelete.sure = nil
+    Kit.SetLabel(f.jobDelete, L["Delete"])
+  end
+  if undo then
+    f.jobDone.text:SetText(L["Undo"])
+  elseif byHand then
+    local jobs, count = {}, 0
+    for _, s in ipairs(task.steps) do if not jobs[s.job] then jobs[s.job], count = true, count + 1 end end
+    f.jobDone.text:SetText(task.left == 0 and L["Not done"] or count > 1
+      and string.format(L["Mark as done in %d jobs"], count) or L["Mark as done"])
+  end
+  f.jobDone.kind = task and task.byHand and "primary" or nil -- (what counts by itself isn't to be marked)
+  Kit.SetState(f.jobDone, "normal")
+  if not add then return room end
+  local y, has = under and 34 or 6, ns.HasJob(state.selected)
+  f.jobAdd.text:SetText(has and L["Add again"] or L["Add to jobs"])
+  f.jobAdd.tipText = L["Adds it to your jobs, in View: Flow: what is left to buy, craft, mail and sell, all your jobs " ..
+    "together. It stays as it is now, whatever the prices do."] .. (has and "\n" .. L["An open job has it already."] or "")
+  Kit.SetState(f.jobAdd, (advice or SelectedCrafts()) and "normal" or "disabled")
+  for _, button in ipairs({ f.jobAdd, f.jobAddPlan }) do
+    button:SetHeight(22)
+    button:ClearAllPoints()
+  end
+  f.jobAdd:SetPoint("BOTTOMLEFT", f.card, "BOTTOMLEFT", 8, y)
+  f.jobAddPlan:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -8, y)
+  f.jobAddPlan:SetPoint("LEFT", f.card, "CENTER", 3, 0)
+  if planned > 1 then f.jobAdd:SetPoint("RIGHT", f.card, "CENTER", -3, 0)
+  else f.jobAdd:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -8, y) end
+  return math.max(room, y + 28)
+end
+
+-- The jobs changed, or what you hold did (Jobs.lua): the list again, once for a burst of them.
+do
+  local waiting = false
+  function ns.RefreshJobs()
+    if waiting or not (window and window:IsShown() and FlowJobs()) then return end
+    waiting = true
+    C_Timer.After(0.2, function()
+      waiting = false
+      if window:IsShown() and FlowJobs() then Update("again") end
+    end)
+  end
 end
 
 -- Nothing listed until the rows for the new choices are there (Work.lua): the old ones aren't what the window says.
@@ -2040,6 +2354,8 @@ function Update(how)
     end
   end
   Draw.PaintHidden()
+  Kit.SetState(window.jobsTask, state.flowGroup == "task" and "active" or "normal")
+  Kit.SetState(window.jobsJob, state.flowGroup == "job" and "active" or "normal")
   LayLine()
   window.reset:SetShown(#ChangedFilters() > 0)
   ns.PaintPanelButtons()
@@ -2062,8 +2378,10 @@ end
 
 function Draw.Rows()
   local filter, deMode = FILTERS[state.filter], DisenchantMode()
-  local list, tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised
-  if FlowTab() then
+  local list, tooHigh, hidden, ledger, otherFaction, lacking, makeSet, makeTotal, makeCount, advised, jobs
+  if FlowJobs() then
+    list, jobs = ns.JobRows(state.flowGroup, state.search)
+  elseif FlowTab() then
     list = {}
     ledger, state.ledgerReading = ns.Flow(FlowOptions())
     state.ledger = ledger
@@ -2103,14 +2421,7 @@ function Draw.Rows()
       end
     end
   elseif AdviceTab() then
-    list, advised = ns.Advice({ who = state.adviceWho, goal = state.adviceGoal, search = state.search,
-      max = ns.AdviceMax(state.adviceMax), hidden = state.adviceHidden, rate = state.adviceRate and state.adviceRate * 10000 or nil,
-      least = state.adviceLeast and state.adviceLeast * 10000 or nil, margin = state.adviceMargin or nil, sure = state.adviceSure or nil,
-      seconds = state.adviceSeconds or math.huge, off = { craft = not state.adviceCraft,
-        disenchant = not state.adviceDisenchant, deal = not state.adviceDeal, resell = not state.adviceResell,
-        learn = not state.adviceLearn, flip = not state.adviceFlip, convert = not state.adviceConvert,
-        have = not state.adviceHave, farm = not state.adviceFarm, bid = not state.adviceBid,
-        goal = not state.adviceRaise } })
+    list, advised = ns.Advice(Draw.AdviceOpts())
     advised.best = list[1] and not list[1].doubt and list[1] or nil
     if state.adviceHidden then -- (all of it in one list, what these choices leave out too)
       for _, e in ipairs(advised.goals) do table.insert(list, e) end
@@ -2121,6 +2432,7 @@ function Draw.Rows()
     for _, rows in ipairs({ list, advised.goals }) do for _, e in ipairs(rows) do table.insert(both, e) end end
     for _, e in ipairs(both) do -- under the columns' keys
       e.byAverage = e.worth -- (sorts as ranked)
+      e.margin = (e.cost or 0) > 0 and e.profit / e.cost * 100 or nil
       local n = e.crafts or e.count or 1
       e.gives = e.gone and L["Not in the list now"] or e.from and L["Get the recipe"]
         or e.kind == "goal" and string.format("%s %d > %d", ns.ProfessionText(ns.Recipes[e.spellID].p), e.skill, e.needs)
@@ -2194,7 +2506,7 @@ function Draw.Rows()
   end
   Measure(list)
   Draw.worked = { list = list, tooHigh = tooHigh, hidden = hidden, ledger = ledger, otherFaction = otherFaction,
-    lacking = lacking, makeSet = makeSet, makeTotal = makeTotal, makeCount = makeCount, advised = advised }
+    lacking = lacking, makeSet = makeSet, makeTotal = makeTotal, makeCount = makeCount, advised = advised, jobs = jobs }
 end
 
 function Draw.List()
@@ -2216,7 +2528,7 @@ function Draw.List()
     for _, e in ipairs(list) do e.s_sort = own.sort(e) end
     sortKey = "s_sort"
   end
-  ns.SortRows(list, sortKey, state.ascending)
+  if not FlowJobs() then ns.SortRows(list, sortKey, state.ascending) end
   if CooldownsTab() then list = CooldownSections(list, makeSet) end
   if AdviceTab() then list = AdviceSections(list, advised) end
   state.list = list
@@ -2246,7 +2558,12 @@ function Draw.List()
     and state.search == "" and ProfessionHint() or priced == 0 and ScanHint()
   -- Disenchant from the AH (SeenToday in Core.lua)
   local fromScan = string.format(L["seen by %s today"], Market.name)
-  if FlowTab() then
+  if FlowJobs() then
+    for _, button in ipairs({ window.jobsList, window.jobsCopy }) do
+      Kit.SetState(button, w.jobs.buys > 0 and "normal" or "disabled")
+    end
+    window.status:SetText(ns.JobsStatus(w.jobs))
+  elseif FlowTab() then
     -- The stock today, the period's totals (net: profit less deposits lost, write-offs and crafts that make no
     -- item), since when.
     local text = state.ledgerReading and string.format(L["Reading what %s logged..."], LedgerName())
@@ -2290,6 +2607,9 @@ function Draw.List()
         "average in %s of crafting."], advised.plan.count, ns.FormatMoney(math.floor(advised.plan.expected + 0.5)),
         ns.TripText(advised.plan.seconds))
       or string.format(L["%d ways to make gold now, the best on top."], advised.count - advised.doubtful))
+      .. (advised.jobs > 0 and " " .. string.format(L["%d left out: your open jobs have them."], advised.jobs) or "")
+      .. (advised.kept > 0 and " " .. string.format(L["%s set aside for what those have to buy."],
+        ListMoney(advised.kept)) or "")
       .. (advised.doubtful > 0 and " " .. string.format(L["%d doubtful, at the end."], advised.doubtful) or "")
       .. (advised.guesses > 0 and " " .. string.format(L["%d are guesses (?): no sales data for them."],
         advised.guesses) or "")
@@ -2401,7 +2721,8 @@ local function CreateWindow()
     "price. Crafts: recipes by profit. Cooldowns: the recipes with a " ..
     "cooldown, by profit a day. Disenchant (crafted): the crafts, each disenchanted and its materials sold. " ..
     "Disenchant from the AH: gear on the auction house worth more disenchanted than it costs (for enchanters). " ..
-    "Resell: recipes vendors sell that the auction house pays more for. Flow: what you sold and what it really cost."])
+    "Resell: recipes vendors sell that the auction house pays more for. Flow: your jobs, what is left to buy, " ..
+    "make and sell of what you set out to, and what you sold and what it really cost."])
   Kit.TitleBefore(f.title, f.view)
 
   -- The control line, under the header, in every view. Update shows the view's controls and lays them out (LayLine), so
@@ -2446,8 +2767,9 @@ local function CreateWindow()
   f.adviceGoalDropdown = ControlDropdown("adviceGoal", 175) -- "Objetivo: más beneficio"
   f.adviceMaxDropdown = ControlDropdown("adviceMax", 130)
   Draw.HiddenButton(f)
-  f.flowDaysDropdown = ControlDropdown("flowDays", 120) -- "Últimos 30 días"
-  f.flowShowDropdown = ControlDropdown("flowShow", 175) -- "Show: not in the flow"
+  Draw.WatchButton(f)
+  f.flowDaysDropdown = ControlDropdown("flowDays", 190) -- "Periodo: Últimos 30 días"
+  f.flowShowDropdown = ControlDropdown("flowShow", 200) -- "Resultados: fuera del flujo"
 
   -- Column titles, each over its values' side; click to sort, click again to reverse. Update() writes them and their
   -- tips, Layout places them.
@@ -2455,7 +2777,7 @@ local function CreateWindow()
   for _, col in ipairs(COLUMNS) do
     local header
     header = Kit.ColumnTitle(f, col[3], 18, function(_, button)
-      if (header.text:GetText() or "") == "" then return end
+      if (header.text:GetText() or "") == "" or ns.JobsShown() then return end
       -- Right-click a money column's title to switch it between the whole batch and per craft, or Flow's Profit
       -- between all sold and each.
       if button == "RightButton" then
@@ -2565,7 +2887,8 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    -- In Flow, the item's tooltip, and what a right-click does to it. A recipe with a cooldown: how long, whether
+    -- On a recipe, how its Stock comes out. In Flow, the item's tooltip, and what a right-click does to it. A recipe
+    -- with a cooldown: how long, whether
     -- other recipes share it (Data/Recipes.lua's cg) and whether it's ready; then those its materials take.
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
@@ -2607,6 +2930,14 @@ local function CreateWindow()
           why = string.format(L["Grey: %s pays more for the same cooldown."], ns.Recipes[e.beatenBy].n)
         end
         if why then GameTooltip:AddLine(why, c[1], c[2], c[3], true) end
+        if e.pace then ns.StockTip(e) end
+        GameTooltip:Show()
+        self.cooldownTip = true
+        return
+      end
+      if recipe and e.pace then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        ns.StockTip(e, true)
         GameTooltip:Show()
         self.cooldownTip = true
         return
@@ -2614,11 +2945,12 @@ local function CreateWindow()
       if not (not RecipeTab() and self.e and self.e.itemID) then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetHyperlink("item:" .. self.e.itemID)
-      if FlowTab() then
+      if FlowTab() and not self.e.task then
         local c = Kit.C_MUTED -- a note
         GameTooltip:AddLine(self.e.untracked and L["Right-click: put in the flow"]
           or L["Right-click: take out of the flow"], c[1], c[2], c[3])
       end
+      if self.e.pace then ns.StockTip(self.e) end
       GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function(self)
@@ -2634,7 +2966,9 @@ local function CreateWindow()
     row:SetScript("OnClick", function(self, button)
       if not self.e or self.e.header then return end
       if button == "RightButton" then
-        if FlowTab() then
+        if self.e.task then
+          return
+        elseif FlowTab() then
           ToggleFlowMark(self.e)
           GameTooltip:Hide()
           self:GetScript("OnEnter")(self) -- the row may show another item now
@@ -2646,11 +2980,13 @@ local function CreateWindow()
         end
         return
       end
-      note, routeNote = nil, nil
+      note, routeNote, Draw.added = nil, nil, nil
       state.selected = self.e.key
       Update("drawn")
       if not self.e then return end -- (gone from the list)
-      if self.e.itemID then
+      if self.e.task then
+        Draw.OpenTask(self.e)
+      elseif self.e.itemID then
         Market.Search({ self.e.name })
       elseif self.e.known then
         local _, why = ns.OpenRecipe(self.e.spellID)
@@ -2843,7 +3179,7 @@ local function CreateWindow()
     f.flowCount:Commit()
     local ask = writeOff
     if ask and ns.FlowWriteOff(ask.itemID, ask.count) then
-      FlowDone(string.format(L["Wrote off %d %s: their cost counts as lost. Its details, under Show: everything, " ..
+      FlowDone(string.format(L["Wrote off %d %s: their cost counts as lost. Its details, under Results: everything, " ..
         "can undo it."], ask.count, ask.name))
     end
   end, "danger")
@@ -2852,6 +3188,8 @@ local function CreateWindow()
   f.flowConfirm:SetPoint("RIGHT", f.flowCancel, "LEFT", -6, 0)
   Tip(f.flowConfirm, L["Write off"], L["They stop counting as stock, and what they cost counts as lost, taken from " ..
     "the period's net in the status bar. Undo the last write-off takes it back."])
+
+  Draw.JobButtons(f)
 
   -- Searches the listed recipes' auction materials for all their auctions (ns.ScanMaterials).
   local scanButton = Kit.FlatButton(bar, 130, L["Scan materials"], function()

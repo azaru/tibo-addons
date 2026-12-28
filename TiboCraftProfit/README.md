@@ -115,7 +115,7 @@ Skill isn't shown with Known only.
 | Profit, Cost, Sells for | For the batch or per craft. A red **^** means the price is well above its usual |
 | % | Profit as a share of the cost |
 | Gold/h | Profit over the batch's time (cast times, plus a few seconds per recipe switch); for a recipe with a cooldown, how often it can be made |
-| Stock | Days for what's listed, plus your batch, to sell (AHledger): green, white, yellow, grey |
+| Stock | Days for what's listed, plus your batch, to sell: green, white, yellow, grey. Sold a day is the auctions gone from this house (AHledger) times the share that sell over the region (TradeSkillMaster); what's listed, the total the auction house gives in a search, or in the quick scan TiboCraftProfit starts by itself after a full one (for an hour), else your last full scan's count when it's as recent as AHledger's (a full scan lacks some). A **?**: only AHledger says, or the two are over 4 times apart (the lower counts). Point at the row for the sum |
 | Conf | 0 to 10: how far to trust the profit, from how fast it sells and how fresh its price is |
 | Skill | Where an unlearned recipe comes from, with a book when you can train it now and a coin when its pattern is on the AH (dim when it was seen only before the last full scan) |
 
@@ -150,7 +150,8 @@ Top to bottom, so the first screen answers whether to craft it, how many, at wha
   crafted one is made from under it; one made by a recipe with a cooldown is made once in the batch and the rest
   bought, and the transmutes share one cooldown, so only one of them counts), how many you already hold, under each
   one you bought what you paid on average and, in green or red, how much cheaper or dearer it is today (Journalator),
-  and the cost per craft today and at your purchase prices.
+  and the cost per craft today and at your purchase prices. A vendor you visited that asks well over an item's own vendor
+  price (the Black Market) only caps it: it counts at the auction house's price, up to that vendor's.
 - **Batch:** what each craft costs as the cheaper auctions run out.
 - **Disenchant:** what it gives, who can, and whether that beats selling it.
 - **Skill** and **Learn:** who knows it and its skill-up colours; the trainer, vendor, drop or quest, with what
@@ -170,7 +171,7 @@ before. Switch it off in Settings, General.
 - The details then say what the list has, what to buy from vendors and what you already hold.
 - The crafted item is added last, without a quantity, so searching the list also refreshes what it sells for.
   From Disenchant (crafted), so is what it disenchants into.
-- There is one list, replaced each time. **Shopping lists made**, in the settings' Prices page, or `/tcp lists`, deletes every
+- There is one list, replaced each time (the jobs and What to do's Watch list have their own). **Shopping lists made**, in the settings' Prices page, or `/tcp lists`, deletes every
   one TiboCraftProfit made, the old ones of each recipe too; your own and other addons' stay.
 
 ### Auction depth
@@ -223,7 +224,9 @@ A red **!** means fewer were listed than the batch needs.
   learn, or a profession to raise, is listed only for a character whose level and specialization allow it: log in once
   on each for its level to be known.
 
-  **Total profit** is the whole batch's if all of it sells, in the list and at the top of the details; **On average**
+  **Total profit** is the whole batch's if all of it sells, in the list and at the top of the details, and **%** the same
+  on what it costs. That can be less than Crafts or Disenchant show for the same recipe: a batch's last crafts pay dearer
+  materials, and a price over the usual counts as the usual one. **On average**
   counts that it may not: it's a week of listing what's left each day just under the lowest, the deposits
   of what doesn't sell lost, and the rest sold to a vendor. A big batch is counted to
   sell less of itself: 85% in 3 days up to 30% of what the region sells in a day, 80% up to 60% and 60% up to all of it,
@@ -239,7 +242,8 @@ A red **!** means fewer were listed than the batch needs.
     each character in it to buy, mail and list.
   - **Longest time** (30 minutes to start with): a batch is cut to about this, and a vendor further away is left out.
   - **Least average profit:** the least in the On average column, which counts that it may not sell.
-  - **Least profit, %:** the least total profit on what it costs; the details show it beside Total profit.
+  - **Least profit, %:** the least total profit on what it costs, the **%** column. A batch that makes less is cut to as many
+    crafts as still make it, and left out only when no size does.
   - **Least Confidence.**
 
   The cross at a row's end hides that recommendation, on every character. **Hidden: N**, beside the filters while there is
@@ -247,13 +251,25 @@ A red **!** means fewer were listed than the batch needs.
 
   The status bar says how many these limits leave out, and how many you hid.
 
+  **Watch list** fills an Auctionator list of its own, "TiboCraftProfit: watch", with the auction house materials of what
+  your characters craft, each with the most to pay for it. Search it in Auctionator whenever you are at the auction
+  house: only the materials at or under that price come out. The search also brings their prices up to date, so look at What to
+  do again before you buy.
+  - The limit is the price at which What to do would still recommend the recipe, by your Characters, Goal, Least gold
+    an hour and Least profit, %. While a recipe pays, all its materials can go up to their limits together; while it
+    doesn't, each limit takes the others at today's price.
+  - It has only materials that were at or under their limit on some of the last 14 days, when a batch then makes 1 gold or more (or your Least
+    average profit). What you hid, and crafts switched off in Filters, aren't in it.
+  - The details list each limit beside today's price and the recipe it is for. Make it again every day or so: the limits
+    follow what the crafts sell for.
+
   Besides your crafts and gear, it looks for:
   - **Recipes to learn:** those you could learn now (from a trainer, a vendor or the auction house) and none of the
     characters chosen knows, only when the first batch also pays for learning them.
   - **Professions to raise:** under the best one, up to 5 recipes that would leave the most each day (1 gold at least) if
     you raised the profession, with the skill they ask for and yours, or got the recipe from a vendor who doesn't take
-    gold for it (Merchant's Favor) or whose price isn't known. What that costs isn't counted, and your limits in Filters
-    don't apply to them.
+    gold for it (Merchant's Favor) or whose price isn't known. What that costs isn't counted. Your limits in Filters
+    leave these out too, without counting them in the status bar.
   - **Auctions to list again:** those far under the next one. You buy every one cheaper than your price, which is just
     under the next auction and never over the usual price. Never more than a fifth of what's listed: when more is
     cheap, the price has fallen. It needs a full scan of the last 6 hours, since only it sees
@@ -294,8 +310,9 @@ A red **!** means fewer were listed than the batch needs.
   costs at least a tenth less than buying it. The amounts are what it gives on average: if you get less, buy the rest.
   Anything else it gives is yours and isn't counted. Each auction is used once, and Safest doesn't count on this.
 
-  A price well over the usual counts as the usual one. A craft whose cooldown isn't ready is left out, and each shared
-  cooldown is used once. The time and cost of mailing and the time selling takes aren't counted.
+  A price well over the usual counts as the usual one. A craft whose cooldown isn't ready is left out, and the plan
+  uses each shared cooldown once: the other recipes you know that pay with it (the transmutes) are listed outside the
+  plan, and their details name the one ranked above. The time and cost of mailing and the time selling takes aren't counted.
 - **Cooldowns:** only the recipes with a cooldown (transmutes, Mooncloth, Refined Scale of Onyxia and a few
   others), one craft each, under the same Which recipes, Profession and Sell, ranked by **A day**: one craft's profit
   for each day of its cooldown, as if made every time the cooldown allows and all of it sold. Of the ones you know,
@@ -348,7 +365,52 @@ A red **!** means fewer were listed than the batch needs.
   screen and with a sound. In the vendor's window each has a green border and the gold it makes; the others the vendor
   has few of have a yellow one, with a ? when there's no auction price yet (none that bind on pickup). The alert, its
   sound and the marks can be turned off one by one.
-- **Flow:** what each sale really made, first in, first out. What you buy goes into your stock at its price, a
+- **Flow:** opens on your **jobs**, what you set out to make; **Show** has the **Results** too, below.
+  - **Add to jobs**, in the details of any recipe (for its batch) and of a What to do row, adds one; **Add the plan**, on a
+    row of the plan, adds all of it, less what an open job already has. A job keeps its steps, cost and expected profit as
+    they were then, whatever you spend later. A recipe's counts what it sells at the usual price at most (AHledger's
+    median), and says so when today's is over it; its details warn when that is by much, also of the material it
+    disenchants into. A zone to farm, a bid and a profession to raise can't be jobs.
+  - **By task** puts together what every open job needs, in the order to do it: what to buy at the auction house and
+    from vendors, then what each character learns, crafts and converts, the mail, the disenchants and the sales.
+    **State** says what can be done now with what you hold, and whether another of your characters has it. **By job**
+    shows each job with its own steps: click it to change how many it makes, **Finish** it or **Delete** it.
+  - What is left to buy is what the crafts still to make take, less what you hold: bags, banks and your other characters
+    as the settings' Prices page says, the oldest job first and nothing counted twice. What you just bought at the
+    auction house and what waits in your mailbox (as of your last visit) count too, here and in a recipe's own
+    Shopping list. Journalator isn't needed. A material the job makes on the way is still to be made though you
+    hold some: mark its craft as done, or part of it is made for nothing.
+  - **Shopping list** fills an Auctionator list of its own, "TiboCraftProfit: jobs", with what every open job still
+    misses, in place of the jobs' last one: a recipe's Shopping list doesn't touch it. **Copy list** (with AHledger) gives the same as a line of text: copy it, type `/ahl list import` and
+    paste it there, and AHledger counts what you buy. Each copy is a list of its own there: delete the old one.
+  - Crafts and disenchants count by themselves, on any of your characters, for the oldest job that wants them. Mails
+    and conversions are marked by hand: **Mark as done**, for every job the row is of; **Undo** right after, or By job later, takes it back. A job whose steps are all done
+    goes to **Finished**, at the end of the list, where it can be opened again.
+  - **Selling** (with Journalator; without it, sales are marked by hand): what you made for a job says how many are
+    **to list** and at what price each, how many are listed, and whether some came back (**list again**). The price is
+    1c under the lowest auction (the same, when that is yours), or the usual one when that's lower, and never under what
+    gets back what they cost after the cut: when the lowest auction is, it says so. What sold counts in the row's
+    progress as soon as that tab says so, its mail taken or not; its money, and closing the job, wait for you to open its
+    mail. What is up and what sold comes from the auction house's Auctions tab, as each character last had it open:
+    "sold: 5, mail in 40 min" until that mail arrives. Until you open that tab, what is listed is what Journalator saw posted and
+    neither sold nor back, while the auction lasts (as long as you last posted that item for). Once it's over, or gone
+    from the tab, it says "open the mail": sold or not, only its mail tells. Take it, and
+    the sold ones count and the rest are to list again, the deposit lost taken off the job's profit.
+    The details say whether it still pays, with what each leaves at the price you listed it at, at the one the job counted
+    on when you added it, and at today's when that's another. **On another day** is an estimate from the lowest auction
+    of the last 7 days scanned (Auctionator): what at least half of them reached, or the least that doesn't lose when
+    that's more, and how many days reached it; with the median AHledger has, which stands in for it with too few days
+    scanned. **Sold over the region at** is TradeSkillMaster's average of real sales, over every auction house of the region.
+  - **What a job really made:** what its things sold for after the cut, less what their materials cost you (what you paid,
+    the oldest first), the deposits lost on returns and what learning the recipe took. **Made** in the list has it, from the
+    first sale on, beside **Expected**; by task, on the sale's row. Also in the details and, added up, in the status bar. Things a job made count as sold before others of the
+    same item you had; the Results stay first in, first out. **~**: some materials weren't seen bought, so they count at
+    their price then. **?**: none of its sales were seen.
+  - **What to do** takes the open jobs into account: it leaves out what they have (a recipe until it's crafted, an item
+    until it's bought, a cooldown), sets aside the gold they still have to spend, counts what they are to sell in what the
+    market takes in a day, and doesn't offer to sell what your bags hold for them. Its status bar says how many it left
+    out and how much gold it set aside.
+- **Flow, Results:** what each sale really made, first in, first out. What you buy goes into your stock at its price, a
   craft passes its materials' cost on to what it makes, a disenchant to what it gives, and a sale takes the oldest
   first: so materials bought, crafted, mailed to an enchanter, disenchanted and sold as dust show the profit of
   the whole chain.
@@ -374,7 +436,7 @@ A red **!** means fewer were listed than the batch needs.
     deposits lost and write-offs, the same by where it came from (bought, crafted, or disenchanting what you crafted,
     bought or had, and from what), and the latest sales; what each figure means under More detail. There:
     - **Take out of the flow**, for what you don't sell (gear you wear, what you use): its purchases and sales stop
-      counting. **Show: Not in the flow** lists those, and whatever you bought or sold that no recipe or disenchant
+      counting. **Results: not in the flow** lists those, and whatever you bought or sold that no recipe or disenchant
       uses; select one and **Put in the flow** to count it. A right-click on an item's row does either at once,
       without opening it, so several go one after another.
     - **Write off...**, for stock that left without a sale (traded, mailed away, used, destroyed): it asks how many,
@@ -432,7 +494,7 @@ TiboCraftProfit records into `TiboCraftProfitDB` when these windows open:
 
 - **Trainers:** the skill needed for each recipe.
 - **Merchants:** what they sell, and whether stock is limited.
-- **Disenchants:** what each item gave. A result the data didn't predict shows a popup asking for an export.
+- **Disenchants:** what each item gave, but for the quest items of the enchanting quests. A result the data didn't predict shows a popup asking for an export.
   `/tcp testdisenchant` tries the popup out.
 
 To ship recordings, log out (so WoW writes the saved variables), then:
