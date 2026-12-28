@@ -5,8 +5,8 @@
 -- (Dungeons.lua), Rotation (Rotation.lua), Skins (Skins.lua), AuctionHouse
 -- (AuctionHouse.lua), Sales (Sales.lua), Ledger (Ledger.lua), Glow
 -- (Glow.lua), AuctionTabs (AuctionTabs.lua), Travel (Travel.lua), CraftCost
--- (CraftCost.lua), GearPlan (GearPlan.lua) and Inventory (Inventory.lua). How
--- a surface combines its providers is in its rules (Registry.Surface); what
+-- (CraftCost.lua), GearPlan (GearPlan.lua), Inventory (Inventory.lua) and
+-- Lists (Lists.lua). How a surface combines its providers is in its rules (Registry.Surface); what
 -- can be asked now, and of whom, is in Features.lua. A provider is one
 -- file (Providers/*.lua) that fills the surface's functions, all or some,
 -- from its addon's API. Swapping an addon for another means writing that one file and listing
@@ -48,7 +48,7 @@ Registry.lists = lists -- (for Features.lua, which only reads it: Providers make
 -- Adds provider `provider` to surface `surface` ("prices", "scores", "crafting",
 -- "items", "quests", "vendors", "dungeons", "rotation", "skins",
 -- "auctionhouse", "sales", "ledger", "glow", "auctiontabs", "travel",
--- "craftcost", "gearplan", "inventory").
+-- "craftcost", "gearplan", "inventory", "lists").
 function Registry.Add(surface, provider)
     local list = lists[surface] or {}
     lists[surface] = list

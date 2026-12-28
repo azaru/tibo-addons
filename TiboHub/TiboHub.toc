@@ -26,6 +26,7 @@ Travel.lua
 CraftCost.lua
 GearPlan.lua
 Inventory.lua
+Lists.lua
 Providers/Auctionator.lua
 Providers/ForeverLevelingBiS.lua
 Providers/Pawn.lua

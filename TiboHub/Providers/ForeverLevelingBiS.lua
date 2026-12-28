@@ -2,8 +2,8 @@
 -- (Scores.lua), from its public API, ForeverLevelingBiS_API (version 1:
 -- OnChanged; 2: GetSpec, GetWeights, ScoreItem, GetGain; 4: GetSpecLines and
 -- spec lines for ScoreItem and GetGain; 6: GetWishList, GetWishLists,
--- OnWishListChanged, GetTotals). Each function is called only while the API
--- has it.
+-- OnWishListChanged, GetTotals, GetEnchantScore). Each function is called
+-- only while the API has it.
 -- Outside that API, read from its saved variables (internals, no public
 -- API; every step guarded, read as v1.16.1 keeps them):
 --   ForeverLevelingBiSChar.key          the character's entry in chars
@@ -12,6 +12,8 @@
 --   ForeverLevelingBiSDB.chars[key]:
 --     armorOn, armorByType, armorHide   the character's armor filter
 --     target                            the Enemy type picked
+--     biome                             the Biome pick (its 1.17.0 on):
+--                                       { place, time }, nil with none
 --     blacklist                         { [kind] = { [key] = name or true } }
 --     talentStats                       typed talent hit and defense:
 --                                       { ["CLASS:spec"] =
@@ -49,7 +51,8 @@ end
 -- The API's function behind each of the surface's.
 local BEHIND = { Spec = "GetSpec", SpecLines = "GetSpecLines", Weights = "GetWeights", Gain = "GetGain",
     Score = "ScoreItem", WishList = "GetWishList", WishLists = "GetWishLists", Totals = "GetTotals",
-    OnChanged = "OnChanged", OnWishListChanged = "OnWishListChanged", GainAnyArmor = "GetGain" }
+    OnChanged = "OnChanged", OnWishListChanged = "OnWishListChanged", GainAnyArmor = "GetGain",
+    EnchantScore = "GetEnchantScore" }
 
 function F.Supports(name)
     if type(F[name]) ~= "function" then return false end
@@ -62,7 +65,10 @@ function F.SpecLines() return Call("GetSpecLines") end
 function F.Weights(classFile, spec, level, setup) return Call("GetWeights", classFile, spec, level, setup) end
 function F.Gain(item, line, opts) return Call("GetGain", item, line, opts) end
 function F.Score(item, offHand, line) return Call("ScoreItem", item, offHand, line) end
--- Not tested in game: the three below, read from API.md (version 6).
+-- Not tested in game: the four below, read from API.md (version 6).
+function F.EnchantScore(classFile, spec, level, setup, spell, offHand)
+    return Call("GetEnchantScore", classFile, spec, level, setup, spell, offHand)
+end
 function F.WishList() return Call("GetWishList") end
 function F.WishLists() return Call("GetWishLists") end
 function F.Totals(line) return Call("GetTotals", line) end
@@ -180,18 +186,18 @@ local function Text(value, depth)
 end
 
 -- What changes GetGain and ScoreItem without OnChanged firing or GetWeights
--- changing (v1.16.1's BagMarks.lua fires OnChanged on the armor filter, the
+-- changing (v1.22.0's BagMarks.lua fires OnChanged on the armor filter, the
 -- Weapons box, weights, the tank slider, spec lines and gear, not on these):
--- the Enemy type, the blacklist and typed talent hit and defense; and the
--- character and its level, for a cache keyed on the weights (OnChanged fires
--- on a level up, but some item effects grow with the level inside one
--- weight bracket). Nil while the character's entry isn't found.
+-- the Enemy type, the Biome pick, the blacklist and typed talent hit and
+-- defense; and the character and its level, for a cache keyed on the weights
+-- (OnChanged fires on a level up, but some item effects grow with the level
+-- inside one weight bracket). Nil while the character's entry isn't found.
 function F.Signature()
     local _, entry = Saved()
     if not entry then return nil end
     local level = UnitLevel and UnitLevel("player")
     return table.concat({ tostring(ForeverLevelingBiSChar.key), tostring(level), tostring(entry.target),
-        Text(entry.blacklist, 3), Text(entry.talentStats, 3) }, "|")
+        Text(entry.biome, 1), Text(entry.blacklist, 3), Text(entry.talentStats, 3) }, "|")
 end
 
 Hub.Registry.Add("scores", F)

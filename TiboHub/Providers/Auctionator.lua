@@ -274,6 +274,7 @@ local NEEDS = {
     quickScan = { "Auctionator.EventBus.Register", "Auctionator.IncrementalScan.Events.ScanComplete" },
     startScan = { "Auctionator.Config.Get", "Auctionator.Config.Options.REPLICATE_SCAN",
         "Auctionator.State.FullScanFrameRef.InitiateScan", "Auctionator.State.IncrementalScanFrameRef.InitiateScan" },
+    startQuickScan = { "Auctionator.State.IncrementalScanFrameRef.InitiateScan" },
     searchItem = { "Auctionator.AH.SendSearchQueryByItemKey", "Auctionator.Constants.CommodityResultsSorts",
         "Auctionator.AH.Events.CommoditySearchResultsReady" },
     shoppingList = { "Auctionator.API.v1.CreateShoppingList", "Auctionator.API.v1.ConvertToSearchString" },
@@ -348,6 +349,18 @@ function H.StartScan()
     return ok and started
 end
 
+-- (whatever scan its option picks; the game sets no limit between two of these)
+function H.StartQuickScan()
+    if not H.Capable("startQuickScan") then return false end
+    local ok, started = pcall(function()
+        local frame = Auctionator.State.IncrementalScanFrameRef
+        if frame.doingFullScan then return false end
+        frame:InitiateScan()
+        return true
+    end)
+    return ok and started
+end
+
 function H.OnSearchResults(func)
     pcall(function()
         Auctionator.EventBus:Register({ ReceiveEvent = function() func() end },
@@ -370,8 +383,10 @@ function H.CanMakeLists()
     return Auctionator.API and Auctionator.API.v1 and Auctionator.API.v1.CreateShoppingList ~= nil or false
 end
 
-function H.SearchTerm(caller, name, quantity)
-    return Auctionator.API.v1.ConvertToSearchString(caller, { searchString = name, isExact = true, quantity = quantity })
+-- (its maximum price: read in its code, not tested in game)
+function H.SearchTerm(caller, name, quantity, most)
+    return Auctionator.API.v1.ConvertToSearchString(caller, { searchString = name, isExact = true, quantity = quantity,
+        maxPrice = most })
 end
 
 function H.MakeList(caller, name, terms)

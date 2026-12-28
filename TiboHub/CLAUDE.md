@@ -11,7 +11,7 @@ LibStub library), published for any addon to use, Tibo or not. The repository's 
   `OnFeatures`.
 - A *surface* (`Prices.lua`, `Scores.lua`, `Crafting.lua`, `Items.lua`, `Quests.lua`, `Vendors.lua`,
   `Dungeons.lua`, `Rotation.lua`, `Skins.lua`, `AuctionHouse.lua`, `Sales.lua`, `Ledger.lua`, `Glow.lua`,
-  `AuctionTabs.lua`, `Travel.lua`, `CraftCost.lua`, `GearPlan.lua`, `Inventory.lua`) is
+  `AuctionTabs.lua`, `Travel.lua`, `CraftCost.lua`, `GearPlan.lua`, `Inventory.lua`, `Lists.lua`) is
   `TiboHub.<Name>`: one kind of data, whichever addon has it. How each function's answer is made of the providers' is
   the rules its file passes to `Registry.Surface` (whose comment defines them: first by default, `whole`, `fill`,
   `with`, `from`, `own`, `can`), read both by the calls (`Live`, `Each`, `Ask`) and by the flags of `Features.lua`
@@ -89,7 +89,7 @@ providers have no test of their own here; other folders' runs load the real file
   numbers as the real one, its fractions and the player's own record; made-up ones raising and with only
   `Row`), an auction house provider with one function
   and no `Capable`, `Statuses` and `Provider`), made up there;
-  with `Scores.Signature`, the wish lists (`WishList`, `WishLists`, `OnWishListChanged`), `Totals`, Forever
+  with `Scores.Signature`, the wish lists (`WishList`, `WishLists`, `OnWishListChanged`), `Totals`, `EnchantScore`, Forever
   Leveling BiS's API 6 and per-character armor filter, Pawn's provider through stand-ins (behind Forever Leveling
   BiS, alone, a scale hidden, bad input, before it is ready, raising, its signature), `Crafting.Subscribe` and `Crafting.RequiredMaterials`;
   What's Training?'s recipe sources behind SkillUp's through stand-ins of its data and the game's addon calls

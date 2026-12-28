@@ -5,7 +5,8 @@
 --   { listed (on the auction house now), perDay (sold a day: an estimate
 --     from auctions gone between players' scans, cancelled ones too, so on
 --     the high side), median7d, median30d (its median price over 7 and 30
---     days), low30d, high30d (its lowest and highest in 30 days) }
+--     days), low30d, high30d (its lowest and highest in 30 days), updated
+--     (Unix time `listed` is from) }
 -- any field nil when unknown. Evidence, from every loaded provider at once,
 -- an entry per provider that knows the item:
 --   { key, name (the provider's), scope ("house": this auction house;

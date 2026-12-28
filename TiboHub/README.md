@@ -11,7 +11,7 @@ It has no window, no commands and no settings. Players only install it when an a
 | Surface | Gives | Read today from |
 |---|---|---|
 | `TiboHub.Prices` | auction house prices and when they were seen, by item or by link, item variants with random suffixes, its prices day by day, and what an item is worth disenchanted; who gave an item's price (and whether it dates its prices, or it is from the addon's bundled table), and the credit line it asks for | Auctionator; for an item's price alone, then TradeSkillMaster (with its desktop app's data) and AHledger |
-| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades, wish lists, and how close their gear is to best in slot | Forever Leveling BiS; while it is not loaded, Pawn (its visible scales as spec lines and an item's score on each, no main spec, weapon setup, weights or gains) |
+| `TiboHub.Scores` | the player's specs, stat weights, item scores and upgrades, enchants' scores, wish lists, and how close their gear is to best in slot | Forever Leveling BiS; while it is not loaded, Pawn (its visible scales as spec lines and an item's score on each, no main spec, weapon setup, weights or gains) |
 | `TiboHub.Crafting` | professions, recipes, their skill-up colours, what they need and where their patterns come from, and shopping lists | SkillUp Forever; where patterns come from also What's Training?'s recipe sources, for a recipe SkillUp has no answer for |
 | `TiboHub.Items` | the game's items: their IDs, names and required levels, who drops them, the quest or spell an item gives, and the quests that use it (and whether that knows every quest) | QuestieDB |
 | `TiboHub.Quests` | the quests that give an item, what each asks for, the quests it needs first and those that need it, and its kind (class, profession, holiday) | QuestieDB |
@@ -26,6 +26,7 @@ It has no window, no commands and no settings. Players only install it when an a
 | `TiboHub.AuctionTabs` | a tab of your addon's own in the auction house's window | LibAHTab-1-0, when an addon has loaded it (Auctionator, TradeSkillMaster) |
 | `TiboHub.Travel` | how long it takes to get somewhere, and guidance through a list of places, in their order or, with `Has("tour")`, in the quickest; `Has("legs")` says whether it measures from any place or only from where the player stands | Shortest Path Forever; while it is not loaded, Mapzeroth (only from where the player stands, and orders a tour itself) |
 | `TiboHub.Inventory` | how many of an item each of the account's characters holds, in its bags, bank, mailbox, auctions and worn (whichever the addon counts), on this realm and faction or the whole account, by one character key whichever addon answers, and a call when the counts change | Syndicator; while it is not loaded, DataStore (bags, mail, auctions and worn items, each with its module; no bank) |
+| `TiboHub.Lists` | a shopping list as the line of text an addon takes pasted, and the command that opens where to paste it | AHledger (0.15 on) |
 | `TiboHub.CraftCost` | what one item made by a recipe costs in materials | an addon that prices crafts and registers itself |
 | `TiboHub.GearPlan` | who plans to wear an item, and at what level; the planned items a quest rewards | an addon that plans gear and registers itself |
 

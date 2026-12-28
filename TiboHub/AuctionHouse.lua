@@ -10,6 +10,7 @@
 --   "fullScan"      every auction of a full scan (OnFullScan)
 --   "quickScan"     the browse results of a quick scan (OnQuickScan)
 --   "startScan"     starting a scan of the whole auction house (StartScan)
+--   "startQuickScan"  starting the quick scan (StartQuickScan)
 --   "searchItem"    searching an item through the addon's queue, and hearing
 --                   that any search has results (SearchItem, OnSearchResults)
 --   "shoppingList"  shopping lists (SearchTerm, MakeList)
@@ -32,6 +33,7 @@ local CAN = {
     fullScan = { "OnFullScan" },
     quickScan = { "OnQuickScan" },
     startScan = { "StartScan" },
+    startQuickScan = { "StartQuickScan" },
     searchItem = { "SearchItem", "CanSearchItem", "OnSearchResults" },
     shoppingList = { "MakeList", "SearchTerm", "CanMakeLists" },
     deleteLists = { "DeleteList", "ListNames" },
@@ -67,7 +69,7 @@ function AuctionHouse.OnFullScan(func)
 end
 
 -- Calls func(entries) after each quick full scan on the modern auction house:
--- browse results (itemKey), no auctions.
+-- browse results (itemKey, totalQuantity, minPrice), no auctions.
 function AuctionHouse.OnQuickScan(func)
     local p = Live("OnQuickScan")
     if p then p.OnQuickScan(func) end
@@ -81,6 +83,15 @@ end
 function AuctionHouse.StartScan()
     local p = Live("StartScan")
     return p and p.StartScan() or false
+end
+
+-- Starts the addon's quick scan (OnQuickScan's), whichever its scan button
+-- does, while the auction house is open. True when it started; false when
+-- one is under way or it can't.
+-- Not tested in game.
+function AuctionHouse.StartQuickScan()
+    local p = Live("StartQuickScan")
+    return p and p.StartQuickScan() or false
 end
 
 -- Calls func() whenever the addon has any search's results (one the player
@@ -111,11 +122,13 @@ function AuctionHouse.CanMakeLists()
 end
 
 -- A shopping list's term for an item by its exact name, `quantity` of it
--- (nil: no quantity), for addon `caller`.
-function AuctionHouse.SearchTerm(caller, name, quantity)
+-- (nil: no quantity), for addon `caller`. With `most`, a price in copper for
+-- one, searching the list leaves the item out while its lowest auction asks
+-- more.
+function AuctionHouse.SearchTerm(caller, name, quantity, most)
     local p = Live("SearchTerm")
     if not p then return nil end
-    return p.SearchTerm(caller, name, quantity)
+    return p.SearchTerm(caller, name, quantity, most)
 end
 
 -- Replaces shopping list `name` with `terms` (SearchTerm's), for `caller`.

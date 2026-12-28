@@ -140,7 +140,7 @@ lowers an undated price as one two days old; TiboGearRoute counts the auction ho
       `GetBuildCard(classFile, spec, level, setup)` returns talents and points (read: `API.lua:100`). `GetSpecs`
       lists the builds.
   - Older and still unused by the hub (read: `API.lua:221-406`): `GetHit`, `GetDefense`, `GetBagSettings`,
-    `GetBagArrow`, `GetEnchantScore`, `GetSources`. `GetSources` lists where an item comes from: quests, drops with
+    `GetBagArrow`, `GetSources`. `GetSources` lists where an item comes from: quests, drops with
     drop chance, vendors with x, y and price, crafts (read: `API.md:259-283`).
   - Internals our provider reads: its saved variables, written against v1.16.1. The keys are still in v1.20.0:
     `armorOn`, `armorByType`, `armorHide`, `classArmorOnly`, `talentStats`, `blacklist` (read:
@@ -154,7 +154,7 @@ lowers an undated price as one two days old; TiboGearRoute counts the auction ho
 - **Answers**:
   - Nothing has to change for v8: `Scores.Weights` passes `info` through whole (read: `TiboHub/Scores.lua:57-61`).
   - Optional new `Scores` functions: `Expertise()`, `Hit()`, `Defense()` (the player's standing against caps),
-    `EnchantScore(...)` (crafted enchants, for TiboCraftProfit), and `Build`/`BuildCard`.
+    and `Build`/`BuildCard`. (`EnchantScore`, for TiboGearRoute's twinks, is there.)
 - **Can't answer**: `GetSources` overlaps QuestieDB and Dungeon Journal. Behind `Live` it would be read only while
   those are absent, so leave it out unless a caller needs it.
 - **Surface change**: one function on `Scores` per new call. Raise a caller's `minVersion` only where its function

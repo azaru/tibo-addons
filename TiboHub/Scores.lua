@@ -81,6 +81,17 @@ function Scores.Score(item, offHand, line)
     return p.Score(item, offHand, line)
 end
 
+-- The score of the enchant spell `spell` puts on gear for good (an
+-- enchanter's, or the one a kit or a scope casts), in Score's units, for a
+-- class, spec, level and setup (Weights' arguments, with its defaults), any
+-- level: `offHand` for one on what the off hand holds. Nil for one the
+-- provider can't price. Not tested in game.
+function Scores.EnchantScore(classFile, spec, level, setup, spell, offHand)
+    local p = Live("EnchantScore")
+    if not p then return nil end
+    return p.EnchantScore(classFile, spec, level, setup, spell, offHand)
+end
+
 -- Calls func() whenever scores may have changed (gear, level, spec,
 -- weights). Several addons may subscribe. True if subscribed (a provider is
 -- loaded and can tell): subscribe at PLAYER_LOGIN or later.
@@ -109,8 +120,8 @@ end
 
 -- The provider's settings that change Gain and Score without OnChanged firing
 -- or Weights changing, as one string (the character, its level, its enemy
--- type, its blacklist, typed talent hit and defense); nil when they can't be
--- read. Build it once per pass, not per item.
+-- type and biome, its blacklist, typed talent hit and defense); nil when they
+-- can't be read. Build it once per pass, not per item.
 function Scores.Signature()
     local p = Live("Signature")
     if not p then return nil end

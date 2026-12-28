@@ -69,7 +69,7 @@ not. It depends on nothing, TiboKit included, and has no saved variables.
 
 - **Surfaces**: what an addon reads from other addons, each kind behind one interface: `TiboHub.Prices`, `.Scores`,
   `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`, `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`,
-  `.Ledger`, `.Glow`, `.AuctionTabs`, `.Travel`, `.CraftCost`, `.GearPlan`, `.Inventory` (one file each). Each function answers
+  `.Ledger`, `.Glow`, `.AuctionTabs`, `.Travel`, `.CraftCost`, `.GearPlan`, `.Inventory`, `.Lists` (one file each). Each function answers
   nil, or empty, while none of its surface's *providers* is loaded; how several are combined (the first that has it,
   the next when one doesn't know, one alone for everything) is in the rules each surface gives `Registry.Surface`. A
   provider may fill only some of its surface's functions.
@@ -104,7 +104,7 @@ Every outside addon is read through TiboHub, one provider file each.
 | Forever Leveling BiS | `TiboHub/Providers/ForeverLevelingBiS.lua` | `TiboHub.Scores` |
 | Pawn, through its global functions (no API version) | `TiboHub/Providers/Pawn.lua` | `TiboHub.Scores`, after Forever Leveling BiS, so only while it is not loaded: `SpecLines` (its visible scales), `Score` and `Signature` only. TiboGearRoute does not plan from it (no main spec, weapon setup or gain for gear that is no upgrade): it asks for `scores.Spec` (`KINDS` in `TiboGearRoute/Sources.lua`) |
 | SkillUp Forever | `TiboHub/Providers/SkillUpForever.lua` | `TiboHub.Crafting` |
-| AHledger | `TiboHub/Providers/AHledger.lua` | `TiboHub.Sales` (`ns.Adapters.Pace` in `TiboCraftProfit/Core.lua`); `TiboHub.Prices`, `Price` only (its `minBuyout`), after Auctionator and TradeSkillMaster, with its credit line (`Prices.Credit`) and whether a price is from its bundled table (`Prices.Source`'s `bundled`) |
+| AHledger | `TiboHub/Providers/AHledger.lua` | `TiboHub.Sales` (`ns.Adapters.Pace` in `TiboCraftProfit/Core.lua`); `TiboHub.Prices`, `Price` only (its `minBuyout`), after Auctionator and TradeSkillMaster, with its credit line (`Prices.Credit`) and whether a price is from its bundled table (`Prices.Source`'s `bundled`); `TiboHub.Lists`, the line its `/ahl list import` takes (`ns.Adapters.Lists` in `TiboCraftProfit/Core.lua`) |
 | TradeSkillMaster, through `TSM_API` (its market data from its desktop app, through TradeSkillMaster_AppHelper) | `TiboHub/Providers/TradeSkillMaster.lua` | `TiboHub.Sales`, `Evidence` only, two provider tables: the region's sold a day per auction house, sale rate and average sale price, and the player's own sale rate over 180 days (TSM's Accounting, kept in game); `TiboHub.Prices`, `Price` only (`DBMinBuyout`), after Auctionator |
 | Journalator, and its optional Journalator_Statistics through Journalator's API | `TiboHub/Providers/Journalator.lua` | `TiboHub.Ledger` (`ns.Adapters.Ledger` in `TiboCraftProfit/Core.lua`) |
 | QuestieDB, through `GetLibQuestieDB` (an older one through its globals) | `TiboHub/Providers/QuestieDB.lua` | `TiboHub.Items`, `.Quests`, `.Vendors` (`ns.Catalog`, `ns.QuestSource`, `ns.VendorSource` in `TiboGearRoute/Data.lua`; `.Vendors` also by `ns.RecipeVendors` in `TiboCraftProfit/Core.lua`) |
@@ -153,7 +153,7 @@ needs the old shape read too.
 
 - TiboHub's surfaces, `TiboHub.Prices`, `.Scores`, `.Crafting`, `.Items`, `.Quests`, `.Vendors`, `.Dungeons`,
   `.Rotation`, `.Skins`, `.AuctionHouse`, `.Sales`, `.Ledger`, `.Glow`, `.AuctionTabs`, `.Travel`, `.CraftCost`, `.GearPlan`,
-  `.Inventory`, the features (`TiboHub.Has`, `.Source`, `.SourceKey`, `.Sources`, `.Features`, `.OnFeatures`) and `TiboHub.Registry` (`TiboHub/README.md` for authors, each file's header for its
+  `.Inventory`, `.Lists`, the features (`TiboHub.Has`, `.Source`, `.SourceKey`, `.Sources`, `.Features`, `.OnFeatures`) and `TiboHub.Registry` (`TiboHub/README.md` for authors, each file's header for its
   functions): published for addons outside this repository. A function keeps its arguments and answers; a breaking change goes beside the old one
   under a new name.
 - `TiboRoleBind.API.v1` (`TiboRoleBind/API.lua`, documented in `TiboRoleBind/docs/api.md`): functions of `v1` keep
