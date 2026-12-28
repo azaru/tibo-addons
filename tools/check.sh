@@ -217,6 +217,7 @@ fi
 if wanted TiboCraftProfit; then
     check TiboCraftProfit syntax "luajit -bl on every .lua" syntax
     check TiboCraftProfit golden "luajit tools/golden.lua, its output compared with tools/golden.expected" golden
+    check TiboCraftProfit lab_test "luajit tools/lab/test.lua" luajit tools/lab/test.lua
     check TiboCraftProfit ui_smoke "luajit tools/ui_smoke.lua" luajit tools/ui_smoke.lua
     check TiboCraftProfit "ui_smoke esES" "luajit tools/ui_smoke.lua esES" luajit tools/ui_smoke.lua esES
     check TiboCraftProfit "ui_smoke classic" "luajit ../TiboKit/tools/themed.lua classic tools/ui_smoke.lua" \

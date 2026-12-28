@@ -294,6 +294,16 @@ the data pipeline and the recording workflow. The repository's rules and map are
 - Money is in copper. Show it with `ns.FormatMoney`, which uses coin icons.
 - Comment style: short comments that explain why or describe the data shape. Keep files compact.
 
+## The lab
+
+`luajit tools/lab/lab.lua` (its options are at its top) replays the days Auctionator scanned on this machine and says
+what each way of making gold in `tools/lab/strategies.lua` would have left, by the same rules for all (`tools/lab/sim.lua`):
+try a new way there before it goes into What to do. Those price their own recipes, not through `Core.lua`, so they test ideas; `--advice`
+adds What to do itself (`tools/lab/addon.lua` loads the addon over the golden checks' stand-in of the game, with each day's prices
+and none later): run it before and after a change to its ranking or its filters. `--limit` plans and buys at the week's usual low price
+on the days it came to that.
+Its limits are in what it prints: few days, today's sales a day for all of them, no market depth.
+
 ## Checking changes
 
 There's no game client here. Syntax-check with `luajit -bl <file> > /dev/null` (`luac` isn't installed). From `TiboCraftProfit/`, with LuaJIT (both use the
@@ -303,6 +313,7 @@ stand-ins in `tools/stubs.lua` and TiboRoleBind's widget mock, `../TiboRoleBind/
   deals, What to do's ranking and steps, jobs, flow, path, shopping lists, item searches) for fixed data, read through the real surfaces
   (`../TiboHub`; the stubs stand in for the other addons' globals). A change that should leave the logic alone leaves it empty; when the
   logic changes on purpose, check the diff and write the new output to `tools/golden.expected`.
+- `luajit tools/lab/test.lua`: the lab on a made-up market.
 - `luajit tools/ui_smoke.lua`: loads TiboKit, TiboHub and TiboCraftProfit, opens every window and view and runs every
   widget's handlers; exits non-zero on any error, or on a widget made from a game template. `bare` runs it without
   Auctionator, AHledger and Journalator (and checks the window says a price addon is needed, and that the
