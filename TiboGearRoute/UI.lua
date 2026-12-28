@@ -6,8 +6,8 @@ local addonName, ns = ...
 --                was last worked out there, to look at and to buy for);
 --                Filters (folds the bar away), Vetoed, Settings
 --   filter bar   every filter, without labels: the kinds of source, each
---                with its own options in a pop-up, the specs (they change
---                the route), how the list is grouped and which levels show
+--                with its own options in a pop-up, the goal and the specs
+--                (they change the route), how the list is grouped and which levels show
 --                (the list only), More's line, Reset (see "filter bar")
 --   list         the steps under folding headers. A step:
 --                  [icon] Item name                   +13.4 (+18%)
@@ -24,6 +24,11 @@ local addonName, ns = ...
 --                Swapping's "Show skipped upgrades", a "Skipped for a better
 --                one" group after that: what the levels rule skips now, each
 --                with the level the better one comes at.
+--                With a twink's goal (Core.Twink) the list is its final
+--                set (Route.Set): under each piece, set in, its best
+--                enchant (Enchants.lua), with who makes it and what it
+--                costs, the next best ones on hover; and last, what is
+--                worn already.
 --   what shows   a drop-down list: the route; the vetoed items, to accept
 --                them again; or what is to be crafted: the route's crafts
 --                (whoever makes them, in the level range picked) and what
@@ -68,6 +73,7 @@ local WIDTH, HEIGHT, PAD = 580, 642, 12
 local MIN_WIDTH, MIN_HEIGHT, MAX_SIZE = 544, 460, 4000
 local GRIP = 28 -- the status bar's right end keeps the kit's grip clear, as the kit's notice does
 local ROW, HEADER = 38, 24
+local ENCHANT = 28 -- how far an enchant's line is set in under its piece
 
 local frame
 
@@ -123,6 +129,11 @@ local function AgeNow(age)
     return viewing and age + math.max(0, math.floor((time() - Shown().at) / 86400)) or age
 end
 
+-- (the professions SkillData.lua has, and those of quests and crafts that bind)
+local PROFESSION = { [129] = L["First Aid"], [164] = L["Blacksmithing"], [165] = L["Leatherworking"], [171] = L["Alchemy"],
+    [182] = L["Herbalism"], [185] = L["Cooking"], [186] = L["Mining"], [197] = L["Tailoring"], [202] = L["Engineering"],
+    [333] = L["Enchanting"], [356] = L["Fishing"], [393] = L["Skinning"] }
+
 local function SourceText(s, short)
     local kind, where
     if s.type == "quest" then
@@ -133,10 +144,12 @@ local function SourceText(s, short)
         kind = VENDOR_KIND[s.kind] or L["Vendor"]
         where = (s.name or "?") .. (s.title and s.title ~= "" and (" <%s>"):format(s.title) or "")
             .. (s.zone and (", " .. s.zone) or "")
+        if s.honor then where = L["rank %d, %d honor"]:format(s.rank, s.honor) .. ", " .. where end
     elseif s.type == "auction" then
         kind, where = L["Auction house"], AuctionText(s.price, AgeNow(s.age))
     elseif s.type == "owned" then
         kind, where = s.where == "bank" and L["In your bank"] or L["In your bags"], L["equip it"]
+        if s.where == "worn" then kind, where = L["You wear it"], "" end
     elseif s.type == "craft" then
         local Name = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
         kind = L["Craft"]
@@ -154,10 +167,19 @@ local function SourceText(s, short)
         local boss = s.boss == ns.DungeonSource.TRASH and L["Trash Drops"] or s.boss
         kind, where = short and L["Drop"] or L["Dungeon"], short and (boss or "?") or ("%s, %s"):format(s.dungeon or "?", boss or "?")
     end
+    -- (a profession this character lacks: a twink's set)
+    if s.needs then
+        where = where .. W.Hex(C_EMPTY) .. " " .. L["needs %s (%d)"]:format(PROFESSION[s.needs[1]] or "?", s.needs[2]) .. "|r"
+    end
     return ("%s%s|r %s"):format(W.Hex(W.SOURCE[s.type] or C_MUTED), kind, where)
 end
 
+-- (a quest of a twink's set: the experience it gives may take the character past its level)
 local function Lasts(step)
+    if step.fixed then return L["for PvP"] end
+    if step.final then
+        return step.source.type == "quest" and W.Hex(C_EMPTY) .. L["gives experience"] .. "|r" or L["final set"]
+    end
     return step.untilLevel and L["until level %d"]:format(step.untilLevel) or L["to the end"]
 end
 UI.Lasts = Lasts
@@ -175,6 +197,26 @@ local function Gain(step)
     return text
 end
 UI.Gain = Gain
+
+-- Enchant `e` (Enchants.lua's) as text: on the piece already, or who makes
+-- it and what it costs, or the quest that gives it.
+local function EnchantText(e)
+    if e.done then return W.Hex(C_BOUND) .. L["already on it"] .. "|r" end
+    local parts = { W.Hex(W.SOURCE.craft) .. L["Enchantment"] .. "|r" }
+    if e.quest then
+        parts[1] = W.Hex(W.SOURCE.quest) .. L["Quest"] .. "|r" .. (e.quest.name and " " .. e.quest.name or "")
+        if e.quest.level then parts[2] = L["asks for level %d"]:format(e.quest.level) end
+    elseif e.buy then
+        parts[1] = W.Hex(W.SOURCE.auction) .. L["Auction house"] .. "|r " .. AuctionText(e.price, AgeNow(e.age))
+    elseif e.by then
+        parts[2] = L["%s can make it"]:format(e.by:match("^[^-]+"))
+    elseif e.skill then
+        parts[2] = L["to have made (skill %d)"]:format(e.skill)
+    end
+    if e.price and not e.buy then parts[#parts + 1] = L["materials %s"]:format(Money(e.price)) end
+    if e.other then parts[#parts + 1] = W.Hex(C_EMPTY) .. L["replaces the one on it"] .. "|r" end
+    return table.concat(parts, "  ·  ")
+end
 
 -- "1g 20s per point" (`short`: "1g 20s/point"): what each score point a
 -- step with a price (bought, or a craft's materials) adds costs; nil when it
@@ -256,6 +298,30 @@ local function MaterialLines(recipe)
     end
 end
 
+-- The tooltip of a step's enchant, `row`'s.
+local function EnchantTip(row)
+    local e = row.enchant
+    if e.item then
+        GameTooltip:SetHyperlink("item:" .. e.item)
+    elseif GameTooltip.SetSpellByID then
+        GameTooltip:SetSpellByID(e.spell)
+    else
+        GameTooltip:SetHyperlink("spell:" .. e.spell)
+    end
+    GameTooltip:AddLine(" ")
+    TipLine(L["TiboGearRoute: the best enchantment for %s"]:format((ItemName(row.step.id, row.step.suffix))), C_GOLD, true)
+    TipLine(EnchantText(e), C_WHITE, true)
+    if not e.done and not e.buy and e.recipe then MaterialLines(e.recipe) end
+    if not e.done and e.quest and (e.quest.level or 0) > (Shown().twink or 0) then
+        TipLine(L["This character can't do that quest: another one that has the level does it and puts it on the piece in a trade."],
+            C_MUTED, true)
+    end
+    if e.more[1] then TipLine(L["The next best:"], C_WHITE) end
+    for _, m in ipairs(e.more) do
+        TipLine(("%s  %+.1f%s"):format(Shopping.EnchantName(m), m.score, m.price and ("  ·  " .. Money(m.price)) or ""), C_MUTED)
+    end
+end
+
 local function Row(i)
     if rows[i] then return rows[i] end
     local row = CreateFrame("Button", nil, frame.list.content)
@@ -313,23 +379,45 @@ local function Row(i)
     W.Tip(row.done, L["Take it off the list"], L["It also goes by itself once the character it is for has the item."])
     W.On(row, "OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if self.enchant then
+            EnchantTip(self)
+            GameTooltip:Show()
+            return
+        end
         GameTooltip:SetHyperlink(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or "item:" .. self.id)
         local step = self.step
         GameTooltip:AddLine(" ")
         if step then
             if step.missed then
-                TipLine(L["TiboGearRoute: left out by your price caps"], C_EMPTY)
+                TipLine(step.level <= Shown().level and L["TiboGearRoute: left out by your price caps"]
+                    or L["TiboGearRoute: at level %d, left out by your price caps"]:format(step.level), C_EMPTY)
             elseif step.skipped then
                 TipLine(L["TiboGearRoute: skipped, %s comes at level %d"]:format(
                     (ItemName(step.betterId, step.betterSuffix)), step.betterLevel), C_MUTED, true)
+            elseif step.fixed then
+                TipLine(L["TiboGearRoute: always in a twink's set, for what its use does in PvP: it has no stats to score"], C_GOLD, true)
+            elseif step.source.where == "worn" then
+                TipLine(L["TiboGearRoute: nothing you can get beats it at level %d"]:format(Shown().maxLevel), C_GOLD, true)
+            elseif step.final then
+                TipLine(L["TiboGearRoute: final set at level %d; you can have it from level %d"]:format(Shown().maxLevel,
+                    step.level), C_GOLD, true)
+                if step.source.type == "quest" then
+                    TipLine(L["Handing the quest in gives experience: make sure it doesn't take you past level %d."]:format(
+                        Shown().maxLevel), C_EMPTY, true)
+                end
             else
                 TipLine(step.level <= Shown().level and L["TiboGearRoute: now, kept %s"]:format(Lasts(step))
                     or L["TiboGearRoute: at level %d, kept %s"]:format(step.level, Lasts(step)), C_GOLD)
             end
             TipLine(SourceText(step.source), C_WHITE, true)
             if step.source.type == "craft" then MaterialLines(step.source.recipe) end
+            if step.set then
+                TipLine(L["%d pieces of its item set, which add %.1f points together"]:format(step.set.pieces, step.set.score), C_GOLD, true)
+            end
             if PerPoint(step) then TipLine(PerPoint(step), C_WHITE, true) end
-            TipLine(step.prevId and L["Replaces %s"]:format((ItemName(step.prevId))) or L["Fills an empty slot"], C_WHITE, true)
+            if step.source.where ~= "worn" then
+                TipLine(step.prevId and L["Replaces %s"]:format((ItemName(step.prevId))) or L["Fills an empty slot"], C_WHITE, true)
+            end
             -- (what it costs at the auction house, when that isn't its source already)
             local price, age
             if ns.db.auctionHint and step.source.type ~= "auction" and step.source.type ~= "owned" then
@@ -346,7 +434,7 @@ local function Row(i)
                 TipLine(L["%s: %s"]:format(own.label, Gain(own)), C_MUTED, true)
             end
             -- (several specs at once: what it is for each spec that plans it)
-            for _, own in ipairs(step.specs or {}) do
+            for _, own in ipairs(not step.fixed and step.specs or {}) do
                 TipLine(own.betterLevel and L["%s: %s, a better one at level %d"]:format(own.label, Gain(own), own.betterLevel)
                     or own.prevId and L["%s: %s at level %d, kept %s, replaces %s"]:format(own.label, Gain(own), own.level,
                     Lasts(own), (ItemName(own.prevId)))
@@ -371,6 +459,7 @@ local function Row(i)
     W.On(row, "OnLeave", function() GameTooltip:Hide() end)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     W.On(row, "OnClick", function(self, button)
+        if not self.id then return end -- (an enchanter's enchant: nothing to link nor to search)
         local name, link = Info(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or self.id)
         if button ~= "RightButton" then
             if link and IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(link) end
@@ -409,7 +498,32 @@ local function Header(i)
     return h
 end
 
+-- Fills `row` with enchant `e` of step `step`, a line of a twink's set.
+local function DrawEnchant(row, e, step)
+    local Texture = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
+    row.id, row.suffix, row.step, row.order, row.enchant = e.item, nil, step, nil, e
+    row.key = step.id -- (its piece's: the veto cross is hidden)
+    row.icon:SetTexture(e.item and Icon(e.item) or Texture and Texture(e.spell) or nil)
+    row.ring:SetColorTexture(RingColour(e.item and select(2, ItemName(e.item))))
+    row.name:SetText(Shopping.EnchantName(e))
+    row.sub:SetText(EnchantText(e))
+    row.gain:SetText(W.Hex(C_BOUND) .. ("%+.1f"):format(e.score) .. "|r")
+    row.chip:SetSize(row.gain:GetStringWidth() + 10, 16)
+    row.chip:Show()
+    row.lasts:SetText("")
+    row.veto:Hide()
+    row.accept:Hide()
+    row.done:Hide()
+    row:Show()
+end
+
+-- Whether what `step` of route `result` scores is by stat weights that change by then (a twink's set: by its level).
+local function Provisional(step, result)
+    return not step.fixed and (result.twink or step.level) > result.weightsTo
+end
+
 -- Fills the list from `lines`: { header = true, ... }, { step = ... },
+-- { enchant = ..., step = ... },
 -- { order = ... } (Others.Orders) or { vetoed = item ID }.
 local function Draw(lines)
     local nRows, nHeaders, y = 0, 0, 0
@@ -431,6 +545,13 @@ local function Draw(lines)
                 .. (line.count == 1 and L["1 item"] or L["%d items"]:format(line.count)))
             h.sign:SetText(line.key and (line.folded and "+" or "-") or "")
             h:Show()
+        elseif line.enchant then
+            nRows = nRows + 1
+            local row = Row(nRows)
+            row:SetPoint("TOPLEFT", ENCHANT, -y)
+            row:SetWidth(width - ENCHANT)
+            y = y + ROW
+            DrawEnchant(row, line.enchant, line.step)
         else
             nRows = nRows + 1
             local row = Row(nRows)
@@ -441,20 +562,22 @@ local function Draw(lines)
             -- (a vetoed line: its key, an item or one random suffix of it)
             local id, suffix = step and step.id or order and order.id, step and step.suffix
             if not id then id, suffix = KeyParts(line.vetoed) end
-            row.id, row.suffix, row.step, row.order = id, suffix, step, order
+            row.id, row.suffix, row.step, row.order, row.enchant = id, suffix, step, order, nil
             row.key = suffix and (id .. ":" .. suffix) or id
             local name, quality = ItemName(id, suffix)
             row.icon:SetTexture(Icon(id))
             row.ring:SetColorTexture(RingColour(quality))
             row.name:SetText(name)
-            row.veto:SetShown(step ~= nil and not viewing)
+            local worn = step ~= nil and step.source.where == "worn"
+            row.veto:SetShown(step ~= nil and not viewing and not worn)
             row.accept:SetShown(line.vetoed ~= nil)
             row.done:SetShown(order ~= nil)
             if step then
                 local parts = {}
                 local tag = SpecTag(step)
                 if tag then parts[1] = W.Hex(step.all and C_MUTED or C_GOLD) .. tag .. "|r" end
-                if ns.db.view ~= "level" or mode == "craft" then
+                -- (the level view says it in its headers, but for what the price caps leave out)
+                if (ns.db.view ~= "level" or mode == "craft" or step.missed and step.level > result.level) and not worn then
                     parts[#parts + 1] = step.level <= result.level and L["Now"] or L["Level %d"]:format(step.level)
                 end
                 if ns.db.view ~= "slot" or mode == "craft" then parts[#parts + 1] = View.SLOT_NAME[step.group] or step.group end
@@ -462,12 +585,13 @@ local function Draw(lines)
                 row.sub:SetText(table.concat(parts, "  ·  "))
                 local gain = Gain(step)
                 if ns.db.showScores then gain = ("%s  %s%.1f|r"):format(gain, W.Hex(C_MUTED), step.score) end
-                row.gain:SetText(W.Hex(C_BOUND) .. gain .. "|r")
+                local unscored = worn or step.fixed
+                row.gain:SetText(unscored and "" or W.Hex(C_BOUND) .. gain .. "|r")
                 row.chip:SetSize(row.gain:GetStringWidth() + 10, 16)
-                row.chip:Show()
+                row.chip:SetShown(not unscored)
                 -- (the cost per point beside how long it lasts, which the line on its left is cut before)
                 local lasts = (step.skipped and L["a better one at level %d"]:format(step.betterLevel) or Lasts(step))
-                    .. (step.level > result.weightsTo and " *" or "")
+                    .. (Provisional(step, result) and " *" or "")
                 local perPoint = (ns.db.showPerPoint or step.missed) and PerPoint(step, true)
                 row.lasts:SetText(perPoint and (perPoint .. "  ·  " .. lasts) or lasts)
             else
@@ -491,7 +615,8 @@ end
 --   the kinds of source: a chip each, on or off, whose chevron opens that
 --     kind's own options (OPTIONS) in a pop-up, the chevron marked while one
 --     of them isn't its default and grey while none applies
---   the specs, when Forever Leveling BiS has more than one spec line
+--   the goal, in a drop-down list (the cap, or a twink's level), below the
+--     cap; and the specs, when Forever Leveling BiS has more than one spec line
 --   how the list is grouped and which levels show; at its right end More
 --     (the kit's Kit.MoreButton), how many of its line's filters aren't
 --     their default after its name, and Reset, only while a filter isn't
@@ -523,7 +648,7 @@ local KINDS = {
 local MORE = { "slotsOff", "maxQuality", "classArmor" }
 
 -- The bar's filters: what its Reset puts back. Not how the list is grouped
--- (view), nor the specs: who the route is for, not a filter.
+-- (view), nor the goal and the specs: who the route is for, not a filter.
 UI.FILTERS = { "range" }
 for _, k in ipairs(KINDS) do
     UI.FILTERS[#UI.FILTERS + 1] = k.key
@@ -548,13 +673,13 @@ local function Changed(keys)
     return count
 end
 
--- Whether the bar's `part` changes what shows now: "range", "view", "specs",
+-- Whether the bar's `part` changes what shows now: "range", "view", "specs", "goal",
 -- a kind of source (KINDS), or "more", its line.
 local function Uses(part)
     if mode == "veto" then return false end
     if part == "range" then return true end
     if part == "view" then return mode == "route" end
-    return not viewing and (mode == "route" or part == "craft" or part == "specs")
+    return not viewing and (mode == "route" or part == "craft" or part == "specs" or part == "goal")
 end
 
 -- The keys of the filters the bar has now: UI.FILTERS', or some of them.
@@ -718,7 +843,7 @@ function OPTIONS.auction(F)
     F:Price("auctionPerUse", L["Cap per level it lasts"], L["No cap per level it lasts"],
         SMALL_PRICES,
         L["A cap by how long an item is worn: this much for each level until a better one would replace it. At 1 gold per level, a helmet replaced 3 levels later counts up to 3 gold. An item nothing replaces counts until the last level planned, so at that level nothing priced passes. Every cap applies."], auction)
-    F:Tick("auctionMissed", L["Show what the caps leave out"], L["Under Now, the upgrades you could buy or craft now that a price cap leaves out, with what each score point costs, so you can tell whether one is worth it anyway."],
+    F:Tick("auctionMissed", L["Show what the caps leave out"], L["A group with the upgrades you could buy or craft that a price cap leaves out, at your level and, with Next 5 or All levels lit, in the next five levels, with what each score point costs, so you can tell whether one is worth it anyway."],
         { needs = function()
             local db = ns.db
             return db.auction and (db.auctionMaxPrice > 0 or db.auctionPerLevel > 0 or db.auctionPerPoint > 0
@@ -834,6 +959,21 @@ local function CreateBar()
         MakePopup(chip, k.kind)
         bar.sources[i] = chip
     end
+    bar.goal = Kit.Dropdown(bar, 150, function()
+        local items = { { 0, L["Level up"], Core.Twink() == nil } }
+        for _, level in ipairs(Core.TWINKS) do
+            if level >= UnitLevel("player") then
+                items[#items + 1] = { level, L["Twink at %d (%d to %d)"]:format(level, level - 9, level), Core.Twink() == level }
+            end
+        end
+        return items
+    end, W.Safe(function(level)
+        Core.SetTwink(level > 0 and level or nil)
+        Rerun()
+    end))
+    bar.goal:SetHeight(20)
+    W.Tip(bar.goal, L["Goal"], L["Level up: gear up to the cap with few swaps. Twink: this character stays at the last level of a battleground bracket, and the list is its final set there: for each slot the best the filters allow, also from a dungeon someone takes you through, with a profession you could still learn or seen at the auction house weeks ago, what you have already, and the best enchantment for each piece with its materials."],
+        L["Each character has its own goal."])
     bar.specs = {}
     bar.multi = W.Chip(bar, L["Several"], nil,
         function() return ns.db.multiSpec end,
@@ -921,6 +1061,9 @@ function UpdateBar()
     local rows = PlaceLine(bar, 1, bar.sources)
 
     local several = #lines > 1 and Uses("specs")
+    local twink = Core.Twink()
+    bar.goal.text:SetText(twink and L["Twink at %d"]:format(twink) or L["Level up"])
+    bar.goal:SetShown(Uses("goal") and UnitLevel("player") <= Core.TWINKS[#Core.TWINKS])
     for i, line in ipairs(lines) do
         local chip = bar.specs[i]
         if not chip then
@@ -945,13 +1088,13 @@ function UpdateBar()
     bar.multi:SetShown(several)
     bar.mix:Update()
     bar.mix:SetShown(several and ns.db.multiSpec or false)
+    local controls = { bar.goal }
     if several then
-        local controls = {}
-        for i = 1, #lines do controls[i] = bar.specs[i] end
+        for i = 1, #lines do controls[#controls + 1] = bar.specs[i] end
         controls[#controls + 1] = bar.multi
         if ns.db.multiSpec then controls[#controls + 1] = bar.mix end
-        rows = rows + PlaceLine(bar, rows + 1, controls)
     end
+    rows = rows + PlaceLine(bar, rows + 1, controls)
 
     bar.view:Update()
     bar.view:SetShown(Uses("view"))
@@ -991,7 +1134,9 @@ end
 -- list replaces the auction addon's list "TiboGearRoute: <character>" with
 -- the ticked ones, each by its exact name: a craft by its materials, the
 -- crafts' added up, but those vendors sell, which the pop-up then names. With another
--- character's route showing, all of it is that one's. With Crafts showing it
+-- character's route showing, all of it is that one's. For a twink's final set:
+-- all it buys and crafts, whatever the level, and its enchants (materials, or
+-- the kit to buy), less the materials this character holds. With Crafts showing it
 -- is for what that list has (CraftItems) instead, less the materials this
 -- character holds; with Vetoed there is no Buy. Not tested in game.
 local SHOP_WIDTH = 340
@@ -1046,7 +1191,7 @@ local function CraftItems()
     end
     local mine, orders = CraftsShown(result and result.steps or {}, result and result.level or 0)
     for _, s in ipairs(mine) do
-        local later = s.level > result.level and s.level or nil
+        local later = not result.twink and s.level > result.level and s.level or nil
         Add({ key = "craft:" .. s.id, id = s.id, suffix = s.suffix, price = s.source.price, craft = s.source, later = later,
             text = (later and L["Level %d"]:format(later) .. "  ·  " or "") .. CrafterText(s.source) })
     end
@@ -1079,13 +1224,13 @@ local function MakeList(shop)
         elseif Ticked(item) then
             local name = Shopping.SearchName(item.id, item.suffix)
             if name then
-                wanted[#wanted + 1] = { name = name }
+                wanted[#wanted + 1] = { name = name, count = item.count }
             else
                 unknown[#unknown + 1] = (ItemName(item.id))
             end
         end
     end
-    for _, m in ipairs(Shopping.Materials(crafts, mode == "craft")) do
+    for _, m in ipairs(Shopping.Materials(crafts, mode == "craft" or Shown().twink ~= nil)) do
         local text = ("%dx %s"):format(m.short, m.name or ItemName(m.id))
         if m.short <= 0 then
             -- (all here)
@@ -1120,6 +1265,9 @@ function FillShop(shop)
     if mode == "craft" then
         note = shop.items[1] and L["What this list has to craft. Tick what you want to make: the shopping list has its materials, less what you hold."]
             or not unknown[1] and L["Nothing left to craft in this list."] or nil
+    elseif Shown() and Shown().twink then
+        note = shop.items[1] and L["What the final set buys or crafts, and its enchantments. Untick what you don't want: the shopping list has the materials, less what you hold."]
+            or not unknown[1] and L["The final set has nothing to buy or craft."] or nil
     else
         note = missed and L["What the route buys at the auction house or crafts at the character's level, ticked, and what a price cap leaves out, unticked."]
             or shop.items[1] and L["What the route buys at the auction house or crafts at the character's level. Untick what you don't want."]
@@ -1145,12 +1293,15 @@ function FillShop(shop)
                 end)
             shop.ticks[i] = tick
         end
-        local name = ItemName(item.id, item.suffix)
+        local name = item.name or ItemName(item.id, item.suffix)
+        if item.count then name = ("%dx %s"):format(item.count, name) end
         -- (one left out by price: its price in the colour of a warning)
-        local price = item.price and Money(item.price)
-        if item.craft then price = (item.text or CrafterText(item.craft)) .. (price and ("  ·  " .. price) or "") end
+        local price = item.price and Money(item.price * (item.count or 1))
+        if item.craft and item.enchant then
+            price = L["for %s"]:format((ItemName(item.step.id, item.step.suffix))) .. (price and ("  ·  " .. price) or "")
+        elseif item.craft then price = (item.text or CrafterText(item.craft)) .. (price and ("  ·  " .. price) or "") end
         tick.label:SetText(("%s  %s%s|r"):format(name, W.Hex(item.missed and C_EMPTY or C_MUTED), price))
-        W.Tip(tick, name, item.text or item.craft and SourceText(item.craft)
+        W.Tip(tick, name, item.text or item.enchant and EnchantText(item.enchant) or item.craft and SourceText(item.craft)
             or AuctionText(item.price, AgeNow(item.age)) .. (item.missed and ("\n" .. L["Left out by price"]) or ""))
         tick:ClearAllPoints()
         tick:SetPoint("TOPLEFT", 6, -y)
@@ -1332,6 +1483,11 @@ local function CraftLines(steps, result)
     return lines
 end
 
+-- "Level 20 to 60", or a twink's goal: what route `result` is for.
+local function Span(result)
+    return result.twink and L["Twink at %d"]:format(result.twink) or L["Level %d to %d"]:format(result.level, result.maxLevel)
+end
+
 -- Shows list `picked` (mode's values).
 function UI.List(picked)
     if picked == mode then return end
@@ -1393,7 +1549,7 @@ function UI.Update()
     -- when the window's width changes; the anchors winning: not tested in game)
     frame.note:SetPoint("BOTTOMRIGHT", -math.max(32, right), 9)
     frame.message:SetWidth(ListWidth() - 60)
-    frame.subtitle:SetText(result and L["Level %d to %d"]:format(result.level, result.maxLevel) or "")
+    frame.subtitle:SetText(result and Span(result) or "")
 
     local lines, shown, message = {}, 0, ""
     if mode == "veto" then
@@ -1425,10 +1581,11 @@ function UI.Update()
         local skipped = ns.db.showSkipped and result.skipped or nil
         lines, shown = View.Lines(steps, { view = ns.db.view, range = ns.db.range, level = result.level,
             folded = ns.db.folded, dungeons = dungeons, missed = result.missed, skipped = skipped })
-        if (result.missed and result.missed[1]) or (skipped and skipped[1]) then
+        if lines[1] then
             message = ""
         elseif #steps == 0 then
-            message = result.loading == 0 and L["Nothing to change: what you wear lasts."] or ""
+            message = result.loading == 0 and (result.twink and L["Nothing found for the set from the sources lit on the bar."]
+                or L["Nothing to change: what you wear lasts."]) or ""
         elseif shown == 0 then
             message = ns.db.range == "now" and L["Nothing to get at your level."] or L["Nothing to get in the next 5 levels."]
         end
@@ -1441,7 +1598,7 @@ function UI.Update()
     if viewing and not result then
         note = W.Hex(C_GOLD) .. viewing .. "|r"
     elseif viewing then
-        note = table.concat({ W.Hex(C_GOLD) .. viewing .. "|r", L["Level %d to %d"]:format(result.level, result.maxLevel),
+        note = table.concat({ W.Hex(C_GOLD) .. viewing .. "|r", Span(result),
             L["route worked out %s"]:format(Ago(result.at)),
             table.concat(result.specs or {}, " + ") }, "  ·  ")
     elseif result and Core.progressShown then
@@ -1451,9 +1608,13 @@ function UI.Update()
     elseif result and not result.complete then
         note = L["Loading %d items, the route may change..."]:format(result.loading)
     elseif result then
-        local late = false
-        for _, step in ipairs(steps) do late = late or step.level > result.weightsTo end
+        local late, yours = false, 0
+        for _, step in ipairs(steps) do
+            late = late or Provisional(step, result)
+            if step.source.type == "owned" then yours = yours + 1 end
+        end
         local count = #steps == 1 and L["1 step"] or L["%d steps"]:format(#steps)
+        if result.twink then count = L["you have %d of %d pieces"]:format(yours, #steps) end
         if shown < #steps and mode == "route" then count = L["%s, %d shown"]:format(count, shown) end
         local specs = table.concat(result.specs, " + ")
         if result.average then specs = L["Average: %s"]:format(specs) end

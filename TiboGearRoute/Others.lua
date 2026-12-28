@@ -4,7 +4,7 @@ local _, ns = ...
 -- worked out on it, so that it can be looked at from any of them, and what
 -- this one is to craft for them. Kept in ns.db.chars[name].route:
 --   at          when it was worked out (Unix time)
---   level, maxLevel, weightsTo, specs, average, steps   Core.result's; of a
+--   level, maxLevel, twink, weightsTo, specs, average, steps   Core.result's; of a
 --               craft by the character itself, source.by is its name
 --   marks       item ID -> "made" (crafted by another character, to be sent)
 --               or "done" (here already, or crossed out), for its crafts
@@ -42,11 +42,11 @@ function Others.Names()
     return names
 end
 
--- The crafts of `route` at its character's level, once each.
+-- The crafts of `route` at its character's level (a twink's final set: all), once each.
 local function Crafts(route)
     local crafts, seen = {}, {}
     for _, step in ipairs(route.steps) do
-        if step.source.type == "craft" and step.level <= route.level and not seen[step.id] then
+        if step.source.type == "craft" and step.level <= (route.twink or route.level) and not seen[step.id] then
             seen[step.id] = true
             crafts[#crafts + 1] = step
         end
@@ -59,8 +59,8 @@ end
 function Others.Save(result)
     local me = UnitName("player")
     local old = Others.Route(me)
-    local route = { at = time(), level = result.level, maxLevel = result.maxLevel, weightsTo = result.weightsTo,
-        specs = Copy(result.specs), average = result.average, steps = Copy(result.steps), marks = {} }
+    local route = { at = time(), level = result.level, maxLevel = result.maxLevel, twink = result.twink,
+        weightsTo = result.weightsTo, specs = Copy(result.specs), average = result.average, steps = Copy(result.steps), marks = {} }
     for _, step in ipairs(route.steps) do
         local s = step.source
         if s.type == "craft" and not s.by and s.profession then s.by = me end

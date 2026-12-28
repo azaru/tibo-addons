@@ -30,14 +30,15 @@ for i, key in ipairs(View.SOURCE_ORDER) do RANK[key] = i end
 
 -- Whether `level` is in level range `range` (below) of a character of level `now`.
 function View.InRange(level, range, now)
-    return range == "all" or level <= now + (range == "soon" and 5 or 0)
+    return range == "all" or level <= now + (range == "soon" and ns.Route.SOON or 0)
 end
 
 -- steps: the route's (Route.Build), in level order.
 -- o: { view = "level"|"slot"|"source"|"dungeon", range = "all"|"now"|"soon"
 --   (the next five levels), level (the character's), folded = { [header key]
 --   = true }, dungeons = { [name] = its level range as text } (optional),
---   missed = { <step>, ... } (optional: what the price caps leave out now),
+--   missed = { <step>, ... } (optional: what the price caps leave out now and
+--   in the next levels; the range filters it too),
 --   skipped = { <step>, ... } (optional: what the levels rule skips now) }.
 -- The dungeon view has a group per dungeon (its loot and its quests), lowest
 -- dungeon first (those of the same level in the order the route sends you
@@ -45,16 +46,21 @@ end
 -- is a group of its own, "missed", after Now's in the level view (first when
 -- there is none) and last in the others; its steps aren't counted as shown.
 -- What the levels rule skips is another, "skipped", right after it.
+-- What a twink's final set (Route.Set) has worn already is the last group,
+-- "worn", in every view but the slots'.
 -- Returns the lines, top to bottom: { header = true, key, title, note (the
 --   dungeon's levels), count, folded, source (the kind whose colour it
 --   takes), muted (no kind's colour: the skipped group) } or
---   { step = <step> }; and how many steps passed the range.
+--   { step = <step> }, followed by { enchant = <step.enchant>, step = <step> }
+--   when it has one; and how many steps passed the range.
 function View.Lines(steps, o)
     local groups, order, shown = {}, {}, 0
+    local worn = { key = "worn", title = L["You wear it already"], steps = {}, source = "owned" }
     for _, s in ipairs(steps) do
         if View.InRange(s.level, o.range, o.level) then
             shown = shown + 1
             local key, title, rank, source, note
+            local have = s.source.where == "worn" and o.view ~= "slot"
             if o.view == "dungeon" then
                 key = s.source.dungeon
                 if key then
@@ -73,7 +79,7 @@ function View.Lines(steps, o)
                 local now = s.level <= o.level
                 key, title, rank = now and 0 or s.level, now and L["Now"] or L["Level %d"]:format(s.level), now and 0 or s.level
             end
-            local g = groups[key]
+            local g = have and worn or groups[key]
             if not g then
                 g = { key = o.view .. ":" .. tostring(key), title = title, rank = rank, steps = {},
                     source = source, note = note }
@@ -86,20 +92,28 @@ function View.Lines(steps, o)
     table.sort(order, function(a, b) return a.rank < b.rank end)
     local at = #order + 1
     if o.view == "level" then at = order[1] and order[1].rank == 0 and 2 or 1 end
-    if o.missed and o.missed[1] then
-        table.insert(order, at, { key = "missed", title = L["Left out by price"], steps = o.missed, source = "auction" })
+    local missed = {}
+    for _, s in ipairs(o.missed or {}) do
+        if View.InRange(s.level, o.range, o.level) then missed[#missed + 1] = s end
+    end
+    if missed[1] then
+        table.insert(order, at, { key = "missed", title = L["Left out by price"], steps = missed, source = "auction" })
         at = at + 1
     end
     if o.skipped and o.skipped[1] then
         table.insert(order, at, { key = "skipped", title = L["Skipped for a better one"], steps = o.skipped, muted = true })
     end
+    if worn.steps[1] then order[#order + 1] = worn end
     local lines = {}
     for _, g in ipairs(order) do
         local folded = o.folded[g.key] and true or false
         lines[#lines + 1] = { header = true, key = g.key, title = g.title, note = g.note, count = #g.steps,
             folded = folded, source = g.source, muted = g.muted }
         if not folded then
-            for _, s in ipairs(g.steps) do lines[#lines + 1] = { step = s } end
+            for _, s in ipairs(g.steps) do
+                lines[#lines + 1] = { step = s }
+                if s.enchant then lines[#lines + 1] = { enchant = s.enchant, step = s } end
+            end
         end
     end
     return lines, shown

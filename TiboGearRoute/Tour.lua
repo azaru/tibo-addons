@@ -40,6 +40,10 @@ function ns.TourSteps(frame)
         text = L["Turn off what you won't do: no dungeons, say, or nothing from the auction house. The arrow on "
             .. "each has its own options: elite quests, which dungeons, a top price, who crafts it."],
         target = function() return bar.sources[1] and bar end })
+    Add({ title = L["A twink?"],
+        text = L["If this character is to stay at 19, 29 or another bracket's last level, say so here: the list "
+            .. "becomes its final set there, each piece with its best enchantment."],
+        target = function() return bar.goal end })
     Add({ title = L["One spec or several"],
         text = L["Pick the spec the gear is for. With Several, each gets its own route, or one set of armor "
             .. "serves them all."],

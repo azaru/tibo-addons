@@ -42,6 +42,40 @@ folder (its look and widgets) and the `TiboHub` folder (how it reads the addons
 above), both required dependencies that its zip holds too, and the addons above,
 and enable them in the game's addon list.
 
+## A twink
+
+The list on the filters' bar that says **Level up** is this character's goal. Pick **Twink at 19** (or 29, 39, 49, 59:
+the last level of each battleground bracket) and `/tgr` shows its final set at that level instead of a route:
+
+- For each slot, the best item the filters allow, however little better it is. The Swapping settings don't apply, nor
+  do "From N levels under" a quest's or a boss's level: a quest counts from the level it asks for, and a boss's loot from the
+  level the game lets you into its dungeon at (Shadowfang Keep from 11), as someone may take you through. For the new
+  dungeons, whose entry level the game's data doesn't say, from the first level Dungeon Journal gives. Grouped by level, it says from which level you can have each piece.
+- What you wear already and nothing beats is in a group of its own, and the status bar says how many of the pieces you have.
+- One of the two trinkets is always the PvP one, your faction's Greater Insignia (rank 2 and 5250 honor), marked
+  **for PvP**: it has no stats, so no score would pick it. It is there with the PvP vendors off too, and takes the
+  slot of the trinket that scores less. Veto it to have two scored ones.
+- **Gives experience** marks a quest's reward: handing the quest in may take you past the level.
+- Under each piece, its best enchantment (or armor kit, scope, shield spike...) at that level, by Forever Leveling
+  BiS's scores: who of your characters can make it, or the skill it takes, and what it costs. Hover it for the materials
+  and the next best ones, often much cheaper. It says when the piece has it on already. By the game's data an
+  enchanter's enchantment asks for no level; a kit does, of you and of the piece.
+- **Buy** has all of it, for later levels too: gear, crafts, kits and the enchantments' materials, less what you hold.
+
+- **Item sets** count: a piece that scores less goes in when what its set gives for wearing several makes up for it, and
+  its tooltip says how many pieces are in and what they add together. Only bonuses that are stats, not procs.
+
+Things to know: the set is scored with Forever Leveling BiS's stat weights for the level you stay at, whatever your
+level now (a weapon's speed and what procs are worth, still by your level now); below 60 those weights are for
+leveling, not for PvP, so set your own there if you want more stamina. Reputation, battleground and PvP vendors are off until you
+turn them on in the Vendors chip's options. Of the enchantments only quests or reputation give, just the arcanums count, for head and legs: the
+line names the quest and the level it asks for (50 or more), so for most twinks another of your characters does it. The set counts
+what this character could get by then, not only what it can get now: gear worn with a profession it lacks (goggles, the Lucky Fishing Hat), a craft that binds
+to its maker and a quest that asks for a skill, each marked **needs Engineering (150)** or whichever it is, up to the
+skill trainers teach at that level (150 from 10, 225 from 20, 300 from 35); and what your scans saw at the auction house in the last three weeks,
+however recent the Auction chip asks for. It doesn't count how many professions the pieces ask for together, and the other filters
+still apply. A craft that asks for a specialization isn't told apart, and what no addon lists a source for and your scans never saw isn't in it.
+
 ## Buying and crafting
 
 **Buy**, on the status bar, lists what the route buys at the auction house or crafts at your level. Untick what you

@@ -5,7 +5,8 @@ local addonName, ns = ...
 -- own way.
 --   names       an item's name as shown, and as the auction house searches it
 --   what to buy Shopping.Items: the route's auction house items and crafts at
---               the character's level; Shopping.Materials: what crafts take
+--               the character's level (a twink's final set: all of them, and
+--               its enchants); Shopping.Materials: what crafts take
 --   buying      the auction addon's shopping list "TiboGearRoute:
 --               <character>" (Shopping.MakeList), and searches, in its
 --               window or in the game's own search bar
@@ -34,6 +35,13 @@ function Shopping.ItemName(id, suffix)
 end
 local ItemName = Shopping.ItemName
 
+-- The name of enchant `e` (Enchants.lua's): its item's, or its spell's.
+function Shopping.EnchantName(e)
+    if e.item then return (ItemName(e.item)) end
+    local Name = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+    return Name and Name(e.spell) or L["enchantment %d"]:format(e.spell)
+end
+
 -- "12g, seen today": what the price addon last saw of an item.
 function Shopping.AuctionText(price, age)
     if age == 0 then return L["%s, seen today"]:format(Money(price)) end
@@ -53,20 +61,24 @@ end
 
 -- The auction house steps and crafts of route `result` (Core.result, or one
 -- kept for another character; nil: none) at the character's level now, once
--- each, then the auction sources the price caps leave out (`missed`); not
+-- each, then the auction sources the price caps leave out then (`missed`); not
 -- what the levels rule skips (result.skipped):
 -- { { key, id, suffix, price (a craft's: its materials', if known), age,
 --     craft (its source, for a craft), missed, step (the route's) }, ... },
 -- and the names of the crafts whose materials aren't known, left out.
+-- A twink's enchants not on their piece yet come last, each with `enchant`
+-- (step.enchant) and `name`: a craft, or an item used on the piece to buy
+-- (once for several pieces: `count`).
 function Shopping.Items(result)
     local items, seen, unknown = {}, {}, {}
+    local upTo = result and (result.twink or result.level)
     for _, step in ipairs(result and result.steps or {}) do
         local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
         local craft = step.source.type == "craft" and step.source or nil
-        if step.level <= result.level and craft and not seen[key] and not Sources.Materials(craft.recipe) then
+        if step.level <= upTo and craft and not seen[key] and not Sources.Materials(craft.recipe) then
             seen[key] = true
             unknown[#unknown + 1] = (ItemName(step.id))
-        elseif step.level <= result.level and (craft or step.source.type == "auction") and not seen[key] then
+        elseif step.level <= upTo and (craft or step.source.type == "auction") and not seen[key] then
             seen[key] = true
             items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
                 age = step.source.age, craft = craft, step = step }
@@ -75,10 +87,33 @@ function Shopping.Items(result)
     -- (a craft left out by price isn't bought here)
     for _, step in ipairs(result and result.missed or {}) do
         local key = step.suffix and (step.id .. ":" .. step.suffix) or step.id
-        if step.source.type == "auction" and not seen[key] then
+        if step.level <= upTo and step.source.type == "auction" and not seen[key] then
             seen[key] = true
             items[#items + 1] = { key = key, id = step.id, suffix = step.suffix, price = step.source.price,
                 age = step.source.age, missed = true, step = step }
+        end
+    end
+    for _, step in ipairs(result and result.steps or {}) do
+        local e = step.enchant
+        local name = e and not e.done and Shopping.EnchantName(e)
+        if not name then
+            -- (none, or on it already)
+        elseif e.quest then
+            -- (a quest gives it: nothing to buy)
+        elseif e.buy then
+            local key = "enchant:" .. e.item
+            local own = seen[key]
+            if own then
+                own.count = (own.count or 1) + 1
+            else
+                own = { key = key, id = e.item, price = e.price, age = e.age, step = step, enchant = e, name = name }
+                seen[key], items[#items + 1] = own, own
+            end
+        elseif e.recipe and Sources.Materials(e.recipe) then
+            items[#items + 1] = { key = ("enchant:%s:%d:%d"):format(step.group, step.slot, e.spell), id = e.item,
+                price = e.price, craft = e, step = step, enchant = e, name = name }
+        else
+            unknown[#unknown + 1] = name
         end
     end
     return items, unknown

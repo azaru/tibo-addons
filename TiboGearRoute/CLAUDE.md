@@ -44,6 +44,16 @@ Plans a character's gear from its level to the cap with as few swaps as possible
 - `Others.lua`: each character's last complete route, kept in `chars[name].route` (`Others.Save`, from `Core.lua`'s
   `Work`), so another one can look at it (`UI.View`; `Shown()` in `UI.lua` is the route that shows, whoever's) and is
   told what it crafts for it, in the window's Crafts list. `tools/golden.lua` leaves it out.
+- A twink's goal (`Core.Twink`, kept in `chars[name].twink`, no setting: neither reset touches it) makes the run's steps a final
+  set: `Route.Set` in place of `Route.Build` (`RouteOf`), then `Enchants.Attach` puts each piece's best enchant on it
+  (`step.enchant`). `Core.result.twink` and `step.final` tell. The PvP trinket (`INSIGNIA` in `Core.lua`) is
+  always in it, unscored (a group's `fixed`, `step.fixed`), unless vetoed. Its scores are BiS's at the character's level
+  plus `Twink.Shift` (`AtTwink` in `Core.lua`: the weights' difference on the stats the game gives), never kept with them
+  in the cache; `Route.Set` counts item sets' bonuses (`groups.sets`, `step.set`). What it could get by then counts (`Gather`: `db.skillCap`,
+  `db.anySighting`, and `WithSkill` for gear BiS says it can't wear for want of a profession, `SkillData.lua`), marked by its source's
+  `needs`. `EnchantData.lua`, `SetData.lua` and `SkillData.lua` are
+  generated from the client's tables by `tools/enchants.py`, `tools/sets.py` and `tools/skills.py` (all need TiboCraftProfit's
+  `tools/db2.py`): run them again for a new client build.
 - `Shopping.lua`: what a route has to buy and how (the names searched, the materials, the auction addon's list), for
   the window's Buy (`UI.lua`) and the auction house's tab (`AuctionTab.lua`, through `TiboHub.AuctionTabs`).
   `UI.IsShown()` is true for either: ask `UI.Frame()` for the window alone. The tab's offers (`Core.result.offers`, `Route.Offers`)

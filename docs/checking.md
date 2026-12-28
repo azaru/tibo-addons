@@ -389,6 +389,20 @@ used by other Forever addons; what is not known is how they behave here.
     blocked" is the library's taint: try the same from Auctionator's own tabs to tell. Report: a screenshot of each
     view, what overlaps, any error. Settles: "Not tested in game" in `TiboGearRoute/AuctionTab.lua`,
     `TiboHub/Providers/LibAHTab.lua` and `AuctionHouse.StartScan`.
+    22h. A twink, on a character under 19. On the bar, the list that says "Level up": pick "Twink at 19". Pass: the list has
+    one piece a slot (two rings, two trinkets, one of them your faction's Greater Insignia, "for PvP", with its rank and
+    honor: compare them with what its vendor asks), none that asks for more than 19, what you wear already in the last group, "gives
+    experience" on the quests' ones, and under most pieces an enchantment with its name, its icon and its materials' price; its
+    tooltip is the spell's, or the kit's. On head and legs, an arcanum with its quest and the
+    level it asks for (another character's to do, and to put on in a trade: does the game allow it?). Put one of them on the piece it is for: its line says "already on it". Buy lists gear,
+    crafts, kits and enchantments, and Make list fills Auctionator's list with their materials. On a hunter (Marksmanship) at 19:
+    Gloves, Leggings and Footpads of the Fang together, their tooltip saying 3 pieces of its item set, Crescent Staff and Screecher Belt, and without
+    Fishing or Leatherworking the Lucky Fishing Hat and Trapper's Leather Armor, each saying what it needs; no `*` on the scores; and that three of those pieces worn do give 10 Intellect and 10 attack power. "Level up" brings the route back.
+    Report: a screenshot, a line with no name or icon, and an enchantment the game doesn't let you put on that piece. Settles:
+    "Not tested in game" in `TiboGearRoute/Enchants.lua`, `TiboGearRoute/Twink.lua` and `Scores.EnchantScore` in `TiboHub/Scores.lua`. And at a dungeon's
+    door, under the level Dungeon Journal gives (Shadowfang Keep from 11, Blackfathom Deeps from 15): whether it lets you in, and
+    the level its message asks for if not; for the new ones (Ruins of Lordaeron, Hall of Thanes) too. Settles: `ENTRY` in
+    `TiboGearRoute/Sources.lua`.
 
 ### TiboRoleBind
 

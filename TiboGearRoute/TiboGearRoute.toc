@@ -16,6 +16,11 @@ Measure.lua
 Route.lua
 Data.lua
 Sources.lua
+EnchantData.lua
+Enchants.lua
+SetData.lua
+SkillData.lua
+Twink.lua
 Core.lua
 Widgets.lua
 View.lua

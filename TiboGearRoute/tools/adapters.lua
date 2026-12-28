@@ -125,6 +125,10 @@ do
     Is(table.concat(order, ","), "Auctionator,TradeSkillMaster,AHledger", "price providers in order")
     TSM_API, AHledgerAPI = chainTsm, chainLedger
     Is(D.Prices.Price("SecondAddon", 1401), 24000, "all three: Auctionator's price")
+    Is(D.Lists.Line("My: list", { { itemID = 2589, count = 20 }, { itemID = 4289, count = 2 } }),
+        "AHL-LIST:1:My  list:2589x20,4289x2", "a list as AHledger's line")
+    Is(D.Lists.Line("Empty", {}), nil, "...none of nothing")
+    Is(D.Lists.How(), "/ahl list import", "...and where it goes")
     Is(D.Prices.Source("SecondAddon", 1401).name, "Auctionator", "...Source names it")
     Is(D.Prices.Age("SecondAddon", 1402), 1, "...and its age")
     Is(D.Prices.Price("SecondAddon", 4242), 333, "Auctionator has none: TradeSkillMaster's, rounded")
@@ -197,10 +201,14 @@ Is(D.Scores.Spec(), "Arms", "spec")
 Is(#D.Scores.SpecLines(), 2, "two spec lines")
 -- (what changes scores without OnChanged: a cache's key)
 local signature = D.Scores.Signature()
-Is(signature, "Tester-Realm|20|humanoid|{item={1007=Raid Trinket}}|nil", "signature")
+Is(signature, "Tester-Realm|20|humanoid|nil|{item={1007=Raid Trinket}}|nil", "signature")
 ForeverLevelingBiSDB.chars["Tester-Realm"].target = "beast"
 Is(D.Scores.Signature() ~= signature, true, "the signature follows the Enemy type")
 ForeverLevelingBiSDB.chars["Tester-Realm"].target = "humanoid"
+ForeverLevelingBiSDB.chars["Tester-Realm"].biome = { place = "snowy", time = "night" }
+Is(D.Scores.Signature(), "Tester-Realm|20|humanoid|{place=snowy,time=night}|{item={1007=Raid Trinket}}|nil",
+    "...and the Biome pick")
+ForeverLevelingBiSDB.chars["Tester-Realm"].biome = nil
 Fake.level = 21
 Is(D.Scores.Signature() ~= signature, true, "...and the level")
 Fake.level = 20
@@ -210,6 +218,9 @@ Is(D.Scores.WishList()[2].itemString, "item:1402::::::::::::1:12722", "a wished 
 Is(D.Scores.WishLists()[2].items[1].by, "Alt", "an account list's item, by whom")
 Is(D.Scores.Totals(2).worn, 30, "the off spec's worn total")
 Is(D.Scores.Totals(9), nil, "no such line")
+Is(D.Scores.EnchantScore(nil, "Arms", 29, "twohand", 20034), 7, "an enchant at another level")
+Is(D.Scores.EnchantScore(nil, "Arms", 19, "dualwield", 20034, true), 3, "...in the off hand")
+Is(D.Scores.EnchantScore(nil, "Arms", 19, "twohand", 1), nil, "...one it can't price")
 heard = {}
 Is(D.Scores.OnWishListChanged(function() heard[#heard + 1] = "first" end), true, "first wish list subscriber")
 Is(D.Scores.OnWishListChanged(function() heard[#heard + 1] = "second" end), true, "second wish list subscriber")
@@ -246,6 +257,7 @@ Is(D.Scores.Signature(), nil, "no signature without the saved variables")
 Fake.BiS(5)
 Is(D.Scores.WishList(), nil, "no wish list before API 6")
 Is(D.Scores.Totals(1), nil, "no totals before API 6")
+Is(D.Scores.EnchantScore(nil, "Arms", 19, "twohand", 20034), nil, "no enchant score before API 6")
 Is(D.Scores.OnWishListChanged(print), false, "no wish list subscription before API 6")
 
 ---------------------------------------------------------------- crafting

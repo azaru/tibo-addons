@@ -17,6 +17,7 @@ Plans your gear from your level to the cap **with as few swaps as possible**: it
 *   **Your sources:** turn quests, dungeons, professions, vendors and the auction house on or off, each with its own options (elite quests, price limits, only patterns you can get now...).
 *   **Four views:** by level, by slot, by source or by dungeon.
 *   **How eager to swap:** how much better an item must be, by kind of slot, and how many levels it must last.
+*   **Twinks:** pick 19, 29, 39, 49 or 59 as a character's goal and get its final set, slot by slot, with the best enchantment for each piece and everything to buy.
 *   **Buy** makes an Auctionator shopping list with what the route buys and the materials of what it crafts.
 *   **A Route tab in the auction house** (with Auctionator or TradeSkillMaster): what your route needs, or the best buys for your gold in each slot.
 *   **Your other characters:** see their routes and what this one can craft for them.

@@ -988,6 +988,42 @@ if not few then
 end
 Check("what the price caps leave out")
 
+-- Of the next five levels too: listed with Next 5, each row saying its level,
+-- and with Now neither shown nor ever in Buy's pop-up.
+if not few then
+    local L = ns.L
+    Fake.level = 17
+    ns.db.auctionMaxPrice, ns.db.auctionMissed, ns.db.range = 0.01, true, "soon"
+    ns.Core.Refresh()
+    Pump()
+    local ahead
+    for _, m in ipairs(ns.Core.result.missed) do
+        assert(m.level <= 22, "an item past the next five levels is left out by price")
+        if m.level > 17 and m.source.type == "auction" then ahead = m end
+    end
+    assert(ahead, "nothing of the next five levels is left out by price")
+    local function RowOf(step)
+        for _, f in ipairs(frames) do
+            if f._shown and f.step == step then return f end
+        end
+    end
+    local row = RowOf(ahead)
+    assert(row and row.sub._text:find(L["Level %d"]:format(ahead.level), 1, true), "its row doesn't say its level")
+    row._scripts.OnEnter(row)
+    for _, item in ipairs(ns.Shopping.Items(ns.Core.result)) do
+        assert(item.step ~= ahead, "Buy lists an item for a later level left out by price")
+    end
+    ns.db.range = "now"
+    ns.UI.Update()
+    assert(not RowOf(ahead), "Now shows an item for a later level left out by price")
+    Fake.level = 20
+    ns.Core.Defaults(ns.UI.FILTERS)
+    ns.db.auction, ns.db.vendors = true, true
+    ns.Core.Refresh()
+    Pump()
+end
+Check("what the price caps leave out of the next levels")
+
 -- SkillUp telling its answers changed, the window open: the route is worked
 -- out again after a while when the last run found its recipes loading.
 if not few then
@@ -1381,6 +1417,137 @@ if not few then
     ns.Sources.ForgetPrices()
 end
 Check("a full scan over frames")
+
+---------------------------------------------------------------- a twink's final set
+
+-- The bar's Goal makes this character a twink of 29: the list becomes its set,
+-- each piece with its enchant's line under it, Buy has the enchants and every
+-- craft, whatever its level, and Level up brings the route back.
+do
+    if not few then
+        Fake.Enchants()
+        Fake.CraftingChanged()
+    end
+    local db = ns.db
+    local was = { view = db.view, range = db.range, auction = db.auction, owned = db.owned, folded = db.folded }
+    db.view, db.range, db.auction, db.owned, db.folded = "level", "all", true, true, {}
+    ns.UI.List("route")
+    ns.UI.View(nil)
+    ns.Core.Refresh()
+    Pump()
+    local before = #ns.Core.result.steps
+    local function Goal(value)
+        Click(bar.goal)
+        for _, f in ipairs(frames) do
+            if f._shown and f.mark and f.value == value then Click(f) Pump() return end
+        end
+        error("not in the goal's list: " .. value)
+    end
+    assert(bar.goal:IsShown() and bar.goal.text:GetText() == ns.L["Level up"], "no goal on the bar")
+    Goal(29)
+    local result = ns.Core.result
+    assert(ns.Core.Twink() == 29 and result.twink == 29 and result.maxLevel == 29, "the goal makes no twink")
+    assert(bar.goal.text:GetText() == ns.L["Twink at %d"]:format(29), "the goal's name")
+    assert(ns.Others.Route(UnitName("player")).twink == 29, "the kept route isn't a twink's")
+    -- (two of its pieces as an item set: their tooltip says what it adds)
+    local data, pair = ns.SetData, {}
+    for _, s in ipairs(result.steps) do
+        if #pair < 2 and not s.fixed and s.source.where ~= "worn" then pair[#pair + 1] = s.id end
+    end
+    ns.SetData = { [7] = { items = pair, bonuses = { { 2, { str = 5 } } } } }
+    ns.Core.Refresh()
+    Pump()
+    result = ns.Core.result
+    local slots, enchants, worn, quests, insignia, arcanum, together = {}, 0, 0, 0, nil, nil, 0
+    for _, s in ipairs(result.steps) do
+        if s.set then
+            together = together + 1
+            assert(s.set.pieces == 2 and s.set.score == 5, "an item set's bonus")
+        end
+        assert(s.final and s.source.level <= 29 and not slots[s.group .. s.slot], "a slot twice in the set, or too late")
+        slots[s.group .. s.slot] = true
+        if s.enchant then enchants = enchants + 1 end
+        if s.enchant and s.enchant.quest then arcanum = s.enchant end
+        if s.source.where == "worn" then worn = worn + 1 end
+        if s.source.type == "quest" then quests = quests + 1 end
+        if s.fixed then insignia = s end
+    end
+    assert(together == 2, "the item set's pieces aren't told")
+    assert(insignia and insignia.id == 274445 and insignia.source.honor, "no PvP trinket in the set")
+    assert(arcanum and arcanum.item == 11642, "no arcanum in the set")
+    assert(worn > 0 and quests > 0 and enchants > 0, "the set lacks a worn piece, a quest's or an enchant")
+    for _, view in ipairs({ "slot", "source", "dungeon", "level" }) do
+        db.view = view
+        ns.UI.Update()
+        local lines, warned = 0, 0
+        for _, row in ipairs(frame.rows) do
+            if row._shown then
+                row._scripts.OnEnter(row)
+                row._scripts.OnClick(row, "LeftButton")
+                row._scripts.OnLeave(row)
+                if row.enchant then
+                    lines = lines + 1
+                    assert(not row.veto:IsShown(), "an enchant can be vetoed")
+                    assert(not row.enchant.quest or not row.enchant.quest.level
+                        or row.sub:GetText():find(ns.L["asks for level %d"]:format(50), 1, true), "the arcanum's quest")
+                elseif row.step.source.where == "worn" then
+                    assert(not row.veto:IsShown() and row.gain:GetText() == "", "a worn piece as one to get")
+                elseif row.step.fixed then
+                    assert(row.veto:IsShown() and row.gain:GetText() == "" and row.lasts:GetText() == ns.L["for PvP"],
+                        "the PvP trinket as a scored piece")
+                elseif row.lasts:GetText():find(ns.L["gives experience"], 1, true) then
+                    warned = warned + 1
+                end
+            end
+        end
+        assert(lines == enchants and warned == quests, view .. ": enchants or quests' warnings missing")
+        Check("the set by " .. view)
+    end
+    if not few then
+        Click(frame.shop)
+        local shop = frame.shop.popup
+        local kit, enchant
+        for _, item in ipairs(shop.items) do
+            assert(not (item.enchant and item.enchant.quest), "an arcanum to buy")
+            if item.enchant and item.enchant.buy then kit = item elseif item.enchant then enchant = item end
+        end
+        assert(kit and kit.id == 4265 and kit.count > 1, "the kit to buy, once for its pieces")
+        assert(enchant and enchant.craft.recipe, "no enchant by its materials")
+        Click(shop.make)
+        local terms = table.concat(Fake.lists["TiboGearRoute: Tester"], " ")
+        assert(terms:find('"Heavy Armor Kit";' .. kit.count, 1, true) and terms:find('"Strange Dust";3', 1, true),
+            "the list lacks the kits or an enchant's materials: " .. terms)
+        Click(frame.shop)
+    end
+    -- (a piece that takes a profession the character lacks says so)
+    for _, row in ipairs(frame.rows) do
+        if row._shown and row.step and not row.enchant and row.step.source.type == "quest" then
+            row.step.source.needs = { 356, 1 }
+        end
+    end
+    ns.UI.Update()
+    local told = 0
+    for _, row in ipairs(frame.rows) do
+        if row._shown and row.step and not row.enchant and row.step.source.needs then
+            assert(row.sub:GetText():find(ns.L["needs %s (%d)"]:format(ns.L["Fishing"], 1), 1, true), "the profession a piece needs")
+            told = told + 1
+        end
+    end
+    assert(told > 0, "no piece that needs a profession")
+    ns.SetData = data
+    ns.Core.Veto(274445, true)
+    ns.Core.Refresh()
+    Pump()
+    for _, s in ipairs(ns.Core.result.steps) do assert(not s.fixed, "a vetoed PvP trinket still in the set") end
+    ns.Core.Veto(274445, false)
+    Goal(0)
+    assert(ns.Core.Twink() == nil and not ns.Core.result.twink and #ns.Core.result.steps == before,
+        "Level up doesn't bring the route back")
+    for k, v in pairs(was) do db[k] = v end
+    ns.Core.Refresh()
+    Pump()
+    Check("the twink's set")
+end
 
 ---------------------------------------------------------------- the window's size
 

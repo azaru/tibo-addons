@@ -7,7 +7,10 @@
 -- kept in Fake.lists, and Fake.FullScan(entries) ends a full scan;
 -- Fake.CraftingChanged() is SkillUp telling its subscribers its answers
 -- changed; Fake.CraftCosts() adds crafts whose materials are priced;
--- Fake.UnknownLevels() items whose level only the game knows. Each
+-- Fake.UnknownLevels() items whose level only the game knows;
+-- Fake.HighLevels() items past a plan's last level, or not as QuestieDB says;
+-- Fake.Professions() gear that takes a profession the player lacks;
+-- Fake.Enchants() what a twink's enchants take. Each
 -- addon's fake has the fields TiboHub's provider for it reads (QuestieDB
 -- through its globals or, with Fake.Questie(6), its GetLibQuestieDB). Every answer is a pure function of the tables below, so
 -- the route comes out the same on every run.
@@ -43,7 +46,7 @@ end
 
 ---------------------------------------------------------------- items
 
--- id = { name, quality, reqLevel, equipLoc, classID, subclassID, bind }
+-- id = { name, quality, reqLevel, equipLoc, classID, subclassID, bind, itemLevel (20 without one) }
 -- (bind: 0 none, 1 on pickup, 2 on equip; armor subclass 1 cloth .. 4 plate)
 local ITEMS = {
     -- worn
@@ -110,6 +113,8 @@ local ITEMS = {
     [1401] = { "Auction Sword", 2, 20, "INVTYPE_WEAPON", 2, 7, 2 },
     [1402] = { "Auction Leggings", 2, 21, "INVTYPE_LEGS", 4, 3, 2 },
     [1404] = { "Old Auction Cap", 2, 20, "INVTYPE_HEAD", 4, 3, 2 },
+    -- the PvP trinket of a twink's set (no source lists it)
+    [274445] = { "Greater Insignia of the Alliance", 3, 0, "INVTYPE_TRINKET", 4, 0, 1, 1 },
     -- bags and bank
     [1502] = { "Bag Bracers", 2, 19, "INVTYPE_WRIST", 4, 3, 2 },
     [1503] = { "Bank Gauntlets", 2, 20, "INVTYPE_HAND", 4, 3, 2 },
@@ -133,6 +138,9 @@ local SUFFIXES = { [12722] = { 7, "of the Bear" }, [12691] = { 4, "of the Owl" }
 local unloaded = { [1306] = true, [1207] = true }
 local never = { [1601] = true }
 local loads = {} -- { at, id }
+-- (item -> whether GetItemInfo was asked for it: the first time it makes the
+-- game load it, as in the client; Fake.HighLevels' alone)
+Fake.asks = {}
 Fake.loaded = function(id) return not unloaded[id] and not never[id] end
 
 -- An item ID, link or item string as its ID and its first bonus ID.
@@ -159,10 +167,14 @@ end
 local function GetItemInfo(item)
     local id, bonus = Parse(item)
     local i = id and ITEMS[id]
+    if i and Fake.asks[id] == false then
+        Fake.asks[id] = true
+        C_Item.RequestLoadItemDataByID(id)
+    end
     if not i or not Fake.loaded(id) then return nil end
     local name = Name(id, bonus)
     local link = ("|cff1eff00|H%s|h[%s]|h|r"):format(ItemString(id, bonus), name)
-    return name, link, i[2], 20, i[3], "Armor", "Mail", 1, i[4], id, 100, i[5], i[6], i[7]
+    return name, link, i[2], i[8] or 20, i[3], "Armor", "Mail", 1, i[4], id, 100, i[5], i[6], i[7]
 end
 
 local function GetItemInfoInstant(item)
@@ -180,6 +192,13 @@ C_Item.GetItemIconByID = function(id) return id end
 Fake.held = {}
 C_Item.GetItemCount = function(id) return Fake.held[id] or 0 end
 C_Item.IsItemDataCachedByID = function(id) return Fake.loaded(id) end
+-- (item -> its stats, by the game's keys: Twink.lua; an empty table for one it hasn't loaded)
+Fake.stats = {}
+C_Item.GetItemStats = function(item)
+    local id = Parse(item)
+    if id and not Fake.loaded(id) then return {} end
+    return id and Fake.stats[id] or nil
+end
 C_Item.RequestLoadItemDataByID = function(id)
     if unloaded[id] then loads[#loads + 1] = { at = now + 1, id = id } end
 end
@@ -199,6 +218,7 @@ UnitFactionGroup = function() return "Alliance", "Alliance" end
 local WORN = {
     [1] = ItemString(2001), [7] = ItemString(2002), [16] = ItemString(2003), [11] = ItemString(2004, 12722),
 }
+Fake.worn = WORN
 GetInventoryItemLink = function(_, slot) return WORN[slot] end
 GetInventoryItemID = function(_, slot) return WORN[slot] and (Parse(WORN[slot])) or nil end
 
@@ -270,6 +290,7 @@ local QUESTS = {
     [517] = { "Herb Trial", 18, 20, 0, 0, 701, { 164, 300 } },
     [518] = { "Two Ways", 18, 20, 2 ^ 33 + 1, 0, 701 },
     [607] = { "An Earnest Proposition", 55, 58, 0, 0, 701 },
+    [699] = { "Libram of Constitution", 50, 55, 0, 0, 701, nil, nil, 1 },
     -- what quests use items for, and their kinds (Items.QuestUses, Quests.Sort and Followups)
     [521] = { "Bandit Bounty", 14, 16, 0, 0, 701, nil, nil, 0, 0, 12 },
     [522] = { "Sealed Orders", 14, 16, 0, 0, 701, nil, nil, 0, 0, 12 },
@@ -309,6 +330,7 @@ local NPCS = {
     [805] = { "Thanthaldis", "Stormpike Supply Officer", "A", 40, 4 },
     [806] = { "Horde Smith", "Armor Merchant", "H", 40, 4 },
     [807] = { "Event Herald", "", "A", 12, 2 }, -- (listed as selling 1302, and no vendor by its flags)
+    [12781] = { "Master Sergeant Biggins", "Officer Accessories Quartermaster", "A", 12, 4 },
     [901] = { "Defias Smith", "", nil, 40, 0, 18, 19, 1 },
 }
 -- item -> vendor npcs
@@ -545,7 +567,7 @@ function Fake.SkillUp(sources, subscribe)
     end
     function api.Recipe(id)
         local r = RECIPES[id]
-        return r and { skillLineID = r[1], output = { itemID = r[2], quantity = 1 }, reagents = {} } or nil, "none"
+        return r and { skillLineID = r[1], output = r[2] and { itemID = r[2], quantity = 1 }, reagents = {} } or nil, "none"
     end
     function api.RecipeRequirement(id)
         local r = RECIPES[id]
@@ -650,10 +672,13 @@ local SUFFIX_SCORE = { [12722] = 3.3, [12691] = 1.1, [12723] = 2.2 }
 -- suffix scores, and items it can't wear)
 Fake.prot, Fake.protSuffix, Fake.protNone = PROT, {}, {}
 Fake.score = SCORE -- (the main spec's)
+Fake.asksSkill = {} -- (item -> true: asks for a profession the player lacks; Fake.Professions)
 Fake.polearm = {} -- (item -> true: wielded only from 20; Fake.OutOfReach)
 local PLATE_LATER = { [1003] = true, [1105] = true, [1106] = true }
 -- (items whose scores are still loading: they load once the game is asked)
 local scoreLoading = { [1009] = true }
+-- (items not scored until the game has them: Fake.HighLevels)
+local scoreWaits = {}
 
 -- (cloth: only an upgrade while the character's armor filter lets it wear
 -- lighter armor than its class's)
@@ -663,7 +688,18 @@ local LIGHTER = { [1202] = true }
 -- them: the character's entry (its armor filter, Enemy type, blacklist).
 local BIS_KEY = "Tester-Realm"
 
+-- enchant spell -> its score for Arms; Protection's is a point more, and
+-- both grow a tenth a level past 19. Every other one can't be priced.
+--   7457 Enchant Bracer - Minor Stamina (enchant ID 66), 7418 the same slot's
+--   Inferior; 20034 Enchant Weapon - Crusader; 7771 Enchant Cloak - Minor
+--   Protection; 2832 and 2833 the Medium and Heavy Armor Kits (items 2313 and
+--   4265, level 5 and 20); 15389 the Lesser Arcanum of Constitution (item 11642)
+local ENCHANT_SCORE = { [7457] = 1.5, [7418] = 0.5, [20034] = 6, [7771] = 0.01, [2832] = 1.25, [2833] = 2.5, [15389] = 4 }
+Fake.ENCHANT_SCORE = ENCHANT_SCORE
+
 Fake.scoreCalls = 0
+-- (level -> stat -> what it weighs at that level, asked for by its number, for both specs)
+Fake.weightsAt = {}
 -- API version `version` (default 6, 1.16.1's): GetWishList, GetWishLists,
 -- OnWishListChanged (api.FireWishList() calls its listeners) and GetTotals;
 -- below 4 there is no GetSpecLines.
@@ -677,7 +713,8 @@ function Fake.BiS(version)
         return { { spec = "Arms", setup = "twohand", weights = "Arms default", label = "Arms" },
             { spec = "Protection", setup = "shield", weights = "Protection default", label = "Prot" } }
     end
-    function api.GetWeights(_, spec)
+    function api.GetWeights(_, spec, level)
+        if Fake.weightsAt[level] then return Fake.weightsAt[level], { toLevel = 60 } end
         if spec == "Protection" then return { sta = 1, str = 0.6, armor = 0.05 }, { toLevel = 60 } end
         return { str = 1, sta = 0.5, crit = 12.25 }, { toLevel = 30 }
     end
@@ -685,7 +722,7 @@ function Fake.BiS(version)
         Fake.scoreCalls = Fake.scoreCalls + 1
         local id, bonus = Parse(item)
         if not (id and SCORE[id]) then return nil end
-        if never[id] then return nil, true end
+        if never[id] or scoreWaits[id] and unloaded[id] then return nil, true end
         if scoreLoading[id] then
             if scoreLoading[id] == true then
                 scoreLoading[id] = "asked"
@@ -714,6 +751,7 @@ function Fake.BiS(version)
         if never[id] or scoreLoading[id] then return nil, true end
         if line == 2 and Fake.protNone[id] then return nil end
         if LIGHTER[id] and ClassArmorOnly() then return nil end
+        if Fake.asksSkill[id] then return nil end
         if PLATE_LATER[id] and Fake.level < 40 or Fake.polearm[id] and Fake.level < 20 then
             if type(opts) == "table" and opts.later then return 1 end
             return nil
@@ -725,6 +763,12 @@ function Fake.BiS(version)
     if api.version >= 6 then
         local lists = { { name = "Leveling", open = true, items = { { id = 1003 }, { id = 1402, itemString = ItemString(1402, 12722) } } },
             { name = "Account", account = true, items = { { id = 1105, by = "Alt" } } } }
+        function api.GetEnchantScore(_, spec, level, _, spell, offHand)
+            local s = ENCHANT_SCORE[spell]
+            if not s then return nil end
+            s = s + (spec == "Protection" and 1 or 0) + (level - 19) / 10
+            return offHand and s * 0.5 or s
+        end
         function api.GetWishList() return lists[1].items end
         function api.GetWishLists() return lists end
         function api.OnWishListChanged(fn) wishListeners[#wishListeners + 1] = fn end
@@ -802,6 +846,63 @@ function Fake.CraftCosts()
     for id, score in pairs(scores) do SCORE[id] = score end
 end
 
+-- Adds what the enchants of ENCHANT_SCORE take, for a twink's runs (as
+-- Fake.CraftCosts: the materials only with Fake.SkillUp(true, true)):
+--   7457: 3 x 9010 = 300, which Alt knows; 7418: no materials listed
+--   20034: 2 x 9011 = 80000, skill 300
+--   the Heavy Armor Kit: 4 x 9012 = 2000 to craft (3020), 1500 at the auction house
+--   the Lesser Arcanum of Constitution: quest 699, level 50
+--   the Medium Armor Kit: 1 x 9012 = 500 to craft (3021), 900 at the auction house
+-- Not undone.
+function Fake.Enchants()
+    ITEMS[11642] = { "Lesser Arcanum of Constitution", 2, 0, "", 0, 0, 4 }
+    REWARDS[11642] = { 699 }
+    ITEMS[2313] = { "Medium Armor Kit", 1, 5, "", 0, 0, 0 }
+    ITEMS[4265] = { "Heavy Armor Kit", 1, 20, "", 0, 0, 0 }
+    ITEMS[9010] = { "Strange Dust", 1, 0, "", 7, 12, 0 }
+    ITEMS[9011] = { "Righteous Orb", 3, 0, "", 7, 12, 0 }
+    ITEMS[9012] = { "Heavy Leather", 1, 0, "", 7, 6, 0 }
+    RECIPES[7457], RECIPES[7418], RECIPES[20034] = { 333, false, 50 }, { 333, false, 1 }, { 333, false, 300 }
+    RECIPES[3020], RECIPES[3021] = { 165, 4265, 150 }, { 165, 2313, 100 }
+    KNOWS["Alt-Realm"][7457] = true
+    MATERIALS[7457], MATERIALS[20034] = { { 9010, 3 } }, { { 9011, 2 } }
+    MATERIALS[3020], MATERIALS[3021] = { { 9012, 4 } }, { { 9012, 1 } }
+    local prices = { ["9010"] = { 100, 0 }, ["9011"] = { 40000, 1 }, ["9012"] = { 500, 0 }, ["4265"] = { 1500, 0 },
+        ["2313"] = { 900, 0 } }
+    for key, p in pairs(prices) do
+        PRICES[key] = p
+        if Auctionator and Auctionator.Database then
+            Auctionator.Database.db[key] = { m = p[1], age = p[2], a = { ["19000"] = 3, ["19001"] = 5 } }
+        end
+    end
+end
+
+-- Adds three rings neither loaded by the game nor scored until it has them,
+-- at the auction house only, for a plan to 29 (Core's Beyond):
+--   1801 asks for 44, as QuestieDB says
+--   1802 asks for 28, though QuestieDB says 33 (within the margin)
+--   270001, one of Forever's own, asks for no level, though QuestieDB says 45
+-- They load a second after the game is asked, GetItemInfo included. Call it
+-- after Fake.Unload. Not undone.
+function Fake.HighLevels()
+    for id, i in pairs({ [1801] = { 44, 44, 90 }, [1802] = { 28, 33, 80 }, [270001] = { 0, 45, 70 } }) do
+        ITEMS[id] = { "Ring " .. id, 2, i[1], "INVTYPE_FINGER", 4, 0, 2 }
+        QUESTIE_LEVEL[id], SCORE[id], unloaded[id], scoreWaits[id] = i[2], i[3], true, true
+        Fake.asks[id] = false
+        PRICES[tostring(id)] = { 5000, 0 }
+        Auctionator.Database.db[tostring(id)] = { m = 5000, age = 0, a = { ["19000"] = 3, ["19001"] = 5 } }
+    end
+    table.insert(ALL_IDS, #ALL_IDS, 1801)
+    table.insert(ALL_IDS, #ALL_IDS, 1802)
+    table.insert(ALL_IDS, 270001)
+end
+
+-- The same rings in a new session, their scores saved: scored at once, but
+-- the game has none of them loaded.
+function Fake.HighLevelsAgain()
+    for _, id in ipairs({ 1801, 1802, 270001 }) do unloaded[id], scoreWaits[id], Fake.asks[id] = true, nil, false end
+end
+
 -- Adds two items scored but not loaded by the game (as when the scores come
 -- from the saved cache), at the auction house only, whose level QuestieDB
 -- doesn't tell (to Auctionator's prices too, if it is there):
@@ -851,6 +952,37 @@ function Fake.OutOfReach()
     table.insert(db["The Deadmines"].quests, { id = 608, name = "The Vindicated", level = 17, requires = 14,
         rewardItems = { { 1904 } } })
     db["Ragefire Chasm"] = { level = "13-18", bosses = { { name = "Taragaman", loot = { { 1902 } } } } }
+end
+
+-- Adds gear better than any other that takes a profession the player (a
+-- blacksmith) lacks, but for what stands in the way of each:
+--   1951 a hat worn with Fishing 1, from a quest; 1952 goggles worn with
+--   Engineering 260, crafted; 1953 a wand worn with Engineering 100, which no
+--   warrior wields; 1954 a chest that binds, made with Leatherworking 100;
+--   1955 one that binds, made with 230; 1956 gloves from a quest that asks for
+--   Leatherworking 100; 1957 legs at the auction house alone, last seen 12 days ago
+-- Returns the SkillData.lua of it. Call it after Fake.All. Not undone.
+function Fake.Professions()
+    ITEMS[1951] = { "Angler Hat", 2, 0, "INVTYPE_HEAD", 4, 1, 1 }
+    ITEMS[1952] = { "Bright Goggles", 2, 0, "INVTYPE_HEAD", 4, 1, 2 }
+    ITEMS[1953] = { "Spark Wand", 2, 0, "INVTYPE_RANGEDRIGHT", 2, 19, 2 }
+    ITEMS[1954] = { "Trapper Armor", 3, 15, "INVTYPE_CHEST", 4, 3, 1 }
+    ITEMS[1955] = { "Master Pauldrons", 3, 15, "INVTYPE_SHOULDER", 4, 3, 1 }
+    ITEMS[1956] = { "Tanner Gloves", 3, 15, "INVTYPE_HAND", 4, 3, 1 }
+    ITEMS[1957] = { "Rare Leggings", 3, 20, "INVTYPE_LEGS", 4, 3, 2 }
+    for id = 1951, 1957 do
+        table.insert(ALL_IDS, #ALL_IDS, id)
+        SCORE[id] = 70
+        Fake.asksSkill[id] = id <= 1953 or nil
+    end
+    QUESTS[541] = { "Rare Fish", 1, 60, 0, 0, 701 }
+    QUESTS[542] = { "Hides", 14, 16, 0, 0, 701, { 165, 100 } }
+    REWARDS[1951], REWARDS[1956] = { 541 }, { 542 }
+    RECIPES[3021], RECIPES[3022] = { 202, 1952, 260 }, { 202, 1953, 100 }
+    RECIPES[3023], RECIPES[3024] = { 165, 1954, 100 }, { 165, 1955, 230 }
+    PRICES["1957"] = { 30000, 12 }
+    Auctionator.Database.db["1957"] = { m = 30000, age = 12, a = { ["19000"] = 3, ["19001"] = 5 } }
+    return { [1951] = { 356, 1 }, [1952] = { 202, 260 }, [1953] = { 202, 100 } }
 end
 
 -- Moves the clock `dt` seconds: items asked for arrive (the `send(event,

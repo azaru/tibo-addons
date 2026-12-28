@@ -121,9 +121,9 @@ local function RouteLines(route)
         else
             local step, seen = item.step, Shopping.AuctionText(item.price, item.age + later)
             gear[#gear + 1] = { key = "gear:" .. Key(item), id = item.id, suffix = item.suffix, step = step,
-                price = item.price, off = item.missed, search = true,
+                count = item.count, price = item.price * (item.count or 1), off = item.missed, search = true,
                 sub = (View.SLOT_NAME[step.group] or step.group) .. "  ·  " .. UI.Lasts(step),
-                right = Coloured(C_BOUND, UI.Gain(step)), under = item.missed and Coloured(C_EMPTY, seen) or seen,
+                right = Coloured(C_BOUND, item.enchant and ("%+.1f"):format(item.enchant.score) or UI.Gain(step)), under = item.missed and Coloured(C_EMPTY, seen) or seen,
                 tip = { item.missed and { L["TiboGearRoute: left out by your price caps"], C_EMPTY } or nil } }
         end
     end

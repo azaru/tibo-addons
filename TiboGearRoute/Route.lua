@@ -25,6 +25,9 @@ local _, ns = ...
 local Route = {}
 ns.Route = Route
 
+-- How many levels ahead the window's "Next 5" looks (View.InRange), and MissedAhead with it.
+Route.SOON = 5
+
 -- Called often while a route is worked out: Core.lua's spreads it over frames.
 function Route.Breathe() end
 
@@ -202,7 +205,8 @@ end
 
 -- groups: { { key = "HEAD", tolerance = 0.15 (holds an item while the best
 --   obtainable is within 15% of it), worn = { { id = 1, score = 3.2 }, ... }
---   (one per slot of the group; id nil for an empty slot; suffixes: the
+--   (one per slot of the group; id nil for an empty slot; effect: the enchant
+--   ID on it, for Set; suffixes: the
 --   worn copy's bonus IDs, if any, a random suffix's among them; twoHand:
 --   a two-hander, which keeps the other hand empty),
 --   pair (optional: the key of the other hand's group),
@@ -214,7 +218,7 @@ end
 --     this candidate is the item with that random suffix: another item
 --     than the plain one and than its other suffixes), twoHand (optional:
 --     a two-hander: it takes both hands) } } } }
--- Returns the steps in level order: { level, group, slot, id, suffix, score, source,
+-- Returns the steps in level order: { level, group, slot, id, suffix, score, twoHand, source,
 --   prevId, prevScore, untilLevel (nil: to the end), gain (the score it adds:
 --   for a two-hander, over both hands), base (what that gain is a share of:
 --   what it replaces, both hands' score for a hand) }.
@@ -346,7 +350,7 @@ local function Advance(st, l, ctx, partner)
         if source.quest then ctx.usedQuests[source.quest] = pick.id end
         if last[worst] then last[worst].untilLevel = l end
         local step = { level = l, group = g.key, slot = worst, id = pick.id, suffix = pick.suffix, score = pick.score,
-            source = source, prevId = w.id, prevScore = w.score, gain = pick.score - w.score - lost, base = base }
+            twoHand = pick.twoHand, source = source, prevId = w.id, prevScore = w.score, gain = pick.score - w.score - lost, base = base }
         last[worst] = step
         ctx.steps[#ctx.steps + 1] = step
         slots[worst] = { id = pick.id, score = pick.score, twoHand = pick.twoHand }
@@ -390,6 +394,230 @@ function Route.Build(groups, level, maxLevel, minGain, minLast, usedQuests, perP
     return steps, ctx.skipped
 end
 
+-- An item Final is to take: more than any score.
+local WANTED = 1e6
+
+-- Slot group `g` (`worn`: as Final has it) made to take item `want` ({ id, share }):
+-- its worn slots and its candidates, that item's scored WANTED more. A source
+-- over the cap per point still doesn't count: `share` is what the item brings
+-- besides its own score (its part of its set's bonuses).
+local function Prefer(g, worn, want, perPoint)
+    local slots, cands, least = {}, {}, math.huge
+    for i, w in ipairs(g.worn) do least = math.min(least, w.score or 0) end
+    for i, w in ipairs(worn) do
+        slots[i] = w.id == want.id and { id = w.id, suffixes = w.suffixes, twoHand = w.twoHand, score = (w.score or 0) + WANTED } or w
+    end
+    for i, c in ipairs(g.candidates) do
+        cands[i] = c
+        if c.id == want.id and not c.suffix then
+            local sources = {}
+            for _, s in ipairs(c.sources) do
+                if not Dear(s, c.score - least + want.share, perPoint) then sources[#sources + 1] = s end
+            end
+            cands[i] = { id = c.id, score = c.score + WANTED, twoHand = c.twoHand, lastLevel = c.lastLevel, sources = sources }
+        end
+    end
+    return slots, cands
+end
+
+-- Set's pieces for one choice of the items it is to have whatever they score
+-- (`wanted`: group key -> { id, share }), the sets' bonuses not counted.
+local function Final(groups, now, level, usedQuests, perPoint, wanted)
+    local plain, cands, kept = {}, {}, {} -- (kept: group -> the slot of its fixed piece)
+    for i, g in ipairs(groups) do
+        local worn, candidates = g.worn, g.candidates
+        if g.fixed then
+            local at
+            for k, w in ipairs(g.worn) do
+                if w.id == g.fixed.id then at = k break end
+                local least = at and g.worn[at]
+                if not at or (w.score or 0) < (least.score or 0)
+                    or (w.score or 0) == (least.score or 0) and least.id and not w.id then at = k end
+            end
+            -- (nothing beats it there, so Build leaves its slot alone)
+            worn = {}
+            for k, w in ipairs(g.worn) do worn[k] = k == at and { id = g.fixed.id, score = math.huge } or w end
+            kept[g.key] = at
+        end
+        if wanted[g.key] then worn, candidates = Prefer(g, worn, wanted[g.key], perPoint or 0) end
+        plain[i] = { key = g.key, worn = worn, pair = g.pair, tolerance = 0, candidates = candidates }
+        for _, c in ipairs(candidates) do cands[g.key .. ":" .. Key(c)] = c end
+    end
+    -- (at that level alone: what one taken there replaces again is no piece of the set)
+    local taken, twoHand = {}, {} -- "<group>:<slot>" -> its step; group -> true: a two-hander went in
+    for _, s in ipairs((Route.Build(plain, level, level, 0, 0, usedQuests, perPoint, 0))) do
+        if not s.untilLevel then
+            if s.score >= WANTED then s.score, s.gain = s.score - WANTED, s.gain - WANTED end
+            taken[s.group .. ":" .. s.slot] = s
+            twoHand[s.group] = cands[s.group .. ":" .. Key(s)].twoHand
+        end
+    end
+    local out = {}
+    for _, g in ipairs(groups) do
+        for i, w in ipairs(g.worn) do
+            local s = taken[g.key .. ":" .. i]
+            if kept[g.key] == i and w.id ~= g.fixed.id then
+                s = { level = math.max(g.fixed.source.level, now), group = g.key, slot = i, id = g.fixed.id, score = 0,
+                    source = g.fixed.source, prevId = w.id, prevScore = w.score or 0, gain = 0, base = 0 }
+            elseif s then
+                -- (Build takes the cheapest source at `level`: of those as cheap, the one that opens first)
+                for _, source in ipairs(cands[g.key .. ":" .. Key(s)].sources) do
+                    if source.level < s.source.level and (source.price or 0) == (s.source.price or 0)
+                        and not Spent(source, s.id, usedQuests) then
+                        s.source = source
+                    end
+                end
+                if s.source.quest then usedQuests[s.source.quest] = s.id end
+                if s.prevId ~= w.id then
+                    s.prevId, s.prevScore, s.gain, s.base = w.id, w.score or 0, s.score - (w.score or 0), w.score or 0
+                end
+                s.level = math.max(s.source.level, now)
+            elseif w.id and not (g.pair and twoHand[g.pair]) then
+                s = { level = now, group = g.key, slot = i, id = w.id, suffix = w.suffixes and w.suffixes[1],
+                    score = w.score or 0, prevId = w.id, prevScore = w.score or 0, gain = 0, base = w.score or 0,
+                    source = { type = "owned", where = "worn", owned = true, level = now, effect = w.effect } }
+            end
+            if s then
+                s.final, s.fixed = true, kept[g.key] == i or nil
+                out[#out + 1] = s
+            end
+        end
+    end
+    for i, s in ipairs(out) do s.order = i end
+    table.sort(out, function(a, b)
+        if a.level ~= b.level then return a.level < b.level end
+        return a.order < b.order
+    end)
+    return out
+end
+
+-- How many pieces of item set `set` (Set's) `steps` have, and what its bonuses for them are worth.
+local function Together(set, steps)
+    local pieces, score, seen = 0, 0, {}
+    for _, s in ipairs(steps) do
+        if set.items[s.id] and not seen[s.id] then pieces, seen[s.id] = pieces + 1, true end
+    end
+    for _, bonus in ipairs(set.bonuses) do
+        if pieces >= bonus.pieces then score = score + bonus.score end
+    end
+    return pieces, score
+end
+
+-- The pieces of item set `set` that can be had by `level`, the best of each
+-- group (one a group: two rings of one set aren't asked for together), those
+-- `steps` lacks the least by first: { { group, id, score, lack, has }, ... }.
+local function Pieces(set, groups, steps, level)
+    local out, held, least = {}, {}, {}
+    for _, s in ipairs(steps) do
+        held[s.id], least[s.group] = true, math.min(least[s.group] or math.huge, s.score)
+    end
+    for i, g in ipairs(groups) do
+        local best
+        local function Take(id, score)
+            if set.items[id] and (not best or score > best.score) then best = { group = g.key, order = i, id = id, score = score } end
+        end
+        for _, w in ipairs(g.worn) do Take(w.id or 0, w.score or 0) end
+        for _, c in ipairs(g.candidates) do
+            for _, s in ipairs(not c.suffix and c.sources or {}) do
+                if s.level <= level then Take(c.id, c.score) break end
+            end
+        end
+        if best then
+            best.has = held[best.id] or false
+            best.lack = best.has and -math.huge or (least[g.key] or 0) - best.score
+            out[#out + 1] = best
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.lack ~= b.lack then return a.lack < b.lack end
+        return a.order < b.order
+    end)
+    return out
+end
+
+-- The final set at `level`, instead of a route up to it: in each slot the best
+-- item of `groups` (Build's; their tolerance doesn't count) that can be had by
+-- then, or what is worn there while nothing beats it. `groups.sets` (optional):
+-- what wearing several pieces of an item set adds, { { id, items = { [item ID] =
+-- true }, bonuses = { { pieces, score }, ... } }, ... }: a piece that scores less
+-- goes in when its set's bonuses make up for it (one set and bonus at a time,
+-- while the total grows, so not every mix of two sets is tried). `now`: the character's
+-- level; `usedQuests` and `perPoint` as Build's. Returns its pieces shaped as
+-- steps, in level order, each with `final = true`; `level` is the one its
+-- source opens at, `now` at the least; `prevId`,
+-- `prevScore`, `gain` and `base` are against what is worn. A piece worn already
+-- has the source { type = "owned", where = "worn", owned = true, level,
+-- effect (the enchant ID on it) } and gains 0.
+-- A group's `fixed` (optional: { id, source }) is a piece the set has whatever
+-- it scores: in the slot it is worn in, else in place of the piece worn there
+-- that scores least (an empty slot first). Its step has `fixed = true` and,
+-- unless it is worn, scores and gains 0. A piece whose set gives a bonus has
+-- `set = { id, pieces (how many are in), score (all of them together) }`; its
+-- own score and gain don't count it.
+function Route.Set(groups, now, level, usedQuests, perPoint)
+    usedQuests = usedQuests or {}
+    local function Try(wanted)
+        Route.Breathe()
+        local quests = {}
+        for quest, id in pairs(usedQuests) do quests[quest] = id end
+        local try = { steps = Final(groups, now, level, quests, perPoint, wanted), quests = quests, wanted = wanted, worth = 0 }
+        for _, s in ipairs(try.steps) do try.worth = try.worth + s.score end
+        for _, set in ipairs(groups.sets or {}) do try.worth = try.worth + select(2, Together(set, try.steps)) end
+        return try
+    end
+    local best = Try({})
+    local better
+    repeat
+        better = nil
+        for _, set in ipairs(groups.sets or {}) do
+            local pieces = Pieces(set, groups, best.steps, level)
+            for _, bonus in ipairs(set.bonuses) do
+                local last = pieces[bonus.pieces]
+                if last and not last.has then
+                    local wanted = {}
+                    for key, want in pairs(best.wanted) do wanted[key] = want end
+                    for i = 1, bonus.pieces do
+                        wanted[pieces[i].group] = { id = pieces[i].id, share = bonus.score / bonus.pieces }
+                    end
+                    local try = Try(wanted)
+                    if try.worth > (better or best).worth + 1e-6 then better = try end
+                end
+            end
+        end
+        best = better or best
+    until not better
+    for quest, id in pairs(best.quests) do usedQuests[quest] = id end
+    for _, set in ipairs(groups.sets or {}) do
+        local pieces, score = Together(set, best.steps)
+        for _, s in ipairs(score > 0 and best.steps or {}) do
+            if set.items[s.id] then s.set = { id = set.id, pieces = pieces, score = score } end
+        end
+    end
+    return best.steps
+end
+
+-- What each of `groups` holds once those of `steps` up to `level` are made:
+-- group key -> its slots, each { id, suffixes, score, twoHand }.
+local function HeldAt(groups, steps, level)
+    local held, pair = {}, {}
+    for _, g in ipairs(groups) do
+        local slots = {}
+        for i, w in ipairs(g.worn) do
+            slots[i] = { id = w.id, suffixes = w.suffixes, score = w.score or 0, twoHand = w.twoHand }
+        end
+        held[g.key], pair[g.key] = slots, g.pair
+    end
+    for _, s in ipairs(steps) do
+        if s.level <= level and held[s.group] then
+            held[s.group][s.slot] = { id = s.id, suffixes = s.suffix and { s.suffix }, score = s.score, twoHand = s.twoHand }
+            -- (a two-hander empties the other hand)
+            local other = s.twoHand and held[pair[s.group]] or {}
+            for i in ipairs(other) do other[i] = { score = 0 } end
+        end
+    end
+    return held
+end
+
 -- What the price caps leave out at `level`, after route `steps` (Route.Build's
 -- for `groups`, each group also with `dear` candidates: those whose auction
 -- sources are over a price cap, each source with `dear = true`): per group,
@@ -403,7 +631,8 @@ end
 -- route has the group hold (Gone; none: until `maxLevel`); and that would
 -- last there the levels `minLast` asks (optional: Build's, or the source's
 -- own if higher). Up to MISSED_PER_GROUP per group, the cheapest per point
--- first. (An item a cap takes out of the route is always among them:
+-- first; none for a hand while the route has a two-hander in the other, as
+-- Build takes none. (An item a cap takes out of the route is always among them:
 -- what the route takes instead is worse, and may be close enough that the
 -- item wouldn't beat it by the tolerance.)
 -- Returns them shaped as steps, cheapest per point first, each replacing what
@@ -412,10 +641,11 @@ end
 -- `perPoint` are against it. Each with
 -- `missed = true` and `untilLevel`: the first level up to `maxLevel` the
 -- route would replace it (Gone; nil: it wouldn't).
+-- `from` (optional): only the sources that open at that level or later (MissedAhead's).
 local MISSED_PER_GROUP = 3
 
-function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast, perUse)
-    perUse = perUse or 0
+function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast, perUse, from)
+    perUse, from = perUse or 0, from or 0
     local taken, takenNow = {}, {}
     local ctx = { version = 0, taken = takenNow, usedQuests = {}, perPoint = perPoint, perUse = perUse, minGain = minGain,
         minLast = minLast or 0, maxLevel = maxLevel }
@@ -423,39 +653,30 @@ function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast
         taken[Key(s)] = true
         if s.level <= level then takenNow[Key(s)] = true end
     end
-    -- (what a group's slots hold: as worn, and once the steps up to `level` are made)
-    local byKey, wornOf, nowOf = {}, {}, {}
+    -- (what a group's slots hold together: as worn, and once the steps up to `level` are made)
+    local held, wornOf, nowOf, twoHanded = HeldAt(groups, steps, level), {}, {}, {}
     for _, g in ipairs(groups) do
-        byKey[g.key] = g
-        local worn, now = 0, {}
-        for i, w in ipairs(g.worn) do
-            worn = worn + (w.score or 0)
-            now[i] = w.score or 0
+        wornOf[g.key], nowOf[g.key] = 0, 0
+        for i, slot in ipairs(held[g.key]) do
+            wornOf[g.key] = wornOf[g.key] + (g.worn[i].score or 0)
+            nowOf[g.key] = nowOf[g.key] + slot.score
+            twoHanded[g.key] = twoHanded[g.key] or slot.twoHand
         end
-        for _, s in ipairs(steps) do
-            if s.group == g.key and s.level <= level then now[s.slot] = s.score end
-        end
-        wornOf[g.key], nowOf[g.key] = worn, 0
-        for _, score in ipairs(now) do nowOf[g.key] = nowOf[g.key] + score end
     end
     local out = {}
     for _, g in ipairs(groups) do
+        Route.Breathe()
         -- (a hand: the other hand's score counts, as in Build)
-        local otherWorn = g.pair and byKey[g.pair] and wornOf[g.pair] or 0
-        local otherNow = g.pair and byKey[g.pair] and nowOf[g.pair] or 0
-        local slots, worn = {}, nil
+        local otherWorn, otherNow = g.pair and wornOf[g.pair] or 0, g.pair and nowOf[g.pair] or 0
+        local slots, worn = held[g.key], nil
         for i, w in ipairs(g.worn) do
-            slots[i] = { id = w.id, score = w.score or 0 }
-            if not worn or slots[i].score < slots[worn].score then worn = i end
+            if not worn or (w.score or 0) < (g.worn[worn].score or 0) then worn = i end
             if w.id then
                 taken[w.id], takenNow[w.id] = true, true
                 for _, suffix in ipairs(w.suffixes or {}) do
                     taken[w.id .. ":" .. suffix], takenNow[w.id .. ":" .. suffix] = true, true
                 end
             end
-        end
-        for _, s in ipairs(steps) do
-            if s.group == g.key and s.level <= level then slots[s.slot] = { id = s.id, score = s.score } end
         end
         local worst = 1
         for i = 2, #slots do
@@ -474,7 +695,7 @@ function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast
         for i, c in ipairs(g.candidates) do best[i] = c end
         table.sort(best, function(a, b) return a.score > b.score end)
         local st = { g = g, slots = slots, cands = best, open = {} }
-        for _, list in ipairs({ g.dear or {}, g.candidates }) do
+        for _, list in ipairs(g.pair and twoHanded[g.pair] and {} or { g.dear or {}, g.candidates }) do
             for _, c in ipairs(list) do
                 local key = Key(c)
                 if c.score > (c.twoHand and needTwo or need) and not taken[key] and not seen[key]
@@ -490,7 +711,7 @@ function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast
                         return (gone or maxLevel) - level
                     end
                     for _, s in ipairs(c.sources) do
-                        if s.price and s.level <= level and (not cheapest or s.price < cheapest.price)
+                        if s.price and s.level <= level and s.level >= from and (not cheapest or s.price < cheapest.price)
                             and (s.dear or Dear(s, gain, perPoint) or perUse > 0 and s.price > perUse * WornFor()) then
                             cheapest = s
                         end
@@ -517,6 +738,40 @@ function Route.Missed(groups, steps, level, maxLevel, minGain, perPoint, minLast
         if a.perPoint ~= b.perPoint then return a.perPoint < b.perPoint end
         return tostring(Key(a)) < tostring(Key(b))
     end)
+    return out
+end
+
+-- What the price caps leave out of what opens in the Route.SOON levels after
+-- `level`: Missed's answer at each of them for the sources that open there
+-- (an item that opened before was judged then), as one list in level order.
+-- Each is against what the route has the slot hold by then, as its own steps
+-- of that level are. The arguments are Missed's.
+function Route.MissedAhead(groups, steps, level, maxLevel, minGain, perPoint, minLast, perUse)
+    local opens = {} -- level -> true
+    for _, g in ipairs(groups) do
+        for _, list in ipairs({ g.dear or {}, g.candidates }) do
+            for _, c in ipairs(list) do
+                for _, s in ipairs(c.sources) do
+                    if s.price then opens[s.level] = true end
+                end
+            end
+        end
+        Route.Breathe()
+    end
+    local out = {}
+    for l = level + 1, math.min(level + Route.SOON, maxLevel) do
+        if opens[l] then
+            -- (the groups as the route has them when level `l` comes)
+            local held, at = {}, HeldAt(groups, steps, l - 1)
+            for i, g in ipairs(groups) do
+                held[i] = { key = g.key, pair = g.pair, tolerance = g.tolerance, worn = at[g.key],
+                    candidates = g.candidates, dear = g.dear }
+            end
+            for _, m in ipairs(Route.Missed(held, steps, l, maxLevel, minGain, perPoint, minLast, perUse, l)) do
+                out[#out + 1] = m
+            end
+        end
+    end
     return out
 end
 

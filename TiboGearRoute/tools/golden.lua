@@ -130,6 +130,8 @@ local function StepText(s)
         tostring(s.untilLevel), Show(s.source))
     if s.specs then text = text .. " | specs " .. Show(s.specs) .. (s.all and " all" or "") end
     if s.perSpec then text = text .. " | perSpec " .. Show(s.perSpec) end
+    if s.set then text = text .. " | set " .. Show(s.set) end
+    if s.enchant then text = text .. " | enchant " .. Show(s.enchant) end
     return text
 end
 
@@ -574,6 +576,57 @@ for _, kind in ipairs({ "auction", "craft" }) do
         got[#got + 1] = ("missed %d into an empty slot at %d"):format(m.id, m.perPoint)
     end
     P("== Route.Missed, minLast 3, an empty slot, " .. kind, table.concat(got, ", "))
+end
+-- (what the caps leave out of the next five levels, each against what the route
+-- holds by then: at 32 the route takes two-hander 2, which empties the other
+-- hand. Two-hander 3 opens at 35, 4 at 37 and 5 at 38, a level too late; 6 at
+-- 34 is worse than what is held, and 7, open already, is Missed's. In the
+-- window: those of level 32 with Now, up to 37 with Next 5)
+do
+    local function Sword(id, score, level, price)
+        return { id = id, score = score, twoHand = true, sources = { { level = level, price = price, type = "auction" } } }
+    end
+    local main = { key = "MAINHAND", pair = "OFFHAND", tolerance = 0.05, worn = { { id = 9, score = 170 } }, dear = {},
+        candidates = { { id = 2, score = 460, twoHand = true, sources = { { level = 30, type = "dungeon" } } },
+            { id = 8, score = 766, twoHand = true, sources = { { level = 45, type = "dungeon" } } },
+            Sword(3, 697, 35, 1350000), Sword(4, 720, 37, 1500000), Sword(5, 740, 38, 1500000), Sword(6, 400, 34, 900000),
+            Sword(7, 600, 31, 1200000) } }
+    local off = { key = "OFFHAND", pair = "MAINHAND", tolerance = 0.05, worn = { { id = 10, score = 80 } }, dear = {},
+        candidates = {} }
+    local groups = { main, off }
+    local steps = ns.Route.Build(groups, 32, 60, 0, 0, nil, 0, 5000)
+    local got, missed = {}, ns.Route.Missed(groups, steps, 32, 60, 0, 0, 0, 5000)
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.MissedAhead(groups, steps, 32, 60, 0, 0, 0, 5000)) do missed[#missed + 1] = m end
+    for _, m in ipairs(missed) do
+        got[#got + 1] = ("missed %d at level %d over %d for %d until %s"):format(m.id, m.level, m.prevId, m.gain, tostring(m.untilLevel))
+    end
+    P("== Route.MissedAhead", table.concat(got, ", "))
+    for _, range in ipairs({ "now", "soon" }) do
+        local ids = {}
+        for _, line in ipairs((ns.View.Lines(steps, { view = "level", range = range, level = 32, folded = {}, missed = missed }))) do
+            if line.step and line.step.missed then ids[#ids + 1] = line.step.id end
+        end
+        P("== View.Lines, left out by price, " .. range, table.concat(ids, ", "))
+    end
+end
+-- (the hand a two-hander empties: the route takes 2 at once, so two-hander 3 is
+-- against it alone, not against it and the shield it takes off, which together
+-- beat it; and shields 4 and 5, over the caps, aren't listed: that hand is taken)
+do
+    local function Dear(id, score, level, twoHand)
+        return { id = id, score = score, twoHand = twoHand, sources = { { level = level, price = 900000, dear = true, type = "auction" } } }
+    end
+    local groups = { { key = "MAINHAND", pair = "OFFHAND", tolerance = 0.05, worn = { { id = 9, score = 170 } },
+        dear = { Dear(3, 600, 30, true) }, candidates = { { id = 2, score = 460, twoHand = true, sources = { { level = 30, type = "dungeon" } } } } },
+        { key = "OFFHAND", pair = "MAINHAND", tolerance = 0.05, worn = { { id = 10, score = 200 } },
+            dear = { Dear(4, 260, 30), Dear(5, 280, 34) }, candidates = {} } }
+    local steps = ns.Route.Build(groups, 32, 60, 0, 0)
+    local got, missed = {}, ns.Route.Missed(groups, steps, 32, 60, 0, 0, 0)
+    for _, s in ipairs(steps) do got[#got + 1] = s.level .. ":" .. s.id end
+    for _, m in ipairs(ns.Route.MissedAhead(groups, steps, 32, 60, 0, 0, 0)) do missed[#missed + 1] = m end
+    for _, m in ipairs(missed) do got[#got + 1] = ("missed %d at level %d for %d"):format(m.id, m.level, m.gain) end
+    P("== Route.Missed, a shield the route's two-hander takes off", table.concat(got, ", "))
 end
 -- (what the levels rule skips at the character's level: the item the route
 -- would have taken then, with the best better one and the level it comes at
@@ -1324,5 +1377,274 @@ do
     end
     Send = plain
 end
+
+---------------------------------------------------------------- a twink's final set
+
+-- (Route.Set alone, a character of 12 for 19: each case's worn and candidates
+-- by group; what it answers: "<level>:<group>/<slot>:<id>", its source's kind
+-- and, for one worn already, "worn")
+do
+    local function Source(level, kind, more)
+        local s = { level = level, type = kind or "dungeon" }
+        for k, v in pairs(more or {}) do s[k] = v end
+        return s
+    end
+    local function Set(title, groups, perPoint)
+        for _, g in ipairs(groups) do g.tolerance = 0.15 end
+        local got = {}
+        for _, s in ipairs(ns.Route.Set(groups, 12, 19, nil, perPoint)) do
+            got[#got + 1] = ("%d:%s/%d:%d %s %s"):format(s.level, s.group, s.slot, s.id, s.source.where or s.source.type,
+                Show(s.gain)) .. (s.set and (" set %d:%d +%s"):format(s.set.id, s.set.pieces, Show(s.set.score)) or "")
+        end
+        P("== Route.Set, " .. title, table.concat(got, ", "))
+    end
+    -- (no tolerance: 10.5 beats 10; what opens at 20 is out of reach)
+    Set("a little better, and one too late", { { key = "HEAD", worn = { { id = 9, score = 10 } }, candidates = {
+        { id = 1, score = 10.5, sources = { Source(18) } }, { id = 2, score = 30, sources = { Source(20) } } } } })
+    Set("nothing better, and an empty slot", { { key = "HEAD", worn = { { id = 9, score = 10, effect = 66 } },
+        candidates = { { id = 1, score = 10, sources = { Source(5) } } } },
+        { key = "NECK", worn = { { score = 0 } }, candidates = {} } })
+    -- (the free source over the bought one, and of two free ones the first to open)
+    Set("one item, three sources", { { key = "HEAD", worn = { { score = 0 } }, candidates = { { id = 1, score = 5,
+        sources = { Source(12, "auction", { price = 100 }), Source(18), Source(15, "quest", { quest = 7 }) } } } } })
+    -- (one quest gives one of its rewards)
+    Set("two rewards of a quest", { { key = "HEAD", worn = { { score = 0 } }, candidates = { { id = 1, score = 5,
+        sources = { Source(15, "quest", { quest = 7 }) } } } }, { key = "LEGS", worn = { { score = 0 } }, candidates = {
+        { id = 2, score = 5, sources = { Source(15, "quest", { quest = 7 }) } }, { id = 3, score = 2, sources = { Source(14) } } } } })
+    Set("two rings, one worn stays", { { key = "FINGER", worn = { { id = 8, score = 2 }, { id = 9, score = 20 } }, candidates = {
+        { id = 1, score = 15, sources = { Source(18) } }, { id = 2, score = 12, sources = { Source(16) } } } } })
+    -- (a piece the set has whatever it scores: in an empty slot before one that scores nothing either, else in
+    -- the worst one's, the best of the rest in the other; or where it is worn, never taken twice)
+    local function Fixed(title, first, second, candidates)
+        Set(title, { { key = "TRINKET", worn = { first, second }, candidates = candidates or {},
+            fixed = { id = 7, source = Source(10, "vendor") } } })
+    end
+    Fixed("a fixed trinket, an empty slot", { id = 8, score = 0 }, { score = 0 })
+    Fixed("a fixed trinket, both worn", { id = 8, score = 2 }, { id = 9, score = 3 },
+        { { id = 1, score = 15, sources = { Source(18) } }, { id = 2, score = 12, sources = { Source(16) } } })
+    Fixed("a fixed trinket worn already", { id = 8, score = 2 }, { id = 7, score = 0 },
+        { { id = 1, score = 15, sources = { Source(18) } }, { id = 7, score = 20, sources = { Source(16) } } })
+    local function Hands(mainWorn, offWorn, main, off)
+        return { { key = "MAINHAND", pair = "OFFHAND", worn = { mainWorn }, candidates = main },
+            { key = "OFFHAND", pair = "MAINHAND", worn = { offWorn }, candidates = off } }
+    end
+    Set("a two-hander over both hands", Hands({ id = 8, score = 10 }, { id = 9, score = 4 },
+        { { id = 1, score = 20, twoHand = true, sources = { Source(17) } } }, {}))
+    Set("a two-hander that doesn't beat both", Hands({ id = 8, score = 10 }, { id = 9, score = 12 },
+        { { id = 1, score = 20, twoHand = true, sources = { Source(17) } } }, {}))
+    Set("both hands over a worn two-hander", Hands({ id = 8, score = 20, twoHand = true }, { score = 0 },
+        { { id = 1, score = 15, sources = { Source(17) } } }, { { id = 2, score = 8, sources = { Source(14) } } }))
+    Set("a cap per point", { { key = "HEAD", worn = { { score = 0 } }, candidates = {
+        { id = 1, score = 10, sources = { Source(18, "auction", { price = 50000 }) } },
+        { id = 2, score = 6, sources = { Source(18, "auction", { price = 600 }) } } } } }, 1000)
+    -- (item sets: 11 to 14, one a group, each scoring `least` under the group's best, 21 to 24; 2 pieces add 3
+    -- points, 3 more add 5; a piece worn, 11, counts)
+    local function Pieces(least, more)
+        local groups = {}
+        for i, key in ipairs({ "HEAD", "HANDS", "LEGS", "FEET" }) do
+            groups[i] = { key = key, worn = { { score = 0 } }, candidates = {
+                { id = 10 + i, score = 10 - least[i], sources = { Source(12 + i, more and more[i] and "auction", more and more[i]) } },
+                { id = 20 + i, score = 10, sources = { Source(12 + i) } } } }
+        end
+        groups.sets = { { id = 7, items = { [11] = true, [12] = true, [13] = true, [14] = true },
+            bonuses = { { pieces = 2, score = 3 }, { pieces = 3, score = 5 } } } }
+        return groups
+    end
+    Set("a set's third piece makes up for what it lacks", Pieces({ -1, -1, 4, 9 }))
+    Set("...and doesn't", Pieces({ -1, -1, 6, 9 }))
+    Set("two pieces that only pay together", Pieces({ 1, 1, 9, 9 }))
+    Set("three, where two don't pay", Pieces({ 2, 2, 2, 9 }))
+    Set("a set not worth it", Pieces({ 4, 4, 4, 4 }))
+    Set("the piece worn counts", (function()
+        local groups = Pieces({ 1, 1, 9, 9 })
+        groups[1].worn, groups[1].candidates[1] = { { id = 11, score = 9 } }, nil
+        groups[1].candidates = { { id = 21, score = 10, sources = { Source(13) } } }
+        return groups
+    end)())
+    -- (its share of the bonus counts for the cap per point: 10.5 points at 1000 each)
+    Set("a piece over the cap per point", Pieces({ 1, 1, 9, 9 }, { nil, { price = 20000 } }), 1000)
+    Set("...and one within it with its share", Pieces({ 1, 1, 9, 9 }, { nil, { price = 10500 } }), 1000)
+    -- (one quest gives both: only one of them)
+    Set("two pieces of one quest", (function()
+        local groups = Pieces({ 1, 1, 9, 9 })
+        for i = 1, 2 do groups[i].candidates[1].sources = { Source(15, "quest", { quest = 7 }) } end
+        return groups
+    end)())
+end
+
+-- (whole runs, at 20 for 29: one spec, both by their mean, each its own; then
+-- with what the character owns alone, the bag's bracers with the best enchant
+-- on them already and the leggings with another. For 19, passed already,
+-- the route to the cap again)
+Fake.All()
+Fake.Unload()
+Fake.SkillUp(true, true)
+Fake.Enchants()
+ns = Load(nil)
+do
+    P("== twink", tostring(ns.Core.Twink()))
+    ns.Core.SetTwink(29)
+    P("== twink", tostring(ns.Core.Twink()))
+    -- (kept for the session once read: they only count once the weights of 29 are others, below)
+    Fake.stats = { [1006] = { ITEM_MOD_STAMINA_SHORT = 2 }, [1201] = { ITEM_MOD_STAMINA_SHORT = 1 },
+        [1101] = { ITEM_MOD_STRENGTH_SHORT = 5, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 12 } }
+    Run(ns, "run: a twink of 29 at 20")
+    P("== its list, by level")
+    for _, line in ipairs((ns.View.Lines(ns.Core.result.steps, { view = "level", range = "all", level = 20, folded = {} }))) do
+        P(line.header and (line.title .. " " .. line.count) or line.enchant and ("    enchant " .. line.enchant.spell)
+            or ("  " .. line.step.id))
+    end
+    -- (at 29 stamina weighs 2, not 0.5, and the hammer's DPS 0.5: the ring gains 3 points, the belt of 4.5 points 1.5
+    -- and the hammer 6; and a set whose third piece, that belt, adds 5 to the 2 of the first two, more than the 3 it
+    -- lacks to the best one)
+    local data = ns.SetData
+    Fake.weightsAt[29] = { str = 1, sta = 2, crit = 12.25, dps = 0.5 }
+    Run(ns, "run: a twink of 29 at 20, by the weights of 29")
+    ns.SetData = { [7] = { items = { 1006, 1104, 1201 }, bonuses = { { 2, { sta = 1 } }, { 3, { str = 5 } } } },
+        [8] = { items = { 1209, 1211 }, bonuses = { { 2, { fishing = 5 } } } } }
+    Run(ns, "run: ...with an item set")
+    ns.db.multiSpec, ns.db.specMix = true, "average"
+    for _, line in ipairs(ns.Core.Lines()) do ns.Core.SelectLine(line.key, true) end
+    Run(ns, "run: ...two specs by their mean")
+    Fake.weightsAt, ns.SetData = {}, data
+    Run(ns, "run: a twink of 29 at 20, two specs by their mean")
+    ns.db.specMix = "each"
+    Run(ns, "run: a twink of 29 at 20, two specs, each its own")
+    ns.db.multiSpec = false
+    local bags = Fake.bags[0]
+    Fake.bags[0] = { (bags[1]:gsub("^item:1402:", "item:1402:15")), "item:1502:66", "item:274445" }
+    ns.db.quests, ns.db.dungeons, ns.db.crafting = false, false, false
+    ns.Core.SelectLine(ns.Core.Lines()[1].key, true)
+    Run(ns, "run: a twink of 29 at 20, of what it owns")
+    Fake.bags[0] = bags
+    ns.Core.SetTwink(19)
+    P("== twink of 19 at 20", tostring(ns.Core.Twink()))
+    ns.Core.SetTwink(nil)
+
+    -- (two enchants worth the same: the one with a price, or the one on the piece already)
+    Fake.ENCHANT_SCORE[7418] = Fake.ENCHANT_SCORE[7457]
+    for _, on in ipairs({ 0, 41 }) do
+        local step = { id = 1502, group = "WRIST", source = { type = "owned", effect = on } }
+        ns.Enchants.Attach({ step }, { { spec = "Arms", setup = "twohand", label = "Arms" } }, 19)
+        P("== equal enchants, " .. on .. " on it", step.enchant.spell, tostring(step.enchant.done), step.enchant.more[1].spell)
+    end
+
+    -- (arcanums: the quest that gives the best one, and of the next best the last makes way for the best that no
+    -- quest gives; without a quest addon the arcanum still counts, its quest untold)
+    for spell, score in pairs({ [15391] = 3.9, [15397] = 3.8, [15400] = 3.7, [15402] = 3.6 }) do
+        Fake.ENCHANT_SCORE[spell] = score
+    end
+    local Get = ns.QuestSource.Get
+    for _, told in ipairs({ true, false }) do
+        if not told then ns.QuestSource.Get = function() end end
+        local step = { id = 1402, group = "LEGS", source = { type = "owned" } }
+        ns.Enchants.Attach({ step }, { { spec = "Arms", setup = "twohand", label = "Arms" } }, 29)
+        local e, more = step.enchant, {}
+        for i, m in ipairs(e.more) do more[i] = m.spell end
+        P("== arcanums", e.spell, e.item, tostring(e.quest.name), tostring(e.quest.level), tostring(e.price),
+            "then", table.concat(more, " "))
+    end
+    ns.QuestSource.Get = Get
+    for _, spell in ipairs({ 15391, 15397, 15400, 15402 }) do Fake.ENCHANT_SCORE[spell] = nil end
+
+    -- (a vendor's piece that binds and asks for no level, of item level 60: from 55)
+    Fake.ITEMS[1303][3], Fake.ITEMS[1303][8] = 0, 60
+    ns = Load(nil)
+    ns.db.vendors, ns.db.vendorReputation = true, true
+    for _, s in ipairs(ns.Sources.Of(1303, 0, { faction = "A", raceMask = 1, classMask = 1, level = 20 }, ns.db)) do
+        P("== a vendor's piece with no level", s.type, s.kind, s.level)
+    end
+end
+
+-- (a session that starts with the scores kept and none of the items loaded, as
+-- the game drops each again once it has told of it: the weights of 29 count all the same)
+Fake.All()
+Fake.Unload()
+Fake.SkillUp(true, true)
+Fake.Enchants()
+ns = Load(nil)
+do
+    local function Pieces(title)
+        ns.Core.Refresh()
+        Pump()
+        P("== " .. title, ns.Core.result.complete)
+        for _, s in ipairs(ns.Core.result.steps) do P("  " .. s.id, Fixed(s.score, 2)) end
+    end
+    Fake.stats = { [1006] = { ITEM_MOD_STAMINA_SHORT = 2 }, [1201] = { ITEM_MOD_STAMINA_SHORT = 1 },
+        [1101] = { ITEM_MOD_STRENGTH_SHORT = 5, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 12 } }
+    ns.Core.SetTwink(29)
+    Fake.weightsAt[29] = { str = 1, sta = 2, crit = 12.25, dps = 0.5 }
+    Pieces("a twink of 29 at 20, its items loaded")
+    ns = Load(TiboGearRouteDB)
+    for id in pairs(Fake.stats) do Fake.Drop(id) end
+    local plain = Send
+    Send = function(event, id, ...)
+        plain(event, id, ...)
+        if Fake.stats[id] then Fake.Drop(id) end
+    end
+    Pieces("a twink of 29 at 20, its items not loaded")
+    Send, Fake.weightsAt, Fake.stats = plain, {}, {}
+end
+
+---------------------------------------------------------------- what asks for more than the last level planned
+
+-- (Fake.HighLevels: for a twink of 29, the ring of 44 is never asked of the
+-- game nor scored; the two QuestieDB gives too high a level are, and make the
+-- set. With the plan to the cap again, the first is too)
+Fake.All()
+Fake.Unload()
+Fake.HighLevels()
+ns = Load(nil)
+ns.db.auction = true
+do
+    local function Rings(title)
+        P("== " .. title, "to " .. ns.Core.result.maxLevel, "complete", ns.Core.result.complete)
+        for _, id in ipairs({ 1801, 1802, 270001 }) do P("  asked", id, Fake.asks[id], "loaded", Fake.loaded(id)) end
+        for _, s in ipairs(ns.Core.result.steps) do
+            if s.group == "FINGER" then P("  step " .. s.id .. " at " .. s.level) end
+        end
+    end
+    for _, twink in ipairs({ 29, false }) do
+        ns.Core.SetTwink(twink or nil)
+        ns.Core.Refresh()
+        Pump()
+        Rings("planned")
+    end
+    -- (a new session: the scores are the saved ones, so the first route goes by QuestieDB's levels; the game's,
+    -- once told, have it worked out again. Without 1601, which never loads: waiting for it ends in another route too)
+    Fake.score[1601] = nil
+    Fake.HighLevelsAgain()
+    ns = Load(TiboGearRouteDB)
+    ns.UI.IsShown = function() return true end
+    ns.Core.Refresh()
+    Pump(function() return ns.Core.status == "done" end)
+    Rings("saved scores, the first route")
+    Pump()
+    Rings("...once the game told the levels")
+end
+
+---------------------------------------------------------------- what takes a profession the character lacks
+
+-- (Fake.Professions: a twink of 29 has the hat, the chest, the gloves and the legs, each but the last with what it
+-- needs, not what asks for more than 225 nor what the class can't wield; the route to the cap has none of them)
+Fake.All()
+Fake.Unload()
+Fake.SkillUp(true, true)
+local skillData = Fake.Professions()
+ns = Load(nil)
+ns.SkillData, ns.db.auction = skillData, true
+for _, case in ipairs({ { 29, "known" }, { 29, "anyone" }, { 29, "mine" }, { nil, "anyone" } }) do
+    ns.Core.SetTwink(case[1])
+    ns.db.craftBy = case[2]
+    ns.Core.Refresh()
+    Pump()
+    P("== what takes a profession, to " .. ns.Core.result.maxLevel, "crafted by " .. ns.db.craftBy, "complete", ns.Core.result.complete)
+    for _, s in ipairs(ns.Core.result.steps) do
+        if s.id >= 1951 and s.id <= 1957 then
+            P("  " .. s.id, s.group, "at " .. s.level, s.source.type, Show(s.source.needs), "learn", s.source.learn, "age", s.source.age)
+        end
+    end
+end
+Errors()
 
 io.write(table.concat(out, "\n"), "\n")

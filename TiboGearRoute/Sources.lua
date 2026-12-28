@@ -111,17 +111,18 @@ end
 
 local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
--- Item `id`'s quality, the level it asks for and how it binds (1: when picked
--- up), each nil until the game has told it once this session. Remembered: the
+-- Item `id`'s quality, the level it asks for, how it binds (1: when picked
+-- up) and its item level, each nil until the game has told it once this session. Remembered: the
 -- game drops items it has loaded, and an answer of nothing the second time
 -- would take back from the route what the first had put in it.
-local qualities, levels, binds = {}, {}, {}
+local qualities, levels, binds, itemLevels = {}, {}, {}, {}
 function Sources.Facts(id)
     if binds[id] == nil then
-        local _, _, quality, _, level, _, _, _, _, _, _, _, _, bind = Info(id)
+        local _, _, quality, itemLevel, level, _, _, _, _, _, _, _, _, bind = Info(id)
+        itemLevels[id] = itemLevel or itemLevels[id]
         qualities[id], levels[id], binds[id] = quality or qualities[id], level or levels[id], bind
     end
-    return qualities[id], levels[id], binds[id]
+    return qualities[id], levels[id], binds[id], itemLevels[id]
 end
 
 ---------------------------------------------------------------- what is kept
@@ -333,6 +334,21 @@ local function CraftCost(recipe)
     return costs[recipe]
 end
 
+-- What is known of craft `recipe`, an enchant too, for Enchants.lua: a new
+-- { recipe, skill, by (the first of the account's characters that knows it),
+-- price (CraftCost) }, each but the recipe nil when unknown.
+function Sources.Craft(recipe)
+    local need = Sources.Has("crafting") and Crafting.RecipeRequirement(recipe) or nil
+    return { recipe = recipe, skill = need and need.skill, by = KnownBy(recipe), price = CraftCost(recipe) }
+end
+
+-- The recipes that make item `id`, none while unknown.
+function Sources.RecipesFor(id)
+    local out = {}
+    for i, c in ipairs((Crafted() or {})[id] or {}) do out[i] = c.recipe end
+    return out
+end
+
 -- The gathering professions the crafting addon leaves out of its list, by
 -- skill line ID, with their names in the game's skill list: English, then
 -- Spanish (as Questie's Localization/Translations/Professions.lua has them;
@@ -439,6 +455,14 @@ local function Skilled(db, r)
         if HasSkill(db, rank[1], rank[2]) then return true end
     end
     return false
+end
+
+-- The first of the skills quest source `r` asks for that this character can
+-- reach by the level it is to stay at ({ skill line ID, skill }), or nil.
+local function ToLearn(db, r)
+    for _, need in ipairs(db.skillCap and (r.skill and { r.skill } or r.ranks) or {}) do
+        if (need[2] or 0) <= db.skillCap then return { need[1], need[2] or 1 } end
+    end
 end
 
 ---------------------------------------------------------------- vendors
@@ -650,7 +674,7 @@ end
 -- price).
 local function Passes(price, age, db, id, suffix)
     if db.auctionMaxPrice > 0 and price > db.auctionMaxPrice * 10000 then return false end
-    return Recent(age, db, id, suffix)
+    return db.anySighting or Recent(age, db, id, suffix)
 end
 
 -- Sources.Auction, if it passes settings `db`.
@@ -860,6 +884,17 @@ end
 local raw = {}      -- item ID -> { { type, ... } }
 local vendorOf = {} -- item ID -> { kind, npc }, or false for none; once the game has loaded the item
 
+-- The level the game lets a character into a dungeon at, by the journal's name
+-- up to its ":", for a twink (db.dungeonEntry): the journal's first level is
+-- the one it recommends. From the client's MapDifficulty table (build
+-- 1.60.1.71346, "You must be at least level %d to enter."); the new dungeons
+-- have none there, so theirs stays the journal's. Not tested in game.
+local ENTRY = { ["Ragefire Chasm"] = 10, ["The Deadmines"] = 10, ["Wailing Caverns"] = 10, ["Shadowfang Keep"] = 11,
+    ["The Stockade"] = 15, ["Blackfathom Deeps"] = 15, ["Gnomeregan"] = 19, ["Scarlet Monastery"] = 20,
+    ["Razorfen Kraul"] = 25, ["Maraudon"] = 25, ["Uldaman"] = 30, ["Dire Maul"] = 31, ["Scholomance"] = 33,
+    ["Razorfen Downs"] = 35, ["Stratholme"] = 37, ["Zul'Farrak"] = 39, ["Blackrock Depths"] = 42,
+    ["Sunken Temple"] = 45, ["Lower Blackrock Spire"] = 48, ["Upper Blackrock Spire"] = 48 }
+
 local function Raw(id, player)
     local list = raw[id]
     if list then return list end
@@ -953,9 +988,13 @@ end
 -- has a source per suffix instead, each with `suffix`: another item for its
 -- score, which is the caller's to work out. craft: recipe, skill, by, learn,
 -- profession, price: its materials' cost, CraftCost; none when unknown.
+-- quest and craft: needs, { skill line ID, skill } this character lacks.
 -- auction, and a craft with a price while the auction house is on: minLast,
 -- the Auction chip's "Bought gear lasts").
 -- A crafted item that binds when picked up is only this character's craft.
+-- For a twink (Core.lua's Gather), `db` also has skillCap, the skill a
+-- profession reaches by its level: what takes one the character doesn't have
+-- counts up to it; and anySighting: an auction counts however old its sighting.
 -- A recipe to learn counts only if it can be had now (Obtainable). Of an
 -- item's recipes that count, one: with every one's cost known, the
 -- cheapest; else the first, unpriced.
@@ -980,7 +1019,8 @@ function Sources.Of(id, reqLevel, player, db, dear)
     for _, r in ipairs(Raw(id, player)) do
         if r.type == "dungeon" then
             if db.dungeons and not off[r.dungeon] and (db.trash or not r.trash) then
-                local level = r.bossLevel and math.max(r.from, r.bossLevel - db.dungeonBelow) or r.from
+                local from = db.dungeonEntry and ENTRY[r.dungeon:match("^[^:]+")] or r.from
+                local level = r.bossLevel and math.max(from, r.bossLevel - db.dungeonBelow) or from
                 out[#out + 1] = { type = "dungeon", level = math.max(reqLevel, level), dungeon = r.dungeon, boss = r.boss }
             end
         elseif r.type == "craft" then
@@ -1001,6 +1041,10 @@ function Sources.Of(id, reqLevel, player, db, dear)
                 elseif db.craftBy == "mine" or onlyMe then
                     mine = MyProfessions()
                 end
+                -- (for a twink, one that takes a profession or a skill it doesn't have yet counts too)
+                local toLearn = bind == 1 and not (by or mine and mine[r.skillLine])
+                    and db.skillCap and r.skill and r.skill <= db.skillCap
+                    and (db.craftBy == "anyone" or db.craftLearnable and Obtainable(r, db)) or nil
                 if not firstCraft and bind == nil
                     and not ((db.craftBy == "known" and by) or (mine and mine[r.skillLine]))
                     and (db.craftBy == "anyone" or KnownBy(r.recipe)
@@ -1009,9 +1053,10 @@ function Sources.Of(id, reqLevel, player, db, dear)
                     loading = true
                 end
                 if (db.craftBy == "known" and by) or (mine and mine[r.skillLine])
-                    or (db.craftBy == "anyone" and not onlyMe) then
+                    or (db.craftBy == "anyone" and not onlyMe) or toLearn then
                     local source = { type = "craft", level = reqLevel, recipe = r.recipe, skill = r.skill, by = by,
-                        learn = learn, -- (the recipe isn't known yet: its skill is there to learn it)
+                        learn = learn or toLearn, -- (the recipe isn't known yet: its skill is there to learn it)
+                        needs = toLearn and { r.skillLine, r.skill },
                         profession = mine and type(mine[r.skillLine]) == "string" and mine[r.skillLine] or nil }
                     if not firstCraft then firstCraft, craftAt = source, #out + 1 end
                     -- (the recipe whose materials cost least; once a recipe's cost is
@@ -1027,13 +1072,15 @@ function Sources.Of(id, reqLevel, player, db, dear)
         elseif db.quests and not QuestDone(r.quest) and (r.dungeon or db.worldQuests)
             and not (r.dungeon and (not db.dungeonQuests or off[r.dungeon])) and not Closed(r, player) then
             local needsRep = r.rep and not HasReputation(r.rep[1], r.rep[2]) or false
-            if not ((r.skill or r.ranks) and not (db.questProfession and Skilled(db, r)))
+            local toLearn = (r.skill or r.ranks) and not Skilled(db, r) and ToLearn(db, r) or nil
+            if not ((r.skill or r.ranks) and not (db.questProfession and (toLearn or Skilled(db, r))))
                 and not (needsRep and db.questRep ~= "always") and not (r.rep and db.questRep == "never")
                 and (db.questClass or not r.class) and (db.questRepeatable or not r.repeatable)
                 and (db.questRaid or not r.raid) then
                 out[#out + 1] = { type = "quest", level = math.max(reqLevel, r.requires, r.questLevel - db.questBelow),
                     quest = r.quest, name = r.name, dungeon = r.dungeon,
-                    reputation = needsRep or nil } -- (a reputation you don't have yet)
+                    reputation = needsRep or nil, -- (a reputation you don't have yet)
+                    needs = toLearn }
             end
         end
     end
@@ -1064,7 +1111,12 @@ function Sources.Of(id, reqLevel, player, db, dear)
             or false
         if kind and db[VENDOR_SETTING[kind]] then
             local zone = VendorSource.Zone(npc)
-            out[#out + 1] = { type = "vendor", level = reqLevel, name = VendorSource.Name(npc), kind = kind,
+            -- (a piece that binds and asks for no level, as a level 60 set's that a vendor only gives again
+            -- to who did its quests: the data doesn't say what it takes, so the level a piece of its
+            -- item level asks for)
+            local level = reqLevel
+            if level == 0 and kind == "reputation" then level = math.max(0, (select(4, Sources.Facts(id)) or 0) - 5) end
+            out[#out + 1] = { type = "vendor", level = level, name = VendorSource.Name(npc), kind = kind,
                 title = VendorSource.Title(npc) or nil,
                 zone = zone and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(zone) or nil }
         end
@@ -1076,7 +1128,7 @@ function Sources.Of(id, reqLevel, player, db, dear)
             sightings = { price and { price = price, age = age } or nil }
         end
         for _, v in ipairs(sightings) do
-            if Recent(v.age, db, id, v.suffix) then
+            if db.anySighting or Recent(v.age, db, id, v.suffix) then
                 local source = { type = "auction", level = reqLevel, price = v.price, age = v.age,
                     minLast = db.auctionMinLast, suffix = v.suffix }
                 if v.price <= cap then

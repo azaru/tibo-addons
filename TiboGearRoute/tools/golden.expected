@@ -68,6 +68,7 @@ extra ids {[1101]=true,[1102]=true,[1103]=true,[1104]=true,[1105]=true,[1106]=tr
 2004 any=false vendor={} auction={}
 9001 any=false vendor={} auction={}
 9002 any=false vendor={} auction={}
+274445 any=false vendor={} auction={}
 item string item:1402::::::::::::1:12722
 == TiboHub answers: QuestieDB's globals
 items {noNpc=false,noObject=false,noQuest=false,npc={maxLevel=19,minLevel=18,name="Defias Smith",rank=1,zone=40},npcDrops={[1]=901},object={name="Dusty Chest",zone=40},objectDrops={[1]=1901},startQuest=515,teaches=3004}
@@ -139,7 +140,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -248,6 +249,7 @@ dump.skipped
 2004 {} false
 9001 {} false
 9002 {} false
+274445 {} false
 == Sources.Of: quests' own rules, a Skyborne player (race 95)
 1010 {[1]={level=20,name="Skyborne Call",quest=512,type="quest"}}
 1011 {}
@@ -339,6 +341,7 @@ variants 1001 nil
 2004 {} false
 9001 {} false
 9002 {} false
+274445 {} false
 == Sources.Of: crafted by known, learnable true, ahead 0
 1201 {[1]={by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"}} false
 1202 {[1]={by="Alt-Realm",level=10,recipe=3002,skill=70,type="craft"}} false
@@ -460,6 +463,10 @@ variants 1001 nil
 == Route.Missed, minLast 0, a craft under the caps too 20:4, 22:2
 == Route.Missed, minLast 3, an empty slot, auction 22:2
 == Route.Missed, minLast 3, an empty slot, craft 22:2
+== Route.MissedAhead 32:2, 45:8, missed 7 at level 32 over 9 for 350 until 45, missed 3 at level 35 over 2 for 237 until 45, missed 4 at level 37 over 2 for 260 until 45
+== View.Lines, left out by price, now 7
+== View.Lines, left out by price, soon 7, 3, 4
+== Route.Missed, a shield the route's two-hander takes off 32:2, missed 3 at level 32 for 230
 == Route.Build, skipped: a free item, the best better one named, a later skip not listed 22:LEGS:2, 27:LEGS:4, skipped L20 LEGS/1 1 over 9 gain 5 of 10, 2 better at 22 (quest)
 == Route.Build, skipped: minLast 0: nothing skipped 20:LEGS:1, 22:LEGS:2
 == Route.Build, skipped: an auction item, by its own minLast 23:HEAD:2, skipped L20 HEAD/1 1 over 9 gain 5 of 10, 2 better at 23 (auction)
@@ -636,7 +643,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -704,7 +711,7 @@ cache Arms:twohand:Arms default other weights
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -772,7 +779,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -840,7 +847,7 @@ cache Arms:twohand:Arms default other weights
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -912,7 +919,7 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default non
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -986,7 +993,7 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default in 
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1061,7 +1068,7 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default in 
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1137,7 +1144,7 @@ cache Arms:twohand:Arms default in use; Protection:shield:Protection default in 
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1211,7 +1218,7 @@ cache Arms:twohand:Arms default other weights; Protection:shield:Protection defa
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1284,7 +1291,7 @@ cache Protection:shield:Protection default other weights
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1356,7 +1363,7 @@ cache Arms:twohand:Arms default none; Protection:shield:Protection default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1427,7 +1434,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1515,7 +1522,7 @@ cache Arms:twohand:Arms default used, 44 checked
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1655,7 +1662,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=0,dungeonQuests=5,loot=10}
@@ -1723,7 +1730,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=8,dungeonQuests=5,loot=10}
@@ -1775,7 +1782,7 @@ scan kept true
 == Auctionator callers TiboGearRoute
 == cache keys: session 2
 scan 2|60001|4.2.1|2.0.3|1.13.0|true|true|true
-sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.16.1|60001|light|Tester-Realm|20|humanoid|{item={1007=Raid Trinket}}|nil
+sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.16.1|60001|light|Tester-Realm|20|humanoid|nil|{item={1007=Raid Trinket}}|nil
 == addons: Forever Leveling BiS and Dungeon Journal only
 scores ok 1.16.1 false has=true
 catalog absent nil true has=false
@@ -1834,7 +1841,7 @@ dump.route
 dump.skipped
 == cache keys: BiS and Dungeon Journal only
 scan 2|60001|?|2.0.3|1.13.0|false|true|false
-sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.16.1|60001|light|Tester-Realm|20|humanoid|{item={1007=Raid Trinket}}|nil
+sig Tester Arms:twohand:Arms default Arms:twohand:Arms default|crit=12.2500,sta=0.5000,str=1.0000|1.16.1|60001|light|Tester-Realm|20|humanoid|nil|{item={1007=Raid Trinket}}|nil
 == Sources.Of: the journal's quests without QuestieDB
 1104 {[1]={dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"}} false
 1112 {[1]={dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"}} false
@@ -2047,7 +2054,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2119,7 +2126,7 @@ cache Arms:twohand:Arms default other weights
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2191,7 +2198,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2262,7 +2269,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2332,7 +2339,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 61
+dump.catalogItems 62
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2479,7 +2486,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 63
+dump.catalogItems 64
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2552,7 +2559,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 63
+dump.catalogItems 64
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2625,7 +2632,7 @@ cache Arms:twohand:Arms default in use
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 63
+dump.catalogItems 64
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=5,loot=10}
@@ -2701,7 +2708,7 @@ cache Arms:twohand:Arms default none
 dump.status "done"
 dump.complete true
 dump.scoresApi 6
-dump.catalogItems 67
+dump.catalogItems 68
 dump.dungeons true
 dump.crafting true
 dump.sources {chainQuests=1,crafted=15,dungeonQuests=6,loot=12}
@@ -2782,3 +2789,613 @@ complete true untold 0
 == Sources.Of: crafted, 1207 dropped before the next run
 1207 {[1]={by="Alt-Realm",level=20,recipe=3007,skill=150,type="craft"}} false
 complete true untold 0
+== Route.Set, a little better, and one too late 18:HEAD/1:1 dungeon 0.5
+== Route.Set, nothing better, and an empty slot 12:HEAD/1:9 worn 0
+== Route.Set, one item, three sources 15:HEAD/1:1 quest 5
+== Route.Set, two rewards of a quest 14:LEGS/1:3 dungeon 2, 15:HEAD/1:1 quest 5
+== Route.Set, two rings, one worn stays 12:FINGER/2:9 worn 0, 18:FINGER/1:1 dungeon 13
+== Route.Set, a fixed trinket, an empty slot 12:TRINKET/1:8 worn 0, 12:TRINKET/2:7 vendor 0
+== Route.Set, a fixed trinket, both worn 12:TRINKET/1:7 vendor 0, 18:TRINKET/2:1 dungeon 12
+== Route.Set, a fixed trinket worn already 12:TRINKET/2:7 worn 0, 18:TRINKET/1:1 dungeon 13
+== Route.Set, a two-hander over both hands 17:MAINHAND/1:1 dungeon 6
+== Route.Set, a two-hander that doesn't beat both 12:MAINHAND/1:8 worn 0, 12:OFFHAND/1:9 worn 0
+== Route.Set, both hands over a worn two-hander 14:OFFHAND/1:2 dungeon 8, 17:MAINHAND/1:1 dungeon -5
+== Route.Set, a cap per point 18:HEAD/1:2 auction 6
+== Route.Set, a set's third piece makes up for what it lacks 13:HEAD/1:11 dungeon 11 set 7:3 +8, 14:HANDS/1:12 dungeon 11 set 7:3 +8, 15:LEGS/1:13 dungeon 6 set 7:3 +8, 16:FEET/1:24 dungeon 10
+== Route.Set, ...and doesn't 13:HEAD/1:11 dungeon 11 set 7:2 +3, 14:HANDS/1:12 dungeon 11 set 7:2 +3, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== Route.Set, two pieces that only pay together 13:HEAD/1:11 dungeon 9 set 7:2 +3, 14:HANDS/1:12 dungeon 9 set 7:2 +3, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== Route.Set, three, where two don't pay 13:HEAD/1:11 dungeon 8 set 7:3 +8, 14:HANDS/1:12 dungeon 8 set 7:3 +8, 15:LEGS/1:13 dungeon 8 set 7:3 +8, 16:FEET/1:24 dungeon 10
+== Route.Set, a set not worth it 13:HEAD/1:21 dungeon 10, 14:HANDS/1:22 dungeon 10, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== Route.Set, the piece worn counts 12:HEAD/1:11 worn 0 set 7:2 +3, 14:HANDS/1:12 dungeon 9 set 7:2 +3, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== Route.Set, a piece over the cap per point 13:HEAD/1:21 dungeon 10, 14:HANDS/1:22 dungeon 10, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== Route.Set, ...and one within it with its share 13:HEAD/1:11 dungeon 9 set 7:2 +3, 14:HANDS/1:12 auction 9 set 7:2 +3, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== Route.Set, two pieces of one quest 13:HEAD/1:21 dungeon 10, 14:HANDS/1:22 dungeon 10, 15:LEGS/1:23 dungeon 10, 16:FEET/1:24 dungeon 10
+== twink nil
+== twink 29
+== run: a twink of 29 at 20
+status done 
+result {average=false,complete=true,level=20,loading=0,maxLevel=29,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"}
+L20 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"} | enchant {effect=783,more={},recipe=7771,score=1.01,spell=7771}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 HANDS/1 1209 9 <- nil 0 until nil | {by="Tester-Realm",level=19,price=2000,recipe=3010,skill=50,type="craft"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 WAIST/1 1113 9 <- nil 0 until nil | {dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"}
+L20 FEET/1 1213 9 <- nil 0 until nil | {by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 FINGER/1 2004:12722 5.3 <- 2004 5.3 until nil | {level=20,owned=true,type="owned",where="worn"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {honor=5250,kind="pvp",level=10,name="Master Sergeant Biggins",rank=2,type="vendor",zone="Elwynn Forest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=16,type="dungeon"} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"} | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=3.5,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L22 HEAD/1 1001 9.5 <- 2001 5 until nil | {level=22,name="Ridge Trouble",quest=501,type="quest"} | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L24 WRIST/1 1009 6.6 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | enchant {by="Alt-Realm",effect=66,more={[1]={effect=41,recipe=7418,score=1.5,skill=1,spell=7418}},price=300,recipe=7457,score=2.5,skill=50,spell=7457}
+cache Arms:twohand:Arms default none
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 SHOULDER Heavy Iron Pauldrons (1211) 12.5 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000
+  L20 BACK Woolen Cape (1210) 7.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 12000 | enchant 7771 +1.0, price nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | enchant 2833 +3.5, price 1500
+  L20 HANDS Copper Mail Gloves (1209) 9.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 2000 | enchant 2833 +3.5, price 1500
+  L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
+  L20 FEET Unpriced Gem Boots (1213) 9.0 <- - (nil) 0.0 | craft L18 Tester-Realm | until nil | enchant 2833 +3.5, price 1500
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.3 <- Worn Ring (2004) 5.3 | owned L20 worn | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | vendor L10 Master Sergeant Biggins | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L16 Rhahk'Zor | until nil | enchant 20034 +7.0, price 80000
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | enchant 15389 +5.0, price nil
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until nil | enchant 15389 +5.0, price nil
+  L24 WRIST Slow Bracers (1009) 6.6 <- - (nil) 0.0 | quest L24 Late Quest | until nil | enchant 7457 +2.5, price 300
+dump.skipped
+== its list, by level
+Now 9
+  1211
+  1210
+    enchant 7771
+  1104
+    enchant 2833
+  1209
+    enchant 2833
+  1113
+  1213
+    enchant 2833
+  1006
+  274445
+  1101
+    enchant 20034
+Level 21 1
+  1402
+    enchant 15389
+Level 22 1
+  1001
+    enchant 15389
+Level 24 1
+  1009
+    enchant 7457
+You wear it already 1
+  2004
+== run: a twink of 29 at 20, by the weights of 29
+status done 
+result {average=false,complete=true,level=20,loading=0,maxLevel=29,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"}
+L20 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"} | enchant {effect=783,more={},recipe=7771,score=1.01,spell=7771}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 HANDS/1 1209 9 <- nil 0 until nil | {by="Tester-Realm",level=19,price=2000,recipe=3010,skill=50,type="craft"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 WAIST/1 1113 9 <- nil 0 until nil | {dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"}
+L20 FEET/1 1213 9 <- nil 0 until nil | {by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 FINGER/1 2004:12722 5.3 <- 2004 5.3 until nil | {level=20,owned=true,type="owned",where="worn"}
+L20 FINGER/2 1006 7.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"}
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {honor=5250,kind="pvp",level=10,name="Master Sergeant Biggins",rank=2,type="vendor",zone="Elwynn Forest"}
+L20 MAINHAND/1 1101 22.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=16,type="dungeon"} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"} | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=3.5,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L22 HEAD/1 1001 9.5 <- 2001 5 until nil | {level=22,name="Ridge Trouble",quest=501,type="quest"} | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L24 WRIST/1 1009 6.6 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | enchant {by="Alt-Realm",effect=66,more={[1]={effect=41,recipe=7418,score=1.5,skill=1,spell=7418}},price=300,recipe=7457,score=2.5,skill=50,spell=7457}
+cache Arms:twohand:Arms default in use
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 SHOULDER Heavy Iron Pauldrons (1211) 12.5 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000
+  L20 BACK Woolen Cape (1210) 7.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 12000 | enchant 7771 +1.0, price nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | enchant 2833 +3.5, price 1500
+  L20 HANDS Copper Mail Gloves (1209) 9.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 2000 | enchant 2833 +3.5, price 1500
+  L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
+  L20 FEET Unpriced Gem Boots (1213) 9.0 <- - (nil) 0.0 | craft L18 Tester-Realm | until nil | enchant 2833 +3.5, price 1500
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.3 <- Worn Ring (2004) 5.3 | owned L20 worn | until nil
+  L20 FINGER Repeat Ring (1006) 7.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | vendor L10 Master Sergeant Biggins | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 22.5 <- Worn Axe (2003) 10.0 | dungeon L16 Rhahk'Zor | until nil | enchant 20034 +7.0, price 80000
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | enchant 15389 +5.0, price nil
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until nil | enchant 15389 +5.0, price nil
+  L24 WRIST Slow Bracers (1009) 6.6 <- - (nil) 0.0 | quest L24 Late Quest | until nil | enchant 7457 +2.5, price 300
+dump.skipped
+== run: ...with an item set
+status done 
+result {average=false,complete=true,level=20,loading=0,maxLevel=29,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"}
+L20 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"} | enchant {effect=783,more={},recipe=7771,score=1.01,spell=7771}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | set {id=7,pieces=3,score=7} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 HANDS/1 1209 9 <- nil 0 until nil | {by="Tester-Realm",level=19,price=2000,recipe=3010,skill=50,type="craft"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 WAIST/1 1201 6 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"} | set {id=7,pieces=3,score=7}
+L20 FEET/1 1213 9 <- nil 0 until nil | {by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},price=1500,recipe=3020,score=3.5,skill=150,spell=2833}
+L20 FINGER/1 2004:12722 5.3 <- 2004 5.3 until nil | {level=20,owned=true,type="owned",where="worn"}
+L20 FINGER/2 1006 7.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"} | set {id=7,pieces=3,score=7}
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {honor=5250,kind="pvp",level=10,name="Master Sergeant Biggins",rank=2,type="vendor",zone="Elwynn Forest"}
+L20 MAINHAND/1 1101 22.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=16,type="dungeon"} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"} | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=3.5,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L22 HEAD/1 1001 9.5 <- 2001 5 until nil | {level=22,name="Ridge Trouble",quest=501,type="quest"} | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L24 WRIST/1 1009 6.6 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | enchant {by="Alt-Realm",effect=66,more={[1]={effect=41,recipe=7418,score=1.5,skill=1,spell=7418}},price=300,recipe=7457,score=2.5,skill=50,spell=7457}
+cache Arms:twohand:Arms default in use
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 SHOULDER Heavy Iron Pauldrons (1211) 12.5 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000
+  L20 BACK Woolen Cape (1210) 7.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 12000 | enchant 7771 +1.0, price nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | enchant 2833 +3.5, price 1500
+  L20 HANDS Copper Mail Gloves (1209) 9.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 2000 | enchant 2833 +3.5, price 1500
+  L20 WAIST Copper Chain Belt (1201) 6.0 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FEET Unpriced Gem Boots (1213) 9.0 <- - (nil) 0.0 | craft L18 Tester-Realm | until nil | enchant 2833 +3.5, price 1500
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.3 <- Worn Ring (2004) 5.3 | owned L20 worn | until nil
+  L20 FINGER Repeat Ring (1006) 7.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | vendor L10 Master Sergeant Biggins | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 22.5 <- Worn Axe (2003) 10.0 | dungeon L16 Rhahk'Zor | until nil | enchant 20034 +7.0, price 80000
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | enchant 15389 +5.0, price nil
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until nil | enchant 15389 +5.0, price nil
+  L24 WRIST Slow Bracers (1009) 6.6 <- - (nil) 0.0 | quest L24 Late Quest | until nil | enchant 7457 +2.5, price 300
+dump.skipped
+== run: ...two specs by their mean
+status done 
+result {average=true,complete=true,level=20,loading=0,maxLevel=29,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 SHOULDER/1 1211 12.6295 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"} | perSpec {[1]={base=0,gain=12.5,label="Arms"},[2]={base=0,gain=12.5,label="Prot"}}
+L20 BACK/1 1210 7.0725 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"} | perSpec {[1]={base=0,gain=7,label="Arms"},[2]={base=0,gain=7,label="Prot"}} | enchant {effect=783,more={},recipe=7771,score=1.51,spell=7771}
+L20 CHEST/1 1104 10.6088 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | perSpec {[1]={base=0,gain=10.5,label="Arms"},[2]={base=0,gain=10.5,label="Prot"}} | set {id=7,pieces=3,score=7.0725} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 HANDS/1 1209 9.0932 <- nil 0 until nil | {by="Tester-Realm",level=19,price=2000,recipe=3010,skill=50,type="craft"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 WAIST/1 1201 5.807 <- nil 0 until nil | {by="Tester-Realm",level=12,recipe=3001,skill=35,type="craft"} | perSpec {[1]={base=0,gain=6,label="Arms"},[2]={base=0,gain=5.5,label="Prot"}} | set {id=7,pieces=3,score=7.0725}
+L20 FEET/1 1213 9.0932 <- nil 0 until nil | {by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 FINGER/1 2004:12722 5.3549 <- 2004 5.3549 until nil | {level=20,owned=true,type="owned",where="worn"}
+L20 FINGER/2 1006 7.3199 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"} | perSpec {[1]={base=0,gain=7.75,label="Arms"},[2]={base=0,gain=6.75,label="Prot"}} | set {id=7,pieces=3,score=7.0725}
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {honor=5250,kind="pvp",level=10,name="Master Sergeant Biggins",rank=2,type="vendor",zone="Elwynn Forest"}
+L20 MAINHAND/1 1101 22.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=16,type="dungeon"} | specs {[1]={base=10,gain=12.5,label="Arms",level=20,prevId=2003,prevScore=10,score=22.5}} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L20 MAINHAND/1 1107 9.9 <- 2003 10 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"} | specs {[1]={base=10,gain=-0.1,label="Prot",level=20,prevId=2003,prevScore=10,score=9.9}} | enchant {effect=1900,more={},price=80000,recipe=20034,score=8,skill=300,spell=20034}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={base=9.9,gain=12.5,label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12723 10.0531 <- 2002 4.0414 until nil | {level=21,owned=true,type="owned",where="bags"} | perSpec {[1]={base=4,gain=5.95,label="Arms"},[2]={base=4,gain=5.95,label="Prot"}} | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=4,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},quest={level=50,name="Libram of Constitution"},score=5.5,spell=15389}
+L22 HEAD/1 1001 9.5984 <- 2001 5.0518 until nil | {level=22,name="Ridge Trouble",quest=501,type="quest"} | perSpec {[1]={base=5,gain=4.5,label="Arms"},[2]={base=5,gain=4.5,label="Prot"}} | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5.5,spell=15389}
+L24 WRIST/1 1009 6.6684 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | perSpec {[1]={base=0,gain=6.6,label="Arms"},[2]={base=0,gain=6.6,label="Prot"}} | enchant {by="Alt-Realm",effect=66,more={[1]={effect=41,recipe=7418,score=2,skill=1,spell=7418}},price=300,recipe=7457,score=3,skill=50,spell=7457}
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default none
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 SHOULDER Heavy Iron Pauldrons (1211) 12.6 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000
+  L20 BACK Woolen Cape (1210) 7.1 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 12000 | enchant 7771 +1.5, price nil
+  L20 CHEST Bandana Chest (1104) 10.6 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | enchant 2833 +4.0, price 1500
+  L20 HANDS Copper Mail Gloves (1209) 9.1 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 2000 | enchant 2833 +4.0, price 1500
+  L20 WAIST Copper Chain Belt (1201) 5.8 <- - (nil) 0.0 | craft L12 Tester-Realm | until nil
+  L20 FEET Unpriced Gem Boots (1213) 9.1 <- - (nil) 0.0 | craft L18 Tester-Realm | until nil | enchant 2833 +4.0, price 1500
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.4 <- Worn Ring (2004) 5.4 | owned L20 worn | until nil
+  L20 FINGER Repeat Ring (1006) 7.3 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | vendor L10 Master Sergeant Biggins | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 22.5 <- Worn Axe (2003) 10.0 | dungeon L16 Rhahk'Zor | until nil | Arms L20 | enchant 20034 +7.0, price 80000
+  L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20 | enchant 20034 +8.0, price 80000
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 10.1 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | enchant 15389 +5.5, price nil
+  L22 HEAD Ridge Helm (1001) 9.6 <- Worn Cap (2001) 5.1 | quest L22 Ridge Trouble | until nil | enchant 15389 +5.5, price nil
+  L24 WRIST Slow Bracers (1009) 6.7 <- - (nil) 0.0 | quest L24 Late Quest | until nil | enchant 7457 +3.0, price 300
+dump.skipped
+== run: a twink of 29 at 20, two specs by their mean
+status done 
+result {average=true,complete=true,level=20,loading=0,maxLevel=29,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"} | perSpec {[1]={base=0,gain=12.5,label="Arms"},[2]={base=0,gain=12.5,label="Prot"}}
+L20 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"} | perSpec {[1]={base=0,gain=7,label="Arms"},[2]={base=0,gain=7,label="Prot"}} | enchant {effect=783,more={},recipe=7771,score=1.51,spell=7771}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | perSpec {[1]={base=0,gain=10.5,label="Arms"},[2]={base=0,gain=10.5,label="Prot"}} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 HANDS/1 1209 9 <- nil 0 until nil | {by="Tester-Realm",level=19,price=2000,recipe=3010,skill=50,type="craft"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 WAIST/1 1113 9 <- nil 0 until nil | {dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}}
+L20 FEET/1 1213 9 <- nil 0 until nil | {by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"} | perSpec {[1]={base=0,gain=9,label="Arms"},[2]={base=0,gain=9,label="Prot"}} | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 FINGER/1 2004:12722 5.3 <- 2004 5.3 until nil | {level=20,owned=true,type="owned",where="worn"}
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"} | perSpec {[1]={base=0,gain=4.75,label="Arms"},[2]={base=0,gain=4.75,label="Prot"}}
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {honor=5250,kind="pvp",level=10,name="Master Sergeant Biggins",rank=2,type="vendor",zone="Elwynn Forest"}
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=16,type="dungeon"} | specs {[1]={base=10,gain=6.5,label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L20 MAINHAND/1 1107 9.9 <- 2003 10 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"} | specs {[1]={base=10,gain=-0.1,label="Prot",level=20,prevId=2003,prevScore=10,score=9.9}} | enchant {effect=1900,more={},price=80000,recipe=20034,score=8,skill=300,spell=20034}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={base=9.9,gain=12.5,label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"} | perSpec {[1]={base=4,gain=5.95,label="Arms"},[2]={base=4,gain=5.95,label="Prot"}} | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=4,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},quest={level=50,name="Libram of Constitution"},score=5.5,spell=15389}
+L22 HEAD/1 1001 9.5 <- 2001 5 until nil | {level=22,name="Ridge Trouble",quest=501,type="quest"} | perSpec {[1]={base=5,gain=4.5,label="Arms"},[2]={base=5,gain=4.5,label="Prot"}} | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5.5,spell=15389}
+L24 WRIST/1 1009 6.6 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | perSpec {[1]={base=0,gain=6.6,label="Arms"},[2]={base=0,gain=6.6,label="Prot"}} | enchant {by="Alt-Realm",effect=66,more={[1]={effect=41,recipe=7418,score=2,skill=1,spell=7418}},price=300,recipe=7457,score=3,skill=50,spell=7457}
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 SHOULDER Heavy Iron Pauldrons (1211) 12.5 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000
+  L20 BACK Woolen Cape (1210) 7.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 12000 | enchant 7771 +1.5, price nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | enchant 2833 +4.0, price 1500
+  L20 HANDS Copper Mail Gloves (1209) 9.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 2000 | enchant 2833 +4.0, price 1500
+  L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil
+  L20 FEET Unpriced Gem Boots (1213) 9.0 <- - (nil) 0.0 | craft L18 Tester-Realm | until nil | enchant 2833 +4.0, price 1500
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.3 <- Worn Ring (2004) 5.3 | owned L20 worn | until nil
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | vendor L10 Master Sergeant Biggins | until nil
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L16 Rhahk'Zor | until nil | Arms L20 | enchant 20034 +7.0, price 80000
+  L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20 | enchant 20034 +8.0, price 80000
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | enchant 15389 +5.5, price nil
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until nil | enchant 15389 +5.5, price nil
+  L24 WRIST Slow Bracers (1009) 6.6 <- - (nil) 0.0 | quest L24 Late Quest | until nil | enchant 7457 +3.0, price 300
+dump.skipped
+== run: a twink of 29 at 20, two specs, each its own
+status done 
+result {average=false,complete=true,level=20,loading=0,maxLevel=29,several=true,specs={[1]="Arms",[2]="Prot"},weightsTo=30}
+L20 SHOULDER/1 1211 12.5 <- nil 0 until nil | {by="Tester-Realm",level=20,price=50000,recipe=3012,skill=50,type="craft"} | specs {[1]={base=0,gain=12.5,label="Arms",level=20,prevScore=0,score=12.5},[2]={base=0,gain=12.5,label="Prot",level=20,prevScore=0,score=12.5}} all
+L20 BACK/1 1210 7 <- nil 0 until nil | {by="Tester-Realm",level=19,price=12000,recipe=3011,skill=50,type="craft"} | specs {[1]={base=0,gain=7,label="Arms",level=20,prevScore=0,score=7},[2]={base=0,gain=7,label="Prot",level=20,prevScore=0,score=7}} all | enchant {effect=783,more={},recipe=7771,score=1.51,spell=7771}
+L20 CHEST/1 1104 10.5 <- nil 0 until nil | {dungeon="The Deadmines",level=18,name="Red Silk Bandanas",quest=601,type="quest"} | specs {[1]={base=0,gain=10.5,label="Arms",level=20,prevScore=0,score=10.5},[2]={base=0,gain=10.5,label="Prot",level=20,prevScore=0,score=10.5}} all | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 HANDS/1 1209 9 <- nil 0 until nil | {by="Tester-Realm",level=19,price=2000,recipe=3010,skill=50,type="craft"} | specs {[1]={base=0,gain=9,label="Arms",level=20,prevScore=0,score=9},[2]={base=0,gain=9,label="Prot",level=20,prevScore=0,score=9}} all | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 WAIST/1 1113 9 <- nil 0 until nil | {dungeon="The Deadmines",level=20,name="The Defias Brotherhood",quest=603,type="quest"} | specs {[1]={base=0,gain=9,label="Arms",level=20,prevScore=0,score=9},[2]={base=0,gain=9,label="Prot",level=20,prevScore=0,score=9}} all
+L20 FEET/1 1213 9 <- nil 0 until nil | {by="Tester-Realm",level=18,recipe=3015,skill=50,type="craft"} | specs {[1]={base=0,gain=9,label="Arms",level=20,prevScore=0,score=9},[2]={base=0,gain=9,label="Prot",level=20,prevScore=0,score=9}} all | enchant {age=0,buy=true,effect=8484,item=4265,more={[1]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},price=1500,recipe=3020,score=4,skill=150,spell=2833}
+L20 FINGER/1 2004:12722 5.3 <- 2004 5.3 until nil | {level=20,owned=true,type="owned",where="worn"} | specs {[1]={base=5.3,gain=0,label="Arms",level=20,prevId=2004,prevScore=5.3,score=5.3},[2]={base=5.3,gain=0,label="Prot",level=20,prevId=2004,prevScore=5.3,score=5.3}} all
+L20 FINGER/2 1006 4.75 <- nil 0 until nil | {level=15,name="Again and Again",quest=506,type="quest"} | specs {[1]={base=0,gain=4.75,label="Arms",level=20,prevScore=0,score=4.75},[2]={base=0,gain=4.75,label="Prot",level=20,prevScore=0,score=4.75}} all
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {honor=5250,kind="pvp",level=10,name="Master Sergeant Biggins",rank=2,type="vendor",zone="Elwynn Forest"} | specs {[1]={base=0,gain=0,label="Arms",level=20,prevScore=0,score=0},[2]={base=0,gain=0,label="Prot",level=20,prevScore=0,score=0}} all
+L20 MAINHAND/1 1101 16.5 <- 2003 10 until nil | {boss="Rhahk'Zor",dungeon="The Deadmines",level=16,type="dungeon"} | specs {[1]={base=10,gain=6.5,label="Arms",level=20,prevId=2003,prevScore=10,score=16.5}} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L20 MAINHAND/1 1107 9.9 <- 2003 10 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=19,type="dungeon"} | specs {[1]={base=10,gain=-0.1,label="Prot",level=20,prevId=2003,prevScore=10,score=9.9}} | enchant {effect=1900,more={},price=80000,recipe=20034,score=8,skill=300,spell=20034}
+L20 OFFHAND/1 1102 12.5 <- nil 0 until nil | {boss="Lord Cobrahn",dungeon="Wailing Caverns",level=18,type="dungeon"} | specs {[1]={base=9.9,gain=12.5,label="Prot",level=20,prevScore=0,score=12.5}}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {level=21,owned=true,type="owned",where="bags"} | specs {[1]={base=4,gain=5.95,label="Arms",level=21,prevId=2002,prevScore=4,score=9.95},[2]={base=4,gain=5.95,label="Prot",level=21,prevId=2002,prevScore=4,score=9.95}} all | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=4,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.75,skill=100,spell=2832}},quest={level=50,name="Libram of Constitution"},score=5.5,spell=15389}
+L22 HEAD/1 1001 9.5 <- 2001 5 until nil | {level=22,name="Ridge Trouble",quest=501,type="quest"} | specs {[1]={base=5,gain=4.5,label="Arms",level=22,prevId=2001,prevScore=5,score=9.5},[2]={base=5,gain=4.5,label="Prot",level=22,prevId=2001,prevScore=5,score=9.5}} all | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5.5,spell=15389}
+L24 WRIST/1 1009 6.6 <- nil 0 until nil | {level=24,name="Late Quest",quest=510,type="quest"} | specs {[1]={base=0,gain=6.6,label="Arms",level=24,prevScore=0,score=6.6},[2]={base=0,gain=6.6,label="Prot",level=24,prevScore=0,score=6.6}} all | enchant {by="Alt-Realm",effect=66,more={[1]={effect=41,recipe=7418,score=2,skill=1,spell=7418}},price=300,recipe=7457,score=3,skill=50,spell=7457}
+cache Arms:twohand:Arms default in use; Protection:shield:Protection default in use
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+  Protection:shield:Protection default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=2,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec true
+dump.route
+  L20 SHOULDER Heavy Iron Pauldrons (1211) 12.5 <- - (nil) 0.0 | craft L20 Tester-Realm | until nil | materials 50000 | Arms L20 | Prot L20
+  L20 BACK Woolen Cape (1210) 7.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 12000 | Arms L20 | Prot L20 | enchant 7771 +1.5, price nil
+  L20 CHEST Bandana Chest (1104) 10.5 <- - (nil) 0.0 | quest L18 Red Silk Bandanas | until nil | Arms L20 | Prot L20 | enchant 2833 +4.0, price 1500
+  L20 HANDS Copper Mail Gloves (1209) 9.0 <- - (nil) 0.0 | craft L19 Tester-Realm | until nil | materials 2000 | Arms L20 | Prot L20 | enchant 2833 +4.0, price 1500
+  L20 WAIST Choice Belt (1113) 9.0 <- - (nil) 0.0 | quest L20 The Defias Brotherhood | until nil | Arms L20 | Prot L20
+  L20 FEET Unpriced Gem Boots (1213) 9.0 <- - (nil) 0.0 | craft L18 Tester-Realm | until nil | Arms L20 | Prot L20 | enchant 2833 +4.0, price 1500
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.3 <- Worn Ring (2004) 5.3 | owned L20 worn | until nil | Arms L20 | Prot L20
+  L20 FINGER Repeat Ring (1006) 4.8 <- - (nil) 0.0 | quest L15 Again and Again | until nil | Arms L20 | Prot L20
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | vendor L10 Master Sergeant Biggins | until nil | Arms L20 | Prot L20
+  L20 MAINHAND Rhahk'Zor Hammer (1101) 16.5 <- Worn Axe (2003) 10.0 | dungeon L16 Rhahk'Zor | until nil | Arms L20 | enchant 20034 +7.0, price 80000
+  L20 MAINHAND Cobrahn Blade (1107) 9.9 <- Worn Axe (2003) 10.0 | dungeon L19 Lord Cobrahn | until nil | Prot L20 | enchant 20034 +8.0, price 80000
+  L20 OFFHAND Cobrahn Shield (1102) 12.5 <- - (nil) 0.0 | dungeon L18 Lord Cobrahn | until nil | Prot L20
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | Arms L21 | Prot L21 | enchant 15389 +5.5, price nil
+  L22 HEAD Ridge Helm (1001) 9.5 <- Worn Cap (2001) 5.0 | quest L22 Ridge Trouble | until nil | Arms L22 | Prot L22 | enchant 15389 +5.5, price nil
+  L24 WRIST Slow Bracers (1009) 6.6 <- - (nil) 0.0 | quest L24 Late Quest | until nil | Arms L24 | Prot L24 | enchant 7457 +3.0, price 300
+dump.skipped
+== run: a twink of 29 at 20, of what it owns
+status done 
+result {average=false,complete=true,level=20,loading=0,maxLevel=29,several=false,specs={[1]="Arms"},weightsTo=30}
+L20 HEAD/1 2001 5 <- 2001 5 until nil | {level=20,owned=true,type="owned",where="worn"} | enchant {effect=1503,item=11642,more={},quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+L20 WRIST/1 1502 4.4 <- nil 0 until nil | {effect=66,level=19,owned=true,type="owned",where="bags"} | enchant {by="Alt-Realm",done=true,effect=66,more={[1]={effect=41,recipe=7418,score=1.5,skill=1,spell=7418}},price=300,recipe=7457,score=2.5,skill=50,spell=7457}
+L20 FINGER/1 2004:12722 5.3 <- 2004 5.3 until nil | {level=20,owned=true,type="owned",where="worn"}
+L20 TRINKET/1 274445 0 <- nil 0 until nil | {level=20,owned=true,type="owned",where="bags"}
+L20 MAINHAND/1 2003 10 <- 2003 10 until nil | {level=20,owned=true,type="owned",where="worn"} | enchant {effect=1900,more={},price=80000,recipe=20034,score=7,skill=300,spell=20034}
+L21 LEGS/1 1402:12723 9.95 <- 2002 4 until nil | {effect=15,level=21,owned=true,type="owned",where="bags"} | enchant {effect=1503,item=11642,more={[1]={age=0,buy=true,effect=8484,item=4265,price=1500,recipe=3020,score=3.5,skill=150,spell=2833},[2]={effect=8481,item=2313,price=500,recipe=3021,score=2.25,skill=100,spell=2832}},other=true,quest={level=50,name="Libram of Constitution"},score=5,spell=15389}
+cache Arms:twohand:Arms default in use
+dump.status "done"
+dump.complete true
+dump.scoresApi 6
+dump.catalogItems 68
+dump.dungeons true
+dump.crafting true
+dump.sources {chainQuests=1,crafted=17,dungeonQuests=5,loot=10}
+dump.specs
+  Arms:twohand:Arms default
+dump.itemsWithSource 54
+dump.judged 49
+dump.wearable 29
+dump.loading 0
+dump.setAside 1
+dump.missing 0
+dump.weightsTo 30
+dump.heavierArmorFrom nil
+dump.auction nil
+dump.owned {bags=3,bank=0,planned=2}
+dump.addons
+  Forever Leveling BiS: ok 1.16.1
+  QuestieDB: ok 4.2.1
+  Dungeon Journal: ok 2.0.3
+  SkillUp Forever: ok 1.22.3
+  Auctionator: ok nil
+dump.vendorKinds {battleground=1,limited=2,ordinary=1,pvp=1,reputation=1}
+dump.vendorSample
+  ordinary: 1301 Footman Boots | Smith Argus <Armor Merchant>
+  limited: 1302 Fine Gloves | Kurran Steele <Armor Merchant>
+  reputation: 1303 Quartermaster Cloak | Quartermaster Miranda <Argent Dawn>
+  pvp: 1304 Sergeant's Cape | Sergeant Major Clate <Officer Accessories Quartermaster>
+  battleground: 1305 Supply Ring | Thanthaldis <Stormpike Supply Officer>
+  limited: 1306 Late Belt | Smith Argus <Armor Merchant>
+dump.setAsideSample
+  1601 Ghost Bracers INVTYPE_WRIST cached=false score=nil/true tries=nil
+dump.vetoed
+dump.multiSpec false
+dump.route
+  L20 HEAD Worn Cap (2001) 5.0 <- Worn Cap (2001) 5.0 | owned L20 worn | until nil | enchant 15389 +5.0, price nil
+  L20 WRIST Bag Bracers (1502) 4.4 <- - (nil) 0.0 | owned L19 bags | until nil | enchant 7457 +2.5, price 300, done
+  L20 FINGER Worn Ring of the Bear (2004 suffix 12722) 5.3 <- Worn Ring (2004) 5.3 | owned L20 worn | until nil
+  L20 TRINKET Greater Insignia of the Alliance (274445) 0.0 <- - (nil) 0.0 | owned L20 bags | until nil
+  L20 MAINHAND Worn Axe (2003) 10.0 <- Worn Axe (2003) 10.0 | owned L20 worn | until nil | enchant 20034 +7.0, price 80000
+  L21 LEGS Auction Leggings of the Gorilla (1402 suffix 12723) 9.9 <- Worn Leggings (2002) 4.0 | owned L21 bags | until nil | enchant 15389 +5.0, price nil, another on it
+dump.skipped
+== twink of 19 at 20 nil
+== equal enchants, 0 on it 7457 nil 7418
+== equal enchants, 41 on it 7418 true 7457
+== arcanums 15389 11642 Libram of Constitution 50 nil then 15391 15397 2833
+== arcanums 15389 11642 nil nil nil then 15391 15397 2833
+== a vendor's piece with no level vendor reputation 55
+== a twink of 29 at 20, its items loaded true
+  1211 12.50
+  1210 7.00
+  1104 10.50
+  1209 9.00
+  1113 9.00
+  1213 9.00
+  2004 5.30
+  1006 7.75
+  274445 0.00
+  1101 22.50
+  1402 9.95
+  1001 9.50
+  1009 6.60
+== a twink of 29 at 20, its items not loaded true
+  1211 12.50
+  1210 7.00
+  1104 10.50
+  1209 9.00
+  1113 9.00
+  1213 9.00
+  2004 5.30
+  1006 7.75
+  274445 0.00
+  1101 22.50
+  1402 9.95
+  1001 9.50
+  1009 6.60
+== planned to 29 complete true
+  asked 1801 false loaded false
+  asked 1802 true loaded true
+  asked 270001 true loaded true
+  step 270001 at 20
+  step 1802 at 28
+== planned to 60 complete true
+  asked 1801 true loaded true
+  asked 1802 true loaded true
+  asked 270001 true loaded true
+  step 270001 at 20
+  step 1802 at 28
+  step 1801 at 44
+== saved scores, the first route to 60 complete true
+  asked 1801 true loaded true
+  asked 1802 true loaded true
+  asked 270001 true loaded true
+  step 1006 at 20
+  step 1802 at 33
+  step 1801 at 44
+== ...once the game told the levels to 60 complete true
+  asked 1801 true loaded true
+  asked 1802 true loaded true
+  asked 270001 true loaded true
+  step 270001 at 20
+  step 1802 at 28
+  step 1801 at 44
+== what takes a profession, to 29 crafted by known complete true
+  1951 HEAD at 20 quest {[1]=356,[2]=1} learn nil age nil
+  1954 CHEST at 20 craft {[1]=165,[2]=100} learn true age nil
+  1956 HANDS at 20 quest {[1]=165,[2]=100} learn nil age nil
+  1957 LEGS at 20 auction nil learn nil age 12
+== what takes a profession, to 29 crafted by anyone complete true
+  1951 HEAD at 20 quest {[1]=356,[2]=1} learn nil age nil
+  1954 CHEST at 20 craft {[1]=165,[2]=100} learn true age nil
+  1956 HANDS at 20 quest {[1]=165,[2]=100} learn nil age nil
+  1957 LEGS at 20 auction nil learn nil age 12
+== what takes a profession, to 29 crafted by mine complete true
+  1951 HEAD at 20 quest {[1]=356,[2]=1} learn nil age nil
+  1956 HANDS at 20 quest {[1]=165,[2]=100} learn nil age nil
+  1957 LEGS at 20 auction nil learn nil age 12
+== what takes a profession, to 60 crafted by anyone complete true

@@ -281,4 +281,25 @@ do
     Pump()
 end
 
+-- A twink's final set, with its enchants, Buy open and an enchant's tooltip text's line.
+do
+    Fake.SkillUp(true, true)
+    Fake.Enchants()
+    Fake.CraftingChanged()
+    ns.Core.SetTwink(29)
+    ns.Core.Refresh()
+    Pump()
+    ns.UI.Update()
+    Shot("twink", "Window (/tgr)", "A twink's final set", { frame })
+    Click(frame.bar.goal)
+    for _, w in ipairs(PREVIEW_MOCK.all) do
+        if w.value == 29 and w.mark then Shot("twink-goal", "Window (/tgr)", "The goal's list, open", { frame, w:GetParent() }) break end
+    end
+    Click(frame.bar.goal)
+    Click(frame.shop)
+    Shot("twink-buy", "Window (/tgr)", "A twink's final set, Buy open", { frame, frame.shop.popup })
+    Click(frame.shop)
+    ns.Core.SetTwink(nil)
+end
+
 Draw.Finish()
