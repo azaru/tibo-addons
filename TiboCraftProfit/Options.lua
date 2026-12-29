@@ -353,8 +353,8 @@ local function GeneralPage()
           if on ~= ns.MinimapButtonShown() then ns.ToggleMinimapButton(true) end
         end),
       Switch(L["Craft, disenchant and recipes in tooltips"], L["Craft cost and disenchant value in item tooltips, " ..
-        "and where a recipe is had and at what price; hold Shift for each disenchant material with its chance and " ..
-        "price, and every vendor of a recipe. On all your characters."],
+        "whether today is a good time to buy or sell it, and where a recipe is had and at what price; hold Shift for " ..
+        "each disenchant material with its chance and price, and every vendor of a recipe. On all your characters."],
         function() return TiboCraftProfitDB.tooltip ~= false end, function(on)
           if on ~= (TiboCraftProfitDB.tooltip ~= false) then ns.ToggleTooltip(true) end
         end),

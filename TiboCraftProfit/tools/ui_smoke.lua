@@ -417,6 +417,22 @@ if not BARE then Run("What to do", function()
       assert(Steps() and main.detailTitle._text:find(name, 1, true), "no steps for " .. name)
     end
   end
+  -- The day to make a craft goes over its reason here too, when it's a sure one.
+  local day, confidence = ns.CraftTiming, ns.Confidence
+  ns.CraftTiming = function() return { good = false, pct = 20, days = 14, right = 60 } end
+  ns.Confidence = function() return 8, { "why" }, 0.9, 0.1 end
+  local sure = {}
+  for _, row in ipairs(Listed()) do
+    if row.e.spellID and not row.e.header then
+      Click(row)
+      local tone = ns.AdviceVerdict(row.e).tone
+      sure[tone] = true
+      assert(((main.verdict.reason._text or ""):find(L["Better wait: its materials are dear"], 1, true) ~= nil)
+        == (tone == "good"), "the day of " .. row.e.name .. ", " .. tone)
+    end
+  end
+  assert(next(sure), "no craft in What to do to say its day")
+  ns.CraftTiming, ns.Confidence = day, confidence
   -- What's doubtful is never the best, and comes after all that isn't, under a title that says why.
   local why
   assert(not best.doubt, "a doubtful one on top")
@@ -1267,7 +1283,7 @@ Run("the parts of the details", function()
     goldh = L["Gold per hour"] .. ": ", sells = L["Batch sells for"] .. ": ", unsold = L["If it doesn't sell"],
     sell = L["Would sell in"] .. ": ",
     suggested = L["List at"] .. ": ", pace = L["Sales pace"] .. ": ", post = L["Post for"] .. ": ",
-    usual = L["Usual price"] .. ": ", materials = string.format(L["Materials, %d crafts"], 5),
+    usual = L["Usual price"] .. ": ", timing = L["Timing"] .. ": ", materials = string.format(L["Materials, %d crafts"], 5),
     paid = L["%s: you bought %d in 90 days, the latest at %s each, %s ago"]:match("^%%s([^%%]+)"),
     notes = L["The shopping list leaves out what you have: %s."]:match("^[^%%]+"), batchSizes = L["Best size"] .. ": " }
   local function Check(key)
@@ -1284,6 +1300,45 @@ Run("the parts of the details", function()
   end
   TiboCraftProfitDB.hideDetails = nil
 end)
+-- Whether to make a recipe today or wait (ns.CraftTiming), in the verdict's band over its reason: only of one worth making,
+-- and gone with Timing hidden. And pointing at a recipe without a cooldown shows no tooltip. Needs prices: not bare.
+if not BARE then Run("the day to make a recipe", function()
+  local L, confidence, timing = ns.L, ns.Confidence, ns.CraftTiming
+  local score, day = 8, nil
+  ns.Confidence = function() return score, { "why" }, 0.9, 0.1 end
+  ns.CraftTiming = function() return day end
+  local GOOD, WAIT = L["Good day: materials are cheap and it sells dear"], L["Better wait: its materials are dear"]
+  View("crafts")
+  local row
+  for _, w in ipairs(S.all) do
+    if not row and w._frame and w._parent == main and w.cells and w.e and w.e.recipe and w.e.pace and Visible(w)
+      and not (ns.Cooldown(w.e.key) or w.e.cooldowns or w.e.waitingFor) then row = w end
+  end
+  assert(row, "no recipe with sales listed")
+  local function Says(what, good, wait)
+    row._scripts.OnClick(row, "LeftButton")
+    local said = main.verdict.reason._text or ""
+    assert((said:find(GOOD, 1, true) ~= nil) == good and (said:find(WAIT, 1, true) ~= nil) == wait
+      and said:find("why", 1, true), what .. ": the band says " .. said)
+  end
+  day = { good = true, pct = 20, made = { pct = 30 }, days = 14, right = 68 }
+  Says("a good day", true, false)
+  day.good = false
+  Says("a day to wait", false, true)
+  score = 5
+  Says("a recipe to make with care", false, false)
+  score, TiboCraftProfitDB.hideDetails = 8, { timing = true }
+  Says("Timing hidden", false, false)
+  TiboCraftProfitDB.hideDetails, day = nil, nil
+  Says("neither", false, false)
+  ns.Confidence, ns.CraftTiming = confidence, timing
+  local setOwner, shown = GameTooltip.SetOwner, nil
+  GameTooltip.SetOwner = function() shown = true end
+  row._scripts.OnEnter(row)
+  row._scripts.OnLeave(row)
+  GameTooltip.SetOwner = setOwner
+  assert(not shown, "pointing at a recipe opens a tooltip")
+end) end
 -- A recipe with a cooldown under a set number of crafts: a batch of one (ns.Rank's cooldownCut), kept by Profitable
 -- only, counted in the status bar, and its details and shopping list for one craft. Needs prices: not bare.
 if not BARE then Run("a recipe with a cooldown, 5 crafts", function()
@@ -2566,6 +2621,20 @@ Run("recipe tooltips", function()
       "standing " .. tostring(c[1]) .. ": the dearer line " .. (Find(dearer) and "shown" or "not shown"))
   end
   ns.EnglishClient, C_Reputation = english, reputation
+  -- A good time to buy or sell it: each step of the scale, and how often it was right; nothing when it can't tell.
+  local timing, signed = ns.Timing, nil
+  ns.Timing = function() return signed end
+  for step, title in ipairs({ L["Good time to buy"], L["Auction price as usual"], L["Fair time to sell"],
+    L["Good time to sell"], L["Best time to sell"] }) do
+    signed = { step = step, pct = 18, right = step ~= 2 and 59 or nil }
+    Tip(2589, false, 1)
+    local far, often = ns.TimingText(signed)
+    assert(Find(title, ns.TimingScale(signed)) == 1 and #lines == (far and 3 or 1), "step " .. step .. "'s title")
+    assert(not far or Find("  " .. far) == 2 and Find("  " .. often) == 3, "step " .. step .. "'s reasons")
+  end
+  signed = false
+  assert(#Tip(2589, false, 1) == 0, "a step with too little known")
+  ns.Timing = timing
   -- Not a recipe item; the setting off.
   assert(not ns.RecipeSource(2589) and #Tip(2589, true, 99999) == 0, "lines on linen cloth")
   TiboCraftProfitDB.tooltip = false

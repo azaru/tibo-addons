@@ -60,7 +60,7 @@ A drop-down at the top of the window, **View**, picks what it lists: Crafts or o
 
 ## Elsewhere
 
-*   **Item tooltips:** what an item costs to craft right now, the disenchant value of green, blue and epic weapons and armor, and where a recipe of any profession is had: the vendor and its price, with a red warning when the auction house asks more. Hold **Shift** for the details.
+*   **Item tooltips:** what an item costs to craft right now, the disenchant value of green, blue and epic weapons and armor, whether today is a good time to buy or sell the item (with AHledger), and where a recipe of any profession is had: the vendor and its price, with a red warning when the auction house asks more. Hold **Shift** for the details.
 *   **Professions window:** how many crafts Create All makes and about how long they take.
 *   **Other addons:** TiboGearRoute prices its crafted gear with TiboCraftProfit's craft costs, through TiboHub, when both are installed.
 

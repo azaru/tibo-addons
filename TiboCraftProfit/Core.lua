@@ -3112,6 +3112,118 @@ function ns.DailyLows(itemID)
   return lows, newest
 end
 
+-- Whether today is a good time to buy or to sell an item, by its lowest price against the middle one of the 14 days scanned
+-- before, on a scale of five steps: { step (1: buy, 2: about as usual, 3 to 5: a fair, a good and the best time to sell),
+-- pct (how far under or over, in percent), usual (that middle price), right (how many times in 100 that step was right: the
+-- price rose, or fell, in the 7 days after; nil on step 2), wait (nil unless it's very cheap: ns.WaitText) }; false when too little is known to say (not seen today, few days scanned, few sold a
+-- day or no sales data, or worth next to nothing); nil without an auction price. One step only to buy: in the scans, a
+-- price 40% under rose after no more often than one 8% under, while the dearer it was, the more often it fell.
+-- The percentages are what tools/lab/timing.lua says of three weeks of one player's scans: its limits are the same.
+do -- (a block: Core.lua's main chunk is at Lua's 200 locals)
+  local BEFORE, LEAST, CHEAP, SOLD, MANY = 14, 5, 100, 20, 200
+  local ENDS = { 0.95, 1.05, 1.2, 1.6, math.huge } -- the share of the usual price each step ends at
+  local TIMING_RIGHT = { material = { 59, nil, 63, 63, 76 }, many = { 61, nil, 64, 74, 86 }, some = { 71, nil, 67, 77, 91 } }
+  -- Listing what is at WAIT_UNDER of its usual price or less for WAIT_RISE times today's, by tools/lab/timing.lua: in how many
+  -- times in 100 the lowest price came to it within WAIT_DAYS, and in how many it hadn't and was under the day's. Dearer
+  -- than that, waiting gained next to nothing or lost.
+  local WAIT_UNDER, WAIT_RISE, WAIT_DAYS, WAIT_REACHED, WAIT_LOWER = 0.8, 1.2, 3, 62, 28
+  -- The middle one of a list of prices, which it sorts; nil with too few days.
+  local function Middle(list)
+    table.sort(list)
+    return #list >= LEAST and list[math.ceil(#list / 2)] or nil
+  end
+  local materials -- [itemID] = true: what any recipe takes
+  local function IsMaterial(itemID)
+    if not materials then
+      materials = {}
+      for _, recipe in pairs(ns.Recipes) do
+        for i = 1, #(recipe.r or {}), 2 do materials[recipe.r[i]] = true end
+      end
+    end
+    return materials[itemID]
+  end
+  function ns.Timing(itemID)
+    local price = AuctionPrice(itemID)
+    if not price then return nil end
+    local row = PaceRow(itemID)
+    local sold = row and row.perDay or 0
+    if sold < SOLD or AuctionAge(itemID) ~= 0 then return false end
+    local lows, newest = ns.DailyLows(itemID)
+    local before = {}
+    for day, low in pairs(lows) do
+      if day ~= newest and day >= newest - BEFORE then table.insert(before, low) end
+    end
+    local usual = Middle(before)
+    if not usual or usual < CHEAP then return false end
+    local share, step = price / usual, 1
+    while share > ENDS[step] do step = step + 1 end
+    local right = TIMING_RIGHT[IsMaterial(itemID) and "material" or sold >= MANY and "many" or "some"]
+    return { step = step, pct = math.floor(math.abs(share - 1) * 100 + 0.5), usual = usual, right = right[step],
+      wait = share <= WAIT_UNDER and math.floor(price * WAIT_RISE) or nil }
+  end
+  -- What the price to list a very cheap item at rests on (ns.Timing's `wait`, always under its usual price), as a text.
+  function ns.WaitText()
+    return string.format(L["%d%% over today's: its price came to that within %d days %d%% of the times, and %d%% it was lower " ..
+      "than today's by then. List only a part of it."], WAIT_RISE * 100 - 100 + 0.5, WAIT_DAYS, WAIT_REACHED, WAIT_LOWER)
+  end
+  -- Whether today is a day to make a recipe or to wait a few, for `e` (ns.Evaluate's) of `crafts` crafts: { good, pct (how far
+  -- its materials' cost is from its middle one of the 14 days before, in percent), made (its item's ns.Timing), days, right
+  -- (how many times in 100 that was right, tools/lab/timing.lua's: making it that day left more than the days after, or
+  -- less) }: good with its materials cheap and its item dear, not with its materials dear. nil when neither, or too little is
+  -- known; when it doesn't leave MARGIN at the lower of today's price and the usual one, since a good day for a recipe that
+  -- loses is no reason to make it; and with a cooldown, which waiting would waste.
+  local MARGIN, GOOD_RIGHT, WAIT_RIGHT = 0.1, 68, 60
+  function ns.CraftTiming(spellID, e, crafts)
+    local batch = e.batch
+    if e.soldTo ~= "auction" or ns.Cooldown(spellID) or e.cooldowns or not (batch and batch.cost and batch.auction[1]) then
+      return nil
+    end
+    local itemID = e.recipe.m[1]
+    local made = ns.Timing(itemID)
+    if not made then return nil end
+    local sale = math.min(AuctionPrice(itemID), made.usual) * (1 - AH_CUT) * ns.Yield(e.recipe) * crafts
+    if sale <= batch.cost * (1 + MARGIN) then return nil end
+    local today, before = 0, {} -- (at the lowest prices, as the days before are known: not what a big batch adds)
+    for _, m in ipairs(batch.vendor) do today = today + (BuyPrice(m.itemID) or 0) * m.count end
+    for back = 1, BEFORE do before[back] = today end
+    for _, m in ipairs(batch.auction) do
+      local price, lows, newest = AuctionPrice(m.itemID), ns.DailyLows(m.itemID)
+      if not (price and newest) or AuctionAge(m.itemID) ~= 0 then return nil end
+      today = today + price * m.count
+      for back = 1, BEFORE do
+        local low = lows[newest - back]
+        before[back] = before[back] and low and before[back] + low * m.count
+      end
+    end
+    local costs = {}
+    for back = 1, BEFORE do if before[back] then table.insert(costs, before[back]) end end
+    local usual = Middle(costs)
+    local share = usual and usual > 0 and today / usual or 1
+    local good, wait = share <= ENDS[1] and made.step > 2, share > ENDS[2]
+    if not (good or wait) then return nil end
+    return { good = good, pct = math.floor(math.abs(share - 1) * 100 + 0.5), made = made, days = BEFORE,
+      right = good and GOOD_RIGHT or WAIT_RIGHT }
+  end
+  -- What a step rests on, as texts: how far the price is from its usual, and how often that was right. nil on step 2.
+  function ns.TimingText(timing)
+    if timing.step == 2 then return nil end
+    local buy = timing.step == 1
+    return string.format(buy and L["%d%% under its price of the last %d days"] or L["%d%% over its price of the last %d days"],
+      timing.pct, BEFORE), string.format(buy and L["it rose in the days after %d%% of the times"]
+      or L["it fell in the days after %d%% of the times"], timing.right)
+  end
+  -- The scale as five squares between "Buy" and "Sell", one axis from cheap to dear, so what is good for one side is bad for
+  -- the other; the price's own lit: green to buy, grey as usual, then gold, orange and red. Not tested in game.
+  local SQUARE = "|TInterface\\Buttons\\WHITE8X8:8:8:0:0:8:8:0:8:0:8:%s|t"
+  local LIT = { "64:192:64", "200:200:200", "255:209:0", "255:128:0", "255:64:64" }
+  function ns.TimingScale(timing)
+    local squares = {}
+    for step, lit in ipairs(LIT) do squares[step] = SQUARE:format(step == timing.step and lit or "70:70:70") end
+    return "|cffa0a0a0" .. L["Buy"] .. "|r " .. table.concat(squares, " ") .. " |cffa0a0a0" .. L["Sell"] .. "|r"
+  end
+  ns.TimingNeeds = { days = LEAST, sold = SOLD, price = CHEAP }
+end
+
 -- What an item can be listed at again after a sudden dip: the lowest of its 3 days before the last scanned; false when it was
 -- falling already, nil when too few days are known. In 26 days of one player's scans, what was under 0.6 times its
 -- median came back to this within 3 days 65% of the times (ns.DIP_HOLDS), but to its median 16% when it was falling.
@@ -3997,6 +4109,7 @@ ns.DetailParts = {
   { "sell", L["Sell: the price to list at, how fast it sells, how long to post"], {
     { "suggested", L["Suggested price"] }, { "pace", L["Sales pace: how fast it sells, how long it would take"] },
     { "post", L["How long to post for"] }, { "usual", L["Usual price"] }, { "yours", L["Your last sale and return"] } } },
+  { "timing", L["Timing: whether today is a good time to buy, make or sell"] },
   { "materials", L["Materials"], { { "madeFrom", L["What made materials take"] },
     { "paid", L["Your purchase prices against today's"] }, { "notes", L["Notes: auctions seen, what you hold"] } } },
   { "batchSizes", L["Batch sizes: where materials get dearer, the best size"] },
@@ -4011,7 +4124,7 @@ ns.VerdictColors = { good = "40c040", care = "ff8000", bad = "ff4040" }
 -- One recipe's details, for the window's card (UI.lua's ShowDetail draws this shape) and /tcp <recipe>:
 --   title     the name and profession
 --   verdict   nil, or { text, score (0-10; nil when what it says is why there's none), reason, tone ("good", "care"
---             or "bad") }: whether to craft it, from ns.Confidence, with its first reasons; "Unknown if it sells" (care,
+--             or "bad"), when (nil, or whether to make it today or wait, from ns.CraftTiming, only when "good") }: whether to craft it, from ns.Confidence, with its first reasons; "Unknown if it sells" (care,
 --             the score kept) for a profit whose chance of selling is only a guess, rather than "Don't craft it"
 --   alerts    lines that change the decision, kept under the verdict
 --   figures   up to four { label, value }: the batch's profit, what not selling costs, its materials, gold per hour;
@@ -4103,6 +4216,17 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
         score = confidence, reason = reason, tone = confidence >= 7 and "good" or confidence >= 4 and "care" or "bad" }
       -- A profit nobody knows sells (a guess, `guess` only past ns.Confidence's profit check) isn't a no.
       if guess and confidence < 4 then d.verdict.text, d.verdict.tone = L["Unknown if it sells"], "care" end
+      local timing = d.verdict.tone == "good" and Shown("timing") and ns.CraftTiming(spellID, e, crafts)
+      if timing and timing.good then
+        d.verdict.when = Green(L["Good day: materials are cheap and it sells dear"])
+        Note(L["Good day to make it: its materials cost %d%% less than in the last %d days and it sells for %d%% more. On days " ..
+          "like this, making it left more than waiting a few days %d%% of the times."], timing.pct, timing.days, timing.made.pct,
+          timing.right)
+      elseif timing then
+        d.verdict.when = "|cffff8000" .. L["Better wait: its materials are dear"] .. "|r"
+        Note(L["Better wait to make it: its materials cost %d%% more than in the last %d days. On days like this, waiting a few " ..
+          "days left more %d%% of the times."], timing.pct, timing.days, timing.right)
+      end
       if chance or #why > said then
         Note(L["Confidence: %s%s"], chance and string.format(L["about %d%% chance it sells, %s: "],
           math.floor(chance * 100 + 0.5), needed < 0.005 and L["and no loss if it doesn't"]
@@ -4277,6 +4401,21 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
           FormatMoney(AuctionPrice(r.m[1])), math.floor((e.atUsual - 1) * 100 + 0.5), FormatMoney(usual))
       end
     end
+    -- (not when vendors pay more; nil without an auction price, false with too little to say)
+    local timing
+    if On("timing", "sell") and not (suggest and suggest.vendor) then timing = ns.Timing(r.m[1]) end
+    if timing then
+      local far, often = ns.TimingText(timing)
+      local said = ({ "|cffff8000" .. L["low now: wait if you can"] .. "|r", L["price as usual"], L["fair time to sell"],
+        Green(L["good time to sell"]), Green(L["best time to sell"]) })[timing.step]
+      Row(L["Timing"], ns.TimingScale(timing), said .. (far and ": " .. far .. "; " .. often or ""))
+      if timing.wait then Row(L["If you can wait, list at"], Each(timing.wait), ns.WaitText()) end
+    elseif timing == false then
+      Row(L["Timing"], Grey(L["not enough data"]))
+      local needs = ns.TimingNeeds
+      Note(L["Timing needs the item's price seen today and on %d days before, %d sold a day and a price of %s or more."],
+        needs.days, needs.sold, FormatMoney(needs.price))
+    end
     -- (disenchanted, what counts is its main material's price; Sell: Safe has its own limit, and What to do too)
     local material = e.soldTo == "disenchant" and sellTo ~= "desafe" and not ns.planSize and ns.SaleItem(e, crafts)
     local normal, price = material and ns.UsualPrice(material), material and AuctionPrice(material)
@@ -4359,16 +4498,27 @@ function ns.RecipeDetails(spellID, sellTo, crafts, warning)
   local SOURCE = { auction = L["auction"], vendor = L["vendor"], crafted = L["crafted"],
     disenchanted = L["disenchanted"], converted = L["converted"] }
   -- An auction material's note: what you paid for it on average (the ledger addon) and, from MARK_PCT, how today's
-  -- price compares, "you paid 1s 60c on average: 25% dearer today"; nil when you never bought it. It compares with
-  -- `each`, the price the cost counts, which buys past the lowest auction when that one is short.
+  -- price compares, "you paid 1s 60c on average: 25% dearer today"; and whether today is a good time to buy it
+  -- (ns.Timing). nil when you never bought it and its price is as usual. It compares with `each`, the price the cost
+  -- counts, which buys past the lowest auction when that one is short.
   local function Marks(itemID, each)
-    if not On("paid", "materials") then return nil end
-    local mine = ns.YourAuctions(itemID)
+    local said = {}
+    local mine = On("paid", "materials") and ns.YourAuctions(itemID)
     local spent = mine and mine.bought
-    if not spent then return nil end
-    local mark = MarkText(each, spent.spent / spent.count, "")
-    return string.format(L["you paid %s on average"], FormatMoney(spent.spent / spent.count)) .. (mark and ": " .. mark
-      or "")
+    if spent then
+      local mark = MarkText(each, spent.spent / spent.count, "")
+      table.insert(said, string.format(L["you paid %s on average"], FormatMoney(spent.spent / spent.count))
+        .. (mark and ": " .. mark or ""))
+    end
+    local timing = Shown("timing") and ns.Timing(itemID)
+    if timing and timing.step ~= 2 then
+      local far, often = ns.TimingText(timing)
+      local what = timing.step == 1 and Green(L["good time to buy"]) or timing.step == 3 and L["somewhat dear now"]
+        or timing.step == 4 and "|cffff8000" .. L["dear now: wait if you can"] .. "|r"
+        or Red(L["very dear now: wait if you can"])
+      table.insert(said, ns.TimingScale(timing) .. "  " .. what .. ": " .. far .. "; " .. often)
+    end
+    return said[1] and table.concat(said, "\n") or nil
   end
   local function Paid(itemID)
     if not On("paid", "materials") then return end
@@ -4696,6 +4846,7 @@ function ns.DetailLines(d)
   if v then
     table.insert(lines, string.format("|cff%s%s%s|r%s", ns.VerdictColors[v.tone], v.text,
       v.score and string.format("  %d/10", v.score) or "", (v.reason or "") ~= "" and ": " .. v.reason or ""))
+    if v.when then table.insert(lines, v.when) end
   end
   for _, line in ipairs(d.alerts or {}) do table.insert(lines, line) end
   for _, figure in ipairs(d.figures or {}) do table.insert(lines, figure[1] .. ": " .. figure[2]) end

@@ -115,7 +115,7 @@ Skill isn't shown with Known only.
 | Profit, Cost, Sells for | For the batch or per craft. A red **^** means the price is well above its usual |
 | % | Profit as a share of the cost |
 | Gold/h | Profit over the batch's time (cast times, plus a few seconds per recipe switch); for a recipe with a cooldown, how often it can be made |
-| Stock | Days for what's listed, plus your batch, to sell: green, white, yellow, grey. Sold a day is the auctions gone from this house (AHledger) times the share that sell over the region (TradeSkillMaster); what's listed, the total the auction house gives in a search, or in the quick scan TiboCraftProfit starts by itself after a full one (for an hour), else your last full scan's count when it's as recent as AHledger's (a full scan lacks some). A **?**: only AHledger says, or the two are over 4 times apart (the lower counts). Point at the row for the sum |
+| Stock | Days for what's listed, plus your batch, to sell: green, white, yellow, grey. Sold a day is the auctions gone from this house (AHledger) times the share that sell over the region (TradeSkillMaster); what's listed, the total the auction house gives in a search, or in the quick scan TiboCraftProfit starts by itself after a full one (for an hour), else your last full scan's count when it's as recent as AHledger's (a full scan lacks some). A **?**: only AHledger says, or the two are over 4 times apart (the lower counts). Select the row for the sum, under More detail |
 | Conf | 0 to 10: how far to trust the profit, from how fast it sells and how fresh its price is |
 | Skill | Where an unlearned recipe comes from, with a book when you can train it now and a coin when its pattern is on the AH (dim when it was seen only before the last full scan) |
 
@@ -152,6 +152,34 @@ Top to bottom, so the first screen answers whether to craft it, how many, at wha
   one you bought what you paid on average and, in green or red, how much cheaper or dearer it is today (Journalator),
   and the cost per craft today and at your purchase prices. A vendor you visited that asks well over an item's own vendor
   price (the Black Market) only caps it: it counts at the auction house's price, up to that vendor's.
+- **Timing,** a row under Sell and a note under each auction material: whether today is a good time to sell what it
+  makes or to buy the material, as five squares from Buy to Sell with today's lit. It is one axis, from cheap to dear: what
+  is good to sell is bad to buy. It compares today's lowest price with the middle one
+  of the 14 days before:
+
+  | Step | Today's price | Right |
+  |---|---|---|
+  | Good time to buy | 5% under or less | 59% to 71% |
+  | As usual | within 5% | |
+  | Fair time to sell | up to 20% over | 63% to 67% |
+  | Good time to sell | up to 60% over | 63% to 77% |
+  | Best time to sell | more than 60% over | 76% to 91% |
+
+  Right is how often the price then rose (to buy) or fell (to sell) over the next 7 days, in three weeks of one player's scans:
+  one auction house, so a guide, not a promise. The least is for recipe materials, and the details give each item's.
+  There is one step to buy because a price 40% under rose no more often than one 8% under. A good time to buy is for what
+  you need, not to sell it again: the cut takes most of the gain. And a price far over the usual may find no buyer. "Not
+  enough data" when the item wasn't seen in a scan today or on 5 of the days before, sells under 20 a day (AHledger) or is
+  worth under 1s.
+  When what it makes is 20% under its usual price or less, a row under Timing gives a price **if you can wait**, 20% over today's: in
+  those scans the item came to it within 3 days 62% of the times, and 28% it was then lower than today's. That it came to it
+  doesn't mean yours sells, so list only a part. Above that there is no such row: waiting gained next to nothing, or lost.
+
+  When the verdict is to craft it, a line under it says whether today is the day: **Good day** when its materials cost 5% under
+  their usual or less and it sells for over 5% more than its own, **Better wait** when its materials cost over 5% more. In those
+  scans, making it on a good day left more than waiting a few days 68% of the times, and waiting left more 60% of the times on
+  the others. It says nothing on any other day, of a recipe that leaves under 10% at the lower of today's price and the
+  usual one, or of one with a cooldown.
 - **Batch:** what each craft costs as the cheaper auctions run out.
 - **Disenchant:** what it gives, who can, and whether that beats selling it.
 - **Skill** and **Learn:** who knows it and its skill-up colours; the trainer, vendor, drop or quest, with what
@@ -451,7 +479,8 @@ A red **!** means fewer were listed than the batch needs.
 ### Elsewhere
 
 - **Item tooltips:** what crafting the item costs now, by the cheapest recipe you know (or the cheapest of any,
-  marked "not known"), and the disenchant value of green, blue and epic weapons and armor. On a recipe item, of any
+  marked "not known"), and the disenchant value of green, blue and epic weapons and armor. Whether today is a good time to buy or sell the item, on a scale of five, and how often that was
+  right (Timing, in a recipe's details; no line when there isn't enough data). On a recipe item, of any
   profession, where it is had: the vendor that sells it for gold, where it stands and its price (limited when vendors
   have few), the reputation it needs, and a red line with the auction price when the auction house asks more than
   the vendor; else where it drops, the quest or the currency a vendor takes. Hold Shift for the reagents, the profit

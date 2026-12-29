@@ -1,7 +1,8 @@
 local addonName, ns = ...
 
 -- Item tooltips: the expected disenchant value of gear that can be disenchanted, the cost of crafting items a recipe
--- makes, and where a recipe item is had (ns.RecipeSource), each line naming itself ("Buy recipe", "Recipe from") as
+-- makes, whether today is a good time to buy or sell the item (ns.Timing: nothing when too little is known to say), and
+-- where a recipe item is had (ns.RecipeSource), each line naming itself ("Buy recipe", "Recipe from") as
 -- other addons' lines sit beside ours: a vendor that sells it for gold and its price, the reputation it wants, a red
 -- line when the auction house asks more than a vendor the character can buy from (not when only the other faction's
 -- sell it, or its reputation is known to be too low), else up to three of the data's sources (drop, quest, a vendor
@@ -49,6 +50,18 @@ local function AddCraft(tooltip, itemID, shift)
     Line(tooltip, L["  Profit (auction house)"], ns.FormatMoney(craft.profit),
       GREY, craft.profit < 0 and { 1, 0.25, 0.25 } or { 0.25, 0.75, 0.25 })
   end
+end
+
+-- Not tested in game.
+local function AddTiming(tooltip, itemID)
+  local timing = ns.Timing(itemID)
+  if not timing then return end
+  Line(tooltip, ({ L["Good time to buy"], L["Auction price as usual"], L["Fair time to sell"], L["Good time to sell"],
+    L["Best time to sell"] })[timing.step], ns.TimingScale(timing), GOLD, WHITE)
+  local far, often = ns.TimingText(timing)
+  if not far then return end
+  Line(tooltip, "  " .. far, " ", WHITE, WHITE)
+  Line(tooltip, "  " .. often, " ", GREY, GREY)
 end
 
 -- How a vendor stood when last visited (ns.RecipeVendors' stock and seen), as the Resell view's details say it.
@@ -103,6 +116,7 @@ local function AddLines(tooltip, itemID)
   local shift = IsShiftKeyDown()
   AddDisenchant(tooltip, itemID, shift)
   AddCraft(tooltip, itemID, shift)
+  AddTiming(tooltip, itemID)
   AddRecipeSource(tooltip, itemID, shift)
 end
 

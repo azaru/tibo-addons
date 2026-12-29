@@ -55,6 +55,11 @@ ns.Changelog = {
     "Watch list, a button of What to do: an Auctionator list with the materials of what your characters craft, each with " ..
       "the most to pay for it so that a recipe pays. Search it whenever you are at the auction house: only those cheap " ..
       "enough come out, and What to do then counts on the new prices. Not tested in game.",
+    "Whether today is a good time to buy or to sell an item, in its tooltip and, as Timing, in a recipe's details, for " ..
+      "what it makes and for each material: a scale of five, by its price today against that of the last 14 days, and how " ..
+      "often that was right in three weeks of one player's scans. A recipe worth crafting also says when today is a good day " ..
+      "for it, its materials cheap and its item dear, or when to wait, its materials dear; and, for what is very cheap " ..
+      "today, a price to list it at if you can wait. It needs AHledger, the item seen in a scan today and at least 5 days scanned before. Not tested in game.",
     "Disenchant (crafted), a view of the window: every craft priced as if you disenchanted it and sold the " ..
       "materials (Sell: AH, or Safe with AHledger), in place of Crafts' Disenchant column. Its Enchanting column " ..
       "says whether the item binds on pickup or on equip, in green when one of your characters can disenchant " ..
@@ -384,6 +389,12 @@ ns.ChangelogSpanish = {
     "Vigilancia, un botón de Qué hacer: una lista de Auctionator con los materiales de lo que fabrican tus personajes, cada " ..
       "uno con lo máximo que pagar por él para que una receta compense. Búscala siempre que estés en la casa de " ..
       "subastas: solo salen los que están lo bastante baratos, y Qué hacer cuenta entonces con los precios nuevos. Sin probar en el juego.",
+    "Si hoy es buen momento para comprar o vender un objeto, en su tooltip y, como Momento, en los detalles de una " ..
+      "receta, para lo que fabrica y para cada material: una escala de cinco, según su precio de hoy frente al de los últimos " ..
+      "14 días, y cuántas veces acertó en tres semanas de escaneos de un jugador. Una receta que vale la pena también dice si hoy " ..
+      "es buen día para fabricarla, con los materiales baratos y el objeto caro, o si es mejor esperar, con los materiales caros; y " ..
+      "si está muy barato, a qué precio ponerlo si puedes esperar. Necesita AHledger, haber visto el objeto en un " ..
+      "escaneo de hoy y al menos 5 días escaneados antes. Sin probar en el juego.",
     "Desencantar (fabricado), una vista de la ventana: cada fabricación valorada como si la desencantaras y " ..
       "vendieras los materiales (Venta: subasta, o segura con AHledger), en lugar de la columna Desencantar de " ..
       "Fabricaciones. Su columna Encantamiento dice si el objeto se liga al recogerlo o al equiparlo, en verde " ..

@@ -271,6 +271,38 @@ if ns.Spanish then
   L["auction"] = "subasta"
   L["%s: you bought %d in 90 days, the latest at %s each, %s ago"] =
     "%s: compraste %d en 90 días, la última compra a %s c/u, hace %s"
+  L["Timing"] = "Momento"
+  L["Timing: whether today is a good time to buy, make or sell"] = "Momento: si hoy es buen día para comprar, fabricar o vender"
+  L["Good day: materials are cheap and it sells dear"] = "Buen día: materiales baratos y se vende caro"
+  L["Better wait: its materials are dear"] = "Mejor espera: los materiales están caros"
+  L["Good day to make it: its materials cost %d%% less than in the last %d days and it sells for %d%% more. On days " ..
+    "like this, making it left more than waiting a few days %d%% of the times."] = "Buen día para fabricarla: sus materiales " ..
+    "cuestan un %d%% menos que en los últimos %d días y se vende un %d%% más cara. En días así, fabricarla dejó más que esperar " ..
+    "unos días el %d%% de las veces."
+  L["Better wait to make it: its materials cost %d%% more than in the last %d days. On days like this, waiting a few " ..
+    "days left more %d%% of the times."] = "Mejor espera para fabricarla: sus materiales cuestan un %d%% más que en los últimos " ..
+    "%d días. En días así, esperar unos días dejó más el %d%% de las veces."
+  L["%d%% under its price of the last %d days"] = "un %d%% por debajo de su precio de los últimos %d días"
+  L["%d%% over its price of the last %d days"] = "un %d%% por encima de su precio de los últimos %d días"
+  L["it rose in the days after %d%% of the times"] = "en los días siguientes subió el %d%% de las veces"
+  L["it fell in the days after %d%% of the times"] = "en los días siguientes bajó el %d%% de las veces"
+  L["Buy"] = "Comprar"
+  L["fair time to sell"] = "momento aceptable para vender"
+  L["good time to sell"] = "buen momento para vender"
+  L["best time to sell"] = "el mejor momento para vender"
+  L["good time to buy"] = "buen momento para comprar"
+  L["If you can wait, list at"] = "Si puedes esperar, ponla a"
+  L["%d%% over today's: its price came to that within %d days %d%% of the times, and %d%% it was lower than today's by " ..
+    "then. List only a part of it."] = "Un %d%% más que hoy: su precio llegó ahí en %d días el %d%% de las veces, y el %d%% " ..
+    "estaba entonces más bajo que hoy. Pon solo una parte."
+  L["low now: wait if you can"] = "bajo ahora: espera si puedes"
+  L["somewhat dear now"] = "algo caro ahora"
+  L["dear now: wait if you can"] = "caro ahora: espera si puedes"
+  L["very dear now: wait if you can"] = "muy caro ahora: espera si puedes"
+  L["price as usual"] = "precio normal"
+  L["not enough data"] = "sin datos suficientes"
+  L["Timing needs the item's price seen today and on %d days before, %d sold a day and a price of %s or more."] =
+    "El momento necesita ver el precio del objeto hoy y en %d días anteriores, que se vendan %d al día y que cueste %s o más."
   L["you paid %s on average"] = "pagaste %s de media"
   L["%s dearer today"] = "hoy un %s más caro"
   L["%s cheaper today"] = "hoy un %s más barato"
@@ -664,11 +696,12 @@ if ns.Spanish then
     "characters."] =
     "El botón del borde del minimapa: un clic abre la ventana, un clic derecho estos ajustes. En todos tus personajes."
   L["Craft, disenchant and recipes in tooltips"] = "Coste, desencantar y recetas en tooltips"
-  L["Craft cost and disenchant value in item tooltips, and where a recipe is had and at what price; hold Shift for " ..
-    "each disenchant material with its chance and price, and every vendor of a recipe. On all your characters."] =
-    "Coste de fabricación y valor de desencantamiento en los tooltips de objetos, y dónde se consigue una receta y a " ..
-    "qué precio; mantén Mayús para ver cada material de desencantamiento con su probabilidad y precio, y cada " ..
-    "vendedor de una receta. En todos tus personajes."
+  L["Craft cost and disenchant value in item tooltips, whether today is a good time to buy or sell it, and where a " ..
+    "recipe is had and at what price; hold Shift for each disenchant material with its chance and price, and every " ..
+    "vendor of a recipe. On all your characters."] =
+    "Coste de fabricación y valor de desencantamiento en los tooltips de objetos, si hoy es buen momento para " ..
+    "comprarlo o venderlo, y dónde se consigue una receta y a qué precio; mantén Mayús para ver cada material de " ..
+    "desencantamiento con su probabilidad y precio, y cada vendedor de una receta. En todos tus personajes."
   L["Other addons"] = "Otros addons"
   L["Credits"] = "Créditos"
   L["What's new"] = "Novedades"
@@ -727,6 +760,11 @@ if ns.Spanish then
   L["Craft cost (known)"] = "Coste de fabricación (receta conocida)"
   L["Craft cost |cff808080(not known)|r"] = "Coste de fabricación |cff808080(receta no conocida)|r"
   L["makes %d"] = "da %d"
+  L["Good time to buy"] = "Buen momento para comprar"
+  L["Fair time to sell"] = "Momento aceptable para vender"
+  L["Good time to sell"] = "Buen momento para vender"
+  L["Best time to sell"] = "El mejor momento para vender"
+  L["Auction price as usual"] = "Precio de subasta normal"
   L["  Profit (auction house)"] = "  Beneficio (casa de subastas)"
   L["TiboCraftProfit: disenchant values, craft costs and recipe sources in item tooltips on"] =
     "TiboCraftProfit: valores de desencantamiento, costes de fabricación y origen de recetas en los tooltips de " ..
@@ -947,11 +985,11 @@ if ns.Spanish then
   L["Days for what's listed of the item, plus your batch, to sell, from %s's sales. Green: fast. White: " ..
     "steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace may not hold. " ..
     "With TradeSkillMaster, only the share of auctions that sell over the region counts as sold. A ?: only one of them " ..
-    "says, or they don't agree. Point at a row for how it comes out."] =
+    "says, or they don't agree. Select a row for how it comes out."] =
     "Días para que se venda lo que hay en venta del objeto, más tu lote, según las ventas de %s. Verde: " ..
     "rápido. Blanco: a buen ritmo. Amarillo: despacio. Gris: apenas se vende. Rojo: su precio está muy por encima " ..
     "del habitual, así que ese ritmo puede no mantenerse. Con TradeSkillMaster, solo cuenta como vendida la parte " ..
-    "de los anuncios que se vende en la región. Un ?: solo lo dice uno de los dos, o no cuadran. Pasa el ratón por una " ..
+    "de los anuncios que se vende en la región. Un ?: solo lo dice uno de los dos, o no cuadran. Selecciona una " ..
     "fila para ver de dónde sale."
   L["How many crafts this recipe's batch is, for what Batch is set to. A red - means no batch fits: select the " ..
     "recipe for why."] =

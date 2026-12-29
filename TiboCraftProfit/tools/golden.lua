@@ -2144,6 +2144,99 @@ do
   ns.ClearCraftsCache()
 end
 
+-- Whether today is a good time to buy or sell (ns.Timing): its bounds, what it says nothing on, each group's percentage,
+-- and a recipe's details with its product dear and its material cheap; then whether to make a recipe today or wait
+-- (ns.CraftTiming), by its material's price and its item's, and what its details say of it.
+Line("# Timing")
+do
+  local ANY, CAPE, CLOTH, api = 900100, 2397, 2996, Auctionator.API.v1
+  local CLOAK, clock = ns.Recipes[CAPE].m[1], time
+  local price, age, sales, lows = api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID, AHledgerAPI.GetPrice, ns.DailyLows
+  local prices, sold, days, seen, times = {}, {}, 14, 0, {} -- (times: an item's prices of the days before, of the others')
+  time = function(t) return t and clock(t) or clock() + 10 * 86400 end -- (the sales rows kept a minute are asked anew)
+  api.GetAuctionPriceByItemID = function(who, id)
+    if id >= ANY then return prices[id] end
+    return prices[id] or price(who, id)
+  end
+  api.GetAuctionAgeByItemID = function(who, id) return prices[id] and seen or age(who, id) end
+  AHledgerAPI.GetPrice = function(id) return sold[id] and { quantity = 50, soldPerDay = sold[id] } or sales(id) end
+  -- (1000 in the middle of the days before; today's, 5000, and one 15 days ago left out)
+  ns.DailyLows = function(id)
+    if not prices[id] then return lows(id) end
+    local list = { [100] = 5000, [85] = 9000 }
+    for i = 1, days do list[100 - i] = (1000 + (i % 3 - 1) * 100) * (times[id] or 1) end
+    return list, 100
+  end
+  local function Case(title, id, copper, perDay)
+    prices[id], sold[id] = copper, perDay
+    local timing = ns.Timing(id)
+    Line("  " .. title .. ": " .. (timing and "step " .. timing.step .. ", " .. timing.pct .. "% right=" .. V(timing.right)
+      .. (timing.wait and " wait=" .. timing.wait or "") or V(timing)))
+  end
+  for i, copper in ipairs({ 300, 800, 801, 950, 951, 1050, 1051, 1200, 1201, 1600, 1601 }) do
+    Case("at " .. copper, ANY + 10 + i, copper, 50)
+  end
+  Case("40% over, sells a lot", ANY + 4, 1400, 200)
+  Case("few sold", ANY + 5, 500, 19)
+  seen = 1
+  Case("seen yesterday", ANY + 6, 500, 50)
+  seen, days = 0, 4
+  Case("4 days before", ANY + 7, 500, 50)
+  days = 5
+  Case("5 days before", ANY + 8, 500, 50)
+  Case("a material", CLOTH, 800, 500)
+  Case("no price", ANY + 9, nil, 50)
+  prices[CLOAK], sold[CLOAK] = 1300, 50
+  ns.ClearCraftsCache()
+  for _, line in ipairs(ns.BreakdownLines(CAPE, "auction", 1)) do
+    if line:find("the last 14 days", 1, true) or line:find("^Timing") then Line("  " .. line) end
+  end
+  local kept = ns.MarketItems()
+  local rungs = kept[CLOTH]
+  times[CLOAK], kept[CLOTH] = 10, nil -- (its price for all of them)
+  local function Make(title, cloth, cloak)
+    prices[CLOTH], prices[CLOAK] = cloth, cloak
+    ns.ClearCraftsCache()
+    local timing = ns.CraftTiming(CAPE, ns.Evaluate(CAPE, "auction", 5), 5)
+    Line("  to make, " .. title .. ": " .. (timing and (timing.good and "good " or "wait ") .. timing.pct .. "% right="
+      .. timing.right or V(timing)))
+  end
+  Make("cloth 20% under, cape 30% over", 800, 13000)
+  Make("cloth as usual, cape 30% over", 1000, 13000)
+  Make("cloth 20% under, cape as usual", 800, 10000)
+  Make("cloth 40% over", 1400, 10000)
+  Make("cloth 40% over, no profit", 1400, 3000)
+  times[CLOAK] = 1
+  Make("cloth 20% under, a profit only at today's price", 800, 13000)
+  times[CLOAK], sold[CLOAK] = 10, 19
+  time = function(t) return t and clock(t) or clock() + 20 * 86400 end
+  Make("few sold", 800, 13000)
+  sold[CLOAK] = 50
+  time = function(t) return t and clock(t) or clock() + 30 * 86400 end
+  local confidence = ns.Confidence
+  for _, score in ipairs({ 8, 5 }) do -- (said only of a recipe worth making)
+    ns.Confidence = function() return score, { "why" }, 0.9, 0.1 end
+    for _, cloth in ipairs({ 800, 1400 }) do
+      Make("the details at " .. score .. "/10, cloth " .. cloth, cloth, 13000)
+      for _, line in ipairs(ns.BreakdownLines(CAPE, "auction", 5)) do
+        if line:find("/10", 1, true) or line:find("[Gg]ood day") or line:find("[Bb]etter wait") then Line("    " .. line) end
+      end
+    end
+  end
+  ns.Confidence, kept[CLOTH] = confidence, rungs
+  for _, cloak in ipairs({ 8000, 8001 }) do -- (very cheap, and not quite)
+    prices[CLOAK] = cloak
+    ns.ClearCraftsCache()
+    Line("  the cape at " .. cloak)
+    for _, line in ipairs(ns.BreakdownLines(CAPE, "auction", 5)) do
+      if line:find("If you can wait", 1, true) or line:find("over today's", 1, true) then Line("  " .. line) end
+    end
+  end
+  time, ns.DailyLows, AHledgerAPI.GetPrice = clock, lows, sales
+  api.GetAuctionPriceByItemID, api.GetAuctionAgeByItemID = price, age
+  ns.ClearCraftsCache()
+end
+
 Line("# Printed after loading")
 for _, line in ipairs(S.printed) do Line("  " .. line) end
 

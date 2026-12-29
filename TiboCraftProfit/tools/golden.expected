@@ -2222,6 +2222,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   List at: |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   You get: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Batch sells for: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(AH, after the cut)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 8 days ago
    
@@ -2244,6 +2245,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Confidence: about 60% chance it sells, worth the risk above 73%: no sales data
   Gold per hour over 0m 06s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   The price to list at: 1c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
@@ -2265,6 +2267,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   List at: |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   You get: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Batch sells for: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 55|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(vendor)|r
+  Timing: |cffa0a0a0not enough data|r
   Auction, after the cut: |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 8 days ago
    
@@ -2288,6 +2291,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Sell counts no auction sale: the price to list at is to list it anyway.
   The price to list at: 1c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   Sells for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each.
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: AHledger has no sales for it|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
@@ -2306,6 +2310,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   List at: |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   You get: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Batch sells for: |cffff4040no price|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 8 days ago
    
@@ -2325,6 +2330,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Gold per hour over 0m 09s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   Sell counts no auction sale: the price to list at is to list it anyway.
   The price to list at: 1c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
   The shopping list leaves out what you have: Coarse Thread (Tester 3).
@@ -2346,6 +2352,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cffffd1004.4 days|r|cffa0a0a0, counting yours|r
   Post for: |cffff8000post fewer|r
   Usual price: 36|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Your last sale: 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 6 days ago
    
@@ -2368,6 +2375,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Listed: from AHledger.
   ? Only AHledger says: 2.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 2|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Prices from AHledger (test data)|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
@@ -2392,6 +2400,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cffffd1006.0 days|r|cffa0a0a0, counting your 5|r
   Post for: |cffff8000post fewer|r
   Usual price: 36|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Auction, after the cut: |cff40c04039|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   Your last sale: 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 6 days ago
    
@@ -2420,6 +2429,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Listed: from AHledger.
   ? Only AHledger says: 2.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -2443,6 +2453,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cffffd1005.2 days|r|cffa0a0a0, counting your 3|r
   Post for: |cffff8000post fewer|r
   Usual price: 36|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 11|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Your last sale: 82|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 6 days ago
    
@@ -2467,6 +2478,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Listed: from AHledger.
   ? Only AHledger says: 2.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 19|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   |cffa0a0a0Prices from AHledger (test data)|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
@@ -2489,6 +2501,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cffffd10012.0 days|r|cffa0a0a0, counting yours|r
   Post for: |cffff8000post fewer|r
   Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 1 craft|r
@@ -2511,6 +2524,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Listed: from AHledger.
   ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 45|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 15|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Prices from AHledger (test data)|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
@@ -2535,6 +2549,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cff80808014.7 days|r|cffa0a0a0, counting your 5|r
   Post for: |cffff8000post fewer|r
   Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Auction, after the cut: |cff40c0403|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
    
   |cffffd100Materials, 5 crafts|r
@@ -2563,6 +2578,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Listed: from AHledger.
   ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 25|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -2586,6 +2602,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cffffd10013.3 days|r|cffa0a0a0, counting your 3|r
   Post for: |cffff8000post fewer|r
   Usual price: 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 75|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 3 crafts|r
@@ -2610,6 +2627,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Listed: from AHledger.
   ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 35|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   |cffa0a0a0Prices from AHledger (test data)|r
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
@@ -2665,6 +2683,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cff808080never|r|cffa0a0a0, counting yours|r
   Post for: |cffff8000post fewer|r
   Usual price: 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 1 craft|r
@@ -2686,6 +2705,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   22 listed + 1 yours, and none sell
   Listed: from AHledger.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 1|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   |cffa0a0a0Prices from AHledger (test data)|r
   The shopping list leaves out what you have: Rough Stone (Tester 3).
@@ -2708,6 +2728,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cff808080never|r|cffa0a0a0, counting your 5|r
   Post for: |cffff8000post fewer|r
   Usual price: 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Auction, after the cut: |cff40c04014|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
    
   |cffffd100Materials, 5 crafts|r
@@ -2734,6 +2755,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   22 listed + 5 yours, and none sell
   Listed: from AHledger.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 9|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   The auction house pays more than vendors.
   |cffa0a0a0Sell: Safe counts no auction sale: it doesn't sell fast|r
   |cffa0a0a0Prices from AHledger (test data)|r
@@ -2755,6 +2777,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   Would sell in: |cff808080never|r|cffa0a0a0, counting your 3|r
   Post for: |cffff8000post fewer|r
   Usual price: 13|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 3|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 3 crafts|r
@@ -2777,6 +2800,7 @@ main professions (any character): Blacksmithing, Enchanting, Tailoring
   22 listed + 3 yours, and none sell
   Listed: from AHledger.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 5|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   |cffa0a0a0Prices from AHledger (test data)|r
   The shopping list leaves out what you have: Rough Stone (Tester 3).
   |cffa0a0a0Only the lowest price known for Rough Stone: select it in Auctionator's search results, or do a full scan with "alternate slower scan mode" on, to price every auction.|r
@@ -4359,6 +4383,7 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
   List at: |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   You get: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Batch sells for: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(AH, after the cut)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 1 craft|r
@@ -4378,6 +4403,7 @@ title: Tailoring 125 to 150, Enchanting 110 to 135
   Confidence: about 60% chance it sells, worth the risk above 73%: a guess, sales data needs AHledger
   Gold per hour over 0m 06s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   The price to list at: 1c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 6|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
   The shopping list leaves out what you have: Coarse Thread (Tester 3).
@@ -4453,6 +4479,7 @@ searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
   List at: |cff40c0402|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 33|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each|r
   You get: 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 21|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Batch sells for: 26|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(AH, after the cut)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 31|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
   Your last sale: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 68|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each · 8 days ago
    
@@ -4479,6 +4506,7 @@ searched: 2996, 2589, 2318, 2934; progress: -; materials kept: 2
   Gold per hour over 0m 23s: crafting the batch and the materials you make for it, 5 s to start each recipe.
   The price to list at: 1c under the cheapest auction, 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 34|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   Sells for 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 22|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each.
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 72|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 74|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   Bolt of Linen Cloth: you bought 16 in 90 days, the latest at 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each, 6 days ago
   |cffa0a0a0Auction materials are priced from every auction seen of them, cheapest first (the oldest 1 min ago).|r
@@ -5079,6 +5107,7 @@ no vendor's price in the data, none recorded: not priced
   Would sell in: |cff40c0400.8 days|r|cffa0a0a0, counting yours|r
   Post for: 8 h · deposit 80|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t
   Usual price: 18|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 1 craft|r
@@ -5100,6 +5129,7 @@ no vendor's price in the data, none recorded: not priced
   Listed: from AHledger.
   ? Only AHledger says: 4.0 a day gone, cancelled and expired ones too, so fewer sell.
   Posted now, it runs until tomorrow 02:30, through the evening (19:00-01:00 realm time).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 4|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, and lose the deposit
   |cffa0a0a0Prices from AHledger (test data)|r
   The shopping list leaves out what you have: Essence of Water (Tester 3).
@@ -5252,6 +5282,7 @@ only Water to Air CooldownBest 11479 -
   Would sell in: |cffffd10012.0 days|r|cffa0a0a0, counting your 3|r
   Post for: |cffff8000post fewer|r
   Usual price: 15|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 18|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 56|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t |cffa0a0a0(median, 7 days)|r
+  Timing: |cffa0a0a0not enough data|r
   Vendors pay: 1|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 12|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 48|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
    
   |cffffd100Materials, 3 crafts|r
@@ -5287,6 +5318,7 @@ only Water to Air CooldownBest 11479 -
   Listed: from AHledger.
   ? Only AHledger says: 1.5 a day gone, cancelled and expired ones too, so fewer sell.
   No duration is likely to sell all of it: post fewer, or vendor it (24 h deposit: 2|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 2|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 46|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t).
+  Timing needs the item's price seen today and on 5 days before, 20 sold a day and a price of 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t or more.
   If it doesn't sell: vendor it for 3|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 37|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 44|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t, lose the 67|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 48|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t deposit (8 h)
   |cffa0a0a0Prices from AHledger (test data)|r
   The shopping list leaves out what you have: Iron Bar (Tester 3).
@@ -5743,4 +5775,50 @@ sell price 126 a vendor pays 0 auctions under it kept: false
 ## 200: limited 0
   disenchant crafts=40 margin=200.7087
 ## 1000: limited 1
+# Timing
+  at 300: step 1, 70% right=71 wait=360
+  at 800: step 1, 20% right=71 wait=960
+  at 801: step 1, 20% right=71
+  at 950: step 1, 5% right=71
+  at 951: step 2, 5% right=-
+  at 1050: step 2, 5% right=-
+  at 1051: step 3, 5% right=67
+  at 1200: step 3, 20% right=67
+  at 1201: step 4, 20% right=77
+  at 1600: step 4, 60% right=77
+  at 1601: step 5, 60% right=91
+  40% over, sells a lot: step 4, 40% right=74
+  few sold: false
+  seen yesterday: false
+  4 days before: false
+  5 days before: step 1, 50% right=71 wait=600
+  a material: step 1, 20% right=59 wait=960
+  no price: -
+  Timing: |cffa0a0a0Buy|r |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:255:128:0|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |cffa0a0a0Sell|r
+      |cff40c040good time to sell|r: 30% over its price of the last 14 days; it fell in the days after 77% of the times
+      you paid 1|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 60|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t on average: |cff40c04037%|r cheaper today
+    |cffa0a0a0Buy|r |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:64:192:64|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |TInterface\Buttons\WHITE8X8:8:8:0:0:8:8:0:8:0:8:70:70:70|t |cffa0a0a0Sell|r  |cff40c040good time to buy|r: 20% under its price of the last 14 days; it rose in the days after 59% of the times
+  to make, cloth 20% under, cape 30% over: good 20% right=68
+  to make, cloth as usual, cape 30% over: -
+  to make, cloth 20% under, cape as usual: -
+  to make, cloth 40% over: wait 39% right=60
+  to make, cloth 40% over, no profit: -
+  to make, cloth 20% under, a profit only at today's price: -
+  to make, few sold: -
+  to make, the details at 8/10, cloth 800: good 20% right=68
+    |cff40c040Craft it  8/10|r: why
+    |cff40c040Good day: materials are cheap and it sells dear|r
+    Good day to make it: its materials cost 20% less than in the last 14 days and it sells for 30% more. On days like this, making it left more than waiting a few days 68% of the times.
+  to make, the details at 8/10, cloth 1400: wait 39% right=60
+    |cff40c040Craft it  8/10|r: why
+    |cffff8000Better wait: its materials are dear|r
+    Better wait to make it: its materials cost 39% more than in the last 14 days. On days like this, waiting a few days left more 60% of the times.
+  to make, the details at 5/10, cloth 800: good 20% right=68
+    |cffff8000With care  5/10|r: why
+  to make, the details at 5/10, cloth 1400: wait 39% right=60
+    |cffff8000With care  5/10|r: why
+  the cape at 8000
+  If you can wait, list at: 96|TInterface\MoneyFrame\UI-SilverIcon:0:0:2:0|t 0|TInterface\MoneyFrame\UI-CopperIcon:0:0:2:0|t each
+      20% over today's: its price came to that within 3 days 62% of the times, and 28% it was lower than today's by then. List only a part of it.
+  the cape at 8001
 # Printed after loading

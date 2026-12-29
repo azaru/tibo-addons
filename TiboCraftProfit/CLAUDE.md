@@ -235,7 +235,9 @@ the data pipeline and the recording workflow. The repository's rules and map are
   window). Settings live in `TiboCraftProfitDB` (`panelOpen` and
   `settingsPage` are the panel's own), the window's size in TiboKit's; the window's filters and batch in
   `TiboCraftProfitCharDB.window`.
-- `Tooltip.lua`: disenchant value, craft cost and, on a recipe item, where it is had (`ns.RecipeSource`, Core.lua: the
+- `Tooltip.lua`: disenchant value, craft cost, whether today is a good time to buy or sell the item (`ns.Timing`,
+  Core.lua, also a recipe's Timing row, its materials' notes and, through `ns.CraftTiming`, the line under a good
+  verdict on whether to make it today or wait) and, on a recipe item, where it is had (`ns.RecipeSource`, Core.lua: the
   vendor's gold price as the Resell view takes it, the vendors, the reputation, the auction price, the data's
   sources) in item tooltips (`/tcp tooltip` toggles it).
 - `tools/`: Python scripts that build the data from wago.tools DB2 CSVs and merge recordings
@@ -303,6 +305,10 @@ adds What to do itself (`tools/lab/addon.lua` loads the addon over the golden ch
 and none later): run it before and after a change to its ranking or its filters. `--limit` plans and buys at the week's usual low price
 on the days it came to that.
 Its limits are in what it prints: few days, today's sales a day for all of them, no market depth.
+
+`luajit tools/lab/timing.lua` says how often each step of the buy or sell scale (`ns.Timing`) was right on the same days. The
+steps' `ENDS` are written in both; its percentages are `TIMING_RIGHT` (and `GOOD_RIGHT` and `WAIT_RIGHT`, the days to make a recipe or wait, `ns.CraftTiming`; `WAIT_REACHED` and `WAIT_LOWER`, the price to wait for, `ns.WaitText`) in `Core.lua`: copy them there after another run, and
+the README's. Auctionator keeps 21 days unless its own setting says more, so a later run is on other days, not on more.
 
 ## Checking changes
 

@@ -121,7 +121,7 @@ local COLUMNS = {
       return string.format(L["Days for what's listed of the item, plus your batch, to sell, from %s's sales. Green: " ..
         "fast. White: steady. Yellow: slow. Grey: barely sells. Red: its price is far above the usual, so that pace " ..
         "may not hold. With TradeSkillMaster, only the share of auctions that sell over the region counts as sold. A ?: " ..
-        "only one of them says, or they don't agree. Point at a row for how it comes out."], ns.ProviderName("sales"))
+        "only one of them says, or they don't agree. Select a row for how it comes out."], ns.ProviderName("sales"))
     end },
   -- what an item disenchants into (Disenchant from the AH only), green what SkillUp Forever's Enchanting route still
   -- needs
@@ -809,13 +809,6 @@ function StockText(e)
     or string.format("%dd", math.floor(days))) .. "|r" .. (e.pace and e.pace.doubt and Kit.Hex(Kit.C_MUTED) .. "?|r" or "")
 end
 
--- How a row's days to sell come out (ns.PaceLines), in the tooltip; `titled`: as its title too.
-function ns.StockTip(e, titled)
-  if titled then GameTooltip:SetText(L["Stock"] .. ": " .. StockText(e)) end
-  local c = Kit.C_MUTED
-  for _, line in ipairs(ns.PaceLines(e.pace)) do GameTooltip:AddLine(line, c[1], c[2], c[3], true) end
-end
-
 function MarginText(e)
   if not e.margin then return "|cff808080-|r" end
   return string.format("%s%d%%|r", e.margin < 0 and "|cffff4040" or "|cff40c040", math.floor(e.margin + 0.5))
@@ -1428,12 +1421,13 @@ local function DrawDetails(d)
     for _, text in ipairs({ band.text, band.score }) do text:SetTextColor(color[1], color[2], color[3]) end
     band.text:SetText(v.text)
     band.score:SetText(v.score and string.format("%d/10", v.score) or "")
-    band.reason:SetText(v.reason or "")
+    local reason = (v.when and v.when .. "\n" or "") .. (v.reason or "")
+    band.reason:SetText(reason)
     Place(band.text, 10, y + 7)
     band.score:ClearAllPoints()
     band.score:SetPoint("TOPRIGHT", -8, -(y + 7))
     Place(band.reason, 10, y + 24)
-    local height = 28 + ((v.reason or "") ~= "" and band.reason:GetStringHeight() + 2 or 0)
+    local height = 28 + (reason ~= "" and band.reason:GetStringHeight() + 2 or 0)
     for _, texture in ipairs({ band.band, band.bar }) do
       Place(texture, 0, y)
       texture:SetSize(texture == band.bar and 3 or width, height)
@@ -1591,7 +1585,9 @@ local function ShowDetail(key)
   end
   -- What to do: its verdict and figures, by what the list counts, and its steps, over the details every view gives.
   if advice and details then
+    local when = details.verdict and details.verdict.when
     details.verdict, details.figures = ns.AdviceVerdict(advice), ns.AdviceFigures(advice)
+    if details.verdict.tone == "good" then details.verdict.when = when end
     for i, section in ipairs(ns.AdviceSteps(advice)) do table.insert(details.sections, i, section) end
   end
   -- What the last action did goes first, with the alerts, under the verdict.
@@ -2887,8 +2883,7 @@ local function CreateWindow()
     end)
     star:Hide()
     row.star = star
-    -- On a recipe, how its Stock comes out. In Flow, the item's tooltip, and what a right-click does to it. A recipe
-    -- with a cooldown: how long, whether
+    -- Of an item, its tooltip, and in Flow what a right-click does to it. Of a recipe, only its cooldown: how long, whether
     -- other recipes share it (Data/Recipes.lua's cg) and whether it's ready; then those its materials take.
     row:SetScript("OnEnter", function(self)
       UpdateStar(self)
@@ -2930,14 +2925,6 @@ local function CreateWindow()
           why = string.format(L["Grey: %s pays more for the same cooldown."], ns.Recipes[e.beatenBy].n)
         end
         if why then GameTooltip:AddLine(why, c[1], c[2], c[3], true) end
-        if e.pace then ns.StockTip(e) end
-        GameTooltip:Show()
-        self.cooldownTip = true
-        return
-      end
-      if recipe and e.pace then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        ns.StockTip(e, true)
         GameTooltip:Show()
         self.cooldownTip = true
         return
@@ -2950,7 +2937,6 @@ local function CreateWindow()
         GameTooltip:AddLine(self.e.untracked and L["Right-click: put in the flow"]
           or L["Right-click: take out of the flow"], c[1], c[2], c[3])
       end
-      if self.e.pace then ns.StockTip(self.e) end
       GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function(self)
