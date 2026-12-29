@@ -4,7 +4,8 @@
 -- fixed amount (the two typed in the panel). A click writes the price in the
 -- game's box and, with the panel's check on, posts the item too. An auction
 -- of the player's own is matched, never undercut. A cheapest far under the
--- next one (BAIT) can be skipped, for this item only, to go by the next. The
+-- next one (BAIT) can be skipped, for this item only, to go by the next. Gear
+-- with a random suffix goes by its own suffix, named. The
 -- price in the game's box is the button lit, and under them is what it
 -- leaves after the cut, and what a vendor pays, in red when that is more.
 --
@@ -83,8 +84,7 @@ end
 -- The two lowest prices the item is listed at, the cheapest first, each {
 -- price, mine }: `mine` when the player has an auction at it. Nil for what
 -- there is not. For an item, only auctions of the same item level and random
--- suffix, with a buyout. (That an item key carries the suffix on this
--- client is not tested in game: without it, every suffix counts as one.)
+-- suffix, with a buyout. (The item key carries the suffix. Seen in game.)
 local function Lowest(frame, item)
     local first, second
     local function Add(price, mine)
@@ -121,6 +121,16 @@ local function Lowest(frame, item)
         end
     end
     return first, second
+end
+
+-- The random suffix of the item at `item` as its name ends ("of the Wolf"),
+-- nil without one or while the names are not known.
+local function Suffix(item)
+    local link, id = Ask(C_Item.GetItemLink, item), Ask(C_Item.GetItemID, item)
+    local name, base = link and Ask(C_Item.GetItemNameByID, link), id and Ask(C_Item.GetItemNameByID, id)
+    if name and base and name:sub(1, #base + 1) == base .. " " then
+        return name:sub(#base + 2)
+    end
 end
 
 -- What a vendor pays for one of the item at `item`, in copper; nil when
@@ -228,6 +238,9 @@ local function Refresh()
     local first, second = Lowest(frame, item)
     local bait = first and second and not first.mine and first.price <= second.price * BAIT
     local base = bait and skip and second or first
+    -- The suffix named: the game's list mixes them all, without saying which.
+    local suffix = Suffix(item)
+    panel.cheapestLabel:SetText(suffix and L["Cheapest"] .. " " .. suffix or L["Cheapest"])
     panel.cheapest:SetText(first and Money(first.price) or "-")
     panel.nextLabel:SetShown(second ~= nil)
     panel.next:SetText(second and Money(second.price) or "")
@@ -322,10 +335,13 @@ local function Build()
     Kit.Header(panel, module.title, ICON, Kit.HEADER)
     panel.boxes = {}
 
-    Line(panel, "TOPLEFT", PAD, -TOP, Kit.C_MUTED, L["Cheapest"])
+    panel.cheapestLabel = Line(panel, "TOPLEFT", PAD, -TOP, Kit.C_MUTED, L["Cheapest"])
     panel.cheapest = Line(panel, "TOPLEFT", PAD, -(TOP + 15), Kit.C_TEXT, "", 17)
     panel.nextLabel = Line(panel, "TOPRIGHT", -PAD, -TOP, Kit.C_MUTED, L["The next"])
     panel.next = Line(panel, "TOPRIGHT", -PAD, -(TOP + 18), Kit.C_MUTED, "", 13)
+    panel.cheapestLabel:SetPoint("TOPRIGHT", panel.nextLabel, "TOPLEFT", -8, 0)
+    panel.cheapestLabel:SetJustifyH("LEFT")
+    panel.cheapestLabel:SetWordWrap(false)
 
     -- One line for both: the check only shows over a note left empty.
     panel.note = Line(panel, "TOPLEFT", PAD, -(TOP + 43), Kit.C_GOLD)

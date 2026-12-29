@@ -77,7 +77,7 @@ other module reads another addon.
   pays more: posting needs a click of the player's behind it, so never post from an event or a timer. What is read of those frames is from Blizzard's
   source for this client (its header says where). An item is compared by item level and random suffix, as
   Auctionator does, not as the game's own frame does (which lumps a green's suffixes together);
-  that the item key carries the suffix on this client is not tested in game. Its two cuts are
+  the item key carries the suffix (seen in game), and the panel names it, since the game's list does not. Its two cuts are
   typed in the panel, so its page has no `Rows`.
   What no vendor buys though the game prices it is `NoVendorData.lua`'s, generated after a client build with
   `python3 tools/build_no_vendor.py --build <build>`, as `CooldownData.lua`.

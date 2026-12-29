@@ -212,7 +212,9 @@ Every setting is the same for all the characters of the account.
 - At its bottom are what the price in the box leaves you after the auction
   house's 5% cut and what a vendor pays, in red when the vendor pays more.
 - Gear is compared only with auctions of the same item level and the same random
-  suffix, and only those with a buyout.
+  suffix, and only those with a buyout. The panel names that suffix ("Cheapest
+  of the Wolf"): the game's own list mixes every suffix without saying which is
+  which, so it may show cheaper ones.
 
 ## Quest leftovers
 

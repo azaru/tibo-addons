@@ -14,7 +14,7 @@
 -- placing them; the disenchant button with an item chosen; and the XP and
 -- gold window, with its page in the settings window, on a session of an
 -- hour and 23 minutes; and the undercut panel: a bait price and a
--- vendor paying more, a price chosen, and the cheapest the player's own;
+-- vendor paying more, a price chosen, the cheapest the player's own, and a long random suffix;
 -- and the quest leftovers window with all four groups, against a small
 -- TiboHub of made-up quests, and the same window without TiboHub; and the
 -- quest types window with every group (a quest whose reward is in a gear
@@ -263,6 +263,10 @@ sell.PriceInput.GetAmount = function() return 117230 end
 Undercut("undercut", "The percentage chosen, drawn twice as big")
 offers = { { unitPrice = 123400, containsOwnerItem = true } }
 Undercut("undercut-yours", "The cheapest is the player's, drawn twice as big")
+offers = { { unitPrice = 8000 }, { unitPrice = 16767 } }
+C_Item.GetItemNameByID = function(item) return item == 100 and "Lupine Vest" or "Lupine Vest of Nature Protection" end
+Undercut("undercut-suffix", "An item with a long random suffix, drawn twice as big")
+C_Item.GetItemNameByID = nil
 
 -- The quest leftovers window: every group, against a small TiboHub.
 local questItems

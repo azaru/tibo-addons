@@ -1172,7 +1172,7 @@ do
     local results, vendor, copperToo = {}, 0, true
     local posted = {} -- the price of each post
     C_Item = C_Item or {}
-    local oldItem = { C_Item.GetItemID, C_Item.GetItemLink, C_Item.GetItemInfo }
+    local oldItem = { C_Item.GetItemID, C_Item.GetItemLink, C_Item.GetItemInfo, C_Item.GetItemNameByID }
     C_Item.GetItemID = function(item) return item.id end
     C_Item.GetItemLink = function(item) return "item:" .. item.id end
     C_Item.GetItemInfo = function() return "Thing", nil, 1, 1, 1, "", "", 1, "", 1, vendor end
@@ -1341,6 +1341,15 @@ do
         { buyoutAmount = 800, itemKey = { itemLevel = 20, itemSuffix = 7 } } }, "ITEM_SEARCH_RESULTS_UPDATED")
     Check(Visible(panel) and Prices() == "800 720 795",
         "undercut: an item, by its own suffix and with a buyout, whatever the order")
+    Check(panel.cheapestLabel:GetText() == L["Cheapest"], "undercut: no suffix known, none named")
+    C_Item.GetItemNameByID = function(item) return item == 3 and "Lupine Vest" or "Lupine Vest of the Wolf" end
+    Send("ITEM_SEARCH_RESULTS_UPDATED")
+    Check(panel.cheapestLabel:GetText() == L["Cheapest"] .. " of the Wolf" and Prices() == "800 720 795",
+        "undercut: the suffix its cheapest is of, named")
+    C_Item.GetItemNameByID = function() return "Lupine Vest" end
+    Send("ITEM_SEARCH_RESULTS_UPDATED")
+    Check(panel.cheapestLabel:GetText() == L["Cheapest"], "undercut: an item without a suffix, none named")
+    C_Item.GetItemNameByID = oldItem[4]
     Click(panel.match)
     Check(items.PriceInput:GetAmount() == 800, "undercut: the item's box written")
 
