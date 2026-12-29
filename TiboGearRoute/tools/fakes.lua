@@ -10,7 +10,8 @@
 -- Fake.UnknownLevels() items whose level only the game knows;
 -- Fake.HighLevels() items past a plan's last level, or not as QuestieDB says;
 -- Fake.Professions() gear that takes a profession the player lacks;
--- Fake.Enchants() what a twink's enchants take. Each
+-- Fake.Trinket() a twink of 19's second trinket;
+-- Fake.WorldDrops() what open-world creatures drop, Fake.Enchants() what a twink's enchants take. Each
 -- addon's fake has the fields TiboHub's provider for it reads (QuestieDB
 -- through its globals or, with Fake.Questie(6), its GetLibQuestieDB). Every answer is a pure function of the tables below, so
 -- the route comes out the same on every run.
@@ -320,7 +321,7 @@ local REWARDS = { [1001] = { 501 }, [1002] = { 502 }, [1003] = { 503 }, [1004] =
     [1006] = { 506 }, [1007] = { 507 }, [1008] = { 508 }, [1009] = { 509, 510 }, [1010] = { 512 }, [1011] = { 513 },
     [1012] = { 514 }, [1013] = { 515 }, [1014] = { 516 }, [1015] = { 517 }, [1016] = { 518 }, [1117] = { 607 },
     [1601] = { 511 } }
--- npc -> { name, title, friendly, zone, npcFlags (4 vendor, 16384 repair, 2 quest giver), minLevel, maxLevel, rank }
+-- npc -> { name, title, friendly, zone, npcFlags (4 vendor, 16384 repair, 2 quest giver), minLevel, maxLevel, rank, place }
 local NPCS = {
     [701] = { "Marshal Dughan", "", "A", 12, 2 }, [702] = { "Grunt Kor", "", "H", 12, 2 }, [703] = { "Wanderer", "" },
     [801] = { "Smith Argus", "Armor Merchant", "AH", 12, 16388 },
@@ -409,10 +410,11 @@ function Fake.Questie(contract, older)
     }
     if older then Quest.GetAllIds = nil end
     local function Npc(i) return function(n) return NPCS[n] and NPCS[n][i] end end
+    local function Spawns(n) return NPCS[n] and NPCS[n][9] and { [NPCS[n][4]] = { NPCS[n][9] } } end
     local NpcTable = {
         Exists = function(n) return NPCS[n] ~= nil end,
         name = Npc(1), subName = Npc(2), friendlyToFaction = Npc(3), zoneID = Npc(4), npcFlags = Npc(5),
-        minLevel = Npc(6), maxLevel = Npc(7), rank = Npc(8),
+        minLevel = Npc(6), maxLevel = Npc(7), rank = Npc(8), spawns = Spawns,
     }
     local Object = {
         Exists = function(o) return OBJECTS[o] ~= nil end,
@@ -694,15 +696,21 @@ local BIS_KEY = "Tester-Realm"
 --   Inferior; 20034 Enchant Weapon - Crusader; 7771 Enchant Cloak - Minor
 --   Protection; 2832 and 2833 the Medium and Heavy Armor Kits (items 2313 and
 --   4265, level 5 and 20); 15389 the Lesser Arcanum of Constitution (item 11642)
+-- Of run speed (1328948 Enchant Boots - Speed) only Arms' PvP build has a price.
 local ENCHANT_SCORE = { [7457] = 1.5, [7418] = 0.5, [20034] = 6, [7771] = 0.01, [2832] = 1.25, [2833] = 2.5, [15389] = 4 }
 Fake.ENCHANT_SCORE = ENCHANT_SCORE
+
+-- item -> its drop, as GetSources gives it: a boss's, the ordinary enemies', one with no percent
+Fake.dropChance = { [1101] = { type = "drop", npc = "Rhahk'Zor", pct = 33.3 }, [1103] = { type = "drop", npc = "Trash", pct = 2.5 },
+    [1102] = { type = "drop", npc = "Lord Cobrahn" } }
 
 Fake.scoreCalls = 0
 -- (level -> stat -> what it weighs at that level, asked for by its number, for both specs)
 Fake.weightsAt = {}
+Fake.pvpWeights = { str = 2, sta = 2 } -- (Arms' PvP build's)
 -- API version `version` (default 6, 1.16.1's): GetWishList, GetWishLists,
 -- OnWishListChanged (api.FireWishList() calls its listeners) and GetTotals;
--- below 4 there is no GetSpecLines.
+-- below 4 there is no GetSpecLines; from 9 Arms has a PvP build ("Armspvp").
 function Fake.BiS(version)
     local api = { version = version or 6 }
     local listeners, wishListeners = {}, {}
@@ -714,6 +722,7 @@ function Fake.BiS(version)
             { spec = "Protection", setup = "shield", weights = "Protection default", label = "Prot" } }
     end
     function api.GetWeights(_, spec, level)
+        if spec == "Armspvp" then return Fake.pvpWeights, { toLevel = 60 } elseif spec:find("pvp$") then return nil end
         if Fake.weightsAt[level] then return Fake.weightsAt[level], { toLevel = 60 } end
         if spec == "Protection" then return { sta = 1, str = 0.6, armor = 0.05 }, { toLevel = 60 } end
         return { str = 1, sta = 0.5, crit = 12.25 }, { toLevel = 30 }
@@ -764,10 +773,16 @@ function Fake.BiS(version)
         local lists = { { name = "Leveling", open = true, items = { { id = 1003 }, { id = 1402, itemString = ItemString(1402, 12722) } } },
             { name = "Account", account = true, items = { { id = 1105, by = "Alt" } } } }
         function api.GetEnchantScore(_, spec, level, _, spell, offHand)
+            if spec == "Armspvp" then return spell == 1328948 and 40 or nil end
             local s = ENCHANT_SCORE[spell]
             if not s then return nil end
             s = s + (spec == "Protection" and 1 or 0) + (level - 19) / 10
             return offHand and s * 0.5 or s
+        end
+        -- (of a few drops, how often: a boss's, and one of a dungeon's ordinary enemies)
+        function api.GetSources(item)
+            local id = Parse(item)
+            return Fake.dropChance[id] and { { type = "quest", id = 1 }, Fake.dropChance[id] } or SCORE[id] and {} or nil
         end
         function api.GetWishList() return lists[1].items end
         function api.GetWishLists() return lists end
@@ -877,6 +892,32 @@ function Fake.Enchants()
     end
 end
 
+-- Adds what open-world creatures drop, for a run of its own:
+--   1821 ring, binds, from a rare elite of 21 (911): 40; 1822 the same, not binding
+--   1823 ring, binds, from a common creature; 1824 from an elite with no place on a map (a dungeon's)
+--   1825 relic, binds, from that rare elite, worth nothing by its stats
+--   282283 ring, binds, for the Rotheap Innards (279537, 2250 at the auction house) an elite of 31 drops, from an NPC of the Alliance
+-- Not undone.
+function Fake.WorldDrops()
+    NPCS[911] = { "Swiftmane", "", "AH", 17, 0, 21, 21, 2, { 61, 34 } }
+    NPCS[912] = { "Savannah Prowler", "", nil, 17, 0, 14, 15, 0, { 50, 50 } }
+    NPCS[913] = { "Nightveiled Rotheap", "", nil, 11, 0, 31, 32, 1, { 15, 23 } }
+    NPCS[914] = { "Deep Guard", "", nil, 40, 0, 20, 20, 1, { -1, -1 } }
+    NPCS[1244] = { "Rethiel the Greenwarden", "", "A", 11, 2, 30, 30, 0, { 56, 40 } }
+    for id, i in pairs({ [1821] = { 18, 1, 911, 40 }, [1822] = { 18, 2, 911, 41 }, [1823] = { 10, 1, 912, 42 },
+        [1824] = { 10, 1, 914, 43 }, [282283] = { 1, 1, nil, 30 }, [1825] = { 0, 1, 911, 0 } }) do
+        ITEMS[id] = { "Drop " .. id, 3, i[1], id == 1825 and "INVTYPE_RELIC" or "INVTYPE_FINGER", 4, 0, i[2] }
+        NPC_DROPS[id], SCORE[id] = i[3] and { i[3] }, i[4]
+    end
+    ITEMS[279537] = { "Rotheap Innards", 1, 0, "", 12, 0, 0 }
+    NPC_DROPS[279537] = { 913 }
+    PRICES["279537"] = { 2250, 0 }
+    if Auctionator and Auctionator.Database then
+        Auctionator.Database.db["279537"] = { m = 2250, age = 0, a = { ["19000"] = 3 } }
+    end
+    for _, id in ipairs({ 1821, 1822, 1823, 1824, 1825, 282283 }) do table.insert(ALL_IDS, #ALL_IDS, id) end
+end
+
 -- Adds three rings neither loaded by the game nor scored until it has them,
 -- at the auction house only, for a plan to 29 (Core's Beyond):
 --   1801 asks for 44, as QuestieDB says
@@ -983,6 +1024,21 @@ function Fake.Professions()
     PRICES["1957"] = { 30000, 12 }
     Auctionator.Database.db["1957"] = { m = 30000, age = 12, a = { ["19000"] = 3, ["19001"] = 5 } }
     return { [1951] = { 356, 1 }, [1952] = { 202, 260 }, [1953] = { 202, 100 } }
+end
+
+-- Adds what a twink of 19's second trinket is about: the Minor Recombobulator (item 4381, no score, Engineering
+-- 140), crafted (3025) or at the auction house, and a quest's trinket with a small score (1958). Not undone.
+function Fake.Trinket()
+    ITEMS[4381] = { "Minor Recombobulator", 2, 0, "INVTYPE_TRINKET", 4, 0, 2, 28 }
+    ITEMS[1958] = { "Small Spyglass", 2, 18, "INVTYPE_TRINKET", 4, 0, 1 }
+    for _, id in ipairs({ 1958, 4381 }) do table.insert(ALL_IDS, #ALL_IDS, id) end
+    SCORE[1958] = 0.6
+    QUESTS[543] = { "Look Far", 18, 20, 0, 0, 701 }
+    REWARDS[1958] = { 543 }
+    RECIPES[3025] = { 202, 4381, 140 }
+    Fake.asksSkill[4381] = true
+    PRICES["4381"] = { 5000, 0 }
+    Auctionator.Database.db["4381"] = { m = 5000, age = 0, a = { ["19000"] = 3, ["19001"] = 5 } }
 end
 
 -- Moves the clock `dt` seconds: items asked for arrive (the `send(event,

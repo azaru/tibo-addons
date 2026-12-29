@@ -7,7 +7,12 @@ local _, ns = ...
 --   { spell, item (what is used on the piece: a kit, a scope, an arcanum;
 --     nil: an enchanter's), effect (its enchant ID), score, done (the piece has it
 --     already), other (the piece has another one, which it would replace),
---     more = { <the next best, shaped alike, without done, other and more>, ... },
+--     more = { <the next best, shaped alike, without done, other, more, instead and
+--       hard, and with diff (what its score is over this one's), easier (Route.Easier's)
+--       and original (the best one, which the player's pick took out: first)>, ... },
+--     instead (the best one's spell, when the player picked this one over it:
+--     Core.Swaps), above (the level the item asks for, when past the twink's:
+--     another character puts it on, in a trade), hard (hard to get: Route.HARD),
 --     recipe (what makes the item, or the enchant itself), skill, by (who of
 --     the account knows it), price (copper: the item's at the auction house
 --     with `buy`, else its materials'; nil: not known), buy, age (days, with
@@ -25,7 +30,6 @@ local Sources, Scores = ns.Sources, TiboHub.Scores
 local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
-local MORE = 3          -- how many of the next best are kept
 local LEAST = 0.05      -- the score under which an enchant is worth nothing (Forever Leveling BiS's own)
 
 -- Equip location -> the game's inventory type, as EnchantData.lua's masks count it.
@@ -40,13 +44,11 @@ local function Has(mask, n)
     return mask == 0 or math.floor(mask / 2 ^ n) % 2 == 1
 end
 
--- Whether enchant `e` (EnchantData.lua's) goes on item `id` for a character of
--- level `level`. An item whose own level the game hasn't told passes for none
--- that asks for one.
-local function Fits(e, id, level)
+-- Whether enchant `e` (EnchantData.lua's) goes on item `id`. An item whose own
+-- level the game hasn't told passes for none that asks for one.
+local function Fits(e, id)
     local _, _, _, loc, _, class, subclass = Instant(id)
     if class ~= e[2] or not TYPE[loc] or not Has(e[3], TYPE[loc]) or not Has(e[4], subclass) then return false end
-    if (e.level or 0) > level then return false end
     return not e.itemLevel or (select(4, Info(id)) or 0) >= e.itemLevel
 end
 
@@ -72,16 +74,31 @@ local function Cost(spell, item, quest)
     return made
 end
 
+-- How hard enchant `one` is to get, as Route.Effort's: a quest at a level the
+-- twink doesn't have, or an item only a higher character can use; the item bought, or made by one of the account; or
+-- made by someone else.
+local function Effort(one)
+    if one.quest or one.above then return ns.Route.HARD end
+    return (one.buy or one.by) and 1 or 2
+end
+
+-- What tells an enchant of step `step`, for Core.Swaps.
+function Enchants.Place(step, spell) return step.group .. ":enchant:" .. spell end
+
 -- Puts the best enchant on each of `steps` (Route.Set's, maybe merged), at
 -- `level`, for spec lines `lines` ({ spec, setup, label }): a step's own ones
--- (step.specs), else all of them, by their mean score.
-function Enchants.Attach(steps, lines, level)
+-- (step.specs), else all of them, by their mean score. `swaps` (optional): Core.Swaps.
+function Enchants.Attach(steps, lines, level, swaps)
+    local more = {} -- line -> what each point of Stamina is worth over the weights the scores go by (Twink.Stamina)
+    for n, line in ipairs(lines) do more[n] = ns.Twink.Stamina(line, level) end
     local kept, costs = {}, {} -- "<line>:<spell>:<off hand>" -> score, false for none; spell -> Cost's
     local function Score(n, spell, offHand)
         local key = n .. ":" .. spell .. ":" .. tostring(offHand)
         if kept[key] == nil then
             Sources.Breathe()
-            kept[key] = Scores.EnchantScore(nil, lines[n].spec, level, lines[n].setup, spell, offHand) or false
+            local score = Scores.EnchantScore(nil, lines[n].spec, level, lines[n].setup, spell, offHand)
+                or ns.Twink.Unpriced(lines[n], level, spell)
+            kept[key] = score and score + more[n] * (ns.EnchantData[spell].sta or 0) or false
         end
         return kept[key] or 0
     end
@@ -94,12 +111,12 @@ function Enchants.Attach(steps, lines, level)
         end
         local found = {}
         for spell, e in pairs(ns.EnchantData) do
-            if Fits(e, step.id, level) then
+            if Fits(e, step.id) then
                 local sum = 0
                 for _, n in ipairs(mine) do sum = sum + Score(n, spell, step.group == "OFFHAND") end
                 if sum / #mine > LEAST then
                     found[#found + 1] = { spell = spell, item = e.item, effect = e[1], score = sum / #mine,
-                        quest = e.quest }
+                        quest = e.quest, above = (e.level or 0) > level and e.level or nil }
                 end
             end
         end
@@ -112,25 +129,37 @@ function Enchants.Attach(steps, lines, level)
             if a.price ~= b.price then return (a.price or math.huge) < (b.price or math.huge) end
             return a.spell < b.spell
         end
-        table.sort(found, Better)
-        -- (all kept from quests: the last of them makes way for the best that isn't)
-        local other
-        for i, one in ipairs(found) do
-            if not one.quest then other = i break end
-        end
-        if other and other > 1 + MORE then found[1 + MORE] = found[other] end
-        for i = 1, math.min(#found, 1 + MORE) do
-            local one = found[i]
-            costs[one.spell] = costs[one.spell] or Cost(one.spell, one.item, one.quest)
+        for _, one in ipairs(found) do
+            if not costs[one.spell] then
+                Sources.Breathe()
+                costs[one.spell] = Cost(one.spell, one.item, one.quest)
+            end
             for k, v in pairs(costs[one.spell]) do one[k] = v end
         end
-        for i = #found, 2 + MORE, -1 do found[i] = nil end
         table.sort(found, Better)
-        local best = found[1]
+        local first = found[1]
+        local best, to = first, first and first.effect ~= on and swaps and swaps[Enchants.Place(step, first.spell)]
+        for _, one in ipairs(to and found or {}) do
+            if one.spell == to then best = one break end
+        end
         if best then
             best.done, best.other = on == best.effect or nil, on ~= nil and on ~= best.effect or nil
-            best.more = {}
-            for i = 2, math.min(#found, 1 + MORE) do best.more[i - 1] = found[i] end
+            best.hard = Effort(best) >= ns.Route.HARD or nil
+            best.instead = best ~= first and first.spell or nil
+            local than, next, seen = { { effort = Effort(best), price = best.price } }, {}, { [best.effect] = true }
+            for _, one in ipairs(found) do
+                one.diff = one.score - best.score
+                if not seen[one.effect] and one ~= first then
+                    seen[one.effect] = true
+                    one.easier = ns.Route.Easier(Effort(one), one.price, than)
+                    next[#next + 1] = one
+                end
+            end
+            best.more, best.diff = ns.Route.Two(next), nil
+            if best.instead then
+                first.original = true
+                table.insert(best.more, 1, first)
+            end
         end
         step.enchant = best
     end

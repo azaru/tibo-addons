@@ -287,10 +287,23 @@ do
     Fake.Enchants()
     Fake.CraftingChanged()
     ns.Core.SetTwink(29)
+    ForeverLevelingBiS_API.version = 9 -- (with a PvP build to lean the set by)
     ns.Core.Refresh()
     Pump()
     ns.UI.Update()
     Shot("twink", "Window (/tgr)", "A twink's final set", { frame })
+    -- (the alternatives of the first piece and the first enchant that have some, open)
+    local function Fold()
+        IsModifiedClick = function() return false end
+        for _, enchant in ipairs({ false, true }) do
+            for _, row in ipairs(frame.rows) do
+                if row:IsShown() and row.fold and (row.enchant ~= nil) == enchant then Click(row) break end
+            end
+        end
+    end
+    Fold()
+    Shot("twink-alternatives", "Window (/tgr)", "A twink's final set, alternatives open", { frame })
+    Fold()
     Click(frame.bar.goal)
     for _, w in ipairs(PREVIEW_MOCK.all) do
         if w.value == 29 and w.mark then Shot("twink-goal", "Window (/tgr)", "The goal's list, open", { frame, w:GetParent() }) break end

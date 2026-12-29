@@ -23,7 +23,7 @@ ns.W = W
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 W.SOURCE = {
-    quest = { 1, 0.82, 0 }, dungeon = { 0.35, 0.65, 1 }, craft = { 0.4, 0.9, 0.45 }, vendor = { 1, 0.6, 0.24 },
+    quest = { 1, 0.82, 0 }, dungeon = { 0.35, 0.65, 1 }, drop = { 1, 0.5, 0.5 }, craft = { 0.4, 0.9, 0.45 }, vendor = { 1, 0.6, 0.24 },
     auction = { 0.78, 0.58, 1 }, owned = { 0.88, 0.9, 0.94 },
 }
 

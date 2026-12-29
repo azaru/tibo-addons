@@ -20,8 +20,8 @@ View.SLOT_NAME = {
     FINGER = L["Ring"], TRINKET = L["Trinket"], MAINHAND = L["Main hand"], OFFHAND = L["Off hand"],
     RANGED = L["Ranged"],
 }
-View.SOURCE_ORDER = { "quest", "dungeon", "craft", "vendor", "auction", "owned" }
-View.SOURCE_NAME = { quest = L["Quests"], dungeon = L["Dungeons"], craft = L["Crafted"], vendor = L["Vendors"],
+View.SOURCE_ORDER = { "quest", "dungeon", "drop", "craft", "vendor", "auction", "owned" }
+View.SOURCE_NAME = { quest = L["Quests"], dungeon = L["Dungeons"], drop = L["Open-world drops"], craft = L["Crafted"], vendor = L["Vendors"],
     auction = L["Auction"], owned = L["Owned"] }
 
 local RANK = {}
@@ -52,7 +52,10 @@ end
 --   dungeon's levels), count, folded, source (the kind whose colour it
 --   takes), muted (no kind's colour: the skipped group) } or
 --   { step = <step> }, followed by { enchant = <step.enchant>, step = <step> }
---   when it has one; and how many steps passed the range.
+--   when it has one, each with its alternatives after it while `o.open` (optional) has
+--   its place ("<group>:<slot>", an enchant's with ":enchant"): { choice =
+--   <one of step.alternatives>, step } or { choice = <one of enchant.more>, enchant, step };
+--   and how many steps passed the range.
 function View.Lines(steps, o)
     local groups, order, shown = {}, {}, 0
     local worn = { key = "worn", title = L["You wear it already"], steps = {}, source = "owned" }
@@ -112,7 +115,12 @@ function View.Lines(steps, o)
         if not folded then
             for _, s in ipairs(g.steps) do
                 lines[#lines + 1] = { step = s }
+                local open, place = o.open or {}, s.group .. ":" .. s.slot
+                for _, a in ipairs(open[place] and s.alternatives or {}) do lines[#lines + 1] = { choice = a, step = s } end
                 if s.enchant then lines[#lines + 1] = { enchant = s.enchant, step = s } end
+                for _, a in ipairs(open[place .. ":enchant"] and s.enchant and s.enchant.more or {}) do
+                    lines[#lines + 1] = { choice = a, enchant = s.enchant, step = s }
+                end
             end
         end
     end

@@ -1483,7 +1483,8 @@ do
         for _, row in ipairs(frame.rows) do
             if row._shown then
                 row._scripts.OnEnter(row)
-                row._scripts.OnClick(row, "LeftButton")
+                -- (a click on a line with alternatives opens them: below)
+                if not row.fold then row._scripts.OnClick(row, "LeftButton") end
                 row._scripts.OnLeave(row)
                 if row.enchant then
                     lines = lines + 1
@@ -1518,6 +1519,99 @@ do
         assert(terms:find('"Heavy Armor Kit";' .. kit.count, 1, true) and terms:find('"Strange Dust";3', 1, true),
             "the list lacks the kits or an enchant's materials: " .. terms)
         Click(frame.shop)
+    end
+    -- (each line with alternatives opens them under it, and closes them; each has its tooltip, what it
+    -- changes and Use, which puts it in the set, its line then the way back; another character's have no Use)
+    do
+        local function Row(find)
+            for _, row in ipairs(frame.rows) do
+                if row._shown and find(row) then return row end
+            end
+        end
+        local function Choices()
+            local n = 0
+            for _, row in ipairs(frame.rows) do
+                if row._shown and row.choice then
+                    n = n + 1
+                    row._scripts.OnEnter(row)
+                    row._scripts.OnClick(row, "LeftButton")
+                    row._scripts.OnLeave(row)
+                    assert(row.use:IsShown() and not row.veto:IsShown() and not row.accept:IsShown(), "an alternative's buttons")
+                    assert(row.choice.fixed or row.gain:GetText():find(("%+.1f"):format(row.choice.diff), 1, true), "what an alternative changes")
+                end
+            end
+            return n
+        end
+        local Modified = IsModifiedClick
+        IsModifiedClick = function() return false end
+        assert(Choices() == 0, "alternatives open by themselves")
+        local expected, opened = 0, {}
+        while true do
+            local row = Row(function(r) return r.fold and not opened[r.fold] end)
+            if not row then break end
+            assert(row.sign:GetText() == "+", "a closed line's sign")
+            opened[row.fold] = true
+            expected = expected + #(row.enchant and row.enchant.more or row.step.alternatives)
+            row._scripts.OnClick(row, "LeftButton")
+        end
+        assert(expected > 0 and Choices() == expected, "the alternatives shown: " .. Choices() .. " of " .. expected)
+        Check("the set's alternatives")
+        for _, enchant in ipairs({ false, true }) do
+            local row = Row(function(r) return r.choice and (r.enchant ~= nil) == enchant end)
+            if row then
+                local id, spell, group, slot = row.choice.id, row.choice.spell, row.step.group, row.step.slot
+                local function InSet(like)
+                    for _, s in ipairs(ns.Core.result.steps) do
+                        if s.group == group and s.slot == slot then
+                            local of = enchant and s.enchant or s
+                            return (enchant and of.spell == spell or not enchant and of.id == id) == like and of
+                        end
+                    end
+                end
+                Click(row.use)
+                Pump()
+                local of = InSet(true)
+                assert(of and of.instead, "Use doesn't put it in the set")
+                local own = Row(function(r) return not r.choice and (enchant and r.enchant or not enchant and not r.enchant and r.step) == of end)
+                assert(own.lasts:GetText():find(ns.L["your pick"], 1, true), "the player's pick isn't told")
+                own._scripts.OnEnter(own)
+                own._scripts.OnLeave(own)
+                local back = Row(function(r) return r.choice and r.choice.original end)
+                assert(back and back.lasts:GetText():find(ns.L["the set's first pick"], 1, true), "no way back to the set's own")
+                Check("the player's pick")
+                Click(back.use)
+                Pump()
+                assert(InSet(false) and next(ns.Core.Swaps()) == nil, "the set's own doesn't come back")
+            else
+                assert(few, "no alternative to use")
+            end
+        end
+        for place in pairs(opened) do
+            local row = Row(function(r) return r.fold == place end)
+            if row then row._scripts.OnClick(row, "LeftButton") end
+        end
+        assert(Choices() == 0, "the alternatives don't close")
+        IsModifiedClick = Modified
+    end
+    -- (what the set looks for: on the bar while there is a PvP build to lean it by)
+    do
+        local api = ForeverLevelingBiS_API
+        local version = api.version
+        assert(not bar.lean:IsShown(), "a lean with no PvP build")
+        api.version = 9
+        ns.UI.Update()
+        assert(bar.lean:IsShown(), "no lean on the bar")
+        Check("what the set looks for")
+        ns.Core.SetLean("stamina")
+        ns.Core.Refresh()
+        Pump()
+        assert(ns.Core.Lean() == "stamina" and ns.Twink.Stamina(ns.Core.Lines()[1], 29) > 0, "Stamina weighs no more")
+        ns.Core.SetLean(nil)
+        assert(ns.Core.Lean() == "balanced", "the lean's default")
+        api.version = version
+        ns.Core.Refresh()
+        Pump()
+        result = ns.Core.result
     end
     -- (a piece that takes a profession the character lacks says so)
     for _, row in ipairs(frame.rows) do
@@ -1700,6 +1794,35 @@ do
         and ListFollows(580) and Fits(580), "a double click on the grip doesn't give the window its default size back")
     frame.GetLeft, frame.GetTop = nil, nil
     Check("the window's size")
+end
+
+---------------------------------------------------------------- open-world drops
+
+-- A step whose piece an open-world creature drops, and one exchanged for what it drops, in every view.
+do
+    local step, view = ns.Core.result.steps[1], ns.db.view
+    local source = step.source
+    for _, case in ipairs({ { { type = "drop", level = 1, name = "Swiftmane", rank = 2, zone = "The Barrens" }, ns.L["rare elite"] },
+        { { type = "drop", level = 1, name = "Nightveiled Rotheap", rank = 1, token = 279537, to = "Rethiel", tokenPrice = 2250 }, "Rethiel" } }) do
+        step.source = case[1]
+        for _, v in ipairs({ "slot", "source", "dungeon", "level" }) do
+            ns.db.view = v
+            ns.UI.Update()
+            local told = false
+            for _, row in ipairs(ns.UI.Frame().rows) do
+                if row._shown and row.step == step then
+                    row._scripts.OnEnter(row)
+                    row._scripts.OnLeave(row)
+                    local text = row.sub:GetText()
+                    told = told or text:find(ns.L["Open-world drop"], 1, true) and text:find(case[1].name, 1, true) and text:find(case[2], 1, true)
+                end
+            end
+            assert(told, v .. ": an open-world drop isn't told")
+        end
+    end
+    step.source, ns.db.view = source, view
+    ns.UI.Update()
+    Check("open-world drops")
 end
 
 ---------------------------------------------------------------- every script

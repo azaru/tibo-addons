@@ -27,8 +27,9 @@ local addonName, ns = ...
 --                With a twink's goal (Core.Twink) the list is its final
 --                set (Route.Set): under each piece, set in, its best
 --                enchant (Enchants.lua), with who makes it and what it
---                costs, the next best ones on hover; and last, what is
---                worn already.
+--                costs; and last, what is worn already. A click on a
+--                line opens its alternatives under it, set in, each with
+--                Use, which puts it in the set (Core.Swap).
 --   what shows   a drop-down list: the route; the vetoed items, to accept
 --                them again; or what is to be crafted: the route's crafts
 --                (whoever makes them, in the level range picked) and what
@@ -73,7 +74,9 @@ local WIDTH, HEIGHT, PAD = 580, 642, 12
 local MIN_WIDTH, MIN_HEIGHT, MAX_SIZE = 544, 460, 4000
 local GRIP = 28 -- the status bar's right end keeps the kit's grip clear, as the kit's notice does
 local ROW, HEADER = 38, 24
-local ENCHANT = 28 -- how far an enchant's line is set in under its piece
+local ENCHANT = 28 -- how far an enchant's line is set in under its piece, and an alternative's under what it is for
+-- (where a row's right-hand texts end: before the cross; before the sign of its alternatives too; before Use)
+local RIGHT, RIGHT_SIGN, RIGHT_USE = 40, 54, 78
 
 local frame
 
@@ -85,6 +88,7 @@ local rows, headers = {}, {}
 -- (whether the auction house is open: a right-click on a step searches it there)
 local auctionOpen = false
 local mode = "route" -- or "veto": the vetoed items; "craft": what to craft, for this character and the others
+local open = {}      -- the places whose alternatives show (View.Lines' `open`), while the game runs
 local undo           -- the item vetoed last, while it can be undone
 local viewing        -- the other character whose route shows, nil: this one's
 
@@ -134,6 +138,9 @@ local PROFESSION = { [129] = L["First Aid"], [164] = L["Blacksmithing"], [165] =
     [182] = L["Herbalism"], [185] = L["Cooking"], [186] = L["Mining"], [197] = L["Tailoring"], [202] = L["Engineering"],
     [333] = L["Enchanting"], [356] = L["Fishing"], [393] = L["Skinning"] }
 
+-- (by TiboHub.Items.Npc's `rank`)
+local RANK = { L["elite"], L["rare elite"], L["boss"], L["rare"] }
+
 local function SourceText(s, short)
     local kind, where
     if s.type == "quest" then
@@ -162,10 +169,18 @@ local function SourceText(s, short)
         end
         -- (its materials' cost: Sources.lua's CraftCost, when it could tell it whole)
         if s.price then where = L["%s, materials %s"]:format(where, Money(s.price)) end
+    elseif s.type == "drop" then
+        kind, where = L["Open-world drop"], ("%s (%s)"):format(s.name or "?", RANK[s.rank] or "?") .. (s.zone and ", " .. s.zone or "")
+        if s.token then
+            local token = Info(s.token) or ns.Catalog.Name(s.token) or tostring(s.token)
+            if s.tokenPrice then token = L["%s, %s at the auction house"]:format(token, Money(s.tokenPrice)) end
+            where = L["%s: give %s what drops (%s)"]:format(where, s.to or "?", token)
+        end
     else
         -- (Dungeon Journal's English name for a dungeon's ordinary enemies, as a boss)
         local boss = s.boss == ns.DungeonSource.TRASH and L["Trash Drops"] or s.boss
         kind, where = short and L["Drop"] or L["Dungeon"], short and (boss or "?") or ("%s, %s"):format(s.dungeon or "?", boss or "?")
+        if s.chance then where = where .. (s.chance < 10 and " (%.1f%%)" or " (%.0f%%)"):format(s.chance) end
     end
     -- (a profession this character lacks: a twink's set)
     if s.needs then
@@ -213,9 +228,27 @@ local function EnchantText(e)
     elseif e.skill then
         parts[2] = L["to have made (skill %d)"]:format(e.skill)
     end
+    if e.above then parts[#parts + 1] = L["put on by a level %d character"]:format(e.above) end
     if e.price and not e.buy then parts[#parts + 1] = L["materials %s"]:format(Money(e.price)) end
     if e.other then parts[#parts + 1] = W.Hex(C_EMPTY) .. L["replaces the one on it"] .. "|r" end
     return table.concat(parts, "  ·  ")
+end
+
+-- What alternative `a` (step.alternatives', enchant.more's) is to what the set has: easier, or only cheaper; nil for neither.
+local function Easier(a)
+    if a.original then return W.Hex(C_MUTED) .. L["the set's first pick"] .. "|r" end
+    return a.easier and W.Hex(C_BOUND) .. (a.easier == "price" and L["much cheaper"] or L["easier to get"]) .. "|r" or nil
+end
+
+-- What the closed line of `of` (a step or an enchant) says of its alternatives `list`: that the player picked it, or
+-- the best easier one when it is hard to get, or much cheaper one when it costs money; nil for nothing.
+local function Hint(of, list)
+    if of.instead then return W.Hex(C_GOLD) .. L["your pick"] .. "|r" end
+    for _, a in ipairs(list or {}) do
+        if a.easier == "price" or a.easier and of.hard then
+            return W.Hex(C_BOUND) .. (a.easier == "price" and L["cheaper: %+.1f"] or L["easier: %+.1f"]):format(a.diff) .. "|r"
+        end
+    end
 end
 
 -- "1g 20s per point" (`short`: "1g 20s/point"): what each score point a
@@ -276,6 +309,18 @@ local function Accept(id)
     UI.Update()
 end
 
+-- Puts alternative `a` in the set instead of `step`'s piece or, with `enchant`, its enchant; the
+-- set's own one back when that is what `a` is.
+local function Use(a, step, enchant)
+    if enchant then
+        Core.Swap(ns.Enchants.Place(step, enchant.instead or enchant.spell), not a.original and a.spell or nil)
+    else
+        Core.Swap(step.instead and step.instead.place or ns.Route.Place(step.group, step), not a.original and ns.Route.Key(a) or nil)
+    end
+    Core.Refresh(nil, "swap")
+    UI.Update()
+end
+
 ---------------------------------------------------------------- list lines
 
 -- Whether a right-click on a step searches it now.
@@ -298,9 +343,38 @@ local function MaterialLines(recipe)
     end
 end
 
--- The tooltip of a step's enchant, `row`'s.
+-- The tooltip's lines for alternatives `list`, each named by Named(a), and how to see them.
+local function ChoiceLines(list, title, Named)
+    if not (list and list[1]) then return end
+    TipLine(title, C_WHITE)
+    for _, a in ipairs(list) do
+        local parts = { Named(a) .. (a.fixed and "" or ("  %+.1f"):format(a.diff)) }
+        parts[2] = Easier(a)
+        local price = a.source and a.source.price or a.price
+        if price then parts[#parts + 1] = Money(price) end
+        TipLine(table.concat(parts, "  ·  "), C_MUTED)
+    end
+end
+
+-- The tooltip's lines for alternative `a` of step `step`'s piece, or of its enchant.
+local function ChoiceTip(a, step, enchant)
+    local name = enchant and Shopping.EnchantName(enchant) or ItemName(step.id, step.suffix)
+    TipLine(a.fixed and L["TiboGearRoute: instead of %s"]:format(name)
+        or L["TiboGearRoute: instead of %s, %+.1f points"]:format(name, a.diff), C_GOLD, true)
+    TipLine(enchant and EnchantText(a) or SourceText(a.source), C_WHITE, true)
+    local recipe = enchant and not a.buy and a.recipe or a.source and a.source.type == "craft" and a.source.recipe
+    if recipe then MaterialLines(recipe) end
+    if Easier(a) then TipLine(Easier(a), C_WHITE) end
+    if not enchant and step.set then
+        TipLine(L["%s is one of %d pieces of an item set: without it they lose a bonus, counted here."]:format(name, step.set.pieces),
+            C_MUTED, true)
+    end
+    if not viewing then TipLine(L["Use puts it in the set, and the rest is worked out again around it."], C_MUTED, true) end
+end
+
+-- The tooltip of a step's enchant, `row`'s, or of an alternative to it.
 local function EnchantTip(row)
-    local e = row.enchant
+    local e = row.choice or row.enchant
     if e.item then
         GameTooltip:SetHyperlink("item:" .. e.item)
     elseif GameTooltip.SetSpellByID then
@@ -309,17 +383,16 @@ local function EnchantTip(row)
         GameTooltip:SetHyperlink("spell:" .. e.spell)
     end
     GameTooltip:AddLine(" ")
-    TipLine(L["TiboGearRoute: the best enchantment for %s"]:format((ItemName(row.step.id, row.step.suffix))), C_GOLD, true)
+    if row.choice then return ChoiceTip(row.choice, row.step, row.enchant) end
+    TipLine((e.instead and L["TiboGearRoute: the enchantment you picked for %s"] or L["TiboGearRoute: the best enchantment for %s"]):format((ItemName(row.step.id, row.step.suffix))), C_GOLD, true)
     TipLine(EnchantText(e), C_WHITE, true)
     if not e.done and not e.buy and e.recipe then MaterialLines(e.recipe) end
     if not e.done and e.quest and (e.quest.level or 0) > (Shown().twink or 0) then
         TipLine(L["This character can't do that quest: another one that has the level does it and puts it on the piece in a trade."],
             C_MUTED, true)
     end
-    if e.more[1] then TipLine(L["The next best:"], C_WHITE) end
-    for _, m in ipairs(e.more) do
-        TipLine(("%s  %+.1f%s"):format(Shopping.EnchantName(m), m.score, m.price and ("  ·  " .. Money(m.price)) or ""), C_MUTED)
-    end
+    ChoiceLines(e.more, L["The next best:"], Shopping.EnchantName)
+    if row.fold then TipLine(L["Click: show or hide its alternatives."], C_MUTED, true) end
 end
 
 local function Row(i)
@@ -377,6 +450,16 @@ local function Row(i)
     end)
     row.done:SetPoint("RIGHT", -8, 0)
     W.Tip(row.done, L["Take it off the list"], L["It also goes by itself once the character it is for has the item."])
+    -- (an alternative's)
+    row.use = W.Button(row, L["Use"], 60, 20, function()
+        if row.choice then Use(row.choice, row.step, row.enchant) end
+    end)
+    row.use:SetPoint("RIGHT", -8, 0)
+    W.Tip(row.use, L["Put it in the set"], L["The set is worked out again with it in place of the other, which stays here to go back to."])
+    -- (whether the line's alternatives show: a click on it turns it)
+    row.sign = W.Text(row, "header")
+    row.sign:SetPoint("RIGHT", -34, 0)
+    row.sign:SetTextColor(C_MUTED[1], C_MUTED[2], C_MUTED[3])
     W.On(row, "OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.enchant then
@@ -387,7 +470,9 @@ local function Row(i)
         GameTooltip:SetHyperlink(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or "item:" .. self.id)
         local step = self.step
         GameTooltip:AddLine(" ")
-        if step then
+        if self.choice then
+            ChoiceTip(self.choice, step)
+        elseif step then
             if step.missed then
                 TipLine(step.level <= Shown().level and L["TiboGearRoute: left out by your price caps"]
                     or L["TiboGearRoute: at level %d, left out by your price caps"]:format(step.level), C_EMPTY)
@@ -411,6 +496,9 @@ local function Row(i)
             end
             TipLine(SourceText(step.source), C_WHITE, true)
             if step.source.type == "craft" then MaterialLines(step.source.recipe) end
+            if step.instead then
+                TipLine(L["Your pick instead of %s"]:format((ItemName(step.instead.id, step.instead.suffix))), C_GOLD, true)
+            end
             if step.set then
                 TipLine(L["%d pieces of its item set, which add %.1f points together"]:format(step.set.pieces, step.set.score), C_GOLD, true)
             end
@@ -441,6 +529,8 @@ local function Row(i)
                     or L["%s: %s at level %d, kept %s, replaces nothing"]:format(own.label, Gain(own), own.level, Lasts(own)),
                     C_MUTED, true)
             end
+            ChoiceLines(step.alternatives, L["Alternatives:"], function(a) return (ItemName(a.id, a.suffix)) end)
+            if self.fold then TipLine(L["Click: show or hide its alternatives."], C_MUTED, true) end
             TipLine(viewing and L["Shift-click: link in chat."]
                 or L["Shift-click: link in chat. The cross vetoes it (never planned again)."], C_MUTED, true)
         elseif self.order then
@@ -459,6 +549,12 @@ local function Row(i)
     W.On(row, "OnLeave", function() GameTooltip:Hide() end)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     W.On(row, "OnClick", function(self, button)
+        if self.fold and button ~= "RightButton" and not IsModifiedClick("CHATLINK") then
+            open[self.fold] = not open[self.fold] or nil
+            GameTooltip:Hide()
+            UI.Update()
+            return
+        end
         if not self.id then return end -- (an enchanter's enchant: nothing to link nor to search)
         local name, link = Info(self.suffix and ns.Sources.ItemString(self.id, self.suffix) or self.id)
         if button ~= "RightButton" then
@@ -498,6 +594,40 @@ local function Header(i)
     return h
 end
 
+-- What every kind of line sets on `row`: where its right-hand texts end (`right`), whether its
+-- alternatives `list` can be shown and are (`place`: View.Lines' `open`), and the alternative it is, if any.
+local function DrawFold(row, right, place, list, choice)
+    local fold = list and list[1] and place or nil
+    row.fold, row.choice = fold, choice
+    row.sign:SetText(fold and (open[fold] and "-" or "+") or "")
+    row.gain:SetPoint("TOPRIGHT", -right, -5)
+    row.lasts:SetPoint("BOTTOMRIGHT", -right, 5)
+    row.icon:SetAlpha(choice and 0.6 or 1)
+    row.use:SetShown(choice ~= nil and not viewing)
+end
+
+-- Fills `row` with alternative `a` to step `step`'s piece, or to its enchant `e`.
+local function DrawChoice(row, a, step, e)
+    local Texture = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
+    DrawFold(row, viewing and RIGHT or RIGHT_USE, nil, nil, a)
+    local id = e and a.item or a.id
+    row.id, row.suffix, row.step, row.order, row.enchant = id, a.suffix, step, nil, e
+    row.key = step.id -- (its piece's: the veto cross is hidden)
+    local name, quality
+    if id then name, quality = ItemName(id, a.suffix) end
+    row.icon:SetTexture(id and Icon(id) or Texture and Texture(a.spell) or nil)
+    row.ring:SetColorTexture(RingColour(quality))
+    row.name:SetText(e and Shopping.EnchantName(a) or name)
+    row.sub:SetText(e and EnchantText(a) or SourceText(a.source))
+    row.gain:SetText(a.fixed and "" or W.Hex(a.diff > 0 and C_BOUND or C_MUTED) .. ("%+.1f"):format(a.diff) .. "|r")
+    row.chip:Hide()
+    row.lasts:SetText(Easier(a) or "")
+    row.veto:Hide()
+    row.accept:Hide()
+    row.done:Hide()
+    row:Show()
+end
+
 -- Fills `row` with enchant `e` of step `step`, a line of a twink's set.
 local function DrawEnchant(row, e, step)
     local Texture = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
@@ -510,7 +640,10 @@ local function DrawEnchant(row, e, step)
     row.gain:SetText(W.Hex(C_BOUND) .. ("%+.1f"):format(e.score) .. "|r")
     row.chip:SetSize(row.gain:GetStringWidth() + 10, 16)
     row.chip:Show()
-    row.lasts:SetText("")
+    -- (one on the piece already needs no other)
+    local more = not e.done and e.more or e.instead and e.more or nil
+    DrawFold(row, RIGHT_SIGN, step.group .. ":" .. step.slot .. ":enchant", more)
+    row.lasts:SetText(more and Hint(e, more) or "")
     row.veto:Hide()
     row.accept:Hide()
     row.done:Hide()
@@ -523,7 +656,7 @@ local function Provisional(step, result)
 end
 
 -- Fills the list from `lines`: { header = true, ... }, { step = ... },
--- { enchant = ..., step = ... },
+-- { enchant = ..., step = ... }, { choice = ..., step = ..., enchant = ... } (View.Lines),
 -- { order = ... } (Others.Orders) or { vetoed = item ID }.
 local function Draw(lines)
     local nRows, nHeaders, y = 0, 0, 0
@@ -545,6 +678,13 @@ local function Draw(lines)
                 .. (line.count == 1 and L["1 item"] or L["%d items"]:format(line.count)))
             h.sign:SetText(line.key and (line.folded and "+" or "-") or "")
             h:Show()
+        elseif line.choice then
+            nRows = nRows + 1
+            local row, inset = Row(nRows), line.enchant and 2 * ENCHANT or ENCHANT
+            row:SetPoint("TOPLEFT", inset, -y)
+            row:SetWidth(width - inset)
+            y = y + ROW
+            DrawChoice(row, line.choice, line.step, line.enchant)
         elseif line.enchant then
             nRows = nRows + 1
             local row = Row(nRows)
@@ -564,6 +704,8 @@ local function Draw(lines)
             if not id then id, suffix = KeyParts(line.vetoed) end
             row.id, row.suffix, row.step, row.order, row.enchant = id, suffix, step, order, nil
             row.key = suffix and (id .. ":" .. suffix) or id
+            local listed = step and mode == "route" and step.alternatives or nil
+            DrawFold(row, step and step.final and RIGHT_SIGN or RIGHT, step and step.group .. ":" .. tostring(step.slot), listed)
             local name, quality = ItemName(id, suffix)
             row.icon:SetTexture(Icon(id))
             row.ring:SetColorTexture(RingColour(quality))
@@ -592,6 +734,9 @@ local function Draw(lines)
                 -- (the cost per point beside how long it lasts, which the line on its left is cut before)
                 local lasts = (step.skipped and L["a better one at level %d"]:format(step.betterLevel) or Lasts(step))
                     .. (Provisional(step, result) and " *" or "")
+                -- (a set's piece: its alternatives say more than "final set" does)
+                local hint = listed and Hint(step, listed)
+                if hint then lasts = step.source.type == "quest" and not step.fixed and (lasts .. "  ·  " .. hint) or hint end
                 local perPoint = (ns.db.showPerPoint or step.missed) and PerPoint(step, true)
                 row.lasts:SetText(perPoint and (perPoint .. "  ·  " .. lasts) or lasts)
             else
@@ -637,7 +782,7 @@ local LINE, GAP, INSET, TOP = 26, 4, 8, 4
 local KINDS = {
     { kind = "quest", key = "quests", own = { "worldQuests", "dungeonQuests", "questClass", "questProfession",
         "questRepeatable", "questRaid", "questRep", "questBelow" } },
-    { kind = "dungeon", key = "dungeons", own = { "trash", "dungeonBelow", "dungeonsOff" } },
+    { kind = "dungeon", key = "dungeons", own = { "trash", "dungeonBelow", "worldDrops", "dungeonsOff" } },
     { kind = "craft", key = "crafting", own = { "craftBy", "craftLearnable", "craftSkillAhead", "craftObtainable" } },
     { kind = "vendor", key = "vendors", own = { "vendorOrdinary", "vendorLimited", "vendorReputation",
         "vendorBattleground", "vendorPvP" } },
@@ -771,6 +916,7 @@ function OPTIONS.dungeon(F)
     F:Tick("trash", L["Trash drops"], L["Loot of a dungeon's ordinary enemies, not its bosses: rarer and less certain still."], loot)
     F:Stepper("dungeonBelow", L["From %d levels under the boss's"], L["From the boss's own level"],
         L["How early a boss's loot counts: this many levels under the boss's level, and never before the dungeon's lowest level."], 0, 10, 1, loot)
+    F:Tick("worldDrops", L["Open-world drops"], L["Gear that binds when picked up and only an elite, rare or boss out of dungeons drops, as %s lists it, from as many levels under the creature's as under a boss's. It counts with dungeon loot off too."]:format(Name("items.NpcDrops")))
     local dungeons = ns.Sources.DungeonList()
     if not dungeons[1] then return end
     -- (the list counts for dungeon quests too, with the loot left out)
@@ -974,6 +1120,9 @@ local function CreateBar()
     bar.goal:SetHeight(20)
     W.Tip(bar.goal, L["Goal"], L["Level up: gear up to the cap with few swaps. Twink: this character stays at the last level of a battleground bracket, and the list is its final set there: for each slot the best the filters allow, also from a dungeon someone takes you through, with a profession you could still learn or seen at the auction house weeks ago, what you have already, and the best enchantment for each piece with its materials."],
         L["Each character has its own goal."])
+    bar.lean = W.Segmented(bar, { { "damage", L["Damage"] }, { "balanced", L["Balanced"] }, { "stamina", L["Stamina"] } },
+        Core.Lean, function(value) Core.SetLean(value) Rerun() end)
+    bar.lean:Tip(L["What the set looks for"], L["Damage: the stat weights of the twink's level as they are, which are for leveling and count Stamina for little. Stamina: a point of it counts as much, beside your best attribute, as in a PvP build of your spec at the level cap. Balanced: half way."])
     bar.specs = {}
     bar.multi = W.Chip(bar, L["Several"], nil,
         function() return ns.db.multiSpec end,
@@ -1064,6 +1213,10 @@ function UpdateBar()
     local twink = Core.Twink()
     bar.goal.text:SetText(twink and L["Twink at %d"]:format(twink) or L["Level up"])
     bar.goal:SetShown(Uses("goal") and UnitLevel("player") <= Core.TWINKS[#Core.TWINKS])
+    local leans = false
+    for _, line in ipairs(lines) do leans = leans or ns.Twink.CanLean(line) end
+    bar.lean:Update()
+    bar.lean:SetShown(twink ~= nil and bar.goal:IsShown() and leans)
     for i, line in ipairs(lines) do
         local chip = bar.specs[i]
         if not chip then
@@ -1088,7 +1241,7 @@ function UpdateBar()
     bar.multi:SetShown(several)
     bar.mix:Update()
     bar.mix:SetShown(several and ns.db.multiSpec or false)
-    local controls = { bar.goal }
+    local controls = { bar.goal, bar.lean }
     if several then
         for i = 1, #lines do controls[#controls + 1] = bar.specs[i] end
         controls[#controls + 1] = bar.multi
@@ -1566,7 +1719,7 @@ function UI.Update()
         message = lines[1] and "" or L["Nothing to craft in the levels picked on the bar."]
     elseif viewing then
         lines, shown = View.Lines(steps, { view = ns.db.view, range = ns.db.range, level = result.level,
-            folded = ns.db.folded })
+            folded = ns.db.folded, open = open })
         message = shown == 0 and L["Nothing to get for %s."]:format(viewing) or ""
     elseif Core.status == "missing" then
         message = MissingText()
@@ -1580,7 +1733,7 @@ function UI.Update()
         for _, d in ipairs(ns.Sources.DungeonList()) do dungeons[d.name] = d.level end
         local skipped = ns.db.showSkipped and result.skipped or nil
         lines, shown = View.Lines(steps, { view = ns.db.view, range = ns.db.range, level = result.level,
-            folded = ns.db.folded, dungeons = dungeons, missed = result.missed, skipped = skipped })
+            folded = ns.db.folded, open = open, dungeons = dungeons, missed = result.missed, skipped = skipped })
         if lines[1] then
             message = ""
         elseif #steps == 0 then

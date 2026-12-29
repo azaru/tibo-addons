@@ -14,7 +14,7 @@ Plans a character's gear from its level to the cap with as few swaps as possible
   The dump's `timing` has the longest share of a frame (`frame`) and the last drawing of the window (`draw`), in ms,
   and the session's measures (`Measure.lua`, its header the shape): the longest stretches without yielding with a
   stack, the timed calls (`Measure.Timed`, `Measure.Proxy`), and why each run started (`Core.Refresh`'s `why`).
-- Sources of items are read at run time from other addons, never copied, all through TiboHub: items, quests,
+- Sources of items are read at run time from other addons, never copied (but `EXCHANGED` in `Sources.lua`, which none lists), all through TiboHub: items, quests,
   vendors and dungeons through `TiboHub.Items`, `.Quests`, `.Vendors` and `.Dungeons` (aliased as `ns.Catalog`,
   `ns.QuestSource`, `ns.VendorSource`, `ns.DungeonSource` in `Data.lua`), crafted gear and prices through
   `TiboHub.Crafting` and `.Prices`, crafts' costs first through `TiboHub.CraftCost` (another Tibo addon's, when it
@@ -48,10 +48,14 @@ Plans a character's gear from its level to the cap with as few swaps as possible
   set: `Route.Set` in place of `Route.Build` (`RouteOf`), then `Enchants.Attach` puts each piece's best enchant on it
   (`step.enchant`). `Core.result.twink` and `step.final` tell. The PvP trinket (`INSIGNIA` in `Core.lua`) is
   always in it, unscored (a group's `fixed`, `step.fixed`), unless vetoed. Its scores are BiS's at the character's level
-  plus `Twink.Shift` (`AtTwink` in `Core.lua`: the weights' difference on the stats the game gives), never kept with them
+  plus `Twink.Shift` (`AtTwink` in `Core.lua`: the weights' difference on the stats the game gives; those of its level are `Twink.Weights`, with Stamina
+  leaned to as the player picked: `Core.Lean`, kept in `chars[name].lean`; what only a PvP build prices, run speed: `Twink.Unpriced`), never kept with them
   in the cache; `Route.Set` counts item sets' bonuses (`groups.sets`, `step.set`). What it could get by then counts (`Gather`: `db.skillCap`,
   `db.anySighting`, and `WithSkill` for gear BiS says it can't wear for want of a profession, `SkillData.lua`), marked by its source's
-  `needs`. `EnchantData.lua`, `SetData.lua` and `SkillData.lua` are
+  `needs`. A twink of 19's other trinket is fixed too (`RECOMBOBULATOR`). `Route.Set` and `Enchants.Attach` leave the
+  alternatives (`step.alternatives`, `step.enchant.more`: `Route.Two`, `Route.Easier`, `Route.Effort`), which the window opens under
+  each line (`View.Lines`' `open`), and take the player's picks (`Core.Swaps`, kept in `chars[name].swaps`, no setting: neither reset
+  touches them): `step.instead`, `step.enchant.instead`. `EnchantData.lua`, `SetData.lua` and `SkillData.lua` are
   generated from the client's tables by `tools/enchants.py`, `tools/sets.py` and `tools/skills.py` (all need TiboCraftProfit's
   `tools/db2.py`): run them again for a new client build.
 - `Shopping.lua`: what a route has to buy and how (the names searched, the materials, the auction addon's list), for

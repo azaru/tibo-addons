@@ -7,6 +7,12 @@ local _, ns = ...
 --                 stats, as the game gives them, by the difference between the
 --                 weights of the two levels. A weapon's speed and what procs
 --                 are worth stay as scored now: the game's stats have neither.
+--   Twink.Weights   the weights of that level, Stamina leaned to as the player
+--                 picked (Core.Lean): Forever Leveling BiS's below the cap are for
+--                 leveling, where staying alive counts for little. Its PvP builds, at
+--                 the cap alone, say what Stamina is worth beside the best attribute (or
+--                 spell power).
+--   Twink.Unpriced  what an enchant only those builds have a price for is worth.
 --   Twink.Read    keeps an item's stats as it arrives: the game may have dropped
 --                 it by the next Shift.
 --   Twink.Sets    what wearing several pieces of an item set adds (SetData.lua),
@@ -79,10 +85,54 @@ function Twink.Known()
     return n
 end
 
+-- The most any attribute weighs in `weights`; for who gets nothing from attack power, spell power too:
+-- a caster's attributes below 60 weigh next to nothing beside it.
+local function Best(weights)
+    local best = (weights.atkpwr or 0) > 0 and 0 or weights.splpwr or 0
+    for _, stat in ipairs({ "str", "agi", "int", "spi" }) do best = math.max(best, weights[stat] or 0) end
+    return best
+end
+
+-- What a point of Stamina is worth more for spec line `line` at level `level` than its weights say, by the
+-- share of the way to a PvP build's that the player picked (Core.Lean); 0 when nothing says.
+function Twink.Stamina(line, level)
+    local share = ns.Core.LEAN[ns.Core.Lean()]
+    local own = share > 0 and Scores.Weights(nil, line.spec, level, line.setup)
+    local pvp = own and Scores.PvPWeights(nil, line.spec, line.setup)
+    if not pvp or Best(pvp) <= 0 then return 0 end
+    return math.max(0, (pvp.sta or 0) * Best(own) / Best(pvp) - (own.sta or 0)) * share
+end
+
+-- What enchant `spell`, which the weights have no price for (run speed), is worth for spec line `line` at level
+-- `level`: the Stamina it is worth to the PvP build, at what Stamina weighs here. Nil when that build has no
+-- price either, and for a set that looks for damage alone.
+function Twink.Unpriced(line, level, spell)
+    if ns.Core.LEAN[ns.Core.Lean()] == 0 then return nil end
+    local pvp = Scores.PvPWeights(nil, line.spec, line.setup)
+    local score = pvp and (pvp.sta or 0) > 0 and Scores.PvPEnchantScore(nil, line.spec, line.setup, spell)
+    local weights = score and Twink.Weights(line, level)
+    return weights and score / pvp.sta * weights.sta or nil
+end
+
+-- Whether there is a PvP build to lean spec line `line` by.
+function Twink.CanLean(line)
+    return Scores.PvPWeights(nil, line.spec, line.setup) ~= nil
+end
+
+-- The stat weights of spec line `line` at level `level`, leaned; nil while not known.
+function Twink.Weights(line, level)
+    local own = Scores.Weights(nil, line.spec, level, line.setup)
+    if not own then return nil end
+    local out = {}
+    for stat, weight in pairs(own) do out[stat] = weight end
+    out.sta = (out.sta or 0) + Twink.Stamina(line, level)
+    return out
+end
+
 -- What each stat weighs more for spec line `line` at level `level` than now,
 -- { stat = weight }, or nil while the weights of either aren't known.
 local function Difference(line, level)
-    local now, later = Scores.Weights(nil, line.spec, nil, line.setup), Scores.Weights(nil, line.spec, level, line.setup)
+    local now, later = Scores.Weights(nil, line.spec, nil, line.setup), Twink.Weights(line, level)
     if not (now and later) then return nil end
     local out = {}
     for stat, weight in pairs(later) do out[stat] = weight end
@@ -125,7 +175,7 @@ end
 -- takes them (`groups.sets`): { { id, items = { [item ID] = true }, bonuses =
 -- { { pieces, score }, ... } }, ... } in set ID order; only the bonuses worth something.
 function Twink.Sets(line, level)
-    local weights, out = Scores.Weights(nil, line.spec, level, line.setup), {}
+    local weights, out = Twink.Weights(line, level), {}
     for id, set in pairs(weights and ns.SetData or {}) do
         local bonuses = {}
         for _, bonus in ipairs(set.bonuses) do

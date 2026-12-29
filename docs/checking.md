@@ -398,6 +398,16 @@ used by other Forever addons; what is not known is how they behave here.
     crafts, kits and enchantments, and Make list fills Auctionator's list with their materials. On a hunter (Marksmanship) at 19:
     Gloves, Leggings and Footpads of the Fang together, their tooltip saying 3 pieces of its item set, Crescent Staff and Screecher Belt, and without
     Fishing or Leatherworking the Lucky Fishing Hat and Trapper's Leather Armor, each saying what it needs; no `*` on the scores; and that three of those pieces worn do give 10 Intellect and 10 attack power. "Level up" brings the route back.
+    At 19 the second trinket is the Minor Recombobulator, "needs Engineering (140)".
+    Beside the goal, "Damage", "Balanced", "Stamina": on that hunter, Balanced puts Sentry Cloak and run speed on the boots where Damage has Glowing
+    Lizardscale Cloak and +7 Agility; Stamina also puts the Arcanum of Constitution where the other two have the one of Agility. Its bow has the
+    Sniper Scope, "put on by a level 40 character": have one put it on an item of level 19 or less in a trade, and see that a 19 can use it.
+    The second ring is Signet of the Zhevra, "Open-world drop Swiftmane (rare elite), The Barrens"; the Dungeons chip's options have "Open-world drops", and
+    without it that ring gives way to Legionnaire's Band. On an Alliance twink, Malignant Root, with Rethiel the Greenwarden and the Rotheap Innards'
+    price: whether Rethiel (Wetlands) still gives it for them. On a druid or shaman, a relic. Settles: `EXCHANGED` in `TiboGearRoute/Sources.lua`.
+    Click a line with a "+": its two alternatives open under it, their names, sources and numbers not cut or overlapping, a dungeon's drop
+    with its percent (compare one with the game's or a site's). Use on one: the line says "your pick", the set is worked out again, and Use on "the set's first pick"
+    brings the first one back; it is kept after a `/reload`. The same on an enchantment's line.
     Report: a screenshot, a line with no name or icon, and an enchantment the game doesn't let you put on that piece. Settles:
     "Not tested in game" in `TiboGearRoute/Enchants.lua`, `TiboGearRoute/Twink.lua` and `Scores.EnchantScore` in `TiboHub/Scores.lua`. And at a dungeon's
     door, under the level Dungeon Journal gives (Shadowfang Keep from 11, Blackfathom Deeps from 15): whether it lets you in, and

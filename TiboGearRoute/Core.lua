@@ -11,7 +11,8 @@ local _, ns = ...
 --      in the next levels (Route.Missed, Route.MissedAhead, Core.result.missed); and always those the levels rule
 --      (minLast) skips now (Route.Build's second list, Core.result.skipped),
 --      which the window lists with showSkipped. For a character with a twink's
---      goal (Core.Twink), instead, the final set at that level (Route.Set),
+--      goal (Core.Twink), instead, the final set at that level (Route.Set), with
+--      the player's picks in it (Core.Swaps),
 --      its item sets' bonuses counted, each piece with its best enchant (Enchants.lua): the tolerances, the
 --      levels rules and how early a quest or a boss counts don't apply;
 --   4. while something shows them (Core.WantsOffers), what the auction house
@@ -45,6 +46,7 @@ Core.DEFAULTS = {
     dungeonQuests = true, -- ...those of dungeon quests too
     dungeons = true,      -- dungeon loot
     trash = true,         -- ...that of a dungeon's ordinary enemies too
+    worldDrops = true,    -- what the open world's elites, rares and bosses drop
     dungeonsOff = {},     -- dungeon name -> true: leave its loot and quests out
     vendors = false,      -- vendor gear:
     vendorOrdinary = true,      -- ...common gear, for money
@@ -222,6 +224,8 @@ end
 --     realm lacks; asking for them again each session takes minutes); for the
 --     game build, forgotten after MISSING_DAYS, and an ID that loads after
 --     all leaves it.
+--   levels: the levels items ask for that QuestieDB has wrong, as the game
+--     told them, so that a new session's first route has them; for the game build.
 --   scores[character][spec line]: the answers of step 2; for the spec, weapon
 --     setup, stat weights, BiS addon version, game build and the BiS settings
 --     that change scores unseen (Scores.Signature: the level among them, as
@@ -235,8 +239,8 @@ end
 local MISSING_DAYS = 14
 local CANARY = 60 -- cached answers checked against fresh ones
 -- (in the scan's key: raised when the sources are read for more items than
--- before, as for the journal's shared loot, extra rewards and quest chains)
-local SCAN_FORMAT = 2
+-- before, as for the journal's shared loot, extra rewards, quest chains and open-world drops)
+local SCAN_FORMAT = 3
 
 -- The version of the addon behind `source` (an adapter: ns.Catalog,
 -- ns.DungeonSource, TiboHub.Crafting...), as its TOC gives it.
@@ -253,6 +257,15 @@ local function Cache()
     local c = ns.db.cache
     if type(c.scores) ~= "table" then c.scores = {} end
     return c
+end
+
+-- The levels items ask for by the game, where QuestieDB has another: item ID -> level.
+local function Levels()
+    local c = Cache()
+    if type(c.levels) ~= "table" or type(c.levels.ids) ~= "table" or c.levels.build ~= GameBuild() then
+        c.levels = { build = GameBuild(), ids = {} }
+    end
+    return c.levels.ids
 end
 
 -- The set of item IDs the game doesn't have.
@@ -457,6 +470,39 @@ Core.TWINKS = { 19, 29, 39, 49, 59 }
 -- first battleground bracket's. Not tested in game.
 local INSIGNIA = { A = { id = 274445, npc = 12781 }, H = { id = 274444, npc = 12793 }, level = 10, rank = 2, honor = 5250 }
 
+-- The other trinket of a twink of up to level `upTo`, also for its use (it breaks a Polymorph
+-- and heals): Engineering's Minor Recombobulator. No trinket that low has stats worth
+-- a slot; from 20 there are some. Not tested in game.
+local RECOMBOBULATOR = { id = 4381, upTo = 19 }
+
+-- How far a twink's set leans to Stamina (Twink.Stamina): the share of the way
+-- from the weights of its level, for leveling, to a PvP build's.
+Core.LEAN = { damage = 0, balanced = 0.5, stamina = 1 }
+
+-- This character's: a key of Core.LEAN.
+function Core.Lean()
+    local lean = Character().lean
+    return Core.LEAN[lean] and lean or "balanced"
+end
+
+function Core.SetLean(lean)
+    Character().lean = lean
+end
+
+-- What the player picked for this character's set instead of a piece or an enchant of it:
+-- Route.Place of the piece -> Route.Key of the other (Route.Set's `swaps`), and
+-- "<group>:enchant:<spell>" -> the other's spell (Enchants.Attach's).
+function Core.Swaps()
+    local own = Character()
+    if type(own.swaps) ~= "table" then own.swaps = {} end
+    return own.swaps
+end
+
+-- Puts `to` in the set instead of what `place` names, or (nil) nothing: the set's own again.
+function Core.Swap(place, to)
+    Core.Swaps()[place] = to
+end
+
 -- The level this character is to stay at as a twink, or nil: a route to the
 -- cap, also once it is past that level.
 function Core.Twink()
@@ -584,8 +630,8 @@ end
 -- Scores what has no answer yet and can be worn by `maxLevel`. (What is still
 -- loading isn't asked about again here: the job's batches score it as it arrives.)
 local function Score(lines, maxLevel)
-    local missing = Missing()
-    for i, item in ipairs(items) do
+    local missing, left = Missing(), {}
+    for _, item in ipairs(items) do
         local id = item.id
         if not pending[id] and not gaveUp[id] and not missing[id] then
             local asked = false
@@ -593,13 +639,16 @@ local function Score(lines, maxLevel)
                 asked = asked or stores[line.key].items[id] == nil
             end
             if asked then
-                if not Beyond(id, maxLevel) then
-                    ScoreOne(item, lines)
-                    Progress("Scoring items", L["Scoring items %d/%d"], i, #items)
-                end
+                if not Beyond(id, maxLevel) then left[#left + 1] = item end
                 Breathe()
             end
         end
+    end
+    -- (counted of those alone: of every item, it read as if it scored them all)
+    for i, item in ipairs(left) do
+        ScoreOne(item, lines)
+        Progress("Scoring items", L["Scoring items %d/%d"], i, #left)
+        Breathe()
     end
 end
 
@@ -684,13 +733,16 @@ end
 -- game says ask for 39 to 45 came out as wearable now, seen in a player's
 -- dump; whether QuestieDB gave 0 or nothing for them isn't known.) QuestieDB's
 -- may be wrong: asking the game (Facts) makes it load the item, and ItemEvent
--- has the route worked out again if it then says another.
-local guessed = {} -- item ID -> QuestieDB's level, taken while the game hadn't told its own
+-- has the route worked out again if it then says another, and keeps that one (Levels).
+local guessed = {} -- item ID -> the level taken while the game hadn't told its own: the kept one, else QuestieDB's
 local function ReqLevel(id)
     local _, reqLevel = ns.Sources.Facts(id)
     if reqLevel then return reqLevel end
-    local known = ns.Catalog.RequiredLevel(id)
-    if type(known) ~= "number" or known <= 0 then return nil end
+    local known = Levels()[id]
+    if not known then
+        known = ns.Catalog.RequiredLevel(id)
+        if type(known) ~= "number" or known <= 0 then return nil end
+    end
     guessed[id] = known
     return known
 end
@@ -772,6 +824,9 @@ local wornGivenUp = {} -- item link -> true: worn, and the BiS addon never got t
 local WEAPON_GROUP = { MAINHAND = true, OFFHAND = true, RANGED = true }
 local JEWELRY_GROUP = { NECK = true, FINGER = true, TRINKET = true }
 
+-- A relic whose effect no stat tells still beats an empty slot, and no other one.
+local RELIC = 0.01
+
 local shifts = {} -- line key -> what its scores change by at the twink's level (Twink.Shift; nil: nothing), as Gather last set it
 
 -- Line `line`'s score `score` for item `id` (`item`: its item string or link;
@@ -782,7 +837,10 @@ local function AtTwink(line, id, item, score, offHand)
     local shift = shifts[line.key]
     if not (score and shift) then return score end
     local more = shift(item, offHand)
-    if more then return math.max(0, score + more) end
+    if more then
+        score = math.max(0, score + more)
+        return score == 0 and select(4, Instant(id)) == "INVTYPE_RELIC" and RELIC or score
+    end
     local waiting = statsAsked[id] or {}
     if not waiting[item] and not Missing()[id] then
         waiting[item] = true
@@ -924,7 +982,7 @@ local function Gather(line, level, maxLevel, offers)
     -- What the character has already (bags, bank): each copy a candidate of its
     -- own, scored by its link (its random suffix counts), from where it is.
     -- It stands in for the same item from any other source.
-    local insignia, insigniaAt = INSIGNIA[player.faction], nil -- (insigniaAt: "bags" or "bank")
+    local insignia, heldAt = INSIGNIA[player.faction], {} -- (heldAt: item ID -> "bags" or "bank")
     local have = {} -- candidate key (Route's: item ID, or "<id>:<suffix>") -> true
     Core.owned = { bags = 0, bank = 0, planned = 0 } -- (the dump's)
     for _, o in ipairs(Owned()) do
@@ -932,7 +990,7 @@ local function Gather(line, level, maxLevel, offers)
         local main, off = GroupsOf(loc, setup)
         local suffix = Bonuses(o.link)[1]
         local key = suffix and (id .. ":" .. suffix) or id
-        if id == insignia.id then insigniaAt = insigniaAt or o.where end
+        heldAt[id] = heldAt[id] or o.where
         if main then Core.owned[o.where] = Core.owned[o.where] + 1 end
         if main and not have[key] and not veto[id] and not veto[key] and Usable(id, line.number) ~= false then
             local armor = classId == 4 and loc ~= "INVTYPE_CLOAK" and subclassId >= 1 and subclassId <= 4 and subclassId or nil
@@ -964,17 +1022,34 @@ local function Gather(line, level, maxLevel, offers)
         local id, npc, quality = insignia.id, insignia.npc, ns.Sources.Facts(insignia.id)
         if (quality or 0) <= db.maxQuality then
             local zone = ns.VendorSource.Zone(npc)
-            byKey.TRINKET.fixed = { id = id, source = insigniaAt
-                and { type = "owned", where = insigniaAt, level = level, owned = true }
+            byKey.TRINKET.fixed = { { id = id, source = heldAt[id]
+                and { type = "owned", where = heldAt[id], level = level, owned = true }
                 or { type = "vendor", kind = "pvp", level = INSIGNIA.level, rank = INSIGNIA.rank, honor = INSIGNIA.honor,
                     name = ns.VendorSource.Name(npc),
-                    zone = zone and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(zone) or nil } }
+                    zone = zone and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(zone) or nil } } }
         end
         -- (no source lists it, so nothing else asks the game for it: its name and colour)
         if not quality and not asked[id] and not missing[id] then
             asked[id], pending[id] = true, true
             itemById[id] = itemById[id] or { id = id, loc = "INVTYPE_TRINKET" }
             if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+        end
+    end
+    if twink and twink <= RECOMBOBULATOR.upTo and byKey.TRINKET and not veto[RECOMBOBULATOR.id] then
+        local id, best = RECOMBOBULATOR.id, nil
+        local need = ns.SkillData[id]
+        if heldAt[id] then
+            best = { type = "owned", where = heldAt[id], level = level, owned = true }
+        elseif need and need[2] <= db.skillCap and (ns.Sources.Facts(id) or 0) <= db.maxQuality then
+            -- (its cheapest source, a price not known last)
+            for _, src in ipairs((ns.Sources.Of(id, 0, player, db))) do
+                if not best or (src.price or math.huge) < (best.price or math.huge) then best = src end
+            end
+        end
+        if best then
+            if need and not ns.Sources.HasSkill(ns.db, need[1], need[2]) then best.needs = need end
+            byKey.TRINKET.fixed = byKey.TRINKET.fixed or {}
+            table.insert(byKey.TRINKET.fixed, { id = id, source = best })
         end
     end
     -- Adds what is for sale of `item`, each random suffix apart, to the
@@ -1159,7 +1234,7 @@ local function RouteOf(groups, level, maxLevel, quests)
     local db = ns.db
     -- (the price caps are the Auction chip's options: off, nothing is capped)
     local perPoint = db.auction and db.auctionPerPoint * 10000 or 0
-    if Core.Twink() then return ns.Route.Set(groups, level, maxLevel, quests, perPoint), nil, {} end
+    if Core.Twink() then return ns.Route.Set(groups, level, maxLevel, quests, perPoint, Core.Swaps()), nil, {} end
     local perUse = db.auction and db.auctionPerUse * 10000 or 0
     local steps, skipped = ns.Route.Build(groups, level, maxLevel, db.minGain, db.minLast, quests, perPoint, perUse)
     local missed
@@ -1386,7 +1461,7 @@ local function InputSig()
     local parts, signature, twink = { UnitLevel("player") }, Scores.Signature(), Core.Twink()
     for _, line in ipairs(Selected(Lines())) do
         parts[#parts + 1] = (LineSig(line, signature))
-        if twink then parts[#parts + 1] = WeightsText((Scores.Weights(nil, line.spec, twink, line.setup))) end
+        if twink then parts[#parts + 1] = WeightsText(ns.Twink.Weights(line, twink)) end
     end
     for slot = 1, 18 do parts[#parts + 1] = GetInventoryItemLink("player", slot) or "" end
     for _, o in ipairs(Owned()) do
@@ -1531,7 +1606,7 @@ local function Work()
             if missed[1] and #lines > 1 then missed = { Merge(missed, lines) } end
             if #lines > 1 then skipped = { Merge(skipped, lines) } end
         end
-        if twink then ns.Enchants.Attach(steps, lines, twink) end
+        if twink then ns.Enchants.Attach(steps, lines, twink, Core.Swaps()) end
         local offers = offering and Offers(lines[1], level, maxLevel) or nil
         Core.timing.build = GetTime() - building -- (the last one's)
         Core.result = {
@@ -1839,6 +1914,11 @@ function Core.Dump(whole)
                 out[i] = ("%s | enchant %d %+.1f, price %s%s"):format(out[i], e.spell, e.score, tostring(e.price),
                     e.done and ", done" or e.other and ", another on it" or "")
             end
+            -- (a twink's: what else could go there)
+            for _, a in ipairs(s.alternatives or {}) do
+                out[i] = ("%s | or %s (%d) %+.1f %s %s"):format(out[i], ItemName(a.id), a.id, a.diff, a.source.type,
+                    a.original and "original" or tostring(a.easier))
+            end
         end
         return out
     end
@@ -1896,6 +1976,7 @@ function Core.Dump(whole)
         untold = Core.untold,
         weightsTo = Core.result and Core.result.weightsTo,
         twink = Core.Twink(),
+        lean = Core.Lean(), -- (a twink's: how far its set leans to Stamina)
         twinkStats = Core.Twink() and { asked = Count(statsAsked), known = ns.Twink.Known() } or nil, -- (items: AtTwink)
         heavierArmorFrom = Core.heavyFrom,
         settings = settings, -- (those in use)
@@ -1923,14 +2004,14 @@ local function ItemEvent(id, success)
     end
     local _, level = ns.Sources.Facts(id) -- (read now: the game may have dropped it by the next Build)
     for item in pairs(statsAsked[id] or {}) do ns.Twink.Read(item) end
+    local other = level and guessed[id] and level ~= guessed[id]
+    if other then Levels()[id] = level end
+    if level then guessed[id] = nil end
     if pending[id] then
         arrived[id] = true
         return
     end
-    if level and guessed[id] then
-        if level ~= guessed[id] then Later(nil, "item of another level") end
-        guessed[id] = nil
-    end
+    if other then Later(nil, "item of another level") end
     if (tries[id] or 0) >= 2 or not (gaveUp[id] or missing[id]) then return end
     gaveUp[id], missing[id] = nil, nil
     Later(nil, "item loaded late")

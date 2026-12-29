@@ -2,9 +2,9 @@ local addonName, ns = ...
 
 -- Where items come from, read at run time from other addons' public data,
 -- each through an adapter:
---   * the item catalog, quest rewards and vendors: ns.Catalog,
---     ns.QuestSource, ns.VendorSource (TiboHub.Items, .Quests,
---     .Vendors; Data.lua);
+--   * the item catalog, open-world creatures' drops, quest rewards and
+--     vendors: ns.Catalog, ns.QuestSource, ns.VendorSource (TiboHub.Items,
+--     .Quests, .Vendors; Data.lua);
 --   * boss loot, dungeon quest rewards and quest chains' rewards:
 --     ns.DungeonSource (TiboHub.Dungeons; Data.lua);
 --   * crafted gear, and where its recipes' patterns come from:
@@ -48,8 +48,8 @@ local KINDS = {
     { key = "scores", features = { "scores.Spec", "scores.SpecLines" }, required = true,
         gives = L["item scores, specs and stat weights"], without = L["there is no route at all"] },
     { key = "catalog", features = { "items.Ids" },
-        gives = L["quest rewards and vendor gear"],
-        without = L["no open-world quests and no vendors are planned"] },
+        gives = L["quest rewards, vendor gear and open-world drops"],
+        without = L["no open-world quests, vendors or drops are planned"] },
     { key = "dungeons", features = { "dungeons.Journal" },
         gives = L["dungeon loot, dungeon quests and the list of dungeons"], without = L["no dungeon loot is planned"] },
     { key = "crafting", features = { "crafting.Recipes" },
@@ -418,6 +418,8 @@ local function HasSkill(db, skillLine, value)
     local mine = type(db.professions) == "table" and db.professions[UnitName("player")]
     return mine and (mine[skillLine] or -1) >= (value or 0) or false
 end
+
+Sources.HasSkill = HasSkill
 
 -- Whether the character's reputation with faction `faction` is at `value`
 -- points or more (0: neutral, 3000: friendly, 9000: honored...).
@@ -857,14 +859,49 @@ function Sources.BankLinks()
     return Links(bags)
 end
 
+---------------------------------------------------------------- open-world drops
+
+-- Gear someone gives for what a creature drops, which no addon lists: item ID
+-- -> { token (what drops), to (the NPC who takes it, friendly to one faction) }.
+-- Read in guides, not seen in game.
+local EXCHANGED = { [282283] = { token = 279537, to = 1244 } } -- (Malignant Root, for Rotheap Innards)
+
+-- An item more creatures than these drop is no creature's own.
+local FEW = 5
+
+-- The elites, rares and bosses out of dungeons that drop item `id`, or what
+-- it is exchanged for: { { name, level, rank (TiboHub.Items.Npc's), zone, token, to } }.
+-- (an NPC in a dungeon has no place on a map)
+local function Drops(id)
+    local out, exchange = {}, EXCHANGED[id]
+    local npcs = Catalog.NpcDrops(exchange and exchange.token or id) or {}
+    for _, npc in ipairs(#npcs <= FEW and npcs or {}) do
+        local n = Catalog.Npc(npc)
+        if n and (n.rank or 0) > 0 and select(2, VendorSource.Position(npc)) then
+            out[#out + 1] = { name = n.name, level = n.maxLevel or n.minLevel, rank = n.rank, zone = n.zone,
+                token = exchange and exchange.token, to = exchange and exchange.to }
+        end
+    end
+    return out
+end
+
 ---------------------------------------------------------------- answers
 
--- Whether item `id` has any source at all, whatever the settings.
-function Sources.Any(id)
+-- Whether another addon lists a source for item `id` but open-world drops.
+local function Elsewhere(id)
     local j = Journal()
     if j.loot[id] or j.quests[id] or Chains().quests[id] or (Crafted() or {})[id] then return true end
     local quests, vendors = QuestSource.Rewarding(id), VendorSource.Sellers(id)
     return (quests and quests[1] ~= nil) or (vendors and vendors[1] ~= nil) or false
+end
+
+-- Whether item `id` has any source at all, whatever the settings. (One that
+-- drops, while the game hasn't told how it binds, may have: Sources.Of.)
+function Sources.Any(id)
+    if Elsewhere(id) then return true end
+    if not Drops(id)[1] then return false end
+    local bind = select(3, Sources.Facts(id)) -- (asked last: it makes the game load the item)
+    return bind == nil or bind == 1
 end
 
 -- Every item ID the optional addons know a source for (as a set).
@@ -950,6 +987,16 @@ local function Raw(id, player)
             end
         end
     end
+    -- (what drops in the open world: for what nothing else gives)
+    if not Elsewhere(id) then
+        for _, d in ipairs(Drops(id)) do
+            local friend = d.to and VendorSource.Friendly(d.to)
+            if not d.to or friend and friend:find(player.faction, 1, true) then
+                d.type = "drop"
+                list[#list + 1] = d
+            end
+        end
+    end
     if Crafted() then raw[id] = list end -- (not kept while the crafting addon's data isn't in)
     return list
 end
@@ -983,18 +1030,24 @@ end
 -- The ways `player` ({ faction = "A"|"H", raceMask, classMask, level }) can still get
 -- item `id` under settings `db`, each with the level it can be had and worn
 -- from (`reqLevel`: the item's own):
---   { type = "quest"|"vendor"|"dungeon"|"craft"|"auction", level, quest, name, ... }
+--   { type = "quest"|"vendor"|"dungeon"|"drop"|"craft"|"auction", level, quest, name, ... }
 -- (auction: price in copper, age in days; an item seen with random suffixes
 -- has a source per suffix instead, each with `suffix`: another item for its
 -- score, which is the caller's to work out. craft: recipe, skill, by, learn,
 -- profession, price: its materials' cost, CraftCost; none when unknown.
 -- quest and craft: needs, { skill line ID, skill } this character lacks.
+-- drop: an open-world creature's, of what binds when picked up (the rest is
+-- the auction house's): name, rank, zone (its name); of what is exchanged,
+-- token (its item ID), to (who takes it) and, with the auction house on, the
+-- token's tokenPrice there.
 -- auction, and a craft with a price while the auction house is on: minLast,
 -- the Auction chip's "Bought gear lasts").
 -- A crafted item that binds when picked up is only this character's craft.
 -- For a twink (Core.lua's Gather), `db` also has skillCap, the skill a
 -- profession reaches by its level: what takes one the character doesn't have
--- counts up to it; and anySighting: an auction counts however old its sighting.
+-- counts up to it; and anySighting: an auction counts however old its sighting,
+-- `old` when it isn't as recent as the settings ask. A dungeon's source then has
+-- its `chance` to drop too (%), when known.
 -- A recipe to learn counts only if it can be had now (Obtainable). Of an
 -- item's recipes that count, one: with every one's cost known, the
 -- cheapest; else the first, unpriced.
@@ -1021,7 +1074,24 @@ function Sources.Of(id, reqLevel, player, db, dear)
             if db.dungeons and not off[r.dungeon] and (db.trash or not r.trash) then
                 local from = db.dungeonEntry and ENTRY[r.dungeon:match("^[^:]+")] or r.from
                 local level = r.bossLevel and math.max(from, r.bossLevel - db.dungeonBelow) or from
-                out[#out + 1] = { type = "dungeon", level = math.max(reqLevel, level), dungeon = r.dungeon, boss = r.boss }
+                -- (how often it drops, asked once and only for a twink's set, which says it)
+                if db.skillCap and r.chance == nil then
+                    r.chance = (TiboHub.Scores.DropChances(id) or {})[r.boss] or false
+                end
+                out[#out + 1] = { type = "dungeon", level = math.max(reqLevel, level), dungeon = r.dungeon, boss = r.boss,
+                    chance = db.skillCap and r.chance or nil }
+            end
+        elseif r.type == "drop" then
+            if db.worldDrops then
+                local bind = select(3, Sources.Facts(id))
+                if bind == 1 then
+                    out[#out + 1] = { type = "drop", level = math.max(reqLevel, (r.level or 0) - db.dungeonBelow),
+                        name = r.name, rank = r.rank,
+                        zone = r.zone and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(r.zone) or nil,
+                        token = r.token, to = r.to and VendorSource.Name(r.to),
+                        tokenPrice = r.token and db.auction and Auctioned(r.token, db) or nil }
+                end
+                loading = loading or bind == nil
             end
         elseif r.type == "craft" then
             if db.crafting and not crafted then
@@ -1128,9 +1198,10 @@ function Sources.Of(id, reqLevel, player, db, dear)
             sightings = { price and { price = price, age = age } or nil }
         end
         for _, v in ipairs(sightings) do
-            if db.anySighting or Recent(v.age, db, id, v.suffix) then
+            local recent = Recent(v.age, db, id, v.suffix)
+            if db.anySighting or recent then
                 local source = { type = "auction", level = reqLevel, price = v.price, age = v.age,
-                    minLast = db.auctionMinLast, suffix = v.suffix }
+                    minLast = db.auctionMinLast, suffix = v.suffix, old = not recent or nil }
                 if v.price <= cap then
                     out[#out + 1] = source
                 elseif dear then
