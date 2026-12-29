@@ -2,7 +2,7 @@
 -- (Scores.lua), from its public API, ForeverLevelingBiS_API (version 1:
 -- OnChanged; 2: GetSpec, GetWeights, ScoreItem, GetGain; 4: GetSpecLines and
 -- spec lines for ScoreItem and GetGain; 6: GetWishList, GetWishLists,
--- OnWishListChanged, GetTotals, GetEnchantScore). Each function is called
+-- OnWishListChanged, GetTotals, GetEnchantScore, GetSources). Each function is called
 -- only while the API has it.
 -- Outside that API, read from its saved variables (internals, no public
 -- API; every step guarded, read as v1.16.1 keeps them):
@@ -52,7 +52,7 @@ end
 local BEHIND = { Spec = "GetSpec", SpecLines = "GetSpecLines", Weights = "GetWeights", Gain = "GetGain",
     Score = "ScoreItem", WishList = "GetWishList", WishLists = "GetWishLists", Totals = "GetTotals",
     OnChanged = "OnChanged", OnWishListChanged = "OnWishListChanged", GainAnyArmor = "GetGain",
-    EnchantScore = "GetEnchantScore" }
+    PvPWeights = "GetWeights", PvPEnchantScore = "GetEnchantScore", EnchantScore = "GetEnchantScore", DropChances = "GetSources" }
 
 function F.Supports(name)
     if type(F[name]) ~= "function" then return false end
@@ -63,11 +63,37 @@ end
 function F.Spec() return Call("GetSpec") end
 function F.SpecLines() return Call("GetSpecLines") end
 function F.Weights(classFile, spec, level, setup) return Call("GetWeights", classFile, spec, level, setup) end
+-- (version 9 on: "<spec>pvp", from 60; one is its own)
+local function PvPBuild(spec)
+    local api = F.Api()
+    if not (spec and api and (api.version or 1) >= 9) then return nil end
+    return spec:match("pvp$") and spec or spec .. "pvp"
+end
+function F.PvPWeights(classFile, spec, setup)
+    local build = PvPBuild(spec)
+    return build and (Call("GetWeights", classFile, build, 60, setup))
+end
+function F.PvPEnchantScore(classFile, spec, setup, spell)
+    local build = PvPBuild(spec)
+    return build and Call("GetEnchantScore", classFile, build, 60, setup, spell)
+end
 function F.Gain(item, line, opts) return Call("GetGain", item, line, opts) end
 function F.Score(item, offHand, line) return Call("ScoreItem", item, offHand, line) end
--- Not tested in game: the four below, read from API.md (version 6).
+-- Not tested in game: the five below, read from API.md (version 6).
 function F.EnchantScore(classFile, spec, level, setup, spell, offHand)
     return Call("GetEnchantScore", classFile, spec, level, setup, spell, offHand)
+end
+function F.DropChances(item)
+    local out
+    for _, s in ipairs(Call("GetSources", item) or {}) do
+        local chance = s.type == "drop" and s.npc and tonumber(s.pct)
+        if chance then
+            local name = s.npc == "Trash" and Hub.Dungeons.TRASH or s.npc
+            out = out or {}
+            out[name] = math.max(out[name] or 0, chance)
+        end
+    end
+    return out
 end
 function F.WishList() return Call("GetWishList") end
 function F.WishLists() return Call("GetWishLists") end

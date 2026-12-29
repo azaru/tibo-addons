@@ -62,6 +62,23 @@ function Scores.Weights(classFile, spec, level, setup)
     return p.Weights(classFile, spec, level, setup)
 end
 
+-- Stat weights for fighting players: those of `spec`'s PvP build with `setup` at the
+-- level cap, the only ones there are; nil for a spec with none. Not tested in game.
+function Scores.PvPWeights(classFile, spec, setup)
+    local p = Live("PvPWeights")
+    if not p then return nil end
+    return p.PvPWeights(classFile, spec, setup)
+end
+
+-- What enchant spell `spell` is worth to `spec`'s PvP build with `setup`, by the weights of
+-- PvPWeights: run speed on boots too, which EnchantScore has no price for. Nil as either.
+-- Not tested in game.
+function Scores.PvPEnchantScore(classFile, spec, setup, spell)
+    local p = Live("PvPEnchantScore")
+    if not p then return nil end
+    return p.PvPEnchantScore(classFile, spec, setup, spell)
+end
+
 -- What item `item` (an ID or link) gains over what spec line `line` wears:
 -- gain, loading. gain nil: not an upgrade it can use; loading true: the game
 -- is still loading the item. opts: the provider's (e.g. { later = true }).
@@ -90,6 +107,15 @@ function Scores.EnchantScore(classFile, spec, level, setup, spell, offHand)
     local p = Live("EnchantScore")
     if not p then return nil end
     return p.EnchantScore(classFile, spec, level, setup, spell, offHand)
+end
+
+-- How often item `item` (an ID or link) drops, by who drops it as the
+-- provider's data names it in English: { [name] = percent }, a dungeon's ordinary
+-- enemies as Dungeons.TRASH; nil when it isn't known. Not tested in game.
+function Scores.DropChances(item)
+    local p = Live("DropChances")
+    if not p then return nil end
+    return p.DropChances(item)
 end
 
 -- Calls func() whenever scores may have changed (gear, level, spec,

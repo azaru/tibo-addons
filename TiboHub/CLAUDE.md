@@ -89,7 +89,7 @@ providers have no test of their own here; other folders' runs load the real file
   numbers as the real one, its fractions and the player's own record; made-up ones raising and with only
   `Row`), an auction house provider with one function
   and no `Capable`, `Statuses` and `Provider`), made up there;
-  with `Scores.Signature`, the wish lists (`WishList`, `WishLists`, `OnWishListChanged`), `Totals`, `EnchantScore`, Forever
+  with `Scores.Signature`, the wish lists (`WishList`, `WishLists`, `OnWishListChanged`), `Totals`, `EnchantScore`, `DropChances`, `PvPWeights`, `PvPEnchantScore`, Forever
   Leveling BiS's API 6 and per-character armor filter, Pawn's provider through stand-ins (behind Forever Leveling
   BiS, alone, a scale hidden, bad input, before it is ready, raising, its signature), `Crafting.Subscribe` and `Crafting.RequiredMaterials`;
   What's Training?'s recipe sources behind SkillUp's through stand-ins of its data and the game's addon calls
@@ -128,7 +128,7 @@ providers have no test of their own here; other folders' runs load the real file
 None reaches `Available()` of `Items`, `Quests`, `Vendors` and `Dungeons`, the event handler the Auctionator
 provider's `OnQuickScan` registers, or the LibCustomGlow provider's stop for the `"glow"` style. Nor, having no
 caller: `Prices.LinkPrice` and `DisenchantPrice`; `Ledger.Totals`; `Crafting.RecipeSkill` and `ShoppingList`;
-`Items.NpcDrops`, `ObjectDrops`, `StartQuest`, `Npc` and `Object`, `Vendors.HasFlag`. `Items.TeachesSpell` and
+`Items.ObjectDrops`, `StartQuest` and `Object`, `Vendors.HasFlag`. `Items.TeachesSpell` and
 `Quests.MaskAllows` have a caller, whose own run reaches only a fake of them; TiboGearRoute's `golden.lua` asks the
 real files directly. Nor
 these paths, which the stand-ins lack: `Listed`'s day held under two keys and a Journalator refund.
