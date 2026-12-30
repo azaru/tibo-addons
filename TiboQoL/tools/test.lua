@@ -1170,6 +1170,7 @@ do
         if m.key == "undercut" then undercut = m end
     end
     local results, vendor, copperToo = {}, 0, true
+    local unloaded, pages, asked = {}, {}, 0 -- the items the game has not loaded, the pages of a search to come, those asked for
     local posted = {} -- the price of each post
     C_Item = C_Item or {}
     local oldItem = { C_Item.GetItemID, C_Item.GetItemLink, C_Item.GetItemInfo, C_Item.GetItemNameByID }
@@ -1181,6 +1182,9 @@ do
         GetNumCommoditySearchResults = function() return #results end,
         GetCommoditySearchResultInfo = function(_, index) return results[index] end,
         GetItemKeyFromItem = function(item) return { itemID = item.id, itemLevel = item.level, itemSuffix = item.suffix } end,
+        GetItemKeyInfo = function(key) return not unloaded[key.itemID] and { isEquipment = true } or nil end,
+        HasFullItemSearchResults = function() return #pages == 0 end,
+        RequestMoreItemSearchResults = function() asked = asked + 1 return false end,
         GetNumItemSearchResults = function() return #results end,
         GetItemSearchResultInfo = function(_, index) return results[index] end,
     }
@@ -1234,7 +1238,11 @@ do
     end
     local function Found(list, event)
         results = list
-        Send(event or "COMMODITY_SEARCH_RESULTS_UPDATED")
+        if event then
+            Send(event, { itemID = items.item.id })
+        else
+            Send("COMMODITY_SEARCH_RESULTS_UPDATED", commodities.item.id)
+        end
     end
     local function Type(box, text)
         box:SetText(text)
@@ -1246,7 +1254,10 @@ do
     Check(not Visible(panel), "undercut: the Sell tab empty, no panel")
     commodities:SetItem(Location(1, 0, 0))
     Check(Visible(panel) and Prices() == "nil nil nil" and panel.match.state == "disabled"
-        and panel.note:GetText() == L["No auctions to go by."], "undercut: an item, nobody selling it")
+        and panel.note:GetText() == L["Searching..."], "undercut: an item, its search not answered yet")
+    Found({})
+    Check(Prices() == "nil nil nil" and panel.note:GetText() == L["No auctions to go by."],
+        "undercut: an item, nobody selling it")
     Found({ { unitPrice = 1000 }, { unitPrice = 1000 }, { unitPrice = 1100 }, { unitPrice = 5000 } })
     Check(Prices() == "1000 950 999" and not panel.skip._shown and panel.note:GetText() == "",
         "undercut: the same, less 5%, less 1 copper: " .. Prices())
@@ -1293,6 +1304,11 @@ do
     Click(panel.skip)
     Check(Prices() == "1000 900 995", "undercut: skipped, the prices go by the next one")
     commodities:SetItem(Location(2, 0, 0))
+    Check(Prices() == "nil nil nil" and panel.note:GetText() == L["Searching..."],
+        "undercut: another item, no price from the results of an older search")
+    Send("COMMODITY_SEARCH_RESULTS_UPDATED", 1)
+    Check(Prices() == "nil nil nil", "undercut: nor from another item's search")
+    Found(results)
     Check(Prices() == "100 90 95", "undercut: skipped for that item only")
     Found({ { unitPrice = 100, containsOwnerItem = true }, { unitPrice = 1000 } })
     Check(not panel.skip._shown and Prices() == "100 nil nil", "undercut: the player's own is no bait")
@@ -1310,6 +1326,22 @@ do
     Check(not panel.better and panel.vendor:GetText() == "-", "undercut: a price for what no vendor buys, not counted")
     commodities:SetItem(Location(2, 0, 0))
     vendor = 0
+    unloaded[6] = true
+    local puts, setItem = 0, commodities.SetItem
+    commodities.SetItem = function(...) puts = puts + 1 return setItem(...) end
+    commodities:SetItem(Location(6, 0, 0))
+    Found({ { unitPrice = 9000 } })
+    Check(Prices() == "nil nil nil" and puts == 1, "undercut: an item the game has not loaded, no price")
+    unloaded[6] = nil
+    Send("ITEM_DATA_LOAD_RESULT", 2, true)
+    Check(puts == 1, "undercut: another item loaded, still waiting")
+    Send("ITEM_DATA_LOAD_RESULT", 6, true)
+    Check(puts == 2 and Prices() == "nil nil nil", "undercut: loaded, searched for again")
+    Found({ { unitPrice = 1000 } })
+    Send("ITEM_KEY_ITEM_INFO_RECEIVED", 6)
+    Check(puts == 2 and Prices() == "1000 900 995", "undercut: that search answered, its price")
+    commodities.SetItem = setItem
+    commodities:SetItem(Location(2, 0, 0))
 
     Found({ { unitPrice = 1000 } })
     Check(#posted == 0 and not panel.post.on, "undercut: at first a click never posts")
@@ -1335,6 +1367,11 @@ do
     commodities:SetItem(nil)
     Toggle(items, true)
     items:SetItem(Location(3, 20, 7))
+    pages = { "one more" }
+    Found({ { buyoutAmount = 300, itemKey = { itemLevel = 20, itemSuffix = 8 } } }, "ITEM_SEARCH_RESULTS_UPDATED")
+    Check(asked == 1 and panel.note:GetText() == L["Searching..."],
+        "undercut: none of its suffix on the first page, the next asked for")
+    pages = {}
     Found({ { bidAmount = 10, itemKey = { itemLevel = 20, itemSuffix = 7 } },
         { buyoutAmount = 300, itemKey = { itemLevel = 20, itemSuffix = 8 } },
         { buyoutAmount = 900, itemKey = { itemLevel = 20, itemSuffix = 7 } },

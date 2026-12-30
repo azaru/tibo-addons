@@ -155,6 +155,7 @@ if locale == "esES" or locale == "esMX" then
     L["s"] = "p"
     L["c"] = "c"
     L["Cheapest"] = "Más barato"
+    L["Searching..."] = "Buscando..."
     L["No auctions to go by."] = "Ninguna subasta de referencia."
     L["It is yours: match it."] = "Es tuya: iguálala."
     L["The next"] = "El siguiente"

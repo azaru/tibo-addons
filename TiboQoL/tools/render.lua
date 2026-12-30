@@ -252,7 +252,7 @@ C_AuctionHouse = {
 TiboQoLDB.modules.undercut.amount = 150
 Draw.Fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
 local function Undercut(file, tab)
-    Draw.Fire("COMMODITY_SEARCH_RESULTS_UPDATED")
+    Draw.Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 100)
     Draw.Pump()
     Draw.Settle()
     Draw.Render(file, { window = L["Undercut"], tab = tab, roots = { undercut.panel }, zoom = 2, free = true })

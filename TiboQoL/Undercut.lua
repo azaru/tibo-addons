@@ -5,7 +5,8 @@
 -- game's box and, with the panel's check on, posts the item too. An auction
 -- of the player's own is matched, never undercut. A cheapest far under the
 -- next one (BAIT) can be skipped, for this item only, to go by the next. Gear
--- with a random suffix goes by its own suffix, named. The
+-- with a random suffix goes by its own suffix, named. No price is given
+-- before the game answers the search for the item just put there. The
 -- price in the game's box is the button lit, and under them is what it
 -- leaves after the cut, and what a vendor pays, in red when that is more.
 --
@@ -40,7 +41,8 @@ local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 local BAIT = 0.7 -- a cheapest at this share of the next price, or less, can be skipped
 local AFTER_CUT = 0.95 -- what the auction house leaves of a sale (Auctionator's Constants.AfterAHCut)
 local GAME_UI = "Blizzard_AuctionHouseUI"
-local EVENTS = { "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED" }
+local EVENTS = { "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED",
+    "ITEM_KEY_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }
 local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
 local SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
 local COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
@@ -58,6 +60,8 @@ module.description = L["With an item in the auction house's Sell tab, a small pa
 
 local settings, active, panel, events
 local skip = false -- the cheapest is skipped, for the item in the frame
+local fresh = false -- the game answered the search for the item in the frame: until then its results are an older search's
+local unloaded = false -- the item was put in the frame before the game had loaded it
 
 -- The game ----------------------------------------------------------------------
 
@@ -79,6 +83,15 @@ local function Selling()
             return frame, item
         end
     end
+end
+
+-- Whether the game has loaded the item at `item`. Until then it may ignore a
+-- search for it (Auctionator's SearchScan.lua) and its post fails (seen in
+-- Journalator's log: no name, a deposit of 1 copper, the item still there).
+local function Loaded(item)
+    local key = Ask(C_AuctionHouse.GetItemKeyFromItem, item)
+    return key and Ask(C_AuctionHouse.GetItemKeyInfo, key)
+        and (not C_Item.IsItemDataCached or Ask(C_Item.IsItemDataCached, item)) and true or false
 end
 
 -- The two lowest prices the item is listed at, the cheapest first, each {
@@ -235,7 +248,11 @@ local function Refresh()
     if not frame then
         return
     end
-    local first, second = Lowest(frame, item)
+    local ready = fresh and not unloaded
+    local first, second
+    if ready then
+        first, second = Lowest(frame, item)
+    end
     local bait = first and second and not first.mine and first.price <= second.price * BAIT
     local base = bait and skip and second or first
     -- The suffix named: the game's list mixes them all, without saying which.
@@ -247,7 +264,7 @@ local function Refresh()
     panel.skip:SetShown(bait and true or false)
     panel.skip:SetOn(skip)
     panel.post:SetOn(settings.post)
-    local note = not first and L["No auctions to go by."] or first.mine and L["It is yours: match it."] or ""
+    local note = not ready and L["Searching..."] or not first and L["No auctions to go by."] or first.mine and L["It is yours: match it."] or ""
     panel.note:SetText(note)
 
     local price = frame.PriceInput:GetAmount()
@@ -413,7 +430,14 @@ local function Attach()
     Build()
     for _, frame in ipairs({ AuctionHouseFrame.CommoditiesSellFrame, AuctionHouseFrame.ItemSellFrame }) do
         hooksecurefunc(frame, "SetItem", function()
-            skip = false
+            skip, fresh = false, false
+            local item = frame:GetItem()
+            if item and item:IsValid() then
+                unloaded = not Loaded(item)
+                if unloaded then
+                    Ask(C_Item.RequestLoadItemData, item)
+                end
+            end
             Refresh()
         end)
         hooksecurefunc(frame, "UpdatePostState", Refresh)
@@ -423,12 +447,38 @@ local function Attach()
     end
 end
 
-local function OnEvent(_, event, name)
-    if event ~= "ADDON_LOADED" then
-        Refresh()
-    elseif name == GAME_UI then
-        events:UnregisterEvent("ADDON_LOADED")
-        Attach()
+-- The game's news of `id`, an item's ID, for the item in the frame: its
+-- search answered, or its data loaded.
+local function Heard(event, id)
+    local frame, item = Selling()
+    if not item or id ~= Ask(C_Item.GetItemID, item) then
+        return
+    end
+    if unloaded then
+        if Loaded(item) then
+            frame:SetItem(item) -- (searches again: the first search may have been ignored)
+        end
+    elseif event:find("SEARCH_RESULTS", 1, true) then
+        fresh = true
+        -- None of its suffix yet, and more pages to come: the next one, whose event comes back here.
+        local listed = frame.listDisplayedItemKey
+        if listed and C_AuctionHouse.HasFullItemSearchResults and not Ask(C_AuctionHouse.HasFullItemSearchResults, listed)
+                and not Lowest(frame, item) then
+            fresh = Ask(C_AuctionHouse.RequestMoreItemSearchResults, listed) or false
+        end
+    end
+end
+
+-- `what`: the addon loaded, or the item key or ID the event is about.
+local function OnEvent(_, event, what)
+    if event == "ADDON_LOADED" then
+        if what == GAME_UI then
+            events:UnregisterEvent("ADDON_LOADED")
+            Attach()
+            Refresh()
+        end
+    elseif panel and (unloaded or event:find("SEARCH_RESULTS", 1, true)) then
+        Heard(event, type(what) == "table" and what.itemID or what)
         Refresh()
     end
 end

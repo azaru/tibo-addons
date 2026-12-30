@@ -201,6 +201,8 @@ Every setting is the same for all the characters of the account.
   first) or a fixed amount less (1 copper at first). Type the percentage and the
   amount in their boxes, the amount as `1g 20s`, `50s` or `5c`; a number alone is
   copper. A cut bigger than the price sets nothing.
+- "Searching..." means the game has not answered yet for the item just put in:
+  there is no price to click until it does.
 - The button whose price is the one in the game's box is lit in gold.
 - A click writes the price, and you post the item with the game's button. With
   "Post it with the same click" checked (off at first), the click posts it too,
